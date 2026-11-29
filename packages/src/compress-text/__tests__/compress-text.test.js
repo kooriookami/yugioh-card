@@ -263,10 +263,14 @@ test('CompressText compresses wide annotations before reserving their remaining 
 
   assert.ok(Math.abs(second.rt.rtNode.scaleX - 0.6) < 1e-7);
   assert.ok(second.ruby.paddingLeft > 5);
-  assert.equal(second.ruby.paddingRight, second.ruby.paddingLeft);
+  assert.equal(second.ruby.paddingLeft, second.ruby.paddingRight);
   const occupiedWidth = second.ruby.width + instance.getPaddingWidth(second.ruby);
   assert.ok(Math.abs(occupiedWidth - second.rt.width * second.rt.rtNode.scaleX) < 1e-7);
-  assert.equal(instance.bounds.width, first.ruby.width + occupiedWidth);
+  const firstBounds = first.rt.rtNode.getBounds('content', 'local');
+  const secondBounds = second.rt.rtNode.getBounds('content', 'local');
+  assert.ok(Math.abs(secondBounds.x - firstBounds.x - firstBounds.width) < 1e-7);
+  const expectedWidth = first.ruby.width + occupiedWidth;
+  assert.ok(Math.abs(instance.bounds.width - expectedWidth) < 1e-7);
 });
 
 test('CompressText preserves configured annotation letter spacing', t => {

@@ -71,6 +71,7 @@ export interface Annotation {
   width?: number;
   /** 供摆放、换行和压缩试算共用的最小占宽。 */
   minWidth?: number;
+  stretchGaps?: number;
   /** 注音扩字距时，可见字缝数与用于计算字距的字素间隙数之比。 */
   stretchGapRatio?: number;
 }

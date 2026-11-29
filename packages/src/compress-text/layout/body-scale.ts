@@ -1,8 +1,11 @@
 export const lastSegmentUnscaledSymbols = '●①②③④⑤⑥⑦⑧⑨⑩';
 export const rtStretchTargetWidthRatio = 0.9;
 
-/** 注音缩窄后仍较宽时，正文两侧各留出一半的差值。 */
-export const getRtPadding = (bodyWidth: number, minRtWidth: number) => Math.max(0, (minRtWidth - bodyWidth) / 2);
+export const getFittedRtWidth = (bodyWidth: number, rtWidth: number, minRtWidth: number) =>
+  rtWidth > bodyWidth ? Math.max(bodyWidth, minRtWidth) : rtWidth;
+
+export const getRtStretchSpacing = (bodyWidth: number, rtWidth: number, gapCount: number, maxSpacing: number) =>
+  gapCount > 0 ? Math.max(0, Math.min((bodyWidth * rtStretchTargetWidthRatio - rtWidth) / gapCount, maxSpacing)) : 0;
 
 /** 指定段的单行倍率优先，末段的自动倍率只作用于可压缩正文。 */
 export const getBodyScaleX = (text: string, segmentScaleX: number | undefined, isLastSegment: boolean, lastSegmentScaleX: number) => {

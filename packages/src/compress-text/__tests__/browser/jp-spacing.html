@@ -138,8 +138,12 @@ try {
   }
   check(make('日日', 'legacy', { width: 65 }).currentLine === 0 && make('日日', 'native', { width: 65 }).currentLine === 1, '换行依据调整后的逻辑占宽');
   const tg = make('「[TG(テックジーナス)]」').flatItemList.find(item => item.rt.text);
-  check(equal(tg.rt.rtNode.scaleX, 0.6) && tg.ruby.paddingLeft > 0 && tg.ruby.paddingLeft < 5
-    && equal(tg.ruby.width + tg.ruby.paddingLeft + tg.ruby.paddingRight, tg.rt.width * 0.6), 'TG 注音压到 60% 后再为正文补白');
+  check(equal(tg.rt.rtNode.scaleX, 0.6) && tg.ruby.paddingLeft === 0 && tg.ruby.paddingRight === 0, 'TG 注音压到 60% 后借用两侧括号上方的空白');
+  const numeron = make('の[X(エクシーズ)]モ', 'legacy', { width: 92 });
+  const xRuby = () => numeron.flatItemList.find(item => item.ruby.text === 'X').ruby;
+  check(numeron.currentLine === 0 && xRuby().paddingLeft === 0 && xRuby().paddingRight === 0, 'X 注音借位后，邻字留在同一行');
+  numeron.set({ width: 80 });
+  check(numeron.currentLine === 1 && xRuby().paddingLeft === xRuby().paddingRight && xRuby().paddingRight > 0, '邻字换行后，X 两侧恢复同样的补白');
   const reading = 'テックジーナス';
   const longTgText = make(`の「[TG(${reading.repeat(3)})]」モンスター`);
   const longTgIndex = longTgText.flatItemList.findIndex(item => item.rt.text);
@@ -148,12 +152,12 @@ try {
   const following = longTgText.flatItemList[longTgIndex + 1].ruby;
   const longTgBounds = longTg.rt.rtNode.getBounds('content', 'local');
   check(equal(longTg.rt.rtNode.scaleX, 0.6) && longTg.ruby.paddingLeft > 5
-    && equal(longTgBounds.x, previous.rubyNode.x + previous.width)
-    && equal(longTgBounds.x + longTgBounds.width, following.rubyNode.x), '超长 TG 注音按实际占宽补白，与相邻文字分开');
+    && equal(longTgBounds.x, previous.rubyNode.x + previous.width - longTgText.rtFontSize)
+    && equal(longTgBounds.x + longTgBounds.width, following.rubyNode.x + longTgText.rtFontSize), '超长 TG 注音借满两侧空白后再补足正文间距');
   const overLine = make(`「[TG(${reading.repeat(28)})]」`, 'legacy', { width: 600 });
   const overLineRt = overLine.flatItemList.find(item => item.rt.text).rt;
   const overLineBounds = overLineRt.rtNode.getBounds('content', 'local');
-  check(overLineRt.rtNode.scaleX < 0.6 && equal(overLine.bounds.width, 600)
+  check(overLineRt.rtNode.scaleX < 0.6 && overLine.bounds.width <= 600 && 600 - overLine.bounds.width < 1e-5
     && overLineBounds.x > 0 && overLineBounds.x + overLineBounds.width < 600, '超过一行的注音与引号共同适配行宽');
   const cluster = make('葛\u{E0100}か\u3099A\u0301', 'legacy', { width: 1 });
   check(cluster.rubyList.every(ruby => !ruby.bodyRun) && cluster.rubyList.map(ruby => ruby.text).join('') === '葛\u{E0100}か\u3099A\u0301', '字素簇与 IVS 保留完整');

@@ -227,14 +227,69 @@ test('fitting single-character pairs keep native letter spacing', t => {
   }
 });
 
-test('TG ruby adds padding after compressing the annotation to 60 percent', t => {
-  const text = make(t, { text: '「[TG(テックジーナス)]」' });
+test('TG ruby can borrow bracket space at 60 percent and still pads an isolated base', t => {
+  const text = make(t, { text: '[TG(テックジーナス)]' });
   const { ruby, rt } = text.flatItemList.find(item => item.rt.text);
   close(rt.rtNode.scaleX, 0.6);
   assert.ok(ruby.paddingLeft > 0 && ruby.paddingLeft < 5);
   close(ruby.paddingLeft, ruby.paddingRight);
   close(ruby.width + ruby.paddingLeft + ruby.paddingRight, rt.width * 0.6);
   close(rt.rtNode.x, ruby.rubyNode.x + ruby.width / 2);
+
+  text.set({ text: '「[TG(テックジーナス)]」' });
+  const bracketed = text.flatItemList.find(item => item.rt.text);
+  close(bracketed.rt.rtNode.scaleX, 0.6);
+  close(text.getPaddingWidth(bracketed.ruby), 0);
+});
+
+test('ruby overhang can keep a break unit on the line and is reset when the neighbor wraps', t => {
+  const content = 'の[X(エクシーズ)]モ';
+  const text = make(t, { text: content, width: 92, punctuationTrim: 'both', compressSegments: [1] });
+  const wide = () => text.flatItemList.find(item => item.ruby.text === 'X');
+  assert.equal(text.segmentScaleX.get(0), 1);
+  assert.equal(text.currentLine, 0);
+  close(wide().rt.rtNode.scaleX, 0.6);
+  close(text.getPaddingWidth(wide().ruby), 0);
+
+  text.set({ width: 80, compressSegments: [] });
+  const { ruby, rt } = wide();
+  const bounds = rt.rtNode.getBounds('content', 'local');
+  assert.equal(ruby.line, 0);
+  assert.equal(text.rubyList.at(-1).line, 1);
+  assert.ok(ruby.paddingRight > 0);
+  close(ruby.paddingLeft, ruby.paddingRight);
+  close(ruby.width + text.getPaddingWidth(ruby), bounds.width);
+  assert.ok(bounds.x + bounds.width <= text.width);
+
+  text.set({ width: 65 });
+  assert.equal(wide().ruby.line, 1);
+  close(wide().ruby.paddingLeft, ruby.paddingLeft);
+  close(wide().ruby.paddingRight, ruby.paddingRight);
+
+  text.set({ text: 'の[X(エクシーズ)] \nモ', width: 92 });
+  assert.equal(text.rubyList.at(-1).line, 1);
+  close(wide().ruby.paddingRight, ruby.paddingRight);
+  assert.equal(text.rubyList.find(item => item.text === ' ').rubyNode.visible, false);
+});
+
+test('ruby overhang shares a narrow gap and allows neighboring readings to touch', t => {
+  const text = make(t, { text: 'の[X(ながながながなが)]・[X(ながながながなが)]モ' });
+  const [left, right] = text.flatItemList.filter(item => item.rt.text);
+  const leftBounds = left.rt.rtNode.getBounds('content', 'local');
+  const rightBounds = right.rt.rtNode.getBounds('content', 'local');
+  assert.ok(left.ruby.paddingLeft > 0);
+  close(left.ruby.paddingLeft, left.ruby.paddingRight);
+  close(right.ruby.paddingLeft, right.ruby.paddingRight);
+  close(left.ruby.paddingRight, right.ruby.paddingLeft);
+  close(rightBounds.x, leftBounds.x + leftBounds.width);
+
+  text.set({ text: 'の[X(エクシーズ)][素(そ)]', width: 75, compressSegments: [1] });
+  const [long, short] = text.flatItemList.filter(item => item.rt.text);
+  const longBounds = long.rt.rtNode.getBounds('content', 'local');
+  const shortBounds = short.rt.rtNode.getBounds('content', 'local');
+  assert.ok(long.ruby.paddingRight > 0);
+  close(long.ruby.paddingLeft, long.ruby.paddingRight);
+  close(shortBounds.x, longBounds.x + longBounds.width);
 });
 
 test('long TG ruby reserves enough space for the surrounding text across wrapping', t => {
@@ -247,14 +302,14 @@ test('long TG ruby reserves enough space for the surrounding text across wrappin
     const before = text.flatItemList[index - 1].ruby;
     const after = text.flatItemList[index + 1].ruby;
     const annotation = rt.rtNode.getBounds('content', 'local');
-    assert.equal(ruby.line, width === 1175 ? 0 : 1);
+    assert.equal(ruby.line, 0);
     assert.equal(before.line, ruby.line);
     assert.equal(after.line, ruby.line);
+    assert.equal(text.rubyList.find(item => item.text === 'モ').line, width === 1175 ? 0 : 1);
     close(rt.rtNode.scaleX, 0.6);
     assert.ok(ruby.paddingLeft > 5);
-    close(ruby.width + text.getPaddingWidth(ruby), annotation.width);
-    close(annotation.x, before.rubyNode.x + before.width);
-    close(annotation.x + annotation.width, after.rubyNode.x);
+    close(annotation.x, before.rubyNode.x + before.width - text.rtFontSize);
+    close(annotation.x + annotation.width, after.rubyNode.x + text.rtFontSize);
   }
 });
 
@@ -267,13 +322,12 @@ test('multiple oversized annotations share the line width with surrounding punct
     assert.equal(ruby.line, 1);
     assert.ok(rt.rtNode.scaleX > 0 && rt.rtNode.scaleX < 0.6);
     const bounds = rt.rtNode.getBounds('content', 'local');
-    close(ruby.width + text.getPaddingWidth(ruby), bounds.width);
     return bounds;
   });
   assert.ok(ranges[0].x > 0);
   close(ranges[0].x + ranges[0].width, ranges[1].x);
   assert.ok(ranges[1].x + ranges[1].width < text.width);
-  close(text.bounds.width, text.width);
+  assert.ok(text.bounds.width <= text.width && text.width - text.bounds.width < 1e-5);
 
   text.set({ width: 2300 });
   for (const { rt } of annotations()) close(rt.rtNode.scaleX, 0.6);

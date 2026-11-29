@@ -9,7 +9,6 @@ import { getFontInfo } from '../../utils/font-info.ts';
 import { inheritProp } from '../../utils/index.ts';
 import { CompressText } from '../compress-text.ts';
 import { withTextLayoutContext } from '../layout-context.ts';
-import { trialLayoutHeight } from '../layout/trial-layout.ts';
 
 useCanvas('skia', skia);
 const resourcePath = path.resolve('src/assets/yugioh-card');
@@ -97,9 +96,8 @@ test('edge alignment and compression use occupied rather than natural line width
 
   const data = { text: '【日甲。】  \u200B乙\n【[甲(こう)]】 日。乙', width: 73, fontSize: 38 };
   const fitted = make(t, data);
-  const layout = { fontSize: 38, fontSizeRatio: 1, letterSpacing: 0, strokeOutset: 0, rtStrokeOutset: 0 };
   for (const scale of [1, 0.85, 0.62, 0.2]) {
-    const height = trialLayoutHeight(fitted.hardBreakSegments, fitted.width, fitted.getLineHeight(), fitted.segmentScaleX, scale, layout);
+    const height = fitted.measureLayoutHeight(scale);
     fitted.lastSegmentScaleX = scale;
     fitted.relayoutBody();
     close(fitted.getLayoutHeight(), height);

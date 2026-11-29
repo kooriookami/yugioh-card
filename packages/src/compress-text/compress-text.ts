@@ -24,7 +24,8 @@ import { textGraphemes } from './breaking/text-graphemes.ts';
 import { getTextLayoutContext } from './layout-context.ts';
 import { getGlyphMetrics, type GlyphResolver, type SideBearingMode } from './glyph-metrics.ts';
 import { createBodyRun } from './body-run.ts';
-import { getBodyScaleX, getRtPadding, lastSegmentUnscaledSymbols, rtStretchTargetWidthRatio } from './layout/body-scale.ts';
+import { getBodyScaleX, getFittedRtWidth, getRtStretchSpacing, lastSegmentUnscaledSymbols, rtStretchTargetWidthRatio } from './layout/body-scale.ts';
+import { AnnotationLine, layoutAnnotationLines, type AnnotationOverhangLayout } from './layout/annotation-overhang.ts';
 import { getPunctuationSpacing, isInvisibleLayoutText, LinePunctuation, type PunctuationLayout, type PunctuationSpacing, type PunctuationTrim } from './layout/line-punctuation.ts';
 import { trialLayoutHeight } from './layout/trial-layout.ts';
 import type {
@@ -50,6 +51,7 @@ const normalizeSegmentNumbers = (value: unknown) => {
 
 const defaultLineHeightRatio = 1.15; // 默认正文与注音行高倍率。
 const minRtScaleX = 0.6; // 常规注音横向压缩的下限。
+const annotationFitLimit = 32; // 不可断项放不进整行时，试算可保留的最小注音宽度。
 const segmentScaleSteps = 1000; // 指定段倍率以千分之一为步长。
 const scaleXSearchPrecision = 0.01; // 高度压缩时二分搜索的停止精度。
 const scaleXSearchLimit = 32; // 每个字号档位的搜索预算，避免无解时持续到浮点下溢。
@@ -72,6 +74,7 @@ export class CompressText extends TextGroup {
   #linePunctuation?: LinePunctuation;
   #itemPunctuation?: LinePunctuation;
   #lineTrims?: Map<number, PunctuationSpacing>;
+  #annotationOverhang?: AnnotationOverhangLayout;
 
   // 这些实例选项由 set() 统一赋值，并用 Group 的属性保存位置和尺寸。
   declare text: TextSettings['text'];
@@ -557,30 +560,41 @@ export class CompressText extends TextGroup {
     else rtNode.scaleX = this.rtScaleXOverride;
   }
 
-  /** 计算注音的最小占宽。整组超出一行时，按比例分配可用于注音的空间。 */
+  /** 按常规下限适配注音，借位后仍放不进整行的不可断项才继续缩小。 */
   private fitAnnotationWidths() {
+    const line = this.width && this.#annotationOverhang && new AnnotationLine(this.#annotationOverhang, this.#punctuationLayout);
     for (const items of this.parseList) {
-      let requiredPadding = 0;
+      let hasWideAnnotation = false;
       for (const { ruby, rt } of items) {
         if (rt.width === undefined) continue;
         rt.minWidth = rt.width * minRtScaleX;
-        requiredPadding += getRtPadding(ruby.originalWidth, rt.minWidth) * 2;
+        if (rt.minWidth > ruby.originalWidth) hasWideAnnotation = true;
       }
-      if (!this.width || !requiredPadding) continue;
+      if (!line || !hasWideAnnotation) continue;
 
-      const bodyWidth = items.reduce((sum, { ruby, rt }) => {
-        const padding = rt.minWidth === undefined ? this.getPaddingWidth(ruby) : 0;
-        return sum + ruby.originalWidth + padding;
-      }, 0);
-      const edgeReduction = this.#measurePunctuation(items, true)?.reduction() ?? 0;
-      const availablePadding = Math.max(0, this.width - bodyWidth + edgeReduction);
-      if (requiredPadding <= availablePadding) continue;
+      const fits = () => {
+        line.reset();
+        line.addItems(items);
+        return line.width <= this.width;
+      };
+      if (fits()) continue;
 
-      const ratio = availablePadding / requiredPadding;
-      for (const { ruby, rt } of items) {
-        if (rt.minWidth === undefined || rt.minWidth <= ruby.originalWidth) continue;
-        rt.minWidth = ruby.originalWidth + (rt.minWidth - ruby.originalWidth) * ratio;
+      const setRatio = (ratio: number) => {
+        for (const { ruby, rt } of items) {
+          if (rt.width === undefined) continue;
+          const excess = rt.width * minRtScaleX - ruby.originalWidth;
+          if (excess > 0) rt.minWidth = ruby.originalWidth + excess * ratio;
+        }
+      };
+      let low = 0;
+      let high = 1;
+      for (let iteration = 0; iteration < annotationFitLimit; iteration++) {
+        const mid = (low + high) / 2;
+        setRatio(mid);
+        if (fits()) low = mid;
+        else high = mid;
       }
+      setRatio(low);
     }
   }
 
@@ -659,12 +673,23 @@ export class CompressText extends TextGroup {
     this.rubyList.forEach(ruby => {
       this.group!.add(ruby.rubyNode);
     });
+    const maxOverhang = Math.max(0, this.rtFontSize * this.fontSizeScale);
+    this.#annotationOverhang = undefined;
     for (const { ruby, rt } of this.flatItemList) {
       if (!rt.text) continue;
       this.createRtNode(rt);
-      if (ruby.punctuationSpacing && rt.width !== undefined && !this.rtLetterSpacing && this.getTextCharLength(ruby.text) > 1) {
+      if (rt.width === undefined) continue;
+      this.#annotationOverhang ??= {
+        maxOverhang,
+        maxLetterSpacing: this.#maxRtLetterSpacing(),
+        strokeOutset: Math.max(0, this.rtStrokeWidth) / 2,
+      };
+      if (!this.rtLetterSpacing && this.getTextCharLength(ruby.text) > 1) {
         const gaps = this.getTextCharLength(rt.text) - 1;
-        if (gaps > 0) rt.stretchGapRatio = (Array.from(rt.text).length - 1) / gaps;
+        if (gaps > 0) {
+          rt.stretchGaps = gaps;
+          rt.stretchGapRatio = (Array.from(rt.text).length - 1) / gaps;
+        }
       }
     }
     this.fitAnnotationWidths();
@@ -814,39 +839,42 @@ export class CompressText extends TextGroup {
   calculateSegmentScaleX(segment: HardBreakSegment) {
     let segmentWidth = 0;
     let availableWidth = this.width;
-    const annotations: { bodyWidth: number; minWidth: number }[] = [];
+    let hasAnnotations = false;
 
     for (const itemList of segment) {
       for (const { ruby, rt } of itemList) {
         segmentWidth += ruby.originalWidth;
         if (rt.minWidth === undefined) availableWidth -= this.getPaddingWidth(ruby);
-        else annotations.push({ bodyWidth: ruby.originalWidth, minWidth: rt.minWidth });
+        else hasAnnotations = true;
       }
     }
 
     if (!segmentWidth) return 1;
 
     const layout = this.#punctuationLayout;
-    const edges = layout && segment.some(items => items.some(({ ruby }) => ruby.punctuationSpacing))
-      ? new LinePunctuation() : undefined;
-    const maxStep = edges ? segmentScaleSteps : Math.min(Math.floor(availableWidth / segmentWidth * segmentScaleSteps), segmentScaleSteps);
+    const hasPunctuation = layout && segment.some(items => items.some(({ ruby }) => ruby.punctuationSpacing));
+    const line = hasAnnotations && this.#annotationOverhang && new AnnotationLine(this.#annotationOverhang, layout);
+    const edges = !line && hasPunctuation ? new LinePunctuation() : undefined;
+    const maxStep = hasPunctuation ? segmentScaleSteps : Math.min(Math.floor(availableWidth / segmentWidth * segmentScaleSteps), segmentScaleSteps);
     if (!Number.isFinite(maxStep) || maxStep <= 0) return undefined;
-    if (!annotations.length && !edges) return maxStep / segmentScaleSteps;
+    if (!line && !edges) return maxStep / segmentScaleSteps;
 
-    // 试算正文倍率时，按注音压缩下限预留两侧空间。
+    // 指定压缩段与普通断行使用相同的注音占宽。
     const fits = (scaleX: number) => {
-      let occupied = segmentWidth * scaleX;
-      for (const { bodyWidth, minWidth } of annotations) {
-        occupied += getRtPadding(bodyWidth * scaleX, minWidth) * 2;
+      if (line) {
+        line.reset();
+        for (const items of segment) line.addItems(items, scaleX);
+        return line.width <= this.width;
       }
+
+      let occupied = segmentWidth * scaleX;
       if (edges && layout) {
         edges.reset();
         for (const items of segment) {
           for (const item of items) {
-            const { ruby, rt } = item;
+            const { ruby } = item;
             const bodyWidth = ruby.originalWidth * scaleX;
-            const padding = rt.minWidth === undefined ? this.getPaddingWidth(ruby) : getRtPadding(bodyWidth, rt.minWidth) * 2;
-            edges.add(item, bodyWidth, bodyWidth + padding, scaleX, layout);
+            edges.add(item, bodyWidth, bodyWidth + this.getPaddingWidth(ruby), scaleX, layout);
           }
         }
         occupied -= edges.reduction();
@@ -901,6 +929,14 @@ export class CompressText extends TextGroup {
     return lines * this.getLineHeight();
   }
 
+  /** 试算指定正文倍率的行高，不移动任何节点。 */
+  measureLayoutHeight(lastSegmentScaleX: number) {
+    return trialLayoutHeight(
+      this.hardBreakSegments, this.width, this.getLineHeight(), this.segmentScaleX,
+      lastSegmentScaleX, this.#punctuationLayout, this.#annotationOverhang,
+    );
+  }
+
   /** 搜索满足高度限制的末段横向倍率，无解返回 null。 */
   findScaleXForHeight() {
     const lastRuby = this.rubyList[this.rubyList.length - 1];
@@ -919,10 +955,7 @@ export class CompressText extends TextGroup {
       tried = true;
       if (!numericTrial) this.relayoutBody();
       const overflow = numericTrial
-        ? exceedsHeight(trialLayoutHeight(
-          this.hardBreakSegments, this.width, this.getLineHeight(),
-          this.segmentScaleX, candidateScaleX, this.#punctuationLayout,
-        ), this.height)
+        ? exceedsHeight(this.measureLayoutHeight(candidateScaleX), this.height)
         : this.doesOverflowHeight(lastRuby);
       if (overflow) {
         upperScaleX = candidateScaleX;
@@ -1068,6 +1101,10 @@ export class CompressText extends TextGroup {
     }
   }
 
+  #maxRtLetterSpacing() {
+    return (this.getCurrentFontSize() - this.rtFontSize / 2) * this.fontSizeScale;
+  }
+
   /** 按最终的正文占宽适配注音并居中。 */
   placeRt() {
     for (const { ruby, rt } of this.flatItemList) {
@@ -1077,17 +1114,14 @@ export class CompressText extends TextGroup {
       let centerX = ruby.rubyNode.x! + ruby.width / 2;
       const targetWidth = ruby.width * rtStretchTargetWidthRatio;
       if (rt.width !== undefined && rt.minWidth !== undefined && rt.width > ruby.width) {
-        rtNode.scaleX = Math.max(ruby.width, rt.minWidth) / rt.width;
+        rtNode.scaleX = getFittedRtWidth(ruby.width, rt.width, rt.minWidth) / rt.width;
       } else if (rt.width !== undefined && rt.width < targetWidth && this.rtLetterSpacing === 0 && this.getTextCharLength(ruby.text) > 1) {
-        const gapCount = this.getTextCharLength(rt.text) - 1;
-        if (gapCount > 0) {
-          const maxSpacing = (this.getCurrentFontSize() - this.rtFontSize / 2) * this.fontSizeScale;
-          const spacing = Math.min((targetWidth - rt.width) / gapCount, maxSpacing);
-          if (spacing > 0) {
-            rtNode.letterSpacing = spacing;
-            // Leafer 在末字之后也计入字距，补偿半个字距使可见文字居中。
-            centerX += spacing / 2;
-          }
+        const gapCount = rt.stretchGaps ?? (this.getTextCharLength(rt.text) - 1);
+        const spacing = getRtStretchSpacing(ruby.width, rt.width, gapCount, this.#maxRtLetterSpacing());
+        if (spacing > 0) {
+          rtNode.letterSpacing = spacing;
+          // Leafer 在末字之后也计入字距，补偿半个字距使可见文字居中。
+          centerX += spacing / 2;
         }
       }
       rtNode.x = centerX;
@@ -1166,7 +1200,6 @@ export class CompressText extends TextGroup {
       const { ruby } = item;
       const scaleX = getBodyScaleX(ruby.text, segmentScaleX, isLastSegment, this.lastSegmentScaleX);
       this.applyBodyScaleX(ruby, scaleX);
-      this.updateRtPadding(item);
     }
   }
 
@@ -1236,6 +1269,31 @@ export class CompressText extends TextGroup {
     });
   }
 
+  #layoutBodyWithAnnotationOverhang(layout: AnnotationOverhangLayout) {
+    const line = new AnnotationLine(layout, this.#punctuationLayout, true);
+    layoutAnnotationLines(
+      this.hardBreakSegments, this.width, this.segmentScaleX, this.lastSegmentScaleX, layout, this.#punctuationLayout,
+      (segmentIndex, start, end, wrapped, hardBreak) => {
+        const segment = this.hardBreakSegments[segmentIndex];
+        const isLast = segmentIndex === this.hardBreakSegments.length - 1;
+        const segmentScale = this.segmentScaleX.get(segmentIndex);
+        line.reset();
+        for (let index = start; index < end; index++) {
+          line.addItems(segment[index], segmentScale, isLast ? this.lastSegmentScaleX : 1);
+        }
+        line.finish();
+        this.#linePunctuation?.append(line.punctuation);
+        for (let index = start; index < end; index++) {
+          const items = segment[index];
+          this.applyBodyScaleXToItems(items, segmentIndex, isLast);
+          this.positionItemListRuby(items);
+        }
+        if (hardBreak) this.positionItemListRuby(hardBreak);
+        if (wrapped) this.addLine();
+      },
+    );
+  }
+
   /**
    * 根据当前缩放状态重新执行一次正文布局。
    *
@@ -1253,9 +1311,8 @@ export class CompressText extends TextGroup {
         ruby.rubyNode.visible = !isInvisibleLayoutText(ruby.text);
       });
 
-      this.hardBreakSegments.forEach((segment, segmentIndex) => {
-        this.layoutSegment(segment, segmentIndex);
-      });
+      if (this.#annotationOverhang) this.#layoutBodyWithAnnotationOverhang(this.#annotationOverhang);
+      else this.hardBreakSegments.forEach((segment, segmentIndex) => this.layoutSegment(segment, segmentIndex));
       if (this.#linePunctuation?.end) this.removeLineLastSpace(this.currentLine);
       this.#recordLineTrims();
       this.updateRubyLineMap();
@@ -1272,6 +1329,7 @@ export class CompressText extends TextGroup {
     const fontSize = this.getCurrentFontSize();
     const fontSizeRatio = fontSize / this.fontSize;
     if (this.#linePunctuation) this.#refreshPunctuationLayout();
+    if (this.#annotationOverhang) this.#annotationOverhang.maxLetterSpacing = this.#maxRtLetterSpacing();
     this.rubyList.forEach(ruby => {
       const rubyNode = ruby.rubyNode;
       if (ruby.bodyRun) {
@@ -1343,15 +1401,6 @@ export class CompressText extends TextGroup {
       rubyNode.visible = false;
       ruby.line = -1;
     }
-  }
-
-  /** 正文缩窄时重新计算对应注音的预留空间。 */
-  updateRtPadding({ ruby, rt }: TextItem) {
-    if (rt.minWidth === undefined) return;
-
-    const padding = getRtPadding(ruby.width, rt.minWidth);
-    ruby.paddingLeft = padding;
-    ruby.paddingRight = padding;
   }
 
   // 视觉效果与边界
