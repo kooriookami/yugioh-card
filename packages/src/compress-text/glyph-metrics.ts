@@ -15,17 +15,16 @@ export interface GlyphMetric {
 export type GlyphResolver = (character: string) => GlyphMetric | null;
 export type SideBearingMode = 'native' | 'legacy';
 
-const scripts = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]$/u;
+const scripts = /^[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}]$/u;
 const letter = /^\p{Letter}$/u;
 const ideographs = /^[\p{Unified_Ideograph}\uF900-\uFAFF\u{2F800}-\u{2FA1F}]$/u;
-const extras = new Set(Array.from('々〆゛゜ゝゞー'));
+const fullWidthAndCircledNumbers = /^[０-９①-⑳]$/u;
 const fullWidthSamples = ['日', 'あ'];
 const caches = new WeakMap<FontEntry, Map<string, GlyphMeasurement | null>>();
 
-export const isSpacingCharacter = (character: string) => {
-  if (Array.from(character).length !== 1 || (!extras.has(character) && !(scripts.test(character) && letter.test(character)))) return false;
-  return true;
-};
+export const isSpacingCharacter = (character: string) =>
+  Array.from(character).length === 1
+  && (fullWidthAndCircledNumbers.test(character) || (scripts.test(character) && letter.test(character)));
 
 /** 只读取实际字体的 Regular 度量，消除 Canvas 后端边界差异及绘制样式的影响。 */
 const measure = (codePoint: number, font: NonNullable<ReturnType<typeof getFontInfo>>) => {
@@ -76,13 +75,13 @@ export const getGlyphMetrics = (fontFamily: string, mode: SideBearingMode = 'nat
     return metric && metric.advance !== units;
   })) return null;
 
-  const hanPadding = 30 * units / 1024;
+  const fixedPadding = 30 * units / 1024;
   return character => {
     if (!isSpacingCharacter(character)) return null;
     const metric = getMeasurement(character);
     if (!metric) return null;
     const { advance, left, right } = metric;
-    const padding = ideographs.test(character) ? hanPadding : 0;
+    const padding = ideographs.test(character) || fullWidthAndCircledNumbers.test(character) ? fixedPadding : 0;
     const newLeft = Math.ceil(left * 0.5 + padding);
     const newRight = Math.ceil(right * 0.5 + padding);
     const width = advance + newLeft - left + newRight - right;

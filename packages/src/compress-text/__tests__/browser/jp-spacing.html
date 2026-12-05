@@ -125,14 +125,19 @@ try {
   check(equal(make('あ').bounds.width, 861 * 38 / 1024), 'あ：占宽为 861/1024 em');
   check(equal(make('三').bounds.width, 1027 * 38 / 1024)
     && equal(make('ー').bounds.width, 907 * 38 / 1024), '旧版度量恢复汉字补白，长音符按文档参与缩减');
-  check(equal(make('０').bounds.width, 819 * 38 / 1024)
-    && equal(make('１').bounds.width, 660 * 38 / 1024), '全角数字按 1.9.2 的逐字占宽排版');
-  check(equal(make('日', 'native').bounds.width, 38), '原生模式保留字体原始占宽');
-  for (const content of ['コーヒー', 'スーパー', 'ーー', '々〆゛゜ゝゞ']) {
-    const text = make(content);
-    check(text.bounds.width < make(content, 'native').bounds.width && text.rubyList.some(ruby => ruby.bodyRun), `假名及额外字符参与缩减：${content}`);
+  for (const char of '０１①') {
+    const { advanceWidth, bbox } = font.glyphForCodePoint(char.codePointAt(0));
+    const left = Math.round(bbox.minX);
+    const right = Math.round(advanceWidth - bbox.maxX);
+    const width = advanceWidth - left - right + Math.ceil(left * 0.5 + 30) + Math.ceil(right * 0.5 + 30);
+    check(equal(make(char).bounds.width, width * 38 / 1024), `全角和带圈数字按单字减半补白：${char}`);
   }
-  for (const content of ['０１２３', 'ＡＢＣ', 'AV', 'ΩЖ', '。、「」【】（）！？・', '𠮷']) {
+  check(equal(make('日', 'native').bounds.width, 38), '原生模式保留字体原始占宽');
+  for (const content of ['コーヒー', 'スーパー', 'ーー', '々〆ゝゞ', 'ｰ', 'ﾞ', 'ﾟ']) {
+    const text = make(content);
+    check(text.bounds.width < make(content, 'native').bounds.width && text.rubyList.some(ruby => ruby.bodyRun), `汉字及假名相关字符参与缩减：${content}`);
+  }
+  for (const content of ['0123', 'ＡＢＣ', 'AV', 'ΩЖ', '。、「」【】（）！？・', '゛゜', '𠮷']) {
     const text = make(content);
     check(equal(text.bounds.width, make(content, 'native').bounds.width) && text.rubyList.every(ruby => !ruby.bodyRun), `原生度量保留：${content}`);
   }

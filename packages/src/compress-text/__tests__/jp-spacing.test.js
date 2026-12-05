@@ -35,10 +35,10 @@ test('loaded font metadata and restored digit widths come from the actual file',
   close(make(t, { text: 'あ', sideBearingMode: 'native' }).bounds.width, 38);
 });
 
-test('Han, kana and explicit marks trim margins without scaling the glyph', t => {
+test('Han and kana script letters trim margins without scaling the glyph', t => {
   close(make(t).bounds.width, 834 * 38 / 1024);
   close(make(t, { text: 'あ' }).bounds.width, 861 * 38 / 1024);
-  for (const char of '々〆゛゜ゝゞー') {
+  for (const char of '々〆ゝゞーｰﾞﾟ') {
     const text = make(t, { text: char });
     const original = make(t, { text: char, sideBearingMode: 'native' });
     assert.equal(isSpacingCharacter(char), true, char);
@@ -60,8 +60,8 @@ test('legacy spacing restores Kanji metrics and uses the current character class
   }
   close(legacy('々').width, 802 / 1024);
   close(legacy('ー').width, 907 / 1024);
-  for (const glyph of 'あア々〆゛゜ゝゞーヽヾｱ') assert.ok(legacy(glyph), glyph);
-  for (const glyph of ['０', 'A', '。', ' ', '𠮷', 'か\u3099']) {
+  for (const glyph of 'あア々〆ゝゞーｰﾞﾟヽヾｱ') assert.ok(legacy(glyph), glyph);
+  for (const glyph of ['0', 'A', '。', '゛', '゜', ' ', '𠮷', 'か\u3099']) {
     assert.equal(legacy(glyph), null, glyph);
   }
   const text = make(t);
@@ -70,6 +70,28 @@ test('legacy spacing restores Kanji metrics and uses the current character class
   text.set({ sideBearingMode: undefined });
   close(text.bounds.width, 38);
   assert.equal(text.rubyList[0].bodyRun, null);
+});
+
+test('legacy halves the margins of fullwidth and circled numbers and adds fixed padding', t => {
+  for (const char of '０１２３４５６７８９①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳') {
+    assert.equal(isSpacingCharacter(char), true, char);
+  }
+  const font = getFontInfo(fonts.fonts.get('ygo-jp'));
+  const legacy = getGlyphMetrics('ygo-jp', 'legacy', fonts.fonts);
+  for (const char of '０１①⑳') {
+    const { advanceWidth, bbox } = font.glyphForCodePoint(char.codePointAt(0));
+    const left = Math.round(bbox.minX);
+    const right = Math.round(advanceWidth - bbox.maxX);
+    const paddedLeft = Math.ceil(left * 0.5 + 30);
+    const paddedRight = Math.ceil(right * 0.5 + 30);
+    const offset = paddedLeft - left;
+    const width = advanceWidth + offset + paddedRight - right;
+    close(legacy(char).width, width / 1024);
+    close(legacy(char).offset, offset / 1024);
+    const text = make(t, { text: char });
+    close(text.bounds.width, width * 38 / 1024);
+    close(children(text.rubyList[0])[0].x, offset * 38 / 1024);
+  }
 });
 
 test('legacy spacing uses the native path for resources that already have proportional advances', t => {
@@ -96,13 +118,14 @@ test('legacy spacing supplies finite metrics for every eligible glyph', () => {
   assert.ok(count >= 6901, `covered ${count} eligible glyphs`);
 });
 
-test('digits, letters, punctuation, whitespace and uncovered characters keep native metrics', t => {
-  for (const char of ['０', '0', 'Ａ', 'A', 'Ω', 'Ж', '。', '、', '【', '】', '・', ' ', '　', '𠮷']) {
+test('halfwidth digits, other scripts, punctuation, symbols, whitespace and uncovered characters keep native metrics', t => {
+  for (const char of ['0', 'Ａ', 'A', 'Ω', 'Ж', '。', '、', '【', '】', '・', '゛', '゜', ' ', '　', '𠮷']) {
     assert.equal(getGlyphMetrics('ygo-jp', 'legacy')(char), null, char);
     const text = make(t, { text: `${char}X` });
     close(text.bounds.width, make(t, { text: `${char}X`, sideBearingMode: 'native' }).bounds.width);
     assert.ok(text.rubyList.every(ruby => !ruby.bodyRun), char);
   }
+  for (const char of '⑴⒈Ⓐ⓪㉑⓵❶㊀\u{1F10B}') assert.equal(isSpacingCharacter(char), false, char);
 });
 
 test('native and invalid spacing modes use native layout; mode changes replace old nodes', t => {
