@@ -5,7 +5,8 @@ import { getFontInfo } from '../utils/font-info.ts';
 const legacySideBearings = {
   han: { scale: 0.5, padding: 30 },
   kanaAndMarks: { scale: 0.5, padding: 0 },
-  numbers: { scale: 0.5, padding: 30 },
+  fullWidthDigits: { scale: 0.5, padding: 30 },
+  circledNumbers: { scale: 0.5, padding: 0 },
 };
 
 interface GlyphMeasurement {
@@ -25,12 +26,19 @@ export type SideBearingMode = 'native' | 'legacy';
 const scripts = /^[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}]$/u;
 const letter = /^\p{Letter}$/u;
 const ideographs = /^[\p{Unified_Ideograph}\uF900-\uFAFF\u{2F800}-\u{2FA1F}]$/u;
-const fullWidthAndCircledNumbers = /^[０-９①-⑳]$/u;
+const fullWidthDigits = /^[０-９]$/u;
+const circledNumbers = /^[①-⑳]$/u;
 const caches = new WeakMap<FontEntry, Map<string, GlyphMeasurement | null>>();
 
-export const isSpacingCharacter = (character: string) =>
-  Array.from(character).length === 1
-  && (fullWidthAndCircledNumbers.test(character) || (scripts.test(character) && letter.test(character)));
+const getLegacySideBearingRule = (character: string) => {
+  if (Array.from(character).length !== 1) return null;
+  if (fullWidthDigits.test(character)) return legacySideBearings.fullWidthDigits;
+  if (circledNumbers.test(character)) return legacySideBearings.circledNumbers;
+  if (!scripts.test(character) || !letter.test(character)) return null;
+  return ideographs.test(character) ? legacySideBearings.han : legacySideBearings.kanaAndMarks;
+};
+
+export const isSpacingCharacter = (character: string) => getLegacySideBearingRule(character) !== null;
 
 /** 只读取实际字体的 Regular 度量，消除 Canvas 后端边界差异及绘制样式的影响。 */
 const measure = (codePoint: number, font: NonNullable<ReturnType<typeof getFontInfo>>) => {
@@ -77,15 +85,11 @@ export const getGlyphMetrics = (fontFamily: string, mode: SideBearingMode = 'nat
   const { units, getMeasurement } = measurements;
 
   return character => {
-    if (!isSpacingCharacter(character)) return null;
+    const spacing = getLegacySideBearingRule(character);
+    if (!spacing) return null;
     const metric = getMeasurement(character);
     if (!metric) return null;
     const { advance, left, right } = metric;
-    const spacing = ideographs.test(character)
-      ? legacySideBearings.han
-      : fullWidthAndCircledNumbers.test(character)
-        ? legacySideBearings.numbers
-        : legacySideBearings.kanaAndMarks;
     const padding = spacing.padding * units / 1024;
     const newLeft = Math.ceil(left * spacing.scale + padding);
     const newRight = Math.ceil(right * spacing.scale + padding);

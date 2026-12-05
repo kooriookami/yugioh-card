@@ -72,20 +72,20 @@ test('legacy spacing restores Kanji metrics and uses the current character class
   assert.equal(text.rubyList[0].bodyRun, null);
 });
 
-test('legacy halves the margins of fullwidth and circled numbers and adds fixed padding', t => {
+test('legacy applies separate spacing rules to fullwidth digits and circled numbers', t => {
   for (const char of '０１２３４５６７８９①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳') {
     assert.equal(isSpacingCharacter(char), true, char);
   }
   const font = getFontInfo(fonts.fonts.get('ygo-jp'));
   const legacy = getGlyphMetrics('ygo-jp', 'legacy', fonts.fonts);
-  for (const char of '０１①⑳') {
+  for (const [char, padding] of [['０', 30], ['１', 30], ['①', 0], ['⑳', 0]]) {
     const { advanceWidth, bbox } = font.glyphForCodePoint(char.codePointAt(0));
     const left = Math.round(bbox.minX);
     const right = Math.round(advanceWidth - bbox.maxX);
-    const paddedLeft = Math.ceil(left * 0.5 + 30);
-    const paddedRight = Math.ceil(right * 0.5 + 30);
-    const offset = paddedLeft - left;
-    const width = advanceWidth + offset + paddedRight - right;
+    const adjustedLeft = Math.ceil(left * 0.5 + padding);
+    const adjustedRight = Math.ceil(right * 0.5 + padding);
+    const offset = adjustedLeft - left;
+    const width = advanceWidth + offset + adjustedRight - right;
     close(legacy(char).width, width / 1024);
     close(legacy(char).offset, offset / 1024);
     const text = make(t, { text: char });

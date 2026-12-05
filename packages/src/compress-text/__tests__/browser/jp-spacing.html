@@ -125,12 +125,12 @@ try {
   check(equal(make('あ').bounds.width, 861 * 38 / 1024), 'あ：占宽为 861/1024 em');
   check(equal(make('三').bounds.width, 1027 * 38 / 1024)
     && equal(make('ー').bounds.width, 907 * 38 / 1024), '旧版度量恢复汉字补白，长音符按文档参与缩减');
-  for (const char of '０１①') {
+  for (const [char, padding] of [['０', 30], ['１', 30], ['①', 0]]) {
     const { advanceWidth, bbox } = font.glyphForCodePoint(char.codePointAt(0));
     const left = Math.round(bbox.minX);
     const right = Math.round(advanceWidth - bbox.maxX);
-    const width = advanceWidth - left - right + Math.ceil(left * 0.5 + 30) + Math.ceil(right * 0.5 + 30);
-    check(equal(make(char).bounds.width, width * 38 / 1024), `全角和带圈数字按单字减半补白：${char}`);
+    const width = advanceWidth - left - right + Math.ceil(left * 0.5 + padding) + Math.ceil(right * 0.5 + padding);
+    check(equal(make(char).bounds.width, width * 38 / 1024), `${char} 的左右留白减半后各补 ${padding}u`);
   }
   check(equal(make('日', 'native').bounds.width, 38), '原生模式保留字体原始占宽');
   for (const content of ['コーヒー', 'スーパー', 'ーー', '々〆ゝゞ', 'ｰ', 'ﾞ', 'ﾟ']) {
