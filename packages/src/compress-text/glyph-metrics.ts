@@ -1,6 +1,9 @@
 import { fontFamilies, fontFamilyKey, getLoadedFontEntry, type FontEntry } from '../utils/font-loader.ts';
 import { getFontInfo } from '../utils/font-info.ts';
 
+const legacySideBearingScale = 0.5; // 每侧保留原留白的比例。
+const legacySideBearingPadding = 30; // 以 1024 UPM 为基准的每侧补白。
+
 interface GlyphMeasurement {
   advance: number;
   left: number;
@@ -75,15 +78,15 @@ export const getGlyphMetrics = (fontFamily: string, mode: SideBearingMode = 'nat
     return metric && metric.advance !== units;
   })) return null;
 
-  const fixedPadding = 30 * units / 1024;
+  const fixedPadding = legacySideBearingPadding * units / 1024;
   return character => {
     if (!isSpacingCharacter(character)) return null;
     const metric = getMeasurement(character);
     if (!metric) return null;
     const { advance, left, right } = metric;
     const padding = ideographs.test(character) || fullWidthAndCircledNumbers.test(character) ? fixedPadding : 0;
-    const newLeft = Math.ceil(left * 0.5 + padding);
-    const newRight = Math.ceil(right * 0.5 + padding);
+    const newLeft = Math.ceil(left * legacySideBearingScale + padding);
+    const newRight = Math.ceil(right * legacySideBearingScale + padding);
     const width = advance + newLeft - left + newRight - right;
     if (width <= 0) return null;
     return { width: width / units, offset: (newLeft - left) / units };
