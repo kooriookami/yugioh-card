@@ -1,8 +1,12 @@
 import { fontFamilies, fontFamilyKey, getLoadedFontEntry, type FontEntry } from '../utils/font-loader.ts';
 import { getFontInfo } from '../utils/font-info.ts';
 
-const legacySideBearingScale = 0.5; // 每侧保留原留白的比例。
-const legacySideBearingPadding = 30; // 以 1024 UPM 为基准的每侧补白。
+// scale 是每侧留白的保留比例，padding 是 1024 UPM 下的每侧补白。
+const legacySideBearings = {
+  han: { scale: 0.5, padding: 30 },
+  kanaAndMarks: { scale: 0.5, padding: 0 },
+  numbers: { scale: 0.5, padding: 30 },
+};
 
 interface GlyphMeasurement {
   advance: number;
@@ -22,7 +26,6 @@ const scripts = /^[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Scr
 const letter = /^\p{Letter}$/u;
 const ideographs = /^[\p{Unified_Ideograph}\uF900-\uFAFF\u{2F800}-\u{2FA1F}]$/u;
 const fullWidthAndCircledNumbers = /^[０-９①-⑳]$/u;
-const fullWidthSamples = ['日', 'あ'];
 const caches = new WeakMap<FontEntry, Map<string, GlyphMeasurement | null>>();
 
 export const isSpacingCharacter = (character: string) =>
@@ -72,21 +75,20 @@ export const getGlyphMetrics = (fontFamily: string, mode: SideBearingMode = 'nat
   const measurements = getGlyphMeasurements(fontFamily, fonts);
   if (!measurements) return null;
   const { units, getMeasurement } = measurements;
-  // 旧资源本身已有比例度量。按加载实例检查基准字，避免重复处理。
-  if (fullWidthSamples.some(character => {
-    const metric = getMeasurement(character);
-    return metric && metric.advance !== units;
-  })) return null;
 
-  const fixedPadding = legacySideBearingPadding * units / 1024;
   return character => {
     if (!isSpacingCharacter(character)) return null;
     const metric = getMeasurement(character);
     if (!metric) return null;
     const { advance, left, right } = metric;
-    const padding = ideographs.test(character) || fullWidthAndCircledNumbers.test(character) ? fixedPadding : 0;
-    const newLeft = Math.ceil(left * legacySideBearingScale + padding);
-    const newRight = Math.ceil(right * legacySideBearingScale + padding);
+    const spacing = ideographs.test(character)
+      ? legacySideBearings.han
+      : fullWidthAndCircledNumbers.test(character)
+        ? legacySideBearings.numbers
+        : legacySideBearings.kanaAndMarks;
+    const padding = spacing.padding * units / 1024;
+    const newLeft = Math.ceil(left * spacing.scale + padding);
+    const newRight = Math.ceil(right * spacing.scale + padding);
     const width = advance + newLeft - left + newRight - right;
     if (width <= 0) return null;
     return { width: width / units, offset: (newLeft - left) / units };

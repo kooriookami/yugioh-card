@@ -94,14 +94,25 @@ test('legacy halves the margins of fullwidth and circled numbers and adds fixed 
   }
 });
 
-test('legacy spacing uses the native path for resources that already have proportional advances', t => {
+test('legacy spacing adjusts proportional Han and kana advances from the loaded font', t => {
   const entry = { status: 'loaded', fontData: fonts.fonts.get('ygo-jp').fontData };
+  const loadedFonts = new Map([['ygo-jp', entry]]);
   const font = getFontInfo(entry);
   const glyphForCodePoint = font.glyphForCodePoint.bind(font);
-  t.mock.method(font, 'glyphForCodePoint', code => code === 0x65e5
-    ? { advanceWidth: 834, bbox: { minX: 158, maxX: 681 } }
-    : glyphForCodePoint(code));
-  assert.equal(getGlyphMetrics('ygo-jp', 'legacy', new Map([['ygo-jp', entry]])), null);
+  const proportionalGlyphs = new Map([
+    ['日'.codePointAt(0), { advanceWidth: 834, bbox: { minX: 158, maxX: 681 } }],
+    ['あ'.codePointAt(0), { advanceWidth: 779, bbox: { minX: 40, maxX: 738 } }],
+  ]);
+  t.mock.method(font, 'glyphForCodePoint', code => proportionalGlyphs.get(code) ?? glyphForCodePoint(code));
+
+  const legacy = getGlyphMetrics('ygo-jp', 'legacy', loadedFonts);
+  for (const char of '日あ') {
+    const text = withTextLayoutContext({ fontVersion: 0, loadedFonts }, () => make(t, { text: char }));
+    assert.ok(text.rubyList[0].bodyRun, char);
+    const metrics = legacy(char);
+    close(text.bounds.width, metrics.width * 38);
+    close(children(text.rubyList[0])[0].x, metrics.offset * 38);
+  }
 });
 
 test('legacy spacing supplies finite metrics for every eligible glyph', () => {
@@ -167,17 +178,18 @@ test('glyph measurement is shared across text instances and remains demand-drive
   assert.equal(getGlyphMetrics('ygo-jp', 'native', loadedFonts), null);
   assert.deepEqual(measurements, [], 'native layout does not measure any glyph');
   const first = getGlyphMetrics('ygo-jp', 'legacy', loadedFonts);
+  assert.deepEqual(measurements, [], 'creating the resolver does not measure any glyph');
   first('日'); first('日');
-  assert.deepEqual(measurements, ['日', 'あ'], 'legacy spacing only measures the baseline samples and requested glyphs');
+  assert.deepEqual(measurements, ['日'], 'legacy spacing measures only requested glyphs');
   for (const fontVersion of [0, 1, 7]) {
     withTextLayoutContext({ fontVersion, loadedFonts }, () => make(t, { text: '[日(X)]', fontSize: 20 + fontVersion }));
   }
   assert.equal(measurements.filter(char => char === '日').length, 1, 'another instance, size or card version does not remeasure the glyph');
   const second = getGlyphMetrics('ygo-jp', 'legacy', loadedFonts);
   second('日');
-  assert.deepEqual(measurements, ['日', 'あ'], 'a new resolver reuses the baseline metrics');
+  assert.deepEqual(measurements, ['日'], 'a new resolver reuses the baseline metrics');
   second('ア'); second('ア');
-  assert.deepEqual(measurements, ['日', 'あ', 'ア']);
+  assert.deepEqual(measurements, ['日', 'ア']);
 });
 
 test('spacing supports another family and another font unit grid without a generated profile', t => {
