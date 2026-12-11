@@ -45,7 +45,7 @@ const makeCard = (t, fonts, family = 'ygo-jp') => {
     card.draws++;
     if (!card.label) {
       card.label = new CompressText();
-      card.native = new Text({ text: '０', fontSize: 38 });
+      card.native = new Text({ text: 'A', fontSize: 38 });
       card.leafer.children.push(card.label, card.native);
     }
     card.label.set({ text: card.data.text, fontFamily: card.data.family, fontSize: 38, width: 1000, textAlign: 'left', sideBearingMode: 'legacy' });
@@ -208,7 +208,7 @@ test('Node cards follow actual FontLibrary registration and cache hits retain th
   assert.notEqual(card.nativePosition, native, 'ordinary Text measurements are invalidated too');
   const context = new skia.Canvas(100, 100).getContext('2d');
   context.font = `38px "${family}"`;
-  close(card.nativePosition, context.measureText('０').width);
+  close(card.nativePosition, context.measureText(card.native.text).width);
   assert.equal(getNodeFontResource(`${directory}/a`, skia), a);
   assert.equal(getLoadedFontEntry(family, skia.FontLibrary), b.fonts.get(family), 'cached A did not register a face again');
   card.setData({ text: '日日' });
