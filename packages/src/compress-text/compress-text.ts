@@ -28,6 +28,8 @@ import { getBodyScaleX, getFittedRtWidth, getRtStretchSpacing, lastSegmentUnscal
 import { AnnotationLine, layoutAnnotationLines, type AnnotationOverhangLayout } from './layout/annotation-overhang.ts';
 import { getPunctuationSpacing, isInvisibleLayoutText, LinePunctuation, type PunctuationLayout, type PunctuationSpacing, type PunctuationTrim } from './layout/line-punctuation.ts';
 import { trialLayoutHeight } from './layout/trial-layout.ts';
+import { layoutJpEffect } from './layout/jp-effect.ts';
+import type { JpParagraphOptions } from './layout/jp-paragraph.ts';
 import type {
   Annotation, BreakUnit, CompressTextOptions, HardBreakSegment,
   ParsedRuby, RubyLayout, TextItem, TextLeafStyle, TextPaint, TextSettings,
@@ -75,6 +77,7 @@ export class CompressText extends TextGroup {
   #itemPunctuation?: LinePunctuation;
   #lineTrims?: Map<number, PunctuationSpacing>;
   #lineLayout?: AnnotationOverhangLayout;
+  #jpParagraph?: JpParagraphOptions;
 
   // 这些实例选项由 set() 统一赋值，并用 Group 的属性保存位置和尺寸。
   declare text: TextSettings['text'];
@@ -221,6 +224,17 @@ export class CompressText extends TextGroup {
     const defaults = this.defaultData as unknown as Record<string, unknown>;
     const properties = this as unknown as Record<string, unknown>;
     Object.keys(data).forEach(key => {
+      if (key === 'jpParagraph') {
+        const next = values[key] as JpParagraphOptions | undefined;
+        const prev = this.#jpParagraph;
+        if (!!prev !== !!next || prev?.material !== next?.material ||
+          prev?.compact !== next?.compact || prev?.shrink !== next?.shrink) {
+          this.#jpParagraph = next && { ...next };
+          needCompressText = true;
+          changed = true;
+        }
+        return;
+      }
       if (key === 'punctuationTrim') {
         const trim = values[key] as PunctuationTrim | undefined;
         if (this.#punctuationTrim !== trim) {
@@ -650,12 +664,42 @@ export class CompressText extends TextGroup {
     this.rebuildParseCache();
     this.resetGroup();
     this.createRuby();
-    this.compressRuby();
-    this.alignRuby();
-    this.placeRt();
+    if (!this.#layoutJpParagraphs(metrics)) {
+      this.compressRuby();
+      this.alignRuby();
+      this.placeRt();
+    }
     this.createGradient();
     this.createBounds();
     this.add(this.group!);
+  }
+
+  #layoutJpParagraphs(metrics: GlyphResolver | null) {
+    if (!this.#jpParagraph || sideBearingModes.get(this) !== 'optical' || !metrics?.clearance ||
+      this.textAlign !== 'justify' || this.textJustifyLast || !this.width || !this.height ||
+      this.compressSegments.length || this.letterSpacing || this.wordSpacing || this.rtLetterSpacing ||
+      this.strokeWidth || this.rtStrokeWidth || this.gradient || this.rtScaleXOverride !== null ||
+      this.currentLine + 1 <= this.hardBreakSegments.length || this.constructor !== CompressText) return false;
+    const plan = layoutJpEffect(this.hardBreakSegments, metrics, {
+      width: this.width,
+      height: this.height,
+      fontSize: this.fontSize * this.fontSizeScale,
+      fontSizeScale: this.fontSizeScale,
+      lineHeight: this.getLineHeight(),
+      maxLetterSpacing: this.#maxRtLetterSpacing(),
+      rtOffset: this.rtOffsetY * this.fontSizeScale,
+    }, this.#jpParagraph);
+    if (!plan) return false;
+    this.lastSegmentScaleX = plan.lastScale;
+    this.currentLine = plan.rows.length - 1;
+    this.currentX = plan.rows[this.currentLine].width;
+    this.currentY = this.currentLine * this.getLineHeight();
+    this.#lineTrims?.clear();
+    plan.rows.forEach(({ trimStart, trimEnd }, line) => {
+      if (trimStart || trimEnd) this.#lineTrims?.set(line, { start: trimStart, end: trimEnd });
+    });
+    this.updateRubyLineMap();
+    return true;
   }
 
   /**

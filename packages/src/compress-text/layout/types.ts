@@ -2,6 +2,7 @@ import type { IGroup, IFill, IFontWeight, IGroupInputData, IStroke, ITextInputDa
 import type { BodyRun } from '../body-run.ts';
 import type { SideBearingMode } from '../glyph-metrics.ts';
 import type { PunctuationSpacing, PunctuationTrim } from './line-punctuation.ts';
+import type { JpParagraphOptions } from './jp-paragraph.ts';
 
 export interface TextSettings {
   text: string | number;
@@ -40,6 +41,7 @@ export interface TextSettings {
 
 export type CompressTextOptions = IGroupInputData & Partial<TextSettings> & {
   sideBearingMode?: SideBearingMode;
+  jpParagraph?: JpParagraphOptions;
   punctuationTrim?: PunctuationTrim;
 };
 export type TextPaint = Omit<ITextInputData, 'stroke'> & { stroke?: IStroke | null };

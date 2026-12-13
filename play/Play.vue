@@ -15,7 +15,7 @@
       <p v-if="fontLoadError" class="test-status" role="status">{{ fontLoadError }}</p>
     </header>
 
-    <div class="content">
+    <div class="content" :class="{ 'wide-preview': editableConfig.jpParagraph }">
       <section class="test-panel">
         <header class="preview-header">
           <h2>{{ currentCase.label }}</h2>
@@ -23,6 +23,7 @@
             最近一次渲染 {{ formatRenderCost(renderCost) }}
           </span>
           <p class="test-description">{{ currentCase.description }}</p>
+          <p v-if="editableConfig.jpParagraph" class="test-description" aria-live="polite">{{ layoutSummary }}</p>
         </header>
         <div class="test-stage">
           <div ref="leaferRef" class="leafer-host" :style="{ minWidth: Math.max(540, editableConfig.width ?? 0) + 'px' }" />
@@ -57,6 +58,21 @@
               <el-radio-button value="native">字体原始留白</el-radio-button>
             </el-radio-group>
           </div>
+
+          <template v-if="editableConfig.sideBearingMode === 'optical' && editableConfig.jpParagraph && editableConfig.textAlign === 'justify' && !editableConfig.compressSegments.length">
+            <label class="field field-switch">
+              <span>允许负字距</span>
+              <el-switch
+                v-model="editableConfig.jpParagraph.shrink"
+                :active-value="jpParagraph.shrink"
+                :inactive-value="0"
+              />
+            </label>
+            <label class="field field-switch">
+              <span>尝试减少一行</span>
+              <el-switch v-model="editableConfig.jpParagraph.compact" />
+            </label>
+          </template>
 
           <label class="field">
             <span>宽度</span>
@@ -160,9 +176,11 @@
 import { Leafer } from 'leafer-unified';
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { CompressText } from '/packages/src/compress-text';
+import { jpParagraph } from '/packages/src/compress-text/layout/jp-paragraph.ts';
 import { parseBreakText, splitBreakWordWithBracket } from '/packages/src/compress-text/breaking/split-break-word.ts';
 import { loadFontBrowser } from '/packages/src/utils/font-loader.ts';
 import { resourcePath } from '@/assets/resource-path.js';
+import jpExamples from './jp-paragraphs.json';
 
 const rubyPlainTextPattern = /\[([^\[\]()]+)\(([^\[\]()]*)\)]/g;
 
@@ -175,6 +193,7 @@ const previewBaseConfig = {
   text: '',
   fontFamily: 'ygo-sc',
   sideBearingMode: 'native',
+  jpParagraph: undefined,
   punctuationTrim: undefined,
   width: 0,
   height: 0,
@@ -193,6 +212,7 @@ const editableConfig = reactive({ ...previewBaseConfig });
 const segmentCount = computed(() => 1 + parseBreakText(editableConfig.text).filter(group => group.some(item => item.text === '\n')).length);
 const renderCost = ref(null);
 const fontLoadError = ref('');
+const layoutSummary = ref('');
 
 // 移除假名
 const removeKanjiKana = (text = '') => {
@@ -200,6 +220,24 @@ const removeKanjiKana = (text = '') => {
 };
 
 const cases = [
+  ...jpExamples.map(card => ({
+    id: card.cardNumber,
+    label: card.cardNumber,
+    description: `${card.name}。两端对齐时可对比负字距与短末行处理。`,
+    config: {
+      text: card.cardText,
+      fontFamily: 'ygo-jp',
+      sideBearingMode: 'optical',
+      punctuationTrim: 'both',
+      width: 1172,
+      height: card.monsterTypeLine ? 385 - 46 * 1.17 - 60 : 385,
+      fontSize: 38,
+      lineHeight: 1.17,
+      rtFontSize: 13,
+      rtOffsetY: -6,
+      jpParagraph: { material: !!card.monsterTypeLine, compact: false, shrink: jpParagraph.shrink },
+    },
+  })),
   {
     id: 'jp-spacing',
     label: '日文字距',
@@ -280,7 +318,7 @@ const currentConfigText = computed(() => {
 });
 
 const loadCaseConfig = () => {
-  Object.assign(editableConfig, previewBaseConfig, currentCase.value.config);
+  Object.assign(editableConfig, previewBaseConfig, structuredClone(currentCase.value.config));
 };
 
 const resetCurrentCase = () => {
@@ -322,6 +360,16 @@ const getRenderMetricClass = value => {
   return 'render-metric-ok';
 };
 
+const updateLayoutSummary = () => {
+  const text = compressTextRef.value;
+  if (!text || !editableConfig.jpParagraph) return;
+  const counts = [...text.rubyLineMap.values()].map(items => {
+    const line = items.map(item => item.text).join('').replace(/\n$/, '');
+    return text.getTextCharLength(line);
+  });
+  layoutSummary.value = `${counts.length} 行 · 每行字数 ${counts.join(' / ')} · 末段横向倍率 ${(text.lastSegmentScaleX * 100).toFixed(1)}%`;
+};
+
 const updatePreview = () => {
   if (!compressTextRef.value) {
     return;
@@ -332,6 +380,7 @@ const updatePreview = () => {
   renderCost.value = measureRenderCost(() => {
     compressTextRef.value.set({ ...nextConfig });
   });
+  updateLayoutSummary();
 };
 
 onMounted(async () => {
@@ -348,6 +397,7 @@ onMounted(async () => {
   updatePreview();
   try {
     await loadFontBrowser(`${resourcePath}/yugioh/font`);
+    updateLayoutSummary();
     document.body.dataset.testState = 'ready';
   } catch (error) {
     fontLoadError.value = `字体加载失败：${error.message}`;
@@ -455,8 +505,13 @@ loadCaseConfig();
 }
 
 .field-full,
-.inspector-grid {
+.inspector-grid,
+.wide-preview > .test-panel:first-child {
   grid-column: 1 / -1;
+}
+
+.wide-preview .inspector-grid {
+  grid-column: auto;
 }
 
 .field-switch {

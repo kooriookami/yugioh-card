@@ -54,6 +54,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `linkArrows` | `number[]` | `[]` | [リンクマーカーの位置](#link-arrows) |
 | `cardText` | `string` | `''` | カードテキスト。`\n` で段を区切る |
 | `compressCardTextSegments` | `number[]` | `[]` | 指定した段を各1行に収める。段番号は `1` から |
+| `preferFewerCardTextLines` | `boolean` | `false` | 日本語の本文がわずかに行幅を超える場合、字間を詰めて行数を減らす |
 | `cardTextAlign` | `enum` | `'justify'` | `left` 左揃え、`center` 中央揃え、`right` 右揃え、`justify` 両端揃え |
 | `bodyTextFontSizeScale` | `number` | `1` | カードテキスト、ペンデュラム効果、およびそれぞれのルビの文字サイズ倍率 |
 | `bodyTextStrokeWidth` | `number` | `0` | カードテキスト、ペンデュラム効果、種族・種類行、およびそれぞれのルビの縁取り幅 |
@@ -65,6 +66,12 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `show20thAnniversaryMark` | `boolean` | `false` | 20周年マークを表示 |
 | `roundCorners` | `boolean` | `true` | 角を丸める |
 | `renderScale` | `number` | `1` | カードの基準サイズに対する倍率 |
+
+### 日本語の効果テキスト {#jp-effect-text}
+
+日本語の標準スタイルで両端揃えにした複数行の `cardText` は、行ごとに字間を調整し、残りの高さに合わせて横方向の縮小率を選びます。明示的な改行は維持されます。最終行に数文字だけ残る場合は `card.setData({ preferFewerCardTextLines: true })` を試してください。行数が変わらない場合もあります。
+
+段落を指定して圧縮する場合、本文の縁取りを有効にした場合、または両端揃え以外の場合は、通常の組版処理を使用します。カード名、種族欄、ペンデュラム効果欄には影響しません。
 
 ### リンクマーカーと LINK の数値 {#link-arrows}
 

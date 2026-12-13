@@ -26,6 +26,8 @@ export interface GlyphResolver {
   (character: string): GlyphMetric | null;
   /** 在相邻两个逻辑字框之间增加的距离，单位 em。 */
   pair?(first: string, second: string): number;
+  /** 光学调整后的轮廓间距，按 1024u/em 归一化。 */
+  clearance?(first: string, second: string): number;
 }
 
 export type SideBearingMode = 'native' | 'title' | 'optical';

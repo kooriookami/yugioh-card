@@ -59,6 +59,7 @@ import { ElButton, ElInput } from 'element-plus';
 import 'element-plus/es/components/button/style/css';
 import 'element-plus/es/components/input/style/css';
 import { createApp, h, ref } from 'vue';
+import paragraphs from '/play/jp-paragraphs.json';
 
 const mode = new URLSearchParams(location.search).has('package') ? 'package' : 'source';
 const results = [], temporary = [], views = [], cards = [], unhandled = [];
@@ -118,6 +119,18 @@ try {
   };
   const before = make('日あー');
   const optical = make('フィールド。そ', 'optical');
+  const paragraph = make(paragraphs[0].cardText, 'optical', {
+    width: 1172, height: 385, lineHeight: 1.17, rtFontSize: 13, textAlign: 'justify',
+    punctuationTrim: 'both', jpParagraph: {},
+  });
+  const lineEnds = (text, skip = 0) => {
+    let length = 0;
+    return [...text.rubyLineMap.values()].slice(skip).map(line => {
+      length += Array.from(line.map(r => r.text).join('')).length;
+      return length;
+    }).join(',');
+  };
+  check(paragraph.rubyList.every(ruby => !ruby.bodyRun), '段落排版等待真实字形度量');
   check(optical.rubyList.every(ruby => !ruby.bodyRun), '字体尚未加载时光学字距使用原生预览');
   check(before.bounds.width > 0 && before.rubyList.every(ruby => !ruby.bodyRun), '字体未加载时 fallback 预览可见，尚未裁减留白');
   const resource = getBrowserFontResource(`${resourcePath}/yugioh/font`);
@@ -126,6 +139,7 @@ try {
   await fetch('/jp-test-release', { method: 'POST' });
   await resource.promise;
   await Promise.all(cards.map(card => card.ready));
+  check(lineEnds(paragraph) === '33,70,107,144,179,215,245', '字体就绪后按整段选择断点');
   check(before.rubyList.some(ruby => ruby.bodyRun), '独立 CompressText 在二进制字体注册完成后自动重排');
   const font = getFontInfo(resource.fonts.get('ygo-jp'));
   const origins = optical.rubyList.flatMap(ruby => ruby.rubyNode.children.map(node => ruby.rubyNode.x + node.x));
@@ -209,6 +223,16 @@ try {
     check(png.startsWith('data:image/png;base64,') && png.length > 10000, `${card.tag} 实际 PNG 导出成功`);
     exports.push(png.length);
   }
+  cards[0].setData({ ...paragraphs[1], preferFewerCardTextLines: true });
+  await cards[0].ready;
+  check(lineEnds(cards[0].cardTextNode) === '37,74,111,146,183', '减少短末行选项作用于日文正文');
+  cards[0].setData({ ...paragraphs[2], preferFewerCardTextLines: false });
+  await cards[0].ready;
+  const linkBody = cards[0].cardTextNode;
+  check(lineEnds(linkBody, 1) === '43,85,129,172,216' && equal(linkBody.lastSegmentScaleX, 0.82),
+    '素材行保留原宽，剩余空间由效果段联合选行和压缩');
+  check(linkBody.rubyList.filter(r => r.line === 0 || /^[①②]$/u.test(r.text)).every(r => r.rubyNode.scaleX === 1),
+    '素材条件和带圈数字不参与末段压缩');
   cards[0].setData({ language: 'en', name: 'Normal English', cardText: 'Normal English' });
   await cards[0].ready;
   check(cards[0].nameNode.rubyList.every(ruby => !ruby.bodyRun), '切换英文后恢复原生路径');

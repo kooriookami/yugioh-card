@@ -54,6 +54,7 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `linkArrows` | `number[]` | `[]` | [Link Arrow positions](#link-arrows) |
 | `cardText` | `string` | `''` | Card Text. `\n` starts a new segment |
 | `compressCardTextSegments` | `number[]` | `[]` | Fit each selected segment on one line. Numbering starts at `1` |
+| `preferFewerCardTextLines` | `boolean` | `false` | Try to save a line by tightening Japanese card text when it just exceeds the available width |
 | `cardTextAlign` | `enum` | `'justify'` | `left` Left, `center` Centered, `right` Right, `justify` Justified |
 | `bodyTextFontSizeScale` | `number` | `1` | Font size multiplier for Card Text, Pendulum Effect, and their ruby text |
 | `bodyTextStrokeWidth` | `number` | `0` | Stroke width for Card Text, Pendulum Effect, the monster type line, and their ruby text |
@@ -65,6 +66,12 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `show20thAnniversaryMark` | `boolean` | `false` | Show the 20th anniversary mark |
 | `roundCorners` | `boolean` | `true` | Round the corners |
 | `renderScale` | `number` | `1` | Scale relative to native dimensions |
+
+### Japanese effect text {#jp-effect-text}
+
+With the default Japanese style and justified alignment, multiline `cardText` adjusts spacing on each line and chooses a horizontal scale to fit the available height. Explicit line breaks are preserved. If only a few characters wrap onto the last line, try `card.setData({ preferFewerCardTextLines: true })`. The line count may stay the same.
+
+Explicit segment compression, body text strokes and other alignments use the general layout rules. The option leaves the card name, monster type line and Pendulum Effect box unchanged.
 
 ### Link Arrows and Link Rating {#link-arrows}
 

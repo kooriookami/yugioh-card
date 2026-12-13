@@ -6,6 +6,7 @@ import type { TextLeafStyle, TextPaint } from './layout/types.ts';
 
 export interface BodyRun {
   node: IGroup;
+  segments: readonly BodySegment[];
   width: number;
   first?: string;
   last?: string;
@@ -49,6 +50,7 @@ export const createBodyRun = (style: TextLeafStyle, metrics: GlyphResolver | nul
   const last = segments.at(-1)!;
   const run: BodyRun = {
     node,
+    segments,
     width: 0,
     first: first.metric ? first.text : undefined,
     last: last.metric ? last.text : undefined,

@@ -54,7 +54,7 @@ const getDelta = (a: string, b: string, distance: number, isRegular: (char: stri
 export const createJpSpacing = (mode: 'title' | 'optical', measurements: GlyphMeasurements, baseMetric: GlyphResolver): GlyphResolver => {
   const { units, getMeasurement } = measurements;
   const title = mode === 'title';
-  const pairs = new Map<string, number>();
+  const pairs = new Map<string, { gap: number; clearance: number }>();
   const metrics = new Map<string, GlyphMetric>();
   const resolve = (char: string) => {
     const cached = metrics.get(char);
@@ -65,41 +65,42 @@ export const createJpSpacing = (mode: 'title' | 'optical', measurements: GlyphMe
   };
 
   const isRegular = (char: string) => !circled.test(char) && !!baseMetric(char);
-  const adjust = (a: string, b: string, letters: boolean) => {
-    const first = resolve(a);
-    const second = resolve(b);
-    if (!first || !second) return 0;
-    const before = getMeasurement(a)!;
-    const after = getMeasurement(b)!;
-    const distance = getContourDistance(before.glyph, after.glyph, units);
-    if (distance === null) return 0;
-    if (letters) {
+  const adjust = (a: string, b: string, distance: number, trimRight: number, trimLeft: number) => {
+    if (latin.test(a) !== latin.test(b) || /[！？]/u.test(a + b)) return 0;
+    if (latin.test(a)) {
       const delta = optical.tracking - optical.strength * distance;
       return (title ? Math.min(0, delta) : delta) / 1024;
     }
 
     // 全角标点只扣相邻一侧多出的空白。用半角框估算距离，再扣掉单字框已做的调整。
     // 例如「。そ」两字绘制原点的间距应为 512 - 100 = 412u。
-    const trimRight = before.advance / units - first.width + first.offset;
-    const trimLeft = -second.offset;
     const removed = (closing.test(a) || centered.test(a) ? trimRight : 0)
       + (opening.test(b) || centered.test(b) ? trimLeft : 0);
     const delta = getDelta(a, b, distance - removed * 1024, isRegular);
     return delta / 1024 - removed + trimRight + trimLeft;
   };
 
+  // 断行和光学字偶距共用轮廓。未知轮廓不提供额外的收紧额度。
+  const measurePair = (a: string, b: string) => {
+    const key = a + b;
+    const cached = pairs.get(key);
+    if (cached) return cached;
+    const first = resolve(a);
+    const second = resolve(b);
+    const before = getMeasurement(a);
+    const after = getMeasurement(b);
+    const distance = before && after ? getContourDistance(before.glyph, after.glyph, units) : null;
+    const trimRight = first && before ? before.advance / units - first.width + first.offset : 0;
+    const trimLeft = second ? -second.offset : 0;
+    const gap = first && second && distance !== null ? adjust(a, b, distance, trimRight, trimLeft) : 0;
+    const clearance = distance === null ? 0 : distance + (gap - trimRight - trimLeft) * 1024;
+    const value = { gap, clearance };
+    if (pairs.size >= 16384) pairs.clear();
+    pairs.set(key, value);
+    return value;
+  };
   return Object.assign(resolve, {
-    pair(a: string, b: string) {
-      // 西文只计算相邻字母，卡名只收紧可交错的字形。
-      const firstLatin = latin.test(a);
-      if (firstLatin !== latin.test(b) || (title && !firstLatin)) return 0;
-      const key = a + b;
-      const cached = pairs.get(key);
-      if (cached !== undefined) return cached;
-      const value = /[！？]/u.test(key) ? 0 : adjust(a, b, firstLatin);
-      if (pairs.size >= 16384) pairs.clear();
-      pairs.set(key, value);
-      return value;
-    },
+    pair: (a: string, b: string) => title && !(latin.test(a) && latin.test(b)) ? 0 : measurePair(a, b).gap,
+    clearance: (a: string, b: string) => measurePair(a, b).clearance,
   });
 };
