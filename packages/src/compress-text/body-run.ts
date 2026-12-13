@@ -7,6 +7,8 @@ import type { TextLeafStyle, TextPaint } from './layout/types.ts';
 export interface BodyRun {
   node: IGroup;
   width: number;
+  first?: string;
+  last?: string;
   resize(fontSize: number, lineHeight: number): number;
   paint(data: TextPaint): void;
 }
@@ -14,6 +16,7 @@ export interface BodyRun {
 interface BodySegment {
   text: string;
   metric: GlyphMetric | null;
+  gap?: number;
   node?: IText;
 }
 
@@ -30,7 +33,9 @@ export const createBodyRun = (style: TextLeafStyle, metrics: GlyphResolver | nul
     const metric = metrics(character);
     if (metric) {
       flush();
-      segments.push({ text: character, metric });
+      const previous = segments.at(-1);
+      const gap = previous?.metric ? metrics.pair?.(previous.text, character) : undefined;
+      segments.push({ text: character, metric, gap });
     } else native += character;
   }
   flush();
@@ -40,9 +45,13 @@ export const createBodyRun = (style: TextLeafStyle, metrics: GlyphResolver | nul
     segment.node = new Text({ ...style, text: segment.text, letterSpacing: segment.metric ? 0 : style.letterSpacing } as ITextInputData);
     node.add(segment.node);
   }
+  const first = segments[0];
+  const last = segments.at(-1)!;
   const run: BodyRun = {
     node,
     width: 0,
+    first: first.metric ? first.text : undefined,
+    last: last.metric ? last.text : undefined,
     resize(fontSize, lineHeight) {
       let x = 0;
       const spacing = style.letterSpacing * fontSize / style.fontSize;
@@ -50,6 +59,7 @@ export const createBodyRun = (style: TextLeafStyle, metrics: GlyphResolver | nul
         const { node, metric } = segment;
         const text = node!;
         text.set({ fontSize, lineHeight, letterSpacing: metric ? 0 : spacing });
+        if (segment.gap) x += segment.gap * fontSize;
         text.x = x + (metric ? metric.offset * fontSize : 0);
         x += metric ? metric.width * fontSize + spacing : text.getBounds('content', 'inner').width;
       }

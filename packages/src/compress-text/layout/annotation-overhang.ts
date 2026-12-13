@@ -3,6 +3,7 @@ import { isInvisibleLayoutText, LinePunctuation, type PunctuationLayout } from '
 import type { BreakUnit, HardBreakSegment, RubyLayout, TextItem } from './types.ts';
 
 export interface AnnotationOverhangLayout {
+  fontSize: number;
   maxOverhang: number;
   maxLetterSpacing: number;
   strokeOutset: number;
@@ -12,6 +13,7 @@ export interface AnnotationOverhangLayout {
 export class AnnotationLine {
   readonly punctuation = new LinePunctuation();
   advance = 0;
+  #previousScale?: number;
   #lastRuby?: RubyLayout;
   #lastEnd = 0;
   #lastOutset = 0;
@@ -19,18 +21,19 @@ export class AnnotationLine {
   #trailingSpace = 0;
   #layout: AnnotationOverhangLayout;
   #punctuationLayout?: PunctuationLayout;
-  #writePadding: boolean;
+  #commit: boolean;
 
-  constructor(layout: AnnotationOverhangLayout, punctuationLayout?: PunctuationLayout, writePadding = false) {
+  constructor(layout: AnnotationOverhangLayout, punctuationLayout?: PunctuationLayout, commit = false) {
     this.#layout = layout;
     this.#punctuationLayout = punctuationLayout;
-    this.#writePadding = writePadding;
+    this.#commit = commit;
   }
 
   reset() {
     this.punctuation.reset();
     this.advance = this.#lastEnd = this.#lastOutset = this.#lastBorrowLeft = this.#trailingSpace = 0;
     this.#lastRuby = undefined;
+    this.#previousScale = undefined;
   }
 
   #padding(borrowRight: number) {
@@ -57,7 +60,7 @@ export class AnnotationLine {
   }
 
   #writeLastPadding(padding: number) {
-    if (!this.#writePadding || !this.#lastRuby) return;
+    if (!this.#commit || !this.#lastRuby) return;
     this.#lastRuby.paddingLeft = this.#lastRuby.paddingRight = padding;
   }
 
@@ -70,6 +73,12 @@ export class AnnotationLine {
 
   #add(item: TextItem, scaleX: number) {
     const { ruby, rt } = item;
+    // 字偶只属于同一行。末段有不缩放的符号时，按较小倍率调整间隔。
+    const gap = ruby.pairGapEm && this.#previousScale !== undefined
+      ? ruby.pairGapEm * this.#layout.fontSize * Math.min(this.#previousScale, scaleX) : 0;
+    this.#previousScale = scaleX;
+    this.advance += gap;
+    if (this.#commit) ruby.gapBefore = gap;
     const bodyWidth = ruby.originalWidth * scaleX;
     const occupied = bodyWidth + (rt.minWidth === undefined ? (ruby.paddingLeft || 0) + (ruby.paddingRight || 0) : 0);
     if (this.#punctuationLayout) this.punctuation.add(item, bodyWidth, occupied, scaleX, this.#punctuationLayout);
@@ -91,6 +100,12 @@ export class AnnotationLine {
     let borrowLeft: number;
     if (this.#lastRuby) {
       const available = this.advance - this.#lastEnd + Math.max(0, -this.#lastOutset) + Math.max(0, -outset);
+      // 负字距可以让正文的笔画交错，但不能让两组注音重叠。
+      if (available < 0 && gap < 0) {
+        const correction = Math.min(-available, -gap);
+        this.advance += correction;
+        if (this.#commit) ruby.gapBefore = gap + correction;
+      }
       const requestedRight = Math.min(Math.max(0, this.#lastOutset), maxOverhang);
       const requested = requestedRight + requestedLeft;
       const share = requested ? Math.min(1, Math.max(0, available) / requested) : 0;

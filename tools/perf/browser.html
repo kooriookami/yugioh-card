@@ -83,7 +83,7 @@ try {
   for (const [index, data] of cases.entries()) {
     progress(`文本 ${index + 1}/${cases.length}`);
     const view = new Leafer({ view: host, width: 1400, height: 650 });
-    const text = createText({ fontFamily: 'ygo-jp', fontSize: 38, rtFontSize: 13, rtOffsetY: -6, width: 1175, sideBearingMode: 'legacy', ...data });
+    const text = createText({ fontFamily: 'ygo-jp', fontSize: 38, rtFontSize: 13, rtOffsetY: -6, width: 1175, sideBearingMode: 'optical', ...data });
     view.add(text);
     try { output.text.push(await capture(text, view)); }
     finally { view.destroy(true); }
@@ -100,7 +100,7 @@ try {
   }
   for (const extra of [{}, { gradient: true }, { strokeWidth: 1, rtStrokeWidth: 1 }, { sideBearingMode: 'native' }, { height: 35, autoSmallSize: true, smallFontSize: 12 }]) {
     const view = new Leafer({ view: host, width: 1400, height: 650 });
-    const text = createText({ text: '[日あー(X)] AV。\n日  日', fontFamily: 'ygo-jp', fontSize: 38, width: 400, sideBearingMode: 'legacy', ...extra });
+    const text = createText({ text: '[日あー(X)] AV。\n日  日', fontFamily: 'ygo-jp', fontSize: 38, width: 400, sideBearingMode: 'optical', ...extra });
     view.add(text);
     try {
       const steps = [await capture(text, view)];

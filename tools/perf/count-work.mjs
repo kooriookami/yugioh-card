@@ -13,7 +13,7 @@ const createText = options => new CompressText(textOptionsFor(CompressText, opti
 const { getNodeFontResource } = await moduleAt('src/utils/font-loader');
 useCanvas('skia', skia);
 getNodeFontResource(path.resolve('src/assets/yugioh-card/yugioh/font'), skia);
-const data = { text: japaneseText.repeat(4), fontFamily: 'ygo-jp', fontSize: 38, rtFontSize: 13, width: 1175, sideBearingMode: 'legacy' };
+const data = { text: japaneseText.repeat(4), fontFamily: 'ygo-jp', fontSize: 38, rtFontSize: 13, width: 1175, sideBearingMode: 'optical' };
 const result = {};
 for (const key of ['x', 'color']) {
   const text = createText(data);

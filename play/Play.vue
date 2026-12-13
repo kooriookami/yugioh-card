@@ -49,6 +49,15 @@
             />
           </label>
 
+          <div v-if="editableConfig.fontFamily === 'ygo-jp'" class="field field-full">
+            <span>日文字距</span>
+            <el-radio-group v-model="editableConfig.sideBearingMode" aria-label="日文字距">
+              <el-radio-button value="optical">效果正文</el-radio-button>
+              <el-radio-button value="title">卡名与标签</el-radio-button>
+              <el-radio-button value="native">字体原始留白</el-radio-button>
+            </el-radio-group>
+          </div>
+
           <label class="field">
             <span>宽度</span>
             <el-input-number v-model="editableConfig.width" :min="0" :step="10" />
@@ -166,6 +175,7 @@ const previewBaseConfig = {
   text: '',
   fontFamily: 'ygo-sc',
   sideBearingMode: 'native',
+  punctuationTrim: undefined,
   width: 0,
   height: 0,
   y: 14,
@@ -192,22 +202,13 @@ const removeKanjiKana = (text = '') => {
 const cases = [
   {
     id: 'jp-spacing',
-    label: '日文旧版字距',
-    description: '检查汉字、假名、长音符与混合数字的留白、注音及换行。',
+    label: '日文字距',
+    description: '切换效果正文、卡名与标签、原始留白，对照同一段文字的字距和断行。',
     config: {
-      text: '[青眼(ブルーアイズ)]の[白龍(ホワイト・ドラゴン)]\nコーヒー スーパー 々〆゛゜ゝゞー\n０１２３４５６７８９ AV。',
+      text: '[青眼(ブルーアイズ)]の[白龍(ホワイト・ドラゴン)] BEYOND THE BRAVE\n①：フィールドの「カード」を[選(えら)]ぶ。その[攻撃力(こうげきりょく)]は２５００アップする。',
       fontFamily: 'ygo-jp',
-      sideBearingMode: 'legacy',
-      width: 540,
-    },
-  },
-  {
-    id: 'jp-original-spacing',
-    label: '日文原始留白',
-    description: '使用相同字体和文字，对照原始留白下的占宽与换行。',
-    config: {
-      text: '[青眼(ブルーアイズ)]の[白龍(ホワイト・ドラゴン)]\nコーヒー スーパー 々〆゛゜ゝゞー\n０１２３４５６７８９ AV。',
-      fontFamily: 'ygo-jp',
+      sideBearingMode: 'optical',
+      punctuationTrim: 'both',
       width: 540,
     },
   },
@@ -274,7 +275,7 @@ const splitResult = computed(() => {
 });
 
 const currentConfigText = computed(() => {
-  const { text, sideBearingMode, ...rest } = editableConfig;
+  const { text, ...rest } = editableConfig;
   return JSON.stringify(rest, null, 2);
 });
 

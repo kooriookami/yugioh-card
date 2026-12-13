@@ -14,22 +14,28 @@
     <main class="test-shell test-main">
       <header class="test-heading">
         <h1>日文留白</h1>
-        <p class="test-description">用实际日文字体对比原始字距与旧版字距。</p>
+        <p class="test-description">用同一份 ygo-jp 字体对比效果正文、卡名和原始留白。</p>
       </header>
       <div class="test-layout">
         <p id="status" class="test-status" role="status">正在检查字体加载和排版…</p>
-        <section class="test-panel">
-          <label for="input"><strong>对照文本</strong></label>
-          <div id="spacing-controls"></div>
-        </section>
         <div class="test-compare">
+          <section class="test-panel">
+            <h2><label for="input">对照文本</label></h2>
+            <div id="spacing-controls"></div>
+          </section>
           <section class="test-panel">
             <h2>字体原始留白</h2>
             <div class="test-stage"><div id="original"></div></div>
           </section>
+        </div>
+        <div class="test-compare">
           <section class="test-panel">
-            <h2>旧版字距</h2>
-            <div class="test-stage"><div id="trimmed"></div></div>
+            <h2>效果正文 · 光学字距</h2>
+            <div class="test-stage"><div id="optical"></div></div>
+          </section>
+          <section class="test-panel">
+            <h2>卡名 · 分组留白</h2>
+            <div class="test-stage"><div id="title"></div></div>
           </section>
         </div>
         <div class="test-compare">
@@ -60,7 +66,7 @@ const status = document.querySelector('#status');
 const report = document.querySelector('#report');
 const samples = [];
 const samplesReady = ref(false);
-const comparisonText = ref('[青眼(ブルーアイズ)]の[白龍(ホワイト・ドラゴン)] コーヒー スーパー 々〆゛゜ゝゞー ０１２３４５６７８９ AV。');
+const comparisonText = ref('[青眼(ブルーアイズ)]の[白龍(ホワイト・ドラゴン)] BEYOND THE BRAVE\n①：フィールドの「カード」を[選(えら)]ぶ。その[攻撃力(こうげきりょく)]は２５００アップする。');
 const updateComparison = () => {
   comparisonText.value = document.querySelector('#input').value;
   for (const text of samples) text.set({ text: comparisonText.value });
@@ -72,7 +78,7 @@ createApp({
       id: 'input',
       class: 'test-input',
       type: 'textarea',
-      rows: 3,
+      rows: 6,
       resize: 'vertical',
       modelValue: comparisonText.value,
       'onUpdate:modelValue': value => { comparisonText.value = value; },
@@ -106,11 +112,13 @@ try {
   for (const [Card, id] of [[YugiohCard, 'ocg'], [YugiohSeries2Card, 'series2']]) {
     cards.push(new Card({ resourcePath, view: document.querySelector(`#${id}`), data }));
   }
-  const make = (content, sideBearingMode = 'legacy', extra = {}) => {
+  const make = (content, sideBearingMode = 'title', extra = {}) => {
     const text = new CompressText({ text: content, fontFamily: 'ygo-jp', fontSize: 38, width: 1000, textAlign: 'left', sideBearingMode, ...extra });
     temporary.push(text); return text;
   };
   const before = make('日あー');
+  const optical = make('フィールド。そ', 'optical');
+  check(optical.rubyList.every(ruby => !ruby.bodyRun), '字体尚未加载时光学字距使用原生预览');
   check(before.bounds.width > 0 && before.rubyList.every(ruby => !ruby.bodyRun), '字体未加载时 fallback 预览可见，尚未裁减留白');
   const resource = getBrowserFontResource(`${resourcePath}/yugioh/font`);
   while (!resource.fonts.has('ygo-jp')) await new Promise(requestAnimationFrame);
@@ -120,11 +128,15 @@ try {
   await Promise.all(cards.map(card => card.ready));
   check(before.rubyList.some(ruby => ruby.bodyRun), '独立 CompressText 在二进制字体注册完成后自动重排');
   const font = getFontInfo(resource.fonts.get('ygo-jp'));
+  const origins = optical.rubyList.flatMap(ruby => ruby.rubyNode.children.map(node => ruby.rubyNode.x + node.x));
+  const step = index => (origins[index + 1] - origins[index]) * 1024 / optical.fontSize;
+  check(Math.abs(step(0) - 839) < 1 && Math.abs(step(3) - 888) < 1 && equal(step(5), 412),
+    '加载完成后按笔画调整「フィ」「ルド」，句号接普通字时前进 412u');
   check(font.unitsPerEm === 1024 && font.hasGlyphForCodePoint(0x65E5), '从实际 WOFF2 动态读取字体单位和字符覆盖');
   check(equal(make('日').bounds.width, 834 * 38 / 1024), '日：占宽为 834/1024 em');
   check(equal(make('あ').bounds.width, 861 * 38 / 1024), 'あ：占宽为 861/1024 em');
   check(equal(make('三').bounds.width, 1027 * 38 / 1024)
-    && equal(make('ー').bounds.width, 907 * 38 / 1024), '旧版度量恢复汉字补白，长音符按文档参与缩减');
+    && equal(make('ー').bounds.width, 907 * 38 / 1024), '基础度量恢复汉字补白，长音符按文档参与缩减');
   for (const [char, padding] of [['０', 30], ['１', 30], ['①', 0]]) {
     const { advanceWidth, bbox } = font.glyphForCodePoint(char.codePointAt(0));
     const left = Math.round(bbox.minX);
@@ -137,14 +149,14 @@ try {
     const text = make(content);
     check(text.bounds.width < make(content, 'native').bounds.width && text.rubyList.some(ruby => ruby.bodyRun), `汉字及假名相关字符参与缩减：${content}`);
   }
-  for (const content of ['0123', 'ＡＢＣ', 'AV', 'ΩЖ', '。、「」【】（）！？・', '゛゜', '𠮷']) {
+  for (const content of ['0123', 'ＡＢＣ', '-,.', 'ΩЖ', '゛゜', '𠮷']) {
     const text = make(content);
     check(equal(text.bounds.width, make(content, 'native').bounds.width) && text.rubyList.every(ruby => !ruby.bodyRun), `原生度量保留：${content}`);
   }
-  check(make('日日', 'legacy', { width: 65 }).currentLine === 0 && make('日日', 'native', { width: 65 }).currentLine === 1, '换行依据调整后的逻辑占宽');
+  check(make('日日', 'title', { width: 65 }).currentLine === 0 && make('日日', 'native', { width: 65 }).currentLine === 1, '换行依据调整后的逻辑占宽');
   const tg = make('「[TG(テックジーナス)]」').flatItemList.find(item => item.rt.text);
   check(equal(tg.rt.rtNode.scaleX, 0.6) && tg.ruby.paddingLeft === 0 && tg.ruby.paddingRight === 0, 'TG 注音压到 60% 后借用两侧括号上方的空白');
-  const numeron = make('の[X(エクシーズ)]モ', 'legacy', { width: 92 });
+  const numeron = make('の[X(エクシーズ)]モ', 'title', { width: 92 });
   const xRuby = () => numeron.flatItemList.find(item => item.ruby.text === 'X').ruby;
   check(numeron.currentLine === 0 && xRuby().paddingLeft === 0 && xRuby().paddingRight === 0, 'X 注音借位后，邻字留在同一行');
   numeron.set({ width: 80 });
@@ -159,35 +171,36 @@ try {
   check(equal(longTg.rt.rtNode.scaleX, 0.6) && longTg.ruby.paddingLeft > 5
     && equal(longTgBounds.x, previous.rubyNode.x + previous.width - longTgText.rtFontSize)
     && equal(longTgBounds.x + longTgBounds.width, following.rubyNode.x + longTgText.rtFontSize), '超长 TG 注音借满两侧空白后再补足正文间距');
-  const overLine = make(`「[TG(${reading.repeat(28)})]」`, 'legacy', { width: 600 });
+  const overLine = make(`「[TG(${reading.repeat(28)})]」`, 'title', { width: 600 });
   const overLineRt = overLine.flatItemList.find(item => item.rt.text).rt;
   const overLineBounds = overLineRt.rtNode.getBounds('content', 'local');
   check(overLineRt.rtNode.scaleX < 0.6 && overLine.bounds.width <= 600 && 600 - overLine.bounds.width < 1e-5
     && overLineBounds.x > 0 && overLineBounds.x + overLineBounds.width < 600, '超过一行的注音与引号共同适配行宽');
-  const cluster = make('葛\u{E0100}か\u3099A\u0301', 'legacy', { width: 1 });
+  const cluster = make('葛\u{E0100}か\u3099A\u0301', 'title', { width: 1 });
   check(cluster.rubyList.every(ruby => !ruby.bodyRun) && cluster.rubyList.map(ruby => ruby.text).join('') === '葛\u{E0100}か\u3099A\u0301', '字素簇与 IVS 保留完整');
-  const small = make('[日あー(X)]\n[日あー(X)]', 'legacy', { height: 30, autoSmallSize: true, smallFontSize: 10, lineHeight: 1.1, letterSpacing: 2 });
+  const small = make('[日あー(X)]\n[日あー(X)]', 'title', { height: 30, autoSmallSize: true, smallFontSize: 10, lineHeight: 1.1, letterSpacing: 2 });
   check(small.isSmallSize && small.rubyList.filter(ruby => ruby.bodyRun).every(ruby => equal(ruby.width, ruby.bodyRun.width * ruby.rubyNode.scaleX)), '小字回退同时更新逻辑宽度和内部绘制位置');
-  const other = make('日', 'legacy', { fontFamily: 'ygo-sc' });
+  const other = make('日', 'title', { fontFamily: 'ygo-sc' });
   check(getFontInfo(resource.fonts.get('ygo-sc')).unitsPerEm === 1000 && other.rubyList[0].bodyRun && other.bounds.width < make('日', 'native', { fontFamily: 'ygo-sc' }).bounds.width, '另一字体、1000 单位字框同样可用，无固定字体配置');
-  for (const [host, sideBearingMode] of [['original', 'native'], ['trimmed', 'legacy']]) {
+  for (const [host, sideBearingMode] of [['original', 'native'], ['optical', 'optical'], ['title', 'title']]) {
     const view = new Leafer({ view: document.querySelector(`#${host}`), width: 620, height: 220 }); views.push(view);
-    const text = new CompressText({ text: document.querySelector('#input').value, fontFamily: 'ygo-jp', fontSize: 32, rtFontSize: 13, rtOffsetY: -8, width: 596, height: 190, x: 12, y: 22, textAlign: 'left', sideBearingMode });
+    const text = new CompressText({ text: document.querySelector('#input').value, fontFamily: 'ygo-jp', fontSize: 32, rtFontSize: 13, rtOffsetY: -8, width: 596, height: 190, x: 12, y: 22, textAlign: 'left', sideBearingMode, punctuationTrim: 'both' });
     view.add(text); samples.push(text);
   }
   samplesReady.value = true;
-  const mixed = make('[日AV。　あ(X)]', 'legacy', { gradient: true, letterSpacing: 2 });
+  const mixed = make('[日12,.　あ(X)]', 'title', { gradient: true, letterSpacing: 2 });
   const nodes = mixed.rubyList[0].rubyNode.children;
-  check(nodes.map(node => node.text).join('|') === '日|AV。　|あ' && nodes.every(node => node.fill.type === 'linear'), '混合文字保留西文段、全角空格和渐变');
+  check(nodes.map(node => node.text).join('|') === '日|12,.　|あ' && nodes.every(node => node.fill.type === 'linear'), '混合文字保留西文段、全角空格和渐变');
   check(equal(nodes[0].x + nodes[0].fill.from.x, nodes[1].x + nodes[1].fill.from.x), '子字形使用共同的渐变坐标');
   const exports = [];
   for (const card of cards) {
-    const sideBearingMode = card instanceof YugiohCard ? 'legacy' : 'native';
-    const name = make(data.name, sideBearingMode, { fontSize: card.nameNode.fontSize });
-    const effect = make('高', sideBearingMode, { fontSize: card.cardTextNode.fontSize });
+    const modern = card instanceof YugiohCard;
+    const name = make(data.name, modern ? 'title' : 'native', { fontSize: card.nameNode.fontSize });
+    const effect = make(data.cardText, modern ? 'optical' : 'native', { fontSize: card.cardTextNode.fontSize });
     check(card.nameNode.rubyList.length === name.rubyList.length
       && card.nameNode.rubyList.every((ruby, index) => equal(ruby.normalWidth, name.rubyList[index].normalWidth))
-      && equal(card.cardTextNode.rubyList[0].normalWidth, effect.rubyList[0].normalWidth), `${card.tag} 日文卡名和效果正文使用 ${sideBearingMode} 字距`);
+      && equal(card.cardTextNode.rubyList[1].gapBefore ?? 0, effect.rubyList[1].gapBefore ?? 0),
+      modern ? 'OCG 卡名使用分组留白，效果正文使用光学字距' : '第二期卡名和正文保留原生字距');
     const { ruby, rt } = card.nameNode.flatItemList[0];
     const spacing = (ruby.width * 0.9 - rt.width) / (rt.text.length - 1);
     check(spacing > 0 && equal(rt.rtNode.letterSpacing, spacing) && rt.rtNode.scaleX === 1

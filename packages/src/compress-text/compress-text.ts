@@ -74,7 +74,7 @@ export class CompressText extends TextGroup {
   #linePunctuation?: LinePunctuation;
   #itemPunctuation?: LinePunctuation;
   #lineTrims?: Map<number, PunctuationSpacing>;
-  #annotationOverhang?: AnnotationOverhangLayout;
+  #lineLayout?: AnnotationOverhangLayout;
 
   // 这些实例选项由 set() 统一赋值，并用 Group 的属性保存位置和尺寸。
   declare text: TextSettings['text'];
@@ -231,7 +231,8 @@ export class CompressText extends TextGroup {
         return;
       }
       if (key === 'sideBearingMode') {
-        const mode = values[key] === 'legacy' ? 'legacy' : 'native';
+        const value = values[key];
+        const mode = value === 'optical' || value === 'title' ? value : 'native';
         if ((sideBearingModes.get(this) ?? 'native') !== mode) {
           sideBearingModes.set(this, mode);
           needCompressText = true;
@@ -562,7 +563,7 @@ export class CompressText extends TextGroup {
 
   /** 按常规下限适配注音，借位后仍放不进整行的不可断项才继续缩小。 */
   private fitAnnotationWidths() {
-    const line = this.width && this.#annotationOverhang && new AnnotationLine(this.#annotationOverhang, this.#punctuationLayout);
+    const line = this.width && this.#lineLayout && new AnnotationLine(this.#lineLayout, this.#punctuationLayout);
     for (const items of this.parseList) {
       let hasWideAnnotation = false;
       for (const { ruby, rt } of items) {
@@ -640,8 +641,9 @@ export class CompressText extends TextGroup {
    */
   compressText() {
     const fonts = layoutFonts.get(this);
-    glyphResolvers.set(this, getGlyphMetrics(this.fontFamily, sideBearingModes.get(this), fonts));
-    this.#resolvePunctuation = this.#punctuationTrim && getPunctuationSpacing(this.fontFamily, this.#punctuationTrim, fonts);
+    const metrics = getGlyphMetrics(this.fontFamily, sideBearingModes.get(this), fonts);
+    glyphResolvers.set(this, metrics);
+    this.#resolvePunctuation = this.#punctuationTrim && getPunctuationSpacing(this.fontFamily, this.#punctuationTrim, fonts, metrics);
     this.resetCompressionState();
     this.#refreshPunctuationLayout();
     this.#itemPunctuation = this.#punctuationLayout && new LinePunctuation();
@@ -670,20 +672,21 @@ export class CompressText extends TextGroup {
     }
     this.#linePunctuation = this.#punctuationLayout && new LinePunctuation();
     this.#lineTrims = this.#punctuationLayout && new Map();
-    this.rubyList.forEach(ruby => {
+    // 超宽回退会改变相邻关系。确定分段后只查一次字偶距，所有候选行复用 em 值。
+    let needsLine = false;
+    this.rubyList.forEach((ruby, index) => {
       this.group!.add(ruby.rubyNode);
+      const gap = this.#pairGap(this.rubyList[index - 1], ruby);
+      if (gap) {
+        ruby.pairGapEm = gap;
+        needsLine = true;
+      }
     });
-    const maxOverhang = Math.max(0, this.rtFontSize * this.fontSizeScale);
-    this.#annotationOverhang = undefined;
     for (const { ruby, rt } of this.flatItemList) {
       if (!rt.text) continue;
       this.createRtNode(rt);
       if (rt.width === undefined) continue;
-      this.#annotationOverhang ??= {
-        maxOverhang,
-        maxLetterSpacing: this.#maxRtLetterSpacing(),
-        strokeOutset: Math.max(0, this.rtStrokeWidth) / 2,
-      };
+      needsLine = true;
       if (!this.rtLetterSpacing && this.getTextCharLength(ruby.text) > 1) {
         const gaps = this.getTextCharLength(rt.text) - 1;
         if (gaps > 0) {
@@ -692,6 +695,12 @@ export class CompressText extends TextGroup {
         }
       }
     }
+    this.#lineLayout = needsLine ? {
+      fontSize: this.getCurrentFontSize() * this.fontSizeScale,
+      maxOverhang: Math.max(0, this.rtFontSize * this.fontSizeScale),
+      maxLetterSpacing: this.#maxRtLetterSpacing(),
+      strokeOutset: Math.max(0, this.rtStrokeWidth) / 2,
+    } : undefined;
     this.fitAnnotationWidths();
     this.relayoutBody();
   }
@@ -839,13 +848,13 @@ export class CompressText extends TextGroup {
   calculateSegmentScaleX(segment: HardBreakSegment) {
     let segmentWidth = 0;
     let availableWidth = this.width;
-    let hasAnnotations = false;
+    let needsLine = false;
 
     for (const itemList of segment) {
       for (const { ruby, rt } of itemList) {
         segmentWidth += ruby.originalWidth;
+        if (ruby.pairGapEm || rt.minWidth !== undefined) needsLine = true;
         if (rt.minWidth === undefined) availableWidth -= this.getPaddingWidth(ruby);
-        else hasAnnotations = true;
       }
     }
 
@@ -853,13 +862,13 @@ export class CompressText extends TextGroup {
 
     const layout = this.#punctuationLayout;
     const hasPunctuation = layout && segment.some(items => items.some(({ ruby }) => ruby.punctuationSpacing));
-    const line = hasAnnotations && this.#annotationOverhang && new AnnotationLine(this.#annotationOverhang, layout);
+    const line = needsLine && this.#lineLayout && new AnnotationLine(this.#lineLayout, layout);
     const edges = !line && hasPunctuation ? new LinePunctuation() : undefined;
-    const maxStep = hasPunctuation ? segmentScaleSteps : Math.min(Math.floor(availableWidth / segmentWidth * segmentScaleSteps), segmentScaleSteps);
+    const maxStep = hasPunctuation || line ? segmentScaleSteps : Math.min(Math.floor(availableWidth / segmentWidth * segmentScaleSteps), segmentScaleSteps);
     if (!Number.isFinite(maxStep) || maxStep <= 0) return undefined;
     if (!line && !edges) return maxStep / segmentScaleSteps;
 
-    // 指定压缩段与普通断行使用相同的注音占宽。
+    // 指定压缩段和普通断行共用同行字距与注音借位。
     const fits = (scaleX: number) => {
       if (line) {
         line.reset();
@@ -933,7 +942,7 @@ export class CompressText extends TextGroup {
   measureLayoutHeight(lastSegmentScaleX: number) {
     return trialLayoutHeight(
       this.hardBreakSegments, this.width, this.getLineHeight(), this.segmentScaleX,
-      lastSegmentScaleX, this.#punctuationLayout, this.#annotationOverhang,
+      lastSegmentScaleX, this.#punctuationLayout, this.#lineLayout,
     );
   }
 
@@ -1138,16 +1147,22 @@ export class CompressText extends TextGroup {
     ruby.width = ruby.originalWidth * scaleX;
   }
 
-  /**
-   * 计算一个 itemList 在当前状态下的总宽度。
-   *
-   * 宽度包含每个 ruby 自身宽度以及左右补白。
-   */
+  #pairGap(previous: RubyLayout | undefined, current: RubyLayout) {
+    const a = previous?.bodyRun?.last;
+    const b = current.bodyRun?.first;
+    return a && b ? glyphResolvers.get(this)?.pair?.(a, b) ?? 0 : 0;
+  }
+
+  /** 超宽回退前也要计入不可断项内部的字偶距，不能借用项外邻字。 */
   getItemWidth(itemList: BreakUnit) {
     let itemWidth = 0;
 
-    itemList.forEach(item => {
+    itemList.forEach((item, index) => {
       const ruby = item.ruby;
+      if (index && ruby.bodyRun) {
+        const gap = this.#pairGap(itemList[index - 1].ruby, ruby);
+        if (gap) itemWidth += gap * this.getCurrentFontSize() * this.fontSizeScale;
+      }
       itemWidth += ruby.width + this.getPaddingWidth(ruby);
     });
 
@@ -1269,7 +1284,7 @@ export class CompressText extends TextGroup {
     });
   }
 
-  #layoutBodyWithAnnotationOverhang(layout: AnnotationOverhangLayout) {
+  #layoutMeasuredLines(layout: AnnotationOverhangLayout) {
     const line = new AnnotationLine(layout, this.#punctuationLayout, true);
     layoutAnnotationLines(
       this.hardBreakSegments, this.width, this.segmentScaleX, this.lastSegmentScaleX, layout, this.#punctuationLayout,
@@ -1311,7 +1326,7 @@ export class CompressText extends TextGroup {
         ruby.rubyNode.visible = !isInvisibleLayoutText(ruby.text);
       });
 
-      if (this.#annotationOverhang) this.#layoutBodyWithAnnotationOverhang(this.#annotationOverhang);
+      if (this.#lineLayout) this.#layoutMeasuredLines(this.#lineLayout);
       else this.hardBreakSegments.forEach((segment, segmentIndex) => this.layoutSegment(segment, segmentIndex));
       if (this.#linePunctuation?.end) this.removeLineLastSpace(this.currentLine);
       this.#recordLineTrims();
@@ -1329,7 +1344,10 @@ export class CompressText extends TextGroup {
     const fontSize = this.getCurrentFontSize();
     const fontSizeRatio = fontSize / this.fontSize;
     if (this.#linePunctuation) this.#refreshPunctuationLayout();
-    if (this.#annotationOverhang) this.#annotationOverhang.maxLetterSpacing = this.#maxRtLetterSpacing();
+    if (this.#lineLayout) {
+      this.#lineLayout.fontSize = fontSize * this.fontSizeScale;
+      this.#lineLayout.maxLetterSpacing = this.#maxRtLetterSpacing();
+    }
     this.rubyList.forEach(ruby => {
       const rubyNode = ruby.rubyNode;
       if (ruby.bodyRun) {
@@ -1356,6 +1374,7 @@ export class CompressText extends TextGroup {
    */
   positionRuby(ruby: RubyLayout) {
     this.#lastPlacedIndex++;
+    this.currentX += ruby.gapBefore ?? 0;
     const paddingLeft = ruby.paddingLeft || 0;
     const paddingRight = ruby.paddingRight || 0;
     const rubyNode = ruby.rubyNode;

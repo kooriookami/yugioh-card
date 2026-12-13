@@ -16,11 +16,19 @@ const resourcePath = path.resolve('src/assets/yugioh-card');
 const fonts = getNodeFontResource(`${resourcePath}/yugioh/font`, skia);
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-7, `${actual} != ${expected}`);
 const make = (t, data = {}) => {
-  const text = new CompressText({ text: '日', fontFamily: 'ygo-jp', fontSize: 38, width: 1000, textAlign: 'left', sideBearingMode: 'legacy', ...data });
+  const text = new CompressText({ text: '日', fontFamily: 'ygo-jp', fontSize: 38, width: 1000, textAlign: 'left', sideBearingMode: 'title', ...data });
   t.after(() => text.destroy());
   return text;
 };
 const children = ruby => ruby.bodyRun ? ruby.rubyNode.children : [ruby.rubyNode];
+const optical = (t, text, options) => make(t, { text, sideBearingMode: 'optical', ...options });
+const origins = text => text.rubyList.flatMap(ruby => ruby.bodyRun
+  ? children(ruby).map(node => ruby.rubyNode.x + node.x * ruby.rubyNode.scaleX)
+  : [ruby.rubyNode.x]);
+const step = text => {
+  const [first, second] = origins(text);
+  return (second - first) * 1024 / text.fontSize;
+};
 
 test('loaded font metadata and native widths come from the actual file', t => {
   const entry = fonts.fonts.get('ygo-jp');
@@ -29,10 +37,9 @@ test('loaded font metadata and native widths come from the actual file', t => {
   assert.equal(font.unitsPerEm, 1024);
   assert.equal(font.hasGlyphForCodePoint('日'.codePointAt(0)), true);
   assert.equal(font.hasGlyphForCodePoint('𠮷'.codePointAt(0)), false);
-  for (const text of '０１日あ') {
+  for (const text of '０１日あ。、・：「」【】') {
     close(make(t, { text, sideBearingMode: 'native' }).bounds.width, 38);
   }
-  close(make(t, { text: '、', sideBearingMode: 'native' }).bounds.width, 19);
 });
 
 test('Han and kana script letters trim margins without scaling the glyph', t => {
@@ -52,17 +59,17 @@ test('Han and kana script letters trim margins without scaling the glyph', t => 
   }
 });
 
-test('legacy spacing restores Kanji metrics and uses the current character classes', t => {
-  const legacy = getGlyphMetrics('ygo-jp', 'legacy', fonts.fonts);
+test('title spacing restores Kanji metrics and uses the current character classes', t => {
+  const title = getGlyphMetrics('ygo-jp', 'title', fonts.fonts);
   for (const [glyph, width, offset] of [['日', 834, -98], ['三', 1027, 1], ['\uf929', 972, -26]]) {
-    close(legacy(glyph).width, width / 1024);
-    close(legacy(glyph).offset, offset / 1024);
+    close(title(glyph).width, width / 1024);
+    close(title(glyph).offset, offset / 1024);
   }
-  close(legacy('々').width, 802 / 1024);
-  close(legacy('ー').width, 907 / 1024);
-  for (const glyph of 'あア々〆ゝゞーｰﾞﾟヽヾｱ') assert.ok(legacy(glyph), glyph);
-  for (const glyph of ['0', 'A', '。', '゛', '゜', ' ', '𠮷', 'か\u3099']) {
-    assert.equal(legacy(glyph), null, glyph);
+  close(title('々').width, 802 / 1024);
+  close(title('ー').width, 907 / 1024);
+  for (const glyph of 'あア々〆ゝゞーｰﾞﾟヽヾｱ') assert.ok(title(glyph), glyph);
+  for (const glyph of ['0', 'Ａ', '.', '゛', '゜', ' ', '𠮷', 'か\u3099']) {
+    assert.equal(title(glyph), null, glyph);
   }
   const text = make(t);
   close(text.bounds.width, 834 * 38 / 1024);
@@ -72,12 +79,12 @@ test('legacy spacing restores Kanji metrics and uses the current character class
   assert.equal(text.rubyList[0].bodyRun, null);
 });
 
-test('legacy applies separate spacing rules to fullwidth digits and circled numbers', t => {
+test('title applies separate spacing rules to fullwidth digits and circled numbers', t => {
   for (const char of '０１２３４５６７８９①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳') {
     assert.equal(isSpacingCharacter(char), true, char);
   }
   const font = getFontInfo(fonts.fonts.get('ygo-jp'));
-  const legacy = getGlyphMetrics('ygo-jp', 'legacy', fonts.fonts);
+  const title = getGlyphMetrics('ygo-jp', 'title', fonts.fonts);
   for (const [char, padding] of [['０', 30], ['１', 30], ['①', 0], ['⑳', 0]]) {
     const { advanceWidth, bbox } = font.glyphForCodePoint(char.codePointAt(0));
     const left = Math.round(bbox.minX);
@@ -86,15 +93,15 @@ test('legacy applies separate spacing rules to fullwidth digits and circled numb
     const adjustedRight = Math.ceil(right * 0.5 + padding);
     const offset = adjustedLeft - left;
     const width = advanceWidth + offset + adjustedRight - right;
-    close(legacy(char).width, width / 1024);
-    close(legacy(char).offset, offset / 1024);
+    close(title(char).width, width / 1024);
+    close(title(char).offset, offset / 1024);
     const text = make(t, { text: char });
     close(text.bounds.width, width * 38 / 1024);
     close(children(text.rubyList[0])[0].x, offset * 38 / 1024);
   }
 });
 
-test('legacy spacing adjusts proportional Han and kana advances from the loaded font', t => {
+test('title spacing adjusts proportional Han and kana advances from the loaded font', t => {
   const entry = { status: 'loaded', fontData: fonts.fonts.get('ygo-jp').fontData };
   const loadedFonts = new Map([['ygo-jp', entry]]);
   const font = getFontInfo(entry);
@@ -105,35 +112,156 @@ test('legacy spacing adjusts proportional Han and kana advances from the loaded 
   ]);
   t.mock.method(font, 'glyphForCodePoint', code => proportionalGlyphs.get(code) ?? glyphForCodePoint(code));
 
-  const legacy = getGlyphMetrics('ygo-jp', 'legacy', loadedFonts);
+  const title = getGlyphMetrics('ygo-jp', 'title', loadedFonts);
   for (const char of '日あ') {
     const text = withTextLayoutContext({ fontVersion: 0, loadedFonts }, () => make(t, { text: char }));
     assert.ok(text.rubyList[0].bodyRun, char);
-    const metrics = legacy(char);
+    const metrics = title(char);
     close(text.bounds.width, metrics.width * 38);
     close(children(text.rubyList[0])[0].x, metrics.offset * 38);
   }
 });
 
-test('legacy spacing supplies finite metrics for every eligible glyph', () => {
+test('title spacing supplies finite metrics for every eligible glyph', () => {
   const font = getFontInfo(fonts.fonts.get('ygo-jp'));
-  const legacy = getGlyphMetrics('ygo-jp', 'legacy');
+  const title = getGlyphMetrics('ygo-jp', 'title');
   let count = 0;
   for (const code of font.characterSet) {
     const char = String.fromCodePoint(code);
     if (!isSpacingCharacter(char)) continue;
     count++;
-    const restored = legacy(char);
+    const restored = title(char);
     assert.ok(restored && restored.width > 0 && Number.isFinite(restored.width) && Number.isFinite(restored.offset), char);
   }
   assert.ok(count >= 6901, `covered ${count} eligible glyphs`);
 });
 
-test('halfwidth digits, other scripts, punctuation, symbols, whitespace and uncovered characters keep native metrics', t => {
-  for (const char of ['0', 'Ａ', 'A', 'Ω', 'Ж', '。', '、', '【', '】', '・', '゛', '゜', ' ', '　', '𠮷']) {
-    assert.equal(getGlyphMetrics('ygo-jp', 'legacy')(char), null, char);
-    const text = make(t, { text: `${char}X` });
-    close(text.bounds.width, make(t, { text: `${char}X`, sideBearingMode: 'native' }).bounds.width);
+test('optical spacing follows the outline gaps measured on uncompressed OCG effect lines', t => {
+  const font = getFontInfo(fonts.fonts.get('ygo-jp'));
+  // 实卡墨框间距，已归一到 1024 UPM。两组假名的原生间距只差 6u。
+  const scans = [
+    ['SD42-JP033', 'フィ', 263], ['SD42-JP033', 'ルド', 314],
+    ['SD42-JP003', '。そ', 279], ['SD42-JP008', '①：', 303],
+    ['DP27-JP020', '、戻', 163], ['DP27-JP020', '５０', 314], ['DP27-JP012', '００', 294],
+  ];
+  for (const [card, pair, expected] of scans) {
+    const [a, b] = Array.from(pair, c => font.glyphForCodePoint(c.codePointAt(0)).bbox);
+    const actual = step(optical(t, pair)) + b.minX - a.maxX;
+    assert.ok(Math.abs(actual - expected) < 6, card + ' ' + pair + ' ' + actual);
+  }
+});
+
+test('Japanese punctuation keeps its outline and trims each side only once', t => {
+  for (const mark of '。、「」・：【】（）『』') {
+    close(make(t, { text: mark }).bounds.width, 19);
+    close(optical(t, mark).bounds.width, 19);
+  }
+  for (const pair of ['。そ', '、戻', '」を', 'の「']) close(step(optical(t, pair)), 412);
+  close(step(optical(t, '。①')), 604);
+  close(step(optical(t, '。⑳')), 604);
+  const line = optical(t, '【日】', { punctuationTrim: 'both' });
+  const positions = origins(line);
+  const font = getFontInfo(fonts.fonts.get('ygo-jp'));
+  const edge = (char, side) => font.glyphForCodePoint(char.codePointAt(0)).bbox[side] * 38 / 1024;
+  close(positions[0] + edge('【', 'minX'), 0);
+  close(positions.at(-1) + edge('】', 'maxX'), line.bounds.width);
+});
+
+test('body pairs survive ruby boundaries, tracking and small-size layout without double adjustment', t => {
+  const plain = optical(t, 'フィルド');
+  const positions = origins(plain);
+  for (const input of ['[フィルド(ふ)]', '[フ(ふ)]ィ[ル(る)]ド', 'フィ[ルド(る)]']) {
+    const text = optical(t, input, { letterSpacing: 2 });
+    close(text.bounds.width, plain.bounds.width + 8);
+    origins(text).forEach((x, i) => close(x, positions[i] + i * 2));
+  }
+  const small = optical(t, 'フィルド', { width: 100, height: 24, autoSmallSize: true, smallFontSize: 19 });
+  assert.ok(small.isSmallSize);
+  close(small.bounds.width, plain.bounds.width / 2);
+  origins(small).forEach((x, i) => close(x, positions[i] / 2));
+});
+
+test('optical pairs affect wrapping and segment fitting only while both glyphs share a line', t => {
+  const text = optical(t, 'ルド', { width: 65 });
+  assert.equal(text.currentLine, 1);
+  close(text.rubyList[1].rubyNode.x, 0);
+  text.set({ width: 66 });
+  assert.equal(text.currentLine, 0);
+  assert.ok(text.rubyList[1].gapBefore > 0);
+  text.set({ width: 65, compressSegments: [1] });
+  close(text.segmentScaleX.get(0), 0.99);
+  close(text.bounds.width, optical(t, 'ルド').bounds.width * 0.99);
+  const negative = optical(t, '対象', { width: 75, compressSegments: [1] });
+  close(negative.segmentScaleX.get(0), 1);
+  assert.ok(negative.rubyList[1].gapBefore < 0 && negative.bounds.width < 75);
+  for (const separator of [' ', '\n', '\u200b', '　', '𠮷', 'か\u3099']) {
+    const spaced = optical(t, 'ル' + separator + 'ド');
+    close(spaced.rubyList.at(-1).gapBefore ?? 0, 0);
+    if (separator === '\n') close(spaced.rubyList.at(-1).rubyNode.x, 0);
+  }
+});
+
+test('long adjacent readings limit negative optical spacing at the point of contact', t => {
+  const short = optical(t, '[対(たい)][象(しょう)]');
+  close(short.bounds.width, optical(t, '対象').bounds.width);
+  const long = optical(t, '[対(たいたいたい)][象(しょうしょう)]');
+  const [a, b] = long.flatItemList.map(item => item.rt.rtNode.getBounds('content', 'local'));
+  close(a.x + a.width, b.x);
+  close(b.x + b.width, long.bounds.width);
+});
+
+test('line trials reuse measured pairs and only commit the gap on the same line', t => {
+  const resolver = getGlyphMetrics('ygo-jp', 'optical', fonts.fonts);
+  const pair = t.mock.method(resolver, 'pair');
+  const text = optical(t, 'ルド', { width: 65 });
+  const count = pair.mock.callCount();
+  assert.ok(count > 0);
+  const second = text.rubyList[1];
+  const gap = second.pairGapEm * text.fontSize;
+  assert.ok(gap > 0);
+  for (const scale of [0.8, 1, 0.9, 1]) {
+    const before = second.gapBefore;
+    const height = text.measureLayoutHeight(scale);
+    close(second.gapBefore, before);
+    text.lastSegmentScaleX = scale;
+    text.relayoutBody();
+    close(text.getLayoutHeight(), height);
+    close(second.gapBefore, scale === 1 ? 0 : gap * scale);
+  }
+  assert.equal(pair.mock.callCount(), count);
+});
+
+test('Latin pairs keep proportional widths, with title tightening only when contours interlock', t => {
+  const font = getFontInfo(fonts.fonts.get('ygo-jp'));
+  const width = char => font.glyphForCodePoint(char.codePointAt(0)).advanceWidth;
+  assert.ok(step(make(t, { text: 'AV' })) < width('A') - 50);
+  close(step(make(t, { text: 'LP' })), width('L'));
+  assert.ok(step(optical(t, 'LP')) > width('L'));
+  close(optical(t, 'ＡＶ').bounds.width, 76);
+  assert.ok(optical(t, 'ＡＶ').rubyList.every(ruby => !ruby.bodyRun));
+});
+
+test('unreadable paths fall back to base metrics and do not affect other loaded font entries', t => {
+  const entry = { status: 'loaded', fontData: fonts.fonts.get('ygo-jp').fontData };
+  const font = getFontInfo(entry);
+  const original = font.glyphForCodePoint.bind(font);
+  let attempts = 0;
+  t.mock.method(font, 'glyphForCodePoint', code => {
+    const { advanceWidth, bbox } = original(code);
+    return { advanceWidth, bbox, get path() { attempts++; throw new Error('no outline'); } };
+  });
+  const loadedFonts = new Map([['ygo-jp', entry]]);
+  const text = withTextLayoutContext({ fontVersion: 0, loadedFonts }, () => optical(t, 'ルドルド'));
+  close(text.bounds.width, make(t, { text: 'ルドルド' }).bounds.width);
+  assert.equal(attempts, 2);
+  assert.ok(optical(t, 'ルドルド').bounds.width > text.bounds.width);
+});
+
+test('halfwidth digits, ASCII punctuation, other scripts, whitespace and missing glyphs keep native metrics', t => {
+  for (const char of ['0', 'Ａ', 'Ω', 'Ж', '.', ',', '-', '゛', '゜', ' ', '　', '𠮷']) {
+    assert.equal(getGlyphMetrics('ygo-jp', 'title')(char), null, char);
+    const text = make(t, { text: `${char}0` });
+    close(text.bounds.width, make(t, { text: `${char}0`, sideBearingMode: 'native' }).bounds.width);
     assert.ok(text.rubyList.every(ruby => !ruby.bodyRun), char);
   }
   for (const char of '⑴⒈Ⓐ⓪㉑⓵❶㊀\u{1F10B}') assert.equal(isSpacingCharacter(char), false, char);
@@ -142,12 +270,12 @@ test('halfwidth digits, other scripts, punctuation, symbols, whitespace and unco
 test('native and invalid spacing modes use native layout; mode changes replace old nodes', t => {
   const text = make(t);
   for (const mode of ['native', undefined, null, 0.5, 'unexpected']) {
-    text.set({ sideBearingMode: 'legacy' });
+    text.set({ sideBearingMode: 'title' });
     text.set({ sideBearingMode: mode });
     close(text.bounds.width, 38);
     assert.equal(text.rubyList[0].rubyNode.tag, 'Text');
   }
-  text.set({ sideBearingMode: 'legacy' });
+  text.set({ sideBearingMode: 'title' });
   const previous = text.rubyList[0].rubyNode;
   close(text.bounds.width, 834 * 38 / 1024);
   assert.equal(Object.hasOwn(text, 'sideBearingMode'), false, 'internal parameter is not an instance API');
@@ -161,11 +289,11 @@ test('fallback, unavailable metadata and invalid metrics do not trim margins', t
   assert.ok(fallback.rubyList.every(ruby => !ruby.bodyRun));
   withTextLayoutContext({ fontVersion: 1, loadedFonts: fonts.fonts }, () => fallback.set({}));
   assert.ok(fallback.rubyList[0].bodyRun);
-  assert.equal(getGlyphMetrics('ygo-jp', 'legacy', new Map([['ygo-jp', { status: 'loaded' }]])), null);
+  assert.equal(getGlyphMetrics('ygo-jp', 'title', new Map([['ygo-jp', { status: 'loaded' }]])), null);
   assert.equal(getFontInfo({ fontData: new Uint8Array([0, 1, 2]) }), null);
   const entry = { status: 'loaded', fontData: fonts.fonts.get('ygo-jp').fontData };
   t.mock.method(getFontInfo(entry), 'glyphForCodePoint', () => ({ advanceWidth: NaN, bbox: {} }));
-  assert.equal(getGlyphMetrics('ygo-jp', 'legacy', new Map([['ygo-jp', entry]]))('日'), null);
+  assert.equal(getGlyphMetrics('ygo-jp', 'title', new Map([['ygo-jp', entry]]))('日'), null);
 });
 
 test('glyph measurement is shared across text instances and remains demand-driven', t => {
@@ -177,15 +305,15 @@ test('glyph measurement is shared across text instances and remains demand-drive
   t.mock.method(font, 'glyphForCodePoint', code => { measurements.push(String.fromCodePoint(code)); return measure(code); });
   assert.equal(getGlyphMetrics('ygo-jp', 'native', loadedFonts), null);
   assert.deepEqual(measurements, [], 'native layout does not measure any glyph');
-  const first = getGlyphMetrics('ygo-jp', 'legacy', loadedFonts);
+  const first = getGlyphMetrics('ygo-jp', 'title', loadedFonts);
   assert.deepEqual(measurements, [], 'creating the resolver does not measure any glyph');
   first('日'); first('日');
-  assert.deepEqual(measurements, ['日'], 'legacy spacing measures only requested glyphs');
+  assert.deepEqual(measurements, ['日'], 'title spacing measures only requested glyphs');
   for (const fontVersion of [0, 1, 7]) {
     withTextLayoutContext({ fontVersion, loadedFonts }, () => make(t, { text: '[日(X)]', fontSize: 20 + fontVersion }));
   }
   assert.equal(measurements.filter(char => char === '日').length, 1, 'another instance, size or card version does not remeasure the glyph');
-  const second = getGlyphMetrics('ygo-jp', 'legacy', loadedFonts);
+  const second = getGlyphMetrics('ygo-jp', 'optical', loadedFonts);
   second('日');
   assert.deepEqual(measurements, ['日'], 'a new resolver reuses the baseline metrics');
   second('ア'); second('ア');
@@ -207,10 +335,10 @@ test('spacing supports another family and another font unit grid without a gener
 });
 
 test('mixed native runs retain shaping, letter spacing and full-width spaces', t => {
-  const text = make(t, { text: '[日AV。　あ(X)]', letterSpacing: 2 });
+  const text = make(t, { text: '[日12,.　あ(X)]', letterSpacing: 2 });
   const ruby = text.rubyList[0];
   const nodes = children(ruby);
-  assert.deepEqual(nodes.map(node => node.text), ['日', 'AV。　', 'あ']);
+  assert.deepEqual(nodes.map(node => node.text), ['日', '12,.　', 'あ']);
   close(ruby.width, (834 + 861) * 38 / 1024 + 4 + nodes[1].getBounds('content', 'inner').width);
   assert.equal(nodes[0].letterSpacing, 0);
   assert.equal(nodes[1].letterSpacing, 2);
@@ -308,7 +436,7 @@ test('ruby overhang can keep a break unit on the line and is reset when the neig
 });
 
 test('ruby overhang shares a narrow gap and allows neighboring readings to touch', t => {
-  const text = make(t, { text: 'の[X(ながながながなが)]・[X(ながながながなが)]モ' });
+  const text = make(t, { text: 'の[X(ながながながなが)]・[X(ながながながなが)]モ', sideBearingMode: 'title' });
   const [left, right] = text.flatItemList.filter(item => item.rt.text);
   const leftBounds = left.rt.rtNode.getBounds('content', 'local');
   const rightBounds = right.rt.rtNode.getBounds('content', 'local');
@@ -407,7 +535,7 @@ test('trimmed and native single-glyph renders have identical ink pixels', async 
     const view = new Leafer({ width: 130, height: 110 });
     try {
       // Align the glyph to the same pixel phase before comparing its rasterized outline.
-      const x = 20 + (mode === 'legacy' ? 98 * 64 / 1024 : 0);
+      const x = 20 + (mode === 'title' ? 98 * 64 / 1024 : 0);
       view.add(new CompressText({ text: '日', fontFamily: 'ygo-jp', fontSize: 64, sideBearingMode: mode, x, y: 10, textAlign: 'left' }));
       const image = await skia.loadImage((await view.export('png', { screenshot: true })).data);
       const canvas = new skia.Canvas(image.width, image.height);
@@ -424,23 +552,24 @@ test('trimmed and native single-glyph renders have identical ink pixels', async 
       return { width: right - left + 1, height: bottom - top + 1, pixels: context.getImageData(left, top, right - left + 1, bottom - top + 1).data };
     } finally { view.destroy(true); }
   };
-  assert.deepEqual(await crop('legacy'), await crop('native'));
+  assert.deepEqual(await crop('title'), await crop('native'));
 });
 
-test('OCG applies legacy Japanese spacing while Series 2 uses native advances', async t => {
+test('OCG separates Japanese title and optical effect spacing while Series 2 uses native advances', async t => {
   for (const Card of [YugiohCard, YugiohSeries2Card]) {
-    const legacy = Card === YugiohCard;
-    const advance = legacy ? (834 + 861 + 907) / 1024 : 3;
+    const modern = Card === YugiohCard;
+    const titleAdvance = modern ? (834 + 861 + 907) / 1024 : 3;
+    const bodyAdvance = modern ? make(t, { text: '日あー', sideBearingMode: 'optical' }).bounds.width / 38 : 3;
     const card = new Card({ resourcePath, skia, data: { language: 'jp', renderScale: 0.15, name: '[日あー(にち)]', monsterTypeLine: 'ドラゴン族／通常', cardText: '[日あー(にち)] ０１２３４５６７８９', cardLayout: 'spell', artwork: path.resolve('src/assets/image/blue-eyes.jpg') } });
     t.after(() => card.leafer.destroy(true));
     await card.ready;
-    for (const text of [card.nameNode, card.cardTextNode]) {
-      assert.equal(text.rubyList.some(ruby => ruby.bodyRun), legacy);
+    for (const [text, advance] of [[card.nameNode, titleAdvance], [card.cardTextNode, bodyAdvance]]) {
+      assert.equal(text.rubyList.some(ruby => ruby.bodyRun), modern);
       close(text.rubyList[0].normalWidth, advance * text.fontSize);
     }
-    assert.equal(card.spellTrapLabelNode.children[2].rubyList.some(ruby => ruby.bodyRun), legacy);
+    assert.equal(card.spellTrapLabelNode.children[2].rubyList.some(ruby => ruby.bodyRun), modern);
     assert.match((await card.leafer.export('png', { screenshot: true })).data, /^data:image\/png;base64,/);
-    if (legacy) {
+    if (modern) {
       card.setData({ language: 'en', name: 'Normal English', cardText: 'Normal English' });
       await card.ready;
       assert.ok(card.nameNode.rubyList.every(ruby => !ruby.bodyRun));
@@ -448,7 +577,7 @@ test('OCG applies legacy Japanese spacing while Series 2 uses native advances', 
       await card.ready;
       assert.ok(card.monsterTypeLineNode.rubyList.every(ruby => !ruby.bodyRun));
       assert.ok(card.pendulumEffectNode.rubyList.some(ruby => ruby.bodyRun));
-      close(card.pendulumEffectNode.rubyList[0].normalWidth, 834 * card.pendulumEffectNode.fontSize / 1024);
+      close(card.pendulumEffectNode.bounds.width, bodyAdvance * card.pendulumEffectNode.fontSize);
     } else {
       card.setData({ cardLayout: 'monster', atk: 3000, def: 2500 });
       await card.ready;

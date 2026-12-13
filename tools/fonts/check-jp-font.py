@@ -22,11 +22,10 @@ def check():
         glyphs[name].draw(BoundsPen(glyphs))
         assert font['CFF '].cff.topDictIndex[0].CharStrings[name].width == font['hmtx'][name][0], name
     cmap = font.getBestCmap()
-    for char in '日あ':
+    for char in '日あ０１２３４５６７８９①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳。、「」『』【】（）・：！？＝':
         assert font['hmtx'][cmap[ord(char)]][0] == 1024, char
-    digit_widths = (819, 660, 798, 779, 842, 776, 786, 798, 789, 792)
-    for char, width in zip('０１２３４５６７８９', digit_widths):
-        assert font['hmtx'][cmap[ord(char)]][0] == width, char
+    for char in 'AVLP-,.<>=':
+        assert 0 < font['hmtx'][cmap[ord(char)]][0] < 1024, char
     fingerprint = hashlib.sha256(FONT.read_bytes()).hexdigest()
     print(f'Checked {len(glyphs)} glyph widths, {len(cmap)} characters; SHA-256 {fingerprint}')
 

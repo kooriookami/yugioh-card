@@ -18,7 +18,7 @@ export const textCases = [
   { text: japaneseText.repeat(4), height: 270 },
   { text: '[日(にちにちにちにち)]　[明日(あした)] '.repeat(12), width: 300, height: 100 },
   ...['left', 'center', 'right', 'justify'].map(textAlign => ({ text: japaneseText, width: 400, textAlign, textJustifyLast: true })),
-  ...['legacy', 'native'].map(sideBearingMode => ({ text: '[日あー(X)] ０１２ AV。', sideBearingMode, gradient: true })),
+  ...['optical', 'title', 'native'].map(sideBearingMode => ({ text: '[日あー(X)] ０１２ AV。', sideBearingMode, gradient: true })),
   ...[8, 15, 30, 42, 64.8].map(height => ({ text: 'ABC DEF GHI\nJKL MNO', fontFamily: 'ygo-en', fontSize: 20, lineHeight: 1.05, width: 100, height, autoSmallSize: true, smallFontSize: 10 })),
   { text: '[Beast-Warrior / Pendulum / Tuner / Effect]', fontFamily: 'ygo-en-race', fontSize: 56, letterSpacing: 1, lineHeight: 1.02, width: 1175, height: 57.12 },
   { text: japaneseText, compressFirstSegment: true, width: 250, height: 80, autoSmallSize: true, smallFontSize: 18 },
@@ -142,7 +142,7 @@ export const classData = (name, defaults, index, images) => {
 export const textOptionsFor = (CompressText, options, historical = false) => {
   if (historical && Object.hasOwn(options, 'sideBearingMode')) {
     const { sideBearingMode, ...rest } = options;
-    options = { ...rest, sideBearingRatio: sideBearingMode === 'legacy' ? 0.5 : 1 };
+    options = { ...rest, sideBearingRatio: sideBearingMode === 'native' ? 1 : 0.5 };
   }
   if ('calculateSegmentScaleX' in CompressText.prototype) {
     const { compressFirstSegment, ...current } = options;
@@ -150,11 +150,11 @@ export const textOptionsFor = (CompressText, options, historical = false) => {
     return current;
   }
   if ('relayoutBody' in CompressText.prototype) return options;
-  const { compressFirstSegment, fontSizeScale, rtOffsetY, ...legacy } = options;
-  if ('compressFirstSegment' in options) legacy.firstLineCompress = compressFirstSegment;
-  if ('fontSizeScale' in options) legacy.fontScale = fontSizeScale;
-  if ('rtOffsetY' in options) legacy.rtTop = rtOffsetY;
-  return legacy;
+  const { compressFirstSegment, fontSizeScale, rtOffsetY, ...historicalOptions } = options;
+  if ('compressFirstSegment' in options) historicalOptions.firstLineCompress = compressFirstSegment;
+  if ('fontSizeScale' in options) historicalOptions.fontScale = fontSizeScale;
+  if ('rtOffsetY' in options) historicalOptions.rtTop = rtOffsetY;
+  return historicalOptions;
 };
 
 const properties = ['tag', 'text', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'fill', 'stroke', 'strokeWidth', 'strokeAlign', 'shadow', 'around', 'x', 'y', 'scaleX', 'scaleY', 'visible', 'opacity', 'zIndex'];

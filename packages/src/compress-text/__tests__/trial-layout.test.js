@@ -22,7 +22,7 @@ test('width trial can fit a previously overflowing prefix after adding a neighbo
   ];
   const lines = [];
   const count = layoutAnnotationLines(
-    [segment], 35, new Map(), 1, { maxOverhang: 13, maxLetterSpacing: 0, strokeOutset: 0 }, undefined,
+    [segment], 35, new Map(), 1, { fontSize: 38, maxOverhang: 13, maxLetterSpacing: 0, strokeOutset: 0 }, undefined,
     (_segment, start, end) => { lines.push([start, end]); },
   );
   assert.equal(count, 2);
@@ -31,7 +31,7 @@ test('width trial can fit a previously overflowing prefix after adding a neighbo
 
 test('numeric trial height exactly matches committed layout without changing scene state', () => {
   for (const data of textCases) {
-    const text = new CompressText({ fontFamily: 'ygo-jp', fontSize: 38, width: 1175, sideBearingMode: 'legacy', ...data });
+    const text = new CompressText({ fontFamily: 'ygo-jp', fontSize: 38, width: 1175, sideBearingMode: 'optical', ...data });
     try {
       for (const scaleX of [1, 0.75, 0.333333333333, 0.01, Number.EPSILON]) {
         const before = textSnapshot(text);

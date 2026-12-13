@@ -8,9 +8,15 @@ registerFormat(TTFFont);
 registerFormat(WOFFFont);
 registerFormat(WOFF2Font);
 
+export interface FontGlyph {
+  advanceWidth: number;
+  bbox: { minX: number; maxX: number };
+  path?: { commands: { command: string; args: number[] }[] };
+}
+
 export interface FontInfo {
   unitsPerEm: number;
-  glyphForCodePoint(codePoint: number): { advanceWidth: number; bbox: { minX: number; maxX: number } };
+  glyphForCodePoint(codePoint: number): FontGlyph;
   hasGlyphForCodePoint(codePoint: number): boolean;
 }
 

@@ -14,7 +14,7 @@ const createText = options => new CompressText(textOptionsFor(CompressText, opti
 const { getNodeFontResource } = await moduleAt('src/utils/font-loader');
 useCanvas('skia', skia);
 getNodeFontResource(path.resolve('src/assets/yugioh-card/yugioh/font'), skia);
-const data = { text: japaneseText.repeat(4), fontFamily: 'ygo-jp', fontSize: 38, rtFontSize: 13, width: 1175, height: 270, sideBearingMode: 'legacy' };
+const data = { text: japaneseText.repeat(4), fontFamily: 'ygo-jp', fontSize: 38, rtFontSize: 13, width: 1175, height: 270, sideBearingMode: 'optical' };
 const stats = times => {
   const sorted = [...times].sort((a, b) => a - b);
   return { medianMs: sorted[Math.floor(sorted.length / 2)], p95Ms: sorted[Math.floor((sorted.length - 1) * 0.95)] };
@@ -41,7 +41,7 @@ for (const [name, text, fontFamily, width] of [['long-native', 'W'.repeat(800), 
   const times = [];
   for (let index = 0; index < 36; index++) {
     const start = performance.now();
-    const value = createText({ text, fontFamily, fontSize: 38, width, sideBearingMode: fontFamily === 'ygo-jp' ? 'legacy' : 'native' });
+    const value = createText({ text, fontFamily, fontSize: 38, width, sideBearingMode: fontFamily === 'ygo-jp' ? 'optical' : 'native' });
     if (index >= 5) times.push(performance.now() - start);
     value.destroy();
   }

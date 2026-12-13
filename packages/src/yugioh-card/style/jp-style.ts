@@ -3,7 +3,7 @@ import type { YugiohStyle } from '../../card/style-types.ts';
 
 export default inheritProp<YugiohStyle>({
   fontFamily: 'ygo-jp',
-  sideBearingMode: 'legacy',
+  sideBearingMode: 'title',
   punctuationTrim: true,
   name: {
     top: 98,
@@ -23,6 +23,7 @@ export default inheritProp<YugiohStyle>({
     rtScaleXOverride: 1.2,
   },
   pendulumEffect: {
+    sideBearingMode: 'optical',
     top: 1288,
     fontSize: 36,
     lineHeight: 1.17,
@@ -39,6 +40,7 @@ export default inheritProp<YugiohStyle>({
     rtOffsetY: -6,
   },
   cardText: {
+    sideBearingMode: 'optical',
     fontSize: 38,
     lineHeight: 1.17,
     rtFontSize: 13,

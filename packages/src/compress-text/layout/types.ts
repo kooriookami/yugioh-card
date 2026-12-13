@@ -54,6 +54,10 @@ export interface ParsedRuby {
 export interface RubyLayout extends ParsedRuby {
   rubyNode: IText | IGroup;
   bodyRun: BodyRun | null;
+  /** 与前一项在同一行时，两字框之间的额外间距。 */
+  pairGapEm?: number;
+  /** 仅在确定换行后写入，已包含横向缩放。 */
+  gapBefore?: number;
   originalWidth: number;
   normalWidth: number;
   originalHeight: number;

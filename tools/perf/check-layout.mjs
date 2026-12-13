@@ -40,14 +40,14 @@ const capture = async (text, view, withPixels) => ({ layout: textSnapshot(text),
 const skipText = args['resume-classes'] || args['batch-only'];
 for (const [index, data] of (skipText ? [] : cases).entries()) {
   const view = new Leafer({ width: 1400, height: 650 });
-  const text = createText({ fontFamily: 'ygo-jp', fontSize: 38, rtFontSize: 13, rtOffsetY: -6, width: 1175, sideBearingMode: 'legacy', ...data });
+  const text = createText({ fontFamily: 'ygo-jp', fontSize: 38, rtFontSize: 13, rtOffsetY: -6, width: 1175, sideBearingMode: 'optical', ...data });
   view.add(text);
   try { output.text.push(await capture(text, view, args.pixels === '1')); }
   finally { view.destroy(true); }
 }
 for (const extra of (skipText ? [] : [{}, { gradient: true }, { strokeWidth: 1, rtStrokeWidth: 1 }, { sideBearingMode: 'native' }, { height: 35, autoSmallSize: true, smallFontSize: 12 }])) {
   const view = new Leafer({ width: 1400, height: 650 });
-  const text = createText({ text: '[日あー(X)] AV。\n日  日', fontFamily: 'ygo-jp', fontSize: 38, width: 400, sideBearingMode: 'legacy', ...extra });
+  const text = createText({ text: '[日あー(X)] AV。\n日  日', fontFamily: 'ygo-jp', fontSize: 38, width: 400, sideBearingMode: 'optical', ...extra });
   view.add(text);
   try {
     const steps = [await capture(text, view, args.pixels === '1')];

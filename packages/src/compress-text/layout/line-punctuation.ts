@@ -1,6 +1,6 @@
 import type { FontEntry } from '../../utils/font-loader.ts';
 import { textGraphemes } from '../breaking/text-graphemes.ts';
-import { getGlyphMeasurements } from '../glyph-metrics.ts';
+import { getGlyphMeasurements, type GlyphResolver } from '../glyph-metrics.ts';
 import { rtStretchTargetWidthRatio } from './body-scale.ts';
 import type { TextItem } from './types.ts';
 
@@ -26,7 +26,7 @@ const isPunctuation = (char: string | undefined) => char !== undefined && (cjkPu
 
 export const isInvisibleLayoutText = (text: string) => text === '\n' || text === '\u200B' || text === '\u2060';
 
-export const getPunctuationSpacing = (fontFamily: string, trim: PunctuationTrim, fonts?: ReadonlyMap<string, FontEntry>) => {
+export const getPunctuationSpacing = (fontFamily: string, trim: PunctuationTrim, fonts?: ReadonlyMap<string, FontEntry>, metrics?: GlyphResolver | null) => {
   let measurements: ReturnType<typeof getGlyphMeasurements> | undefined;
   return (text: string): PunctuationSpacing | undefined => {
     const start = trim !== 'end' && isPunctuation(text[0]);
@@ -39,10 +39,16 @@ export const getPunctuationSpacing = (fontFamily: string, trim: PunctuationTrim,
     const graphemes = text.length === 1 ? [text] : textGraphemes(text);
     const first = graphemes[0];
     const last = graphemes.at(-1)!;
-    const left = start && first.length === 1 ? getMeasurement(first)?.left : undefined;
-    const right = end && last.length === 1 ? getMeasurement(last)?.right : undefined;
-    if (left !== undefined || right !== undefined) {
-      return { start: left === undefined ? undefined : left / units, end: right === undefined ? undefined : right / units };
+    const left = start && first.length === 1 ? getMeasurement(first) : undefined;
+    const right = end && last.length === 1 ? getMeasurement(last) : undefined;
+    if (left || right) {
+      // 行边只挤逻辑字框中剩下的留白，避免二次扣除全角标点的半个字身。
+      const firstMetric = left && metrics?.(first);
+      const lastMetric = right && metrics?.(last);
+      return {
+        start: left ? left.left / units + (firstMetric?.offset ?? 0) : undefined,
+        end: right ? right.right / units + (lastMetric ? lastMetric.width - lastMetric.offset - right.advance / units : 0) : undefined,
+      };
     }
   };
 };

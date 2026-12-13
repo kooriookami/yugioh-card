@@ -11,6 +11,7 @@ import { CompressText } from '../compress-text.ts';
 import { withTextLayoutContext } from '../layout-context.ts';
 
 useCanvas('skia', skia);
+const firstGlyphX = ({ rubyNode, bodyRun }) => rubyNode.x + (bodyRun ? rubyNode.children[0].x * rubyNode.scaleX : 0);
 const resourcePath = path.resolve('src/assets/yugioh-card');
 const fonts = getNodeFontResource(path.join(resourcePath, 'yugioh/font'), skia).fonts;
 const rushFonts = getNodeFontResource(path.join(resourcePath, 'rush-duel/font'), skia).fonts;
@@ -66,13 +67,13 @@ test('candidate line width restores inner punctuation space when text is appende
   assert.deepEqual(lines(text), ['日甲。', '乙']);
   text.set({ punctuationTrim: undefined });
   assert.deepEqual(lines(text), ['日', '甲。', '乙']);
-  text.set({ punctuationTrim: trim, width: 131 });
+  text.set({ punctuationTrim: trim, width: 151 });
   assert.deepEqual(lines(text), ['日甲。', '乙'], 'punctuation inside the candidate cannot contribute its edge clearance');
-  text.set({ width: 133 });
+  text.set({ width: 152 });
   assert.deepEqual(lines(text), ['日甲。乙']);
-  close(text.bounds.width, 133);
+  close(text.bounds.width, 152);
 
-  const explicit = make(t, { text: '甲。 \u2060\n【乙】\n　【丙】', width: 90 });
+  const explicit = make(t, { text: '甲。 \u2060\n【乙】\n　【丙】', width: 125 });
   assert.deepEqual(lines(explicit), ['甲。', '【乙】', '　【丙】']);
   assert.ok(explicit.rubyList.find(ruby => ruby.text === '【乙】').rubyNode.x < 0);
   assert.ok(explicit.rubyList.find(ruby => ruby.text === '【丙】').rubyNode.x > 0);
@@ -106,7 +107,7 @@ test('edge alignment and compression use occupied rather than natural line width
   const small = make(t, { text: '【甲】', width: 100, height: 25, smallFontSize: 20, autoSmallSize: true, letterSpacing: 2 });
   assert.equal(small.isSmallSize, true);
   close(small.rubyList[0].rubyNode.x, -bearing('ygo-jp', '【', 'start', 20));
-  close(small.bounds.width, 46 - bearing('ygo-jp', '【', 'start', 20) - bearing('ygo-jp', '】', 'end', 20) - 2);
+  close(small.bounds.width, 66 - bearing('ygo-jp', '【', 'start', 20) - bearing('ygo-jp', '】', 'end', 20) - 2);
 });
 
 test('punctuation trimming reserves room for annotations and follows the active face', t => {
@@ -165,14 +166,14 @@ test('OCG only trims line-edge punctuation in Japanese, including after language
     await card.ready;
     for (const text of [card.cardTextNode, card.pendulumEffectNode, card.monsterTypeLineNode]) {
       const inset = japanese ? bearing(text.fontFamily, '【', 'start', text.fontSize) : 0;
-      close(text.rubyList[0].rubyNode.x, -inset);
+      close(firstGlyphX(text.rubyList[0]), -inset);
     }
 
     card.setData({ cardLayout: 'trap' });
     await card.ready;
     const [rightBracket, , leftLabel] = card.spellTrapLabelNode.children;
     const inset = japanese ? bearing(leftLabel.fontFamily, '【', 'start', leftLabel.fontSize) : 0;
-    close(leftLabel.rubyList[0].rubyNode.x, -inset);
+    close(firstGlyphX(leftLabel.rubyList[0]), -inset);
     assert.equal(card.style.spellTrapLabel.right, right);
     close(rightBracket.x + rightBracket.bounds.width, card.cardWidth - right);
     assert.equal(rightBracket.text, language === 'en' || language === 'kr' ? ']' : '】');
@@ -224,10 +225,16 @@ test('spell and trap labels trim the outer bracket while keeping space around th
         const margins = card.style.spellTrapLabel.icon;
         close(icon.x - left.x - left.bounds.width, spellTrapIcon ? margins.marginLeft ?? 0 : 0);
         close(right.x - icon.x - (spellTrapIcon ? (rush ? 60 : 72) : 0), spellTrapIcon ? margins.marginRight ?? 0 : 0);
-        close(left.rubyList[0].rubyNode.x, -bearing(fontFamily, '【', 'start', fontSize, resource));
-        close(right.rubyList[0].rubyNode.x, 0);
+        close(firstGlyphX(left.rubyList[0]), -bearing(fontFamily, '【', 'start', fontSize, resource));
+        close(firstGlyphX(right.rubyList[0]), 0);
+        if (Card === YugiohCard) {
+          close(left.bounds.width, cardLayout === 'spell' ? 379.375 : 294.296875);
+          close(right.bounds.width, 21.328125);
+          const readings = left.flatItemList.filter(item => item.rt.text).map(item => item.rt.rtNode.x);
+          assert.deepEqual(readings, cardLayout === 'spell' ? [62.421875, 143.1640625] : [60.15625]);
+        }
         if (rush) close(left.x, anchor);
-        else close(right.x + right.rubyList[0].width - bearing(fontFamily, '】', 'end', fontSize, resource), anchor);
+        else close(right.x + right.bounds.width, anchor);
       }
     });
   }
