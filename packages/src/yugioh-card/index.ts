@@ -39,8 +39,6 @@ export interface YugiohCardData {
   linkArrows: number[];
   cardText: string;
   compressCardTextSegments: number[];
-  /** 日文效果正文两端对齐时，尝试通过收紧字距减少一行。 */
-  preferFewerCardTextLines?: boolean;
   cardTextAlign: 'left' | 'center' | 'right' | 'justify';
   bodyTextFontSizeScale: number;
   bodyTextStrokeWidth: number;
@@ -116,7 +114,6 @@ export class YugiohCard extends Card<YugiohCardData> {
     linkArrows: [],
     cardText: '',
     compressCardTextSegments: [],
-    preferFewerCardTextLines: false,
     cardTextAlign: 'justify',
     bodyTextFontSizeScale: 1,
     bodyTextStrokeWidth: 0,
@@ -604,7 +601,6 @@ export class YugiohCard extends Card<YugiohCardData> {
       fontFamily,
       sideBearingMode: cardText.sideBearingMode,
       jpParagraph: cardText.sideBearingMode === 'optical' ? {
-        compact: this.data.preferFewerCardTextLines,
         material: this.data.cardLayout === 'monster' && ['fusion', 'synchro', 'xyz', 'link'].includes(this.data.monsterFrame),
       } : undefined,
       fontSize: cardText.fontSize,

@@ -16,12 +16,11 @@ export const jpParagraph = {
   minScale: 0.70,
   scaleStep: 0.005,
   scaleThreshold: 0.98,
-  compactOverflow: 0.025, // 仅在启用 preferFewerCardTextLines 时尝试收回短末行。
+  compactOverflow: 0.025, // 自然宽度超出整行容量不超过 2.5% 时，尝试收回短末行。
 };
 
 export interface JpParagraphOptions {
   material?: boolean;
-  compact?: boolean;
   shrink?: number;
 }
 
@@ -212,7 +211,6 @@ function search(m: Measurement, limit: number, scale: number, center: number, co
 
 export function planJpParagraph(
   glyphs: JpGlyph[], cuts: number[], box: number, maxLines: number, afterMaterial: boolean,
-  compact = false,
 ) {
   if (!glyphs.length || maxLines < 1) return;
   const m = measure(glyphs, cuts, box, maxLines);
@@ -221,7 +219,7 @@ export function planJpParagraph(
   const normal = search(m, maxLines, 1, jpParagraph.normalCenter);
   if (normal && capacity >= jpParagraph.scaleThreshold) {
     const whole = Math.floor(m.total / box);
-    if (compact && whole >= 1 && whole < normal.lines.length && m.total <= whole * box * (1 + jpParagraph.compactOverflow)) {
+    if (whole >= 1 && whole < normal.lines.length && m.total <= whole * box * (1 + jpParagraph.compactOverflow)) {
       const shorter = search(m, whole, 1, jpParagraph.normalCenter, true);
       if (shorter && !shorter.lines.some(line => line.inside)) return shorter;
     }

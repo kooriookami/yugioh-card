@@ -227,8 +227,7 @@ export class CompressText extends TextGroup {
       if (key === 'jpParagraph') {
         const next = values[key] as JpParagraphOptions | undefined;
         const prev = this.#jpParagraph;
-        if (!!prev !== !!next || prev?.material !== next?.material ||
-          prev?.compact !== next?.compact || prev?.shrink !== next?.shrink) {
+        if (!!prev !== !!next || prev?.material !== next?.material || prev?.shrink !== next?.shrink) {
           this.#jpParagraph = next && { ...next };
           needCompressText = true;
           changed = true;

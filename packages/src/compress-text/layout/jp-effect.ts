@@ -106,8 +106,7 @@ function planRows(segments: HardBreakSegment[], metrics: GlyphResolver, layout: 
       continue;
     }
     const remaining = maxLines - rows.length - (segments.length - index - 1);
-    const plan = planJpParagraph(glyphs, cuts, layout.width / px, remaining,
-      !!options.material && index === 1, options.compact);
+    const plan = planJpParagraph(glyphs, cuts, layout.width / px, remaining, !!options.material && index === 1);
     if (!plan) return;
     const { scale } = plan;
     if (index === segments.length - 1) lastScale = scale;

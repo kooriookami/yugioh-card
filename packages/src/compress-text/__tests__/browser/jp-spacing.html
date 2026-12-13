@@ -223,10 +223,10 @@ try {
     check(png.startsWith('data:image/png;base64,') && png.length > 10000, `${card.tag} 实际 PNG 导出成功`);
     exports.push(png.length);
   }
-  cards[0].setData({ ...paragraphs[1], preferFewerCardTextLines: true });
+  cards[0].setData(paragraphs[1]);
   await cards[0].ready;
-  check(lineEnds(cards[0].cardTextNode) === '37,74,111,146,183', '减少短末行选项作用于日文正文');
-  cards[0].setData({ ...paragraphs[2], preferFewerCardTextLines: false });
+  check(lineEnds(cards[0].cardTextNode) === '37,74,111,146,183', '日文正文默认尝试收回短末行');
+  cards[0].setData(paragraphs[2]);
   await cards[0].ready;
   const linkBody = cards[0].cardTextNode;
   check(lineEnds(linkBody, 1) === '43,85,129,172,216' && equal(linkBody.lastSegmentScaleX, 0.82),

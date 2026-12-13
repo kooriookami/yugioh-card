@@ -64,19 +64,19 @@ test('Japanese effects plan the entire paragraph and apply tracking inside unbre
   assert.equal(text.group, group);
 });
 
-test('reducing a short final line is opt-in and reversible', async t => {
+test('justified Japanese effects automatically fit a short final line without scaling glyphs', async t => {
   const card = await readyCard(t, continuous);
   const text = card.cardTextNode;
-  const baseline = [33, 70, 108, 142, 176, 183];
-  assert.deepEqual(ends(text), baseline);
-  card.setData({ preferFewerCardTextLines: true });
-  await card.ready;
-  assert.deepEqual(ends(text), [37, 74, 111, 146, 183]);
+  const justified = [37, 74, 111, 146, 183];
+  assert.deepEqual(ends(text), justified);
   close(text.lastSegmentScaleX, 1);
   close(text.getLineRemainWidth(text.rubyLineMap.get(4)), 0);
-  card.setData({ preferFewerCardTextLines: false });
+  card.setData({ cardTextAlign: 'left' });
   await card.ready;
-  assert.deepEqual(ends(text), baseline);
+  assert.equal(rows(text).length, 6);
+  card.setData({ cardTextAlign: 'justify' });
+  await card.ready;
+  assert.deepEqual(ends(text), justified);
 });
 
 test('the material line and circled numbers stay at full scale, adjacent ruby does not overlap', async t => {

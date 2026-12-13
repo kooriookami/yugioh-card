@@ -24,7 +24,6 @@ export default {
   linkArrows: [],
   cardText: '以高攻击力著称的传说之龙。任何对手都能将之粉碎，其破坏力不可估量。',
   compressCardTextSegments: [],
-  preferFewerCardTextLines: false,
   cardTextAlign: 'justify',
   bodyTextFontSizeScale: 1,
   bodyTextStrokeWidth: 0,

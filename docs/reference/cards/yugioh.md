@@ -54,7 +54,6 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `linkArrows` | `number[]` | `[]` | [连接标记位置](#link-arrows) |
 | `cardText` | `string` | `''` | 卡片正文，`\n` 分段 |
 | `compressCardTextSegments` | `number[]` | `[]` | 指定段各压成一行，段号从 `1` 开始 |
-| `preferFewerCardTextLines` | `boolean` | `false` | 日文正文略超整行容量时，尝试收紧字距减少一行 |
 | `cardTextAlign` | `enum` | `'justify'` | `left` 左对齐、`center` 居中、`right` 右对齐、`justify` 两端对齐 |
 | `bodyTextFontSizeScale` | `number` | `1` | 卡片正文、灵摆效果文本及其注音的字号倍率 |
 | `bodyTextStrokeWidth` | `number` | `0` | 卡片正文、灵摆效果文本、怪兽种族与类型行及其注音的描边宽度 |
@@ -69,9 +68,9 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 
 ### 日文效果正文 {#jp-effect-text}
 
-默认日文样式的多行 `cardText` 在两端对齐时自动调整每行字距，并按剩余高度选择横向压缩比例。原文中的显式换行会保留。若段末只剩几个字，可以尝试 `card.setData({ preferFewerCardTextLines: true })`。该选项不保证一定减少行数。
+默认日文样式的多行 `cardText` 在两端对齐时自动调整每行字距，并按剩余高度选择横向压缩比例。若段末只剩几个字，排版会尝试略微收紧字距，少排一行。原文中的显式换行会保留。
 
-指定 `compressCardTextSegments`、启用正文描边或选择其他对齐方式时，沿用通用排版。卡名、种族行及灵摆效果栏不受该选项影响。
+指定 `compressCardTextSegments`、启用正文描边或选择其他对齐方式时，沿用通用排版。卡名、种族行及灵摆效果栏不受这套规则影响。
 
 ### 连接标记与 LINK 数值 {#link-arrows}
 

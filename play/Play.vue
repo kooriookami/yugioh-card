@@ -59,20 +59,17 @@
             </el-radio-group>
           </div>
 
-          <template v-if="editableConfig.sideBearingMode === 'optical' && editableConfig.jpParagraph && editableConfig.textAlign === 'justify' && !editableConfig.compressSegments.length">
-            <label class="field field-switch">
-              <span>允许负字距</span>
-              <el-switch
-                v-model="editableConfig.jpParagraph.shrink"
-                :active-value="jpParagraph.shrink"
-                :inactive-value="0"
-              />
-            </label>
-            <label class="field field-switch">
-              <span>尝试减少一行</span>
-              <el-switch v-model="editableConfig.jpParagraph.compact" />
-            </label>
-          </template>
+          <label
+            v-if="editableConfig.sideBearingMode === 'optical' && editableConfig.jpParagraph && editableConfig.textAlign === 'justify' && !editableConfig.compressSegments.length"
+            class="field field-switch"
+          >
+            <span>允许负字距</span>
+            <el-switch
+              v-model="editableConfig.jpParagraph.shrink"
+              :active-value="jpParagraph.shrink"
+              :inactive-value="0"
+            />
+          </label>
 
           <label class="field">
             <span>宽度</span>
@@ -223,7 +220,7 @@ const cases = [
   ...jpExamples.map(card => ({
     id: card.cardNumber,
     label: card.cardNumber,
-    description: `${card.name}。两端对齐时可对比负字距与短末行处理。`,
+    description: `${card.name}。两端对齐时可切换负字距，观察断行变化。`,
     config: {
       text: card.cardText,
       fontFamily: 'ygo-jp',
@@ -235,7 +232,7 @@ const cases = [
       lineHeight: 1.17,
       rtFontSize: 13,
       rtOffsetY: -6,
-      jpParagraph: { material: !!card.monsterTypeLine, compact: false, shrink: jpParagraph.shrink },
+      jpParagraph: { material: !!card.monsterTypeLine, shrink: jpParagraph.shrink },
     },
   })),
   {
