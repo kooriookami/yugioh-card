@@ -41,6 +41,7 @@ export interface TextSettings {
 
 export type CompressTextOptions = IGroupInputData & Partial<TextSettings> & {
   sideBearingMode?: SideBearingMode;
+  jpTitle?: boolean;
   jpParagraph?: JpParagraphOptions;
   punctuationTrim?: PunctuationTrim;
 };
@@ -73,7 +74,7 @@ export interface RubyLayout extends ParsedRuby {
 
 export interface Annotation {
   text: string;
-  rtNode?: IText;
+  rtNode?: IText | IGroup;
   width?: number;
   /** 供摆放、换行和压缩试算共用的最小占宽。 */
   minWidth?: number;
@@ -85,6 +86,13 @@ export interface Annotation {
 export interface TextItem<Ruby extends ParsedRuby = RubyLayout> {
   ruby: Ruby;
   rt: Annotation;
+}
+
+export interface JpReading extends TextItem {
+  center: number;
+  width: number;
+  /** 普通效果正文分配行内字距前的母字组宽，已计入横向倍率。卡名和素材条件不传。 */
+  bodyWidthBeforeJustify?: number;
 }
 
 export type BreakUnit = TextItem[];

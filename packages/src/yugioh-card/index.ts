@@ -189,6 +189,7 @@ export class YugiohCard extends Card<YugiohCardData> {
       text: this.data.name,
       fontFamily: name.fontFamily,
       sideBearingMode: name.sideBearingMode,
+      jpTitle: name.sideBearingMode === 'title',
       fontSize: name.fontSize,
       letterSpacing: name.letterSpacing || 0,
       wordSpacing: name.wordSpacing || 0,

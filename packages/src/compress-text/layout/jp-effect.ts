@@ -1,16 +1,11 @@
 import type { GlyphResolver } from '../glyph-metrics.ts';
-import type { HardBreakSegment, TextItem } from './types.ts';
+import type { HardBreakSegment, JpReading, TextItem } from './types.ts';
 import { distributeJpGaps, jpParagraph, planJpParagraph, type JpGlyph, type JpParagraphOptions } from './jp-paragraph.ts';
-import { planJpReadings, type JpReading } from './jp-readings.ts';
+import { planJpReadings, type ReadingLayout } from './jp-readings.ts';
 
-interface Layout {
-  width: number;
+interface Layout extends ReadingLayout {
   height: number;
-  fontSize: number;
-  fontSizeScale: number;
   lineHeight: number;
-  maxLetterSpacing: number;
-  rtOffset: number;
 }
 
 interface Span {
@@ -109,6 +104,7 @@ function planRows(segments: HardBreakSegment[], metrics: GlyphResolver, layout: 
     const plan = planJpParagraph(glyphs, cuts, layout.width / px, remaining, !!options.material && index === 1);
     if (!plan) return;
     const { scale } = plan;
+    const material = options.material && index === 0;
     if (index === segments.length - 1) lastScale = scale;
     const positions: Placement[] = [];
     let cursor = 0;
@@ -134,9 +130,15 @@ function planRows(segments: HardBreakSegment[], metrics: GlyphResolver, layout: 
         const left = positions[span.start].x;
         const last = positions[span.end - 1];
         const width = last.x + last.width - left;
-        marks.push({ rt: span.item.rt, center: left + width / 2, width });
+        // 只扣掉组内分摊的字距，保留光学字偶距和固定宽度字符的实际占宽。
+        let before = width;
+        for (let i = span.start; i < span.end - 1; i++) before -= gaps[i - start] * px;
+        marks.push({
+          ...span.item, center: left + width / 2, width,
+          bodyWidthBeforeJustify: material ? undefined : before,
+        });
       }
-      const readings = planJpReadings(marks, layout.width, em, layout.fontSizeScale, layout.maxLetterSpacing);
+      const readings = planJpReadings(marks, layout);
       if (!readings || x - trimEnd > layout.width + 1e-5) return;
       rows.push({ spans: spans.slice(begin, cursor), positions, readings, width: x, trimStart, trimEnd });
     }
@@ -172,13 +174,6 @@ export function layoutJpEffect(
         part.node!.scaleX = sx;
         part.node!.x = (pos.x - first.x) / first.scale + part.metric!.offset * layout.fontSize * sx;
       }
-    }
-    for (const { rt, center, scale, spacing } of row.readings) {
-      const node = rt.rtNode!;
-      node.x = center;
-      node.y = y + layout.rtOffset;
-      node.scaleX = scale;
-      node.letterSpacing = spacing;
     }
     if (row.newline) {
       const { ruby } = row.newline;

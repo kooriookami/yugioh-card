@@ -15,7 +15,7 @@
       <p v-if="fontLoadError" class="test-status" role="status">{{ fontLoadError }}</p>
     </header>
 
-    <div class="content" :class="{ 'wide-preview': editableConfig.jpParagraph }">
+    <div class="content" :class="{ 'wide-preview': editableConfig.jpParagraph || editableConfig.jpTitle }">
       <section class="test-panel">
         <header class="preview-header">
           <h2>{{ currentCase.label }}</h2>
@@ -23,7 +23,7 @@
             最近一次渲染 {{ formatRenderCost(renderCost) }}
           </span>
           <p class="test-description">{{ currentCase.description }}</p>
-          <p v-if="editableConfig.jpParagraph" class="test-description" aria-live="polite">{{ layoutSummary }}</p>
+          <p v-if="editableConfig.jpParagraph || editableConfig.jpTitle" class="test-description" aria-live="polite">{{ layoutSummary }}</p>
         </header>
         <div class="test-stage">
           <div ref="leaferRef" class="leafer-host" :style="{ minWidth: Math.max(540, editableConfig.width ?? 0) + 'px' }" />
@@ -190,6 +190,7 @@ const previewBaseConfig = {
   text: '',
   fontFamily: 'ygo-sc',
   sideBearingMode: 'native',
+  jpTitle: false,
   jpParagraph: undefined,
   punctuationTrim: undefined,
   width: 0,
@@ -216,25 +217,58 @@ const removeKanjiKana = (text = '') => {
   return text.replace(rubyPlainTextPattern, '$1');
 };
 
+const jpBodyConfig = {
+  fontFamily: 'ygo-jp',
+  sideBearingMode: 'optical',
+  punctuationTrim: 'both',
+  width: 1172,
+  height: 385,
+  fontSize: 38,
+  lineHeight: 1.17,
+  rtFontSize: 13,
+  rtOffsetY: -6,
+};
+
 const cases = [
   ...jpExamples.map(card => ({
     id: card.cardNumber,
     label: card.cardNumber,
     description: `${card.name}。两端对齐时可切换负字距，观察断行变化。`,
     config: {
+      ...jpBodyConfig,
       text: card.cardText,
-      fontFamily: 'ygo-jp',
-      sideBearingMode: 'optical',
-      punctuationTrim: 'both',
-      width: 1172,
       height: card.monsterTypeLine ? 385 - 46 * 1.17 - 60 : 385,
-      fontSize: 38,
-      lineHeight: 1.17,
-      rtFontSize: 13,
-      rtOffsetY: -6,
       jpParagraph: { material: !!card.monsterTypeLine, shrink: jpParagraph.shrink },
     },
   })),
+  {
+    id: 'jp-title-ruby',
+    label: '卡名注音',
+    description: '减小卡名框宽度，观察母字压缩后「異解△」的读音分布和「P」的左右借位。',
+    config: {
+      text: '[異解△(イカイ)]の[竜(りゅう)]と[P(ペンデュラム)]',
+      fontFamily: 'ygo-jp',
+      sideBearingMode: 'title',
+      jpTitle: true,
+      width: 1033,
+      height: 200,
+      fontSize: 108,
+      lineHeight: 1.15,
+      rtFontSize: 20,
+      rtOffsetY: -2,
+      textAlign: 'left',
+    },
+  },
+  {
+    id: 'jp-body-ruby',
+    label: '正文注音',
+    description: '对照卡名中的相同读音，再看「L召喚」上方相邻注音如何避让。',
+    config: {
+      ...jpBodyConfig,
+      text: '[異解△(イカイ)]の[竜(りゅう)]と[P(ペンデュラム)]モンスター\nこのカードが[L(リンク)][召(しょう)][喚(かん)]した[場(ば)][合(あい)]、[EX(エクストラ)]デッキから',
+      jpParagraph: { shrink: jpParagraph.shrink },
+    },
+  },
   {
     id: 'jp-spacing',
     label: '日文字距',
@@ -359,12 +393,19 @@ const getRenderMetricClass = value => {
 
 const updateLayoutSummary = () => {
   const text = compressTextRef.value;
-  if (!text || !editableConfig.jpParagraph) return;
+  if (!text || (!editableConfig.jpParagraph && !editableConfig.jpTitle)) return;
   const counts = [...text.rubyLineMap.values()].map(items => {
     const line = items.map(item => item.text).join('').replace(/\n$/, '');
     return text.getTextCharLength(line);
   });
   layoutSummary.value = `${counts.length} 行 · 每行字数 ${counts.join(' / ')} · 末段横向倍率 ${(text.lastSegmentScaleX * 100).toFixed(1)}%`;
+  if (selectedCaseId.value === 'jp-title-ruby' || selectedCaseId.value === 'jp-body-ruby') {
+    const readings = text.flatItemList.filter(item => item.rt.rtNode).slice(0, 3);
+    if (readings.length) {
+      layoutSummary.value += ' · 注音横向倍率 ' + readings.map(({ ruby, rt }) =>
+        `${ruby.text} ${Math.round(rt.rtNode.scaleX * 100)}%`).join(' / ');
+    }
+  }
 };
 
 const updatePreview = () => {
@@ -384,6 +425,8 @@ onMounted(async () => {
   const leafer = new Leafer({
     view: leaferRef.value,
     grow: true,
+    // 切换到更高的样例时，新增加的画布区域也要参与首次绘制。
+    usePartRender: false,
   });
   const compressText = new CompressText();
 

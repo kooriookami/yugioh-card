@@ -22,7 +22,7 @@ import { fontFamilies, fontFamilyKey, subscribeFontChanges, type FontEntry } fro
 import { emergencyBreakOffsets, emergencyBreaks, parseBreakText } from './breaking/split-break-word.ts';
 import { textGraphemes } from './breaking/text-graphemes.ts';
 import { getTextLayoutContext } from './layout-context.ts';
-import { getGlyphMetrics, type GlyphResolver, type SideBearingMode } from './glyph-metrics.ts';
+import { getGlyphMeasurements, getGlyphMetrics, type GlyphResolver, type SideBearingMode } from './glyph-metrics.ts';
 import { createBodyRun } from './body-run.ts';
 import { getBodyScaleX, getFittedRtWidth, getRtStretchSpacing, lastSegmentUnscaledSymbols, rtStretchTargetWidthRatio } from './layout/body-scale.ts';
 import { AnnotationLine, layoutAnnotationLines, type AnnotationOverhangLayout } from './layout/annotation-overhang.ts';
@@ -30,8 +30,10 @@ import { getPunctuationSpacing, isInvisibleLayoutText, LinePunctuation, type Pun
 import { trialLayoutHeight } from './layout/trial-layout.ts';
 import { layoutJpEffect } from './layout/jp-effect.ts';
 import type { JpParagraphOptions } from './layout/jp-paragraph.ts';
+import { createJpRubyResolver } from './layout/jp-ruby.ts';
+import { planJpReadings, type ReadingLayout } from './layout/jp-readings.ts';
 import type {
-  Annotation, BreakUnit, CompressTextOptions, HardBreakSegment,
+  Annotation, BreakUnit, CompressTextOptions, HardBreakSegment, JpReading,
   ParsedRuby, RubyLayout, TextItem, TextLeafStyle, TextPaint, TextSettings,
 } from './layout/types.ts';
 
@@ -77,6 +79,7 @@ export class CompressText extends TextGroup {
   #itemPunctuation?: LinePunctuation;
   #lineTrims?: Map<number, PunctuationSpacing>;
   #lineLayout?: AnnotationOverhangLayout;
+  #jpTitle = false;
   #jpParagraph?: JpParagraphOptions;
 
   // 这些实例选项由 set() 统一赋值，并用 Group 的属性保存位置和尺寸。
@@ -224,6 +227,15 @@ export class CompressText extends TextGroup {
     const defaults = this.defaultData as unknown as Record<string, unknown>;
     const properties = this as unknown as Record<string, unknown>;
     Object.keys(data).forEach(key => {
+      if (key === 'jpTitle') {
+        const next = values[key] === true;
+        if (this.#jpTitle !== next) {
+          this.#jpTitle = next;
+          needCompressText = true;
+          changed = true;
+        }
+        return;
+      }
       if (key === 'jpParagraph') {
         const next = values[key] as JpParagraphOptions | undefined;
         const prev = this.#jpParagraph;
@@ -284,8 +296,11 @@ export class CompressText extends TextGroup {
       if (ruby.bodyRun) ruby.bodyRun.paint(paint);
       else ruby.rubyNode.set(paint as ITextInputData);
     }
-    for (const { rt } of this.flatItemList) {
-      rt.rtNode?.set({ fill: this.rtColor, stroke: this.rtStrokeWidth ? this.color : null } as ITextInputData);
+    const rtPaint = { fill: this.rtColor, stroke: this.rtStrokeWidth ? this.color : null } as ITextInputData;
+    for (const { rt: { rtNode } } of this.flatItemList) {
+      if (rtNode?.isBranch) {
+        for (const glyph of (rtNode as IGroup).children) glyph.set(rtPaint);
+      } else rtNode?.set(rtPaint);
     }
   }
 
@@ -574,10 +589,16 @@ export class CompressText extends TextGroup {
     else rtNode.scaleX = this.rtScaleXOverride;
   }
 
+  get #singleLineTitle() {
+    return this.#jpTitle && sideBearingModes.get(this) === 'title' && this.width > 0 && this.hardBreakSegments.length === 1;
+  }
+
   /** 按常规下限适配注音，借位后仍放不进整行的不可断项才继续缩小。 */
   private fitAnnotationWidths() {
     const line = this.width && this.#lineLayout && new AnnotationLine(this.#lineLayout, this.#punctuationLayout);
-    for (const items of this.parseList) {
+    // 卡名的所有读音必须共享一行。母字本身就能放下时，不能让一组超长读音占满整行。
+    const fitTogether = this.#singleLineTitle && this.rubyList.reduce((sum, ruby) => sum + ruby.originalWidth, 0) <= this.width;
+    for (const items of fitTogether ? [this.flatItemList] : this.parseList) {
       let hasWideAnnotation = false;
       for (const { ruby, rt } of items) {
         if (rt.width === undefined) continue;
@@ -663,30 +684,41 @@ export class CompressText extends TextGroup {
     this.rebuildParseCache();
     this.resetGroup();
     this.createRuby();
-    if (!this.#layoutJpParagraphs(metrics)) {
+    const readings = this.#readingLayout();
+    if (!this.#layoutJpParagraphs(metrics, readings)) {
       this.compressRuby();
       this.alignRuby();
-      this.placeRt();
+      if (!readings.resolveRuby || !this.#layoutJpReadings(readings)) this.placeRt();
     }
     this.createGradient();
     this.createBounds();
     this.add(this.group!);
   }
 
-  #layoutJpParagraphs(metrics: GlyphResolver | null) {
+  #readingLayout(): ReadingLayout {
+    const fontSize = this.getCurrentFontSize() * this.fontSizeScale;
+    const mode = sideBearingModes.get(this);
+    const region = this.#jpTitle && mode === 'title' ? 'title' : this.#jpParagraph && mode === 'optical' ? 'body' : undefined;
+    const eligible = region && this.width > 0 && this.rtFontSize > 0 && this.fontSizeScale > 0 &&
+      !this.rtLetterSpacing && !this.rtStrokeWidth && this.rtScaleXOverride === null &&
+      this.flatItemList.some(({ rt }) => rt.text) && this.constructor === CompressText;
+    const metrics = eligible && getGlyphMeasurements(this.rtFontFamily, layoutFonts.get(this));
+    return {
+      width: this.width, fontSize, fontSizeScale: this.fontSizeScale, maxLetterSpacing: this.#maxRtLetterSpacing(),
+      resolveRuby: metrics && region ? createJpRubyResolver(metrics, region, this.rtFontSize * this.fontSizeScale, fontSize) : undefined,
+    };
+  }
+
+  #layoutJpParagraphs(metrics: GlyphResolver | null, readings: ReadingLayout) {
     if (!this.#jpParagraph || sideBearingModes.get(this) !== 'optical' || !metrics?.clearance ||
       this.textAlign !== 'justify' || this.textJustifyLast || !this.width || !this.height ||
       this.compressSegments.length || this.letterSpacing || this.wordSpacing || this.rtLetterSpacing ||
       this.strokeWidth || this.rtStrokeWidth || this.gradient || this.rtScaleXOverride !== null ||
       this.currentLine + 1 <= this.hardBreakSegments.length || this.constructor !== CompressText) return false;
     const plan = layoutJpEffect(this.hardBreakSegments, metrics, {
-      width: this.width,
+      ...readings,
       height: this.height,
-      fontSize: this.fontSize * this.fontSizeScale,
-      fontSizeScale: this.fontSizeScale,
       lineHeight: this.getLineHeight(),
-      maxLetterSpacing: this.#maxRtLetterSpacing(),
-      rtOffset: this.rtOffsetY * this.fontSizeScale,
     }, this.#jpParagraph);
     if (!plan) return false;
     this.lastSegmentScaleX = plan.lastScale;
@@ -694,7 +726,8 @@ export class CompressText extends TextGroup {
     this.currentX = plan.rows[this.currentLine].width;
     this.currentY = this.currentLine * this.getLineHeight();
     this.#lineTrims?.clear();
-    plan.rows.forEach(({ trimStart, trimEnd }, line) => {
+    plan.rows.forEach(({ trimStart, trimEnd, readings }, line) => {
+      this.#drawJpReadings(readings, line);
       if (trimStart || trimEnd) this.#lineTrims?.set(line, { start: trimStart, end: trimEnd });
     });
     this.updateRubyLineMap();
@@ -1053,6 +1086,28 @@ export class CompressText extends TextGroup {
       this.lastSegmentScaleX = selectedScaleX;
       this.relayoutBody();
     }
+    if (this.#singleLineTitle && (this.currentLine || this.currentX > this.width)) this.#fitTitleWidth();
+  }
+
+  // 整名共用读音时可能只有一个不可断单元。高度没有溢出，也要检查卡名框宽度。
+  #fitTitleWidth() {
+    const segment = this.hardBreakSegments[0];
+    let scale = this.calculateSegmentScaleX(segment);
+    if (scale === undefined) {
+      // 母字和注音同时超宽时，按各组较宽的一侧分配可用空间，再试一次母字倍率。
+      let total = 0;
+      for (const { ruby, rt } of this.flatItemList) {
+        total += Math.max(ruby.originalWidth, rt.minWidth ?? 0) + Math.max(0, ruby.pairGapEm ?? 0) * this.fontSize * this.fontSizeScale;
+      }
+      const ratio = Math.min(1, this.width / total);
+      for (const { ruby, rt } of this.flatItemList) {
+        if (rt.minWidth) rt.minWidth = Math.min(rt.minWidth, Math.max(ruby.originalWidth, rt.minWidth) * ratio);
+      }
+      scale = this.calculateSegmentScaleX(segment) ?? ratio;
+    }
+    this.segmentScaleX.set(0, scale);
+    this.lastSegmentScaleX = scale;
+    this.relayoutBody();
   }
 
   /**
@@ -1157,10 +1212,55 @@ export class CompressText extends TextGroup {
     return (this.getCurrentFontSize() - this.rtFontSize / 2) * this.fontSizeScale;
   }
 
+  // 卡名和未进入整段断行的正文也使用最终对齐后的母字位置。整行数据齐备后再改动节点。
+  #layoutJpReadings(layout: ReadingLayout) {
+    const lines = new Map<number, JpReading[]>();
+    let material = !!this.#jpParagraph?.material;
+    for (const { ruby, rt } of this.flatItemList) {
+      if (ruby.text === '\n') material = false;
+      if (!rt.text || ruby.line < 0) continue;
+      if (!rt.width || rt.minWidth === undefined) return false;
+      if (!lines.has(ruby.line)) lines.set(ruby.line, []);
+      // 通用对齐只移动整组母字，组内宽度不变。
+      lines.get(ruby.line)!.push({
+        ruby, rt, center: ruby.rubyNode.x! + ruby.width / 2, width: ruby.width,
+        bodyWidthBeforeJustify: this.#jpParagraph && !material ? ruby.width : undefined,
+      });
+    }
+    const plans = [];
+    for (const [line, marks] of lines) {
+      const readings = planJpReadings(marks, layout);
+      if (!readings) return false;
+      plans.push({ line, readings });
+    }
+    for (const { line, readings } of plans) this.#drawJpReadings(readings, line);
+    return true;
+  }
+
+  #drawJpReadings(readings: NonNullable<ReturnType<typeof planJpReadings>>, line: number) {
+    const y = line * this.getLineHeight() + this.rtOffsetY * this.fontSizeScale;
+    for (const { rt, center, scale, spacing, origins } of readings) {
+      if (origins) {
+        // 保留试排时原生塑形的宽度。实际描画逐对使用 ygo-tip 的轮廓距离。
+        const style = this.getRtTextStyle(rt);
+        const group = new Group();
+        for (const [i, x] of origins.entries()) {
+          group.add(new Text({ ...style, text: rt.text[i], x } as ITextInputData));
+        }
+        rt.rtNode!.destroy();
+        rt.rtNode = group;
+        this.group!.add(group);
+      } else (rt.rtNode as IText).letterSpacing = spacing;
+      rt.rtNode!.x = center;
+      rt.rtNode!.y = y;
+      rt.rtNode!.scaleX = scale;
+    }
+  }
+
   /** 按最终的正文占宽适配注音并居中。 */
   placeRt() {
     for (const { ruby, rt } of this.flatItemList) {
-      const rtNode = rt.rtNode;
+      const rtNode = rt.rtNode as IText | undefined;
       if (!rtNode) continue;
 
       let centerX = ruby.rubyNode.x! + ruby.width / 2;

@@ -72,6 +72,12 @@ With the default Japanese style and justified alignment, multiline `cardText` ad
 
 Explicit segment compression, body text strokes and other alignments use the general layout rules. The card name, monster type line and Pendulum Effect box follow their own layout rules.
 
+### Japanese ruby in names and card text {#jp-ruby}
+
+The default Japanese style spaces kana separately for `name` and `cardText`. Use `[竜(りゅう)]` for one character or `[異解△(イカイ)]` for a shared reading. A name with one reading across the entire title still fits on one line.
+
+Short readings can spread across several characters. Long readings can extend into nearby space, shift sideways or narrow to avoid other readings and line edges. Ruby can stay at full width when the base text narrows. Card text with a stroke uses the general ruby rules.
+
 ### Link Arrows and Link Rating {#link-arrows}
 
 `1` through `8` map to up, upper-right, right, lower-right, down, lower-left, left, and upper-left. LINK counts unique valid directions. `[1, 4, 6, 6]` displays `LINK-3`.

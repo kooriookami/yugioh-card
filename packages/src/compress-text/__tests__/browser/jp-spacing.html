@@ -216,13 +216,38 @@ try {
       && equal(card.cardTextNode.rubyList[1].gapBefore ?? 0, effect.rubyList[1].gapBefore ?? 0),
       modern ? 'OCG 卡名使用分组留白，效果正文使用光学字距' : '第二期卡名和正文保留原生字距');
     const { ruby, rt } = card.nameNode.flatItemList[0];
-    const spacing = (ruby.width * 0.9 - rt.width) / (rt.text.length - 1);
-    check(spacing > 0 && equal(rt.rtNode.letterSpacing, spacing) && rt.rtNode.scaleX === 1
-      && equal(rt.rtNode.x, ruby.rubyNode.x + (ruby.width + spacing) / 2), `${card.tag} 卡名的短注音按正文占宽展开字距并居中`);
+    if (modern) {
+      const glyphs = rt.rtNode.children;
+      check(glyphs.map(node => node.text).join('') === rt.text && rt.rtNode.scaleX === 1
+        && equal(rt.rtNode.x, ruby.rubyNode.x + ruby.width / 2)
+        && glyphs.at(-1).x - glyphs[0].x > rt.width, 'OCG 卡名读音按最终母字宽度分散排列');
+    } else {
+      const spacing = (ruby.width * 0.9 - rt.width) / (rt.text.length - 1);
+      check(spacing > 0 && equal(rt.rtNode.letterSpacing, spacing) && rt.rtNode.scaleX === 1
+        && equal(rt.rtNode.x, ruby.rubyNode.x + (ruby.width + spacing) / 2), '第二期卡名保留原生注音展开方式');
+    }
     const png = (await card.leafer.export('png', { screenshot: true })).data;
     check(png.startsWith('data:image/png;base64,') && png.length > 10000, `${card.tag} 实际 PNG 导出成功`);
     exports.push(png.length);
   }
+  cards[0].setData({ name: '[予幻なき世界に託す約束(エフェメ・ラル・テオリアライズ)]', cardLayout: 'spell' });
+  await cards[0].ready;
+  const title = cards[0].nameNode;
+  check(title.currentLine === 0 && title.bounds.width <= 1033 && title.lastSegmentScaleX < 1,
+    '整名共用读音时卡名仍收进属性图标前的单行框');
+  cards[0].setData({ name: '[動(どう)][点(てん)]する[P(ペンデュラム)]', cardText: 'の[P(ペンデュラム)]モンスター' });
+  await cards[0].ready;
+  const pReading = text => text.flatItemList.find(item => item.ruby.text === 'P').rt.rtNode;
+  check(equal(pReading(title).scaleX, 1) && equal(pReading(cards[0].cardTextNode).scaleX, 0.8),
+    '同一长读音分别使用卡名和正文的可用空间');
+  const plant = '[捕食植物(プレデター・プランツ)]';
+  const grouped = make(plant + '\n' + plant, 'optical', { jpParagraph: { material: true } });
+  const [materialSpan, effectSpan] = grouped.flatItemList.filter(item => item.rt.text).map(({ rt }) => {
+    const { children, scaleX } = rt.rtNode;
+    return (children.at(-1).x - children[0].x) * scaleX;
+  });
+  check(equal(effectSpan - materialSpan, grouped.rtFontSize / 2),
+    '正文的「捕食植物」整组比素材条件多展开半个注音字身');
   cards[0].setData(paragraphs[1]);
   await cards[0].ready;
   check(lineEnds(cards[0].cardTextNode) === '37,74,111,146,183', '日文正文默认尝试收回短末行');
@@ -233,6 +258,16 @@ try {
     '素材行保留原宽，剩余空间由效果段联合选行和压缩');
   check(linkBody.rubyList.filter(r => r.line === 0 || /^[①②]$/u.test(r.text)).every(r => r.rubyNode.scaleX === 1),
     '素材条件和带圈数字不参与末段压缩');
+  let lastReading;
+  for (const { ruby, rt } of linkBody.flatItemList) {
+    if (!rt.rtNode) continue;
+    const { x, width } = rt.rtNode.getBounds('content', 'local');
+    if (x < -0.001 || x + width > linkBody.width + 0.001 || (lastReading?.line === ruby.line && x < lastReading.end - 0.001)) {
+      throw new Error(`第 ${ruby.line + 1} 行注音越界或重叠 ${rt.text}`);
+    }
+    lastReading = { line: ruby.line, end: x + width };
+  }
+  check(!!lastReading, '压缩正文的相邻注音互相避让并保留在行框内');
   cards[0].setData({ language: 'en', name: 'Normal English', cardText: 'Normal English' });
   await cards[0].ready;
   check(cards[0].nameNode.rubyList.every(ruby => !ruby.bodyRun), '切换英文后恢复原生路径');
