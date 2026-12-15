@@ -145,6 +145,7 @@ function planRow(
 function planRows(segments: HardBreakSegment[], metrics: GlyphResolver, layout: Layout, options: JpParagraphOptions) {
   const em = layout.fontSize * jpParagraph.emRatio;
   const px = em / 1024;
+  const expand = options.pendulum ? jpParagraph.pendulumExpand : jpParagraph.expand;
   const maxLines = Math.floor(layout.height / layout.lineHeight + 1e-8);
   if (maxLines < segments.length) return;
   const rows: Row[] = [];
@@ -158,7 +159,7 @@ function planRows(segments: HardBreakSegment[], metrics: GlyphResolver, layout: 
       continue;
     }
     const remaining = maxLines - rows.length - (segments.length - index - 1);
-    const plan = planJpParagraph(glyphs, cuts, layout.width / px, remaining, !!options.material && index === 1);
+    const plan = planJpParagraph(glyphs, cuts, layout.width / px, remaining, !!options.material && index === 1, expand);
     if (!plan) return;
     const { scale } = plan;
     const material = options.material && index === 0;

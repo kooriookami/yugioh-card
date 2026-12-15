@@ -4,6 +4,7 @@ export const jpParagraph = {
   emRatio: 1172 * 1024 / (32140 * 38),
   shrink: 55,
   expand: 68,
+  pendulumExpand: 90, // 灵摆栏较窄，允许短行在效果编号前结束。
   clearance: 32,
   rubyGap: 0.5,
   normalCenter: 10,
@@ -21,6 +22,7 @@ export const jpParagraph = {
 
 export interface JpParagraphOptions {
   material?: boolean;
+  pendulum?: boolean;
   shrink?: number;
 }
 
@@ -106,7 +108,7 @@ function scoreBreaks(glyphs: JpGlyph[], cuts: number[]): Boundary[] {
 }
 
 // 将字宽拆成原宽部分和随正文缩放的部分。每个候选行只量一次，之后所有倍率复用。
-function measure(glyphs: JpGlyph[], cuts: number[], box: number, maxLines: number) {
+function measure(glyphs: JpGlyph[], cuts: number[], box: number, maxLines: number, expand: number) {
   const width = [0];
   const fixed = [0];
   const capacity = [0];
@@ -137,7 +139,7 @@ function measure(glyphs: JpGlyph[], cuts: number[], box: number, maxLines: numbe
       const gaps = j - i - 1;
       const natural = width[j] - width[i] - first.pair - first.trimStart - last.trimEnd;
       const room = capacity[j] - capacity[i + 1];
-      if (j !== n && natural + gaps * jpParagraph.expand < box - epsilon) continue;
+      if (j !== n && natural + gaps * expand < box - epsilon) continue;
       if (natural - room > maxWidth + epsilon) {
         if (monotone && natural - room + last.trimEnd - maxEnd > maxWidth + epsilon) break;
         continue;
@@ -149,7 +151,7 @@ function measure(glyphs: JpGlyph[], cuts: number[], box: number, maxLines: numbe
     }
     return options;
   });
-  return { edges, total, fixed: fixed[n], rows, box };
+  return { edges, total, fixed: fixed[n], rows, box, expand };
 }
 
 type Measurement = NonNullable<ReturnType<typeof measure>>;
@@ -176,7 +178,7 @@ function search(m: Measurement, limit: number, scale: number, center: number, co
         const diff = m.box - row.flexible * scale - row.fixed;
         const fill = !last || dense;
         if (diff < -row.room * scale - epsilon) continue;
-        if (fill && diff > jpParagraph.expand * row.gaps * scale + epsilon) continue;
+        if (fill && diff > m.expand * row.gaps * scale + epsilon) continue;
         const adjustment = fill ? diff : Math.min(0, diff);
         const delta = adjustment / Math.max(1, row.gaps) / scale;
         const edge = m.edges[row.to];
@@ -210,10 +212,10 @@ function search(m: Measurement, limit: number, scale: number, center: number, co
 }
 
 export function planJpParagraph(
-  glyphs: JpGlyph[], cuts: number[], box: number, maxLines: number, afterMaterial: boolean,
+  glyphs: JpGlyph[], cuts: number[], box: number, maxLines: number, afterMaterial: boolean, expand = jpParagraph.expand,
 ) {
   if (!glyphs.length || maxLines < 1) return;
-  const m = measure(glyphs, cuts, box, maxLines);
+  const m = measure(glyphs, cuts, box, maxLines, expand);
   if (!m) return;
   const capacity = (maxLines * box - m.fixed) / Math.max(epsilon, m.total - m.fixed);
   const normal = search(m, maxLines, 1, jpParagraph.normalCenter);

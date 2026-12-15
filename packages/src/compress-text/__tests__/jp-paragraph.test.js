@@ -13,7 +13,7 @@ import { distributeJpGaps, jpParagraph } from '../layout/jp-paragraph.ts';
 useCanvas('skia', skia);
 const resourcePath = path.resolve('src/assets/yugioh-card');
 const fonts = getNodeFontResource(path.join(resourcePath, 'yugioh/font'), skia);
-const [field, continuous, link] = JSON.parse(fs.readFileSync(new URL('../../../../play/jp-paragraphs.json', import.meta.url), 'utf8'));
+const [field, continuous, link, pendulum] = JSON.parse(fs.readFileSync(new URL('../../../../play/jp-paragraphs.json', import.meta.url), 'utf8'));
 
 const rows = text => [...text.rubyLineMap.values()].map(line => line.map(r => r.text).join('').replace(/\n$/u, ''));
 const placements = text => text.rubyList.map(r => [r.line, r.rubyNode.x, r.width, r.rubyNode.scaleX]);
@@ -33,7 +33,7 @@ const readyCard = async (t, data) => {
 };
 const config = {
   fontFamily: 'ygo-jp', sideBearingMode: 'optical', punctuationTrim: 'both', textAlign: 'justify',
-  fontSize: 38, rtFontSize: 13, rtOffsetY: -6, lineHeight: 1.17, width: 1172, height: 385,
+  fontSize: 38, rtFontSize: 13, rtOffsetY: -6, lineHeight: 1.18, width: 1172, height: 385,
   text: field.cardText, jpParagraph: {},
 };
 const make = (t, overrides = {}) => {
@@ -49,7 +49,7 @@ test('Japanese effects plan the entire paragraph and apply tracking inside unbre
   assert.ok(rows(text)[1].endsWith('できる。その'));
   assert.ok(rows(text)[2].endsWith('「アシュトラ」'));
   close(text.bounds.width, 1172);
-  close(text.bounds.height, 7 * 38 * 1.17);
+  close(text.bounds.height, 7 * 38 * 1.18);
   close(text.lastSegmentScaleX, 1);
   // 同一个不可断的「カー」在第一行放宽，第二行收紧。末行保留自然宽度。
   const step = index => {
@@ -86,6 +86,9 @@ test('the material line and circled numbers stay at full scale, adjacent ruby do
   const text = card.cardTextNode;
   assert.equal(rows(text)[0], '恐竜族モンスターを含むモンスター２体');
   assert.deepEqual(ends(text, 1), [43, 85, 129, 172, 216]);
+  close(card.monsterTypeLineNode.y, 1528);
+  close(text.y, 1583);
+  close(text.getLineHeight(), 38 * 1.16);
   close(text.lastSegmentScaleX, 0.82);
   assert.ok(text.bounds.height <= text.height);
   close(text.bounds.width, text.width);
@@ -107,7 +110,69 @@ test('the material line and circled numbers stay at full scale, adjacent ruby do
   card.setData({ cardLayout: 'spell', cardText: field.cardText });
   await card.ready;
   assert.equal(text.currentLine, 6);
+  close(text.y, 1544);
+  close(text.getLineHeight(), 38 * 1.18);
   close(text.lastSegmentScaleX, 1);
+});
+
+test('spell text overrides apply separately from monsters without a type line and reset on language changes', async t => {
+  const card = await readyCard(t, { language: 'jp', cardLayout: 'monster', monsterTypeLine: '', cardText: effect });
+  const text = card.cardTextNode;
+  close(text.y, 1545);
+  close(text.getLineHeight(), 38 * 1.16);
+  card.setData({ cardLayout: 'spell' });
+  await card.ready;
+  close(text.y, 1544);
+  close(text.getLineHeight(), 38 * 1.18);
+  card.setData({ language: 'en', cardText: 'Draw a card.' });
+  await card.ready;
+  close(text.y, 1527);
+  close(text.getLineHeight(), 42 * 1.02);
+});
+
+test('Japanese pendulum effects use their own line height and spacing budget above the monster text', async t => {
+  const card = await readyCard(t, { ...pendulum, monsterTypeLine: '魔法使い族／ペンデュラム／効果', cardText: field.cardText });
+  const upper = card.pendulumEffectNode;
+  const lower = card.cardTextNode;
+  const expected = [27, 54, 84, 114, 121];
+  assert.deepEqual(ends(upper), expected);
+  close(upper.y, 1287);
+  close(upper.rtOffsetY, -5);
+  assert.equal(upper.fontSize, 38);
+  assert.equal(upper.rtFontSize, 12);
+  close(upper.bounds.height, 5 * 38 * 1.14);
+  close(lower.y, 1583);
+  close(lower.rtOffsetY, -6);
+  assert.equal(lower.fontSize, 38);
+  assert.equal(lower.rtFontSize, 13);
+  close(lower.getLineHeight(), 38 * 1.16);
+  const { rtNode } = upper.flatItemList.find(({ ruby }) => ruby.text === 'P').rt;
+  close(rtNode.scaleX, 0.8);
+  assert.ok(Math.abs((rtNode.children.at(-1).x - rtNode.children[0].x) * rtNode.scaleX - 39) < 0.1);
+
+  // 同样的 950px 行框，正文的 68u 上限不足以在第一个句号处断行。
+  upper.set({ jpParagraph: {} });
+  assert.notEqual(ends(upper)[0], 27);
+  upper.set({ jpParagraph: { pendulum: true } });
+  assert.deepEqual(ends(upper), expected);
+
+  card.setData({ cardLayout: 'trap' });
+  await card.ready;
+  close(lower.y, 1544);
+  close(lower.getLineHeight(), 38 * 1.18);
+  assert.deepEqual(ends(lower), [33, 70, 107, 144, 179, 215, 245]);
+  card.setData({ cardLayout: 'pendulum', textStylePreset: 'custom1' });
+  await card.ready;
+  close(upper.y, 1279);
+  close(lower.y, 1578);
+  close(upper.getLineHeight(), 38 * 1.15);
+  close(lower.getLineHeight(), 38 * 1.15);
+  card.setData({ textStylePreset: '' });
+  await card.ready;
+  assert.deepEqual(ends(upper), expected);
+  close(upper.y, 1287);
+  close(lower.y, 1583);
+  close(lower.getLineHeight(), 38 * 1.16);
 });
 
 test('font arrival recomposes once, and explicit spacing controls keep their own layout', t => {
@@ -202,7 +267,7 @@ test('trailing space is counted once and a failed retry leaves no partial placem
 
 test('the second reading can require more room than the first in a compressed line', t => {
   const base = 'X召喚に成功した場合、' + effect + 'カードをデッキに戻す。';
-  const text = make(t, { text: base, width: 390, height: 134 });
+  const text = make(t, { text: base, width: 390, height: 3 * config.fontSize * config.lineHeight });
   const before = rows(text);
   const scale = text.lastSegmentScaleX;
   assert.ok(scale < 1);

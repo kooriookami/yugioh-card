@@ -445,6 +445,7 @@ export class YugiohCard extends Card<YugiohCardData> {
       punctuationTrim: this.#languageStyle?.pendulumEffect.punctuationTrim ? 'both' : undefined,
       fontFamily: pendulumEffect.fontFamily,
       sideBearingMode: pendulumEffect.sideBearingMode,
+      jpParagraph: pendulumEffect.sideBearingMode === 'optical' ? { pendulum: true } : undefined,
       fontSize: pendulumEffect.fontSize,
       fontSizeScale: this.data.bodyTextFontSizeScale,
       strokeWidth: this.data.bodyTextStrokeWidth,
@@ -574,22 +575,22 @@ export class YugiohCard extends Card<YugiohCardData> {
     }
 
     const { monsterTypeLine, cardText } = this.style;
-
-    let monsterTypeHeight = monsterTypeLine.minHeight || 0;
-    if (this.showMonsterTypeLine) {
-      monsterTypeHeight = monsterTypeLine.fontSize * monsterTypeLine.lineHeight;
-    }
-
-    let fontFamily = cardText.fontFamily;
+    const { cardLayout } = this.data;
+    let { fontFamily, lineHeight } = cardText;
     if (this.data.language === 'en' && !this.data.textStylePreset &&
-      ((this.data.cardLayout === 'monster' && this.data.monsterFrame === 'normal') || (this.data.cardLayout === 'pendulum' && this.data.pendulumFrame === 'normal-pendulum'))) {
+      ((cardLayout === 'monster' && this.data.monsterFrame === 'normal') || (cardLayout === 'pendulum' && this.data.pendulumFrame === 'normal-pendulum'))) {
       fontFamily = 'ygo-en-italic';
     }
 
+    let top = cardText.topWithoutTypeLine;
     let height = 385;
-    if (!['spell', 'trap'].includes(this.data.cardLayout)) {
+    if (cardLayout === 'spell' || cardLayout === 'trap') {
+      top = cardText.spellTrapTop ?? top;
+      lineHeight = cardText.spellTrapLineHeight ?? lineHeight;
+    } else {
       if (this.showMonsterTypeLine) {
-        height -= monsterTypeHeight;
+        top = cardText.top;
+        height -= monsterTypeLine.fontSize * monsterTypeLine.lineHeight;
       }
       if (this.data.showBattleStats) {
         height -= 60;
@@ -602,14 +603,14 @@ export class YugiohCard extends Card<YugiohCardData> {
       fontFamily,
       sideBearingMode: cardText.sideBearingMode,
       jpParagraph: cardText.sideBearingMode === 'optical' ? {
-        material: this.data.cardLayout === 'monster' && ['fusion', 'synchro', 'xyz', 'link'].includes(this.data.monsterFrame),
+        material: cardLayout === 'monster' && ['fusion', 'synchro', 'xyz', 'link'].includes(this.data.monsterFrame),
       } : undefined,
       fontSize: cardText.fontSize,
       fontSizeScale: this.data.bodyTextFontSizeScale,
       textAlign: this.data.cardTextAlign,
       compressSegments: this.data.compressCardTextSegments,
       strokeWidth: this.data.bodyTextStrokeWidth,
-      lineHeight: cardText.lineHeight,
+      lineHeight,
       letterSpacing: cardText.letterSpacing || 0,
       wordSpacing: cardText.wordSpacing || 0,
       rtFontSize: cardText.rtFontSize,
@@ -620,7 +621,7 @@ export class YugiohCard extends Card<YugiohCardData> {
       width: 1172,
       height,
       x: 111,
-      y: monsterTypeLine.top + monsterTypeHeight,
+      y: top,
       zIndex: 30,
     });
   }

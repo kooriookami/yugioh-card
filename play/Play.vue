@@ -174,6 +174,7 @@ import { Leafer } from 'leafer-unified';
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { CompressText } from '/packages/src/compress-text';
 import { jpParagraph } from '/packages/src/compress-text/layout/jp-paragraph.ts';
+import jpStyle from '/packages/src/yugioh-card/style/jp-style.ts';
 import { parseBreakText, splitBreakWordWithBracket } from '/packages/src/compress-text/breaking/split-break-word.ts';
 import { loadFontBrowser } from '/packages/src/utils/font-loader.ts';
 import { resourcePath } from '@/assets/resource-path.js';
@@ -217,27 +218,33 @@ const removeKanjiKana = (text = '') => {
   return text.replace(rubyPlainTextPattern, '$1');
 };
 
-const jpBodyConfig = {
-  fontFamily: 'ygo-jp',
-  sideBearingMode: 'optical',
+const jpEffectConfig = (style, width, height, lineHeight = style.lineHeight) => ({
+  fontFamily: style.fontFamily,
+  sideBearingMode: style.sideBearingMode,
   punctuationTrim: 'both',
-  width: 1172,
-  height: 385,
-  fontSize: 38,
-  lineHeight: 1.17,
-  rtFontSize: 13,
-  rtOffsetY: -6,
-};
+  width,
+  height,
+  fontSize: style.fontSize,
+  lineHeight,
+  rtFontSize: style.rtFontSize,
+  rtOffsetY: style.rtOffsetY,
+});
+const jpBodyConfig = jpEffectConfig(jpStyle.cardText, 1172, 385, jpStyle.cardText.spellTrapLineHeight);
+const typeLine = jpStyle.monsterTypeLine;
+const jpMonsterConfig = jpEffectConfig(jpStyle.cardText, 1172, 385 - typeLine.fontSize * typeLine.lineHeight - 60);
 
 const cases = [
   ...jpExamples.map(card => ({
     id: card.cardNumber,
     label: card.cardNumber,
     description: `${card.name}。两端对齐时可切换负字距，观察断行变化。`,
-    config: {
-      ...jpBodyConfig,
+    config: card.cardLayout === 'pendulum' ? {
+      ...jpEffectConfig(jpStyle.pendulumEffect, 950, 230),
+      text: card.pendulumEffect,
+      jpParagraph: { pendulum: true, shrink: jpParagraph.shrink },
+    } : {
+      ...(card.cardLayout === 'monster' ? jpMonsterConfig : jpBodyConfig),
       text: card.cardText,
-      height: card.monsterTypeLine ? 385 - 46 * 1.17 - 60 : 385,
       jpParagraph: { material: !!card.monsterTypeLine, shrink: jpParagraph.shrink },
     },
   })),

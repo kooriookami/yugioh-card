@@ -26,6 +26,8 @@ export default inheritProp<YugiohStyle>({
     lineHeight: 1.04,
   },
   cardText: {
+    top: 1579,
+    topWithoutTypeLine: 1533,
     fontSize: 42,
     lineHeight: 1.04,
   },

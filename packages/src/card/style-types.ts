@@ -28,8 +28,8 @@ interface CardStyle {
   punctuationTrim?: boolean;
   name: PositionedTextStyle;
   spellTrapLabel: SpellTrapLabelStyle;
-  monsterTypeLine: PositionedTextStyle & { minHeight?: number };
-  cardText: TextStyle & { top?: number; smallFontSize?: number };
+  monsterTypeLine: PositionedTextStyle;
+  cardText: TextStyle & { smallFontSize?: number };
 }
 
 export interface Series2Style extends CardStyle {
@@ -40,6 +40,12 @@ export interface Series2Style extends CardStyle {
 export interface YugiohStyle extends CardStyle {
   spellTrapLabel: SpellTrapLabelStyle & { right: number };
   monsterTypeLine: CardStyle['monsterTypeLine'] & { lineHeight: number };
+  cardText: CardStyle['cardText'] & {
+    top: number;
+    topWithoutTypeLine: number;
+    spellTrapTop?: number;
+    spellTrapLineHeight?: number;
+  };
   pendulumEffect: PositionedTextStyle;
 }
 
