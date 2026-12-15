@@ -17,6 +17,8 @@ export interface BodyRun {
 interface BodySegment {
   text: string;
   metric: GlyphMetric | null;
+  /** 原生文字在当前字号下的测量宽度，单位 px。 */
+  nativeWidth?: number;
   gap?: number;
   node?: IText;
 }
@@ -63,7 +65,11 @@ export const createBodyRun = (style: TextLeafStyle, metrics: GlyphResolver | nul
         text.set({ fontSize, lineHeight, letterSpacing: metric ? 0 : spacing });
         if (segment.gap) x += segment.gap * fontSize;
         text.x = x + (metric ? metric.offset * fontSize : 0);
-        x += metric ? metric.width * fontSize + spacing : text.getBounds('content', 'inner').width;
+        if (metric) x += metric.width * fontSize + spacing;
+        else {
+          segment.nativeWidth = text.getBounds('content', 'inner').width;
+          x += segment.nativeWidth;
+        }
       }
       this.width = x;
       return x;

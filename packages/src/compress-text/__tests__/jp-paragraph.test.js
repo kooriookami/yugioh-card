@@ -16,11 +16,13 @@ const fonts = getNodeFontResource(path.join(resourcePath, 'yugioh/font'), skia);
 const [field, continuous, link] = JSON.parse(fs.readFileSync(new URL('../../../../play/jp-paragraphs.json', import.meta.url), 'utf8'));
 
 const rows = text => [...text.rubyLineMap.values()].map(line => line.map(r => r.text).join('').replace(/\n$/u, ''));
+const placements = text => text.rubyList.map(r => [r.line, r.rubyNode.x, r.width, r.rubyNode.scaleX]);
 const ends = (text, skip = 0) => {
   let count = 0;
   return rows(text).slice(skip).map(line => count += Array.from(line).length);
 };
 const close = (v, w) => assert.ok(Math.abs(v - w) < 1e-6, [v, w].join(' ≠ '));
+const effect = 'このカードをデッキに戻して発動できる。';
 const readyCard = async (t, data) => {
   const card = new YugiohCard({
     skia, resourcePath, data: { ...data, renderScale: 0.15, artwork: path.resolve('src/assets/image/blue-eyes.jpg') },
@@ -136,6 +138,108 @@ test('paragraph boundaries preserve explicit empty lines and font size changes',
   assert.ok(text.currentLine < 8);
   text.set({ fontSizeScale: 1 });
   assert.deepEqual(ends(text, 2), [33, 70, 107, 144, 179, 215, 245]);
+});
+
+test('long readings at both edges share space within the affected line only', t => {
+  const p = '[P(ペンデュラム)]';
+  const base = 'PモンスターとPモンスターを選ぶ。' + effect;
+  const text = make(t, { text: base, width: 240, height: 270 });
+  const before = rows(text);
+  assert.equal(before[0], 'PモンスターとP');
+  const positions = () => text.rubyList.filter(r => r.line > 0).map(r => r.rubyNode.x);
+  const otherLines = positions();
+  text.set({ text: base.replaceAll('P', p) });
+  assert.deepEqual(rows(text), before);
+  assert.deepEqual(positions(), otherLines);
+  for (const scale of [1, 0.85]) {
+    text.set({ fontSizeScale: scale, width: 240 * scale, height: 270 * scale });
+    const line = text.rubyLineMap.get(0);
+    const [left, right] = text.flatItemList.filter(item => item.rt.text);
+    assert.ok(left.ruby.paddingLeft > 0 && right.ruby.paddingRight > 0);
+    close(text.getLineRemainWidth(line), 0);
+    close(text.bounds.width, text.width);
+    for (const { ruby, rt } of [left, right]) {
+      const box = rt.rtNode.getBounds('content', 'local');
+      assert.ok(box.x >= -1e-5 && box.x + box.width <= text.width + 1e-5);
+      assert.ok(Math.abs(rt.rtNode.x - ruby.rubyNode.x - ruby.width / 2) <= text.fontSize * scale / 4);
+      assert.ok(rt.rtNode.scaleX >= 0.6);
+    }
+  }
+});
+
+test('a short material line uses its remaining space without tightening the letters', t => {
+  const base = 'Pモンスター２体\n' + effect.repeat(2);
+  const text = make(t, { text: base, width: 320, height: 270, jpParagraph: { material: true } });
+  const before = rows(text);
+  const positions = () => text.rubyLineMap.get(0).map(r => r.rubyNode.x);
+  const original = positions();
+  text.set({ text: base.replace('P', '[P(ペンデュラム)]') });
+  assert.deepEqual(rows(text), before);
+  const shift = text.rubyList[0].paddingLeft;
+  assert.ok(shift > 0);
+  positions().forEach((x, i) => close(x, original[i] + shift));
+});
+
+test('trailing space is counted once and a failed retry leaves no partial placements', t => {
+  const options = {
+    text: 'モンスター２体P\nモンスターをデッキへ戻す。', width: 258, height: 270, jpParagraph: { material: true },
+  };
+  const text = make(t, options);
+  const spare = text.getLineRemainWidth(text.rubyLineMap.get(0));
+  const annotated = options.text.replace('P', '[P(ペンデュラム)]');
+  text.set({ text: annotated });
+  const firstLine = text.rubyLineMap.get(0);
+  const last = firstLine.find(r => r.text === 'P');
+  assert.ok(spare > 0 && last.paddingRight > spare);
+  close(text.getLineRemainWidth(firstLine), 0);
+  const rect = text.flatItemList.find(item => item.rt.text).rt.rtNode.getBounds('content', 'local');
+  assert.ok(rect.x + rect.width <= text.width + 1e-5);
+
+  text.set({ jpParagraph: { material: true, shrink: 0 } });
+  const generic = make(t, { ...options, text: annotated, jpParagraph: undefined });
+  assert.deepEqual(placements(text), placements(generic));
+});
+
+test('the second reading can require more room than the first in a compressed line', t => {
+  const base = 'X召喚に成功した場合、' + effect + 'カードをデッキに戻す。';
+  const text = make(t, { text: base, width: 390, height: 134 });
+  const before = rows(text);
+  const scale = text.lastSegmentScaleX;
+  assert.ok(scale < 1);
+  text.set({ text: base.replace('X召喚', '[X(エクシーズ)][召(しょう)][喚(かん)]') });
+  close(text.lastSegmentScaleX, scale);
+  assert.deepEqual(rows(text), before);
+  const first = text.flatItemList[0];
+  assert.ok(first.rt.minWidth / 2 <= first.ruby.width / 2 + text.fontSize / 4);
+  assert.ok(first.ruby.paddingLeft > 0);
+  let edge = 0;
+  for (const { rt } of text.flatItemList.slice(0, 3)) {
+    const rect = rt.rtNode.getBounds('content', 'local');
+    assert.ok(rect.x >= edge - 1e-5);
+    edge = rect.x + rect.width + jpParagraph.rubyGap;
+  }
+});
+
+test('a native digit inside a mixed reading keeps its measured width and the planned breaks', t => {
+  const text = make(t, {
+    text: '[K9(ケーナイン)]モンスターを対象として発動できる。' + effect, width: 320, height: 270,
+  });
+  assert.equal(rows(text)[0], 'K9モンスターを対象');
+  assert.equal(rows(text).length, 4);
+  const group = text.rubyList[0];
+  const digit = group.rubyNode.children.at(-1);
+  assert.equal(digit.text, '9');
+  close(digit.scaleX, jpParagraph.emRatio);
+  close(digit.x + digit.getBounds('content', 'local').width, group.width);
+});
+
+test('multi-character native runs and combining marks keep the generic layout intact', t => {
+  for (const prefix of ['[K99(ケーナイン)]', '[あか\u3099(よみ)]']) {
+    const options = { text: prefix + 'モンスターを対象として発動できる。' + effect, width: 320, height: 270 };
+    const actual = make(t, options);
+    const generic = make(t, { ...options, jpParagraph: undefined });
+    assert.deepEqual(placements(actual), placements(generic));
+  }
 });
 
 test('each gap is limited by its available clearance before sharing the remaining adjustment', () => {

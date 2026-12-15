@@ -54,6 +54,28 @@ function align(widths: number[], readings: JpReading[], gap: number, lineWidth: 
 
 const offset = (block: Block) => Math.min(block.max, Math.max(block.min, block.value));
 
+const maxShift = (layout: ReadingLayout) => layout.fontSize / 4;
+
+// 仅在原行无解时计算。相邻长注音可能连在一起，第二组也可能决定行首需要让出的空间。
+export function getJpReadingInsets(readings: JpReading[], layout: ReadingLayout, bodyWidth: number) {
+  const gap = jpParagraph.rubyGap * layout.fontSizeScale;
+  const shift = maxShift(layout);
+  const inset = (right: boolean) => {
+    let advance = 0;
+    let missing = 0;
+    for (let i = 0; i < readings.length; i++) {
+      const { center, rt } = readings[right ? readings.length - 1 - i : i];
+      // 相对母字实际占宽计算，短行尚未用完的余白由调用方统一抵扣。
+      const distance = right ? bodyWidth - center : center;
+      missing = Math.max(missing, advance + rt.minWidth! / 2 - distance - shift);
+      advance += rt.minWidth! + gap;
+    }
+    // 补白后本行会重新分配字距，给相邻母字的位移留一个注音间隔。
+    return missing > 0 ? missing + gap : 0;
+  };
+  return { left: inset(false), right: inset(true) };
+}
+
 export function planJpReadings(readings: JpReading[], layout: ReadingLayout) {
   if (!readings.length) return [];
   const shapes = readings.map(item => layout.resolveRuby?.(item));
@@ -69,7 +91,7 @@ export function planJpReadings(readings: JpReading[], layout: ReadingLayout) {
   const widths = ideal.slice();
   const gap = jpParagraph.rubyGap * layout.fontSizeScale;
   for (;;) {
-    const result = align(widths, readings, gap, layout.width, layout.fontSize / 4);
+    const result = align(widths, readings, gap, layout.width, maxShift(layout));
     if (result.centers) {
       const { centers } = result;
       return readings.map(({ rt }, i) => {

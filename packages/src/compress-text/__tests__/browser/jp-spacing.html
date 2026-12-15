@@ -248,6 +248,21 @@ try {
   });
   check(equal(effectSpan - materialSpan, grouped.rtFontSize / 2),
     '正文的「捕食植物」整组比素材条件多展开半个注音字身');
+  const edge = make('[P(ペンデュラム)]モンスターと[P(ペンデュラム)]モンスターを選ぶ。このカードをデッキに戻して発動できる。', 'optical', {
+    width: 240, height: 270, fontSize: 38, lineHeight: 1.17, rtFontSize: 13,
+    textAlign: 'justify', punctuationTrim: 'both', jpParagraph: {},
+  });
+  const [leftP, rightP] = edge.flatItemList.filter(item => item.rt.text);
+  const leftBox = leftP.rt.rtNode.getBounds('content', 'local');
+  const rightBox = rightP.rt.rtNode.getBounds('content', 'local');
+  check(leftP.ruby.line === 0 && rightP.ruby.line === 0 && leftP.ruby.paddingLeft > 0 && rightP.ruby.paddingRight > 0
+    && leftBox.x >= -0.001 && rightBox.x + rightBox.width <= edge.width + 0.001
+    && equal(edge.getLineRemainWidth(edge.rubyLineMap.get(0)), 0), '行首、行尾的长注音在行框内避让，正文保留整行');
+  edge.set({ text: '[K9(ケーナイン)]モンスターを対象として発動できる。このカードをデッキに戻して発動できる。', width: 320 });
+  const k9 = edge.rubyList[0];
+  const nine = k9.rubyNode.children.at(-1);
+  check(edge.rubyLineMap.size === 4 && nine.text === '9' && equal(nine.x + nine.getBounds('content', 'local').width, k9.width),
+    '混排注音组 K9 使用半角数字的实际绘制宽度');
   cards[0].setData(paragraphs[1]);
   await cards[0].ready;
   check(lineEnds(cards[0].cardTextNode) === '37,74,111,146,183', '日文正文默认尝试收回短末行');
