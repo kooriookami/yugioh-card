@@ -1,58 +1,69 @@
-# Yugioh Card 2.0 文档重构草案
+# 文档站与 Playground 的实现
 
-文档站采用 **VitePress 2.0 默认主题**，当前固定到 `2.0.0-alpha.21`。现有站点首页改为项目简介，提供「快速开始」和「在线试用」两个入口。卡片编辑器迁到同站的 Playground，五种卡片各有独立参数页。 [VitePress 2.0 发布记录](https://github.com/vuejs/vitepress/releases/tag/v2.0.0-alpha.21)
+[设计索引](README.md) · [站点配置](../docs/.vitepress/config.js) · [卡片就绪](card-ready.md)
 
-## 1. 导航与三语内容
+参数页、在线编辑器和静态预览图要呈现同一张示例卡。三者共用[示例注册表](../src/assets/demo/examples.js)，但加载时机不同。排查“示例不一致”时，先确认看到的是预生成的 WebP、参数页实时画布，还是编辑器中的卡片。
 
-简体中文放在站点根路径，英文用 `/en/`，日文用 `/ja/`。三语镜像同一套路由，切换语言时优先留在当前页面。顶栏用 `themeConfig.socialLinks` 配置项目的 GitHub 图标，文档页用 `editLink` 指向对应的 Markdown 源文件。 [项目 GitHub 仓库](https://github.com/kooriookami/yugioh-card) · [VitePress 国际化](https://vitepress.dev/guide/i18n) · [GitHub 导航配置](https://vitepress.dev/reference/default-theme-config#sociallinks) · [页面编辑链接](https://vitepress.dev/reference/default-theme-edit-link)
+## 目录与发布边界
 
-| 栏目 | 内容 |
-| --- | --- |
-| 首页 | 项目用途、五种卡片、快速开始、在线试用 |
-| 使用指南 | 安装、静态资源与 `resourcePath`、浏览器渲染、Node.js 渲染与批量导出 |
-| API 参考 | 公共构造选项、`setData()`、`ready`、导出与销毁，以及五种卡片的参数页 |
-| Playground | 选择卡片和示例、编辑 JSON、实时预览、导出 PNG |
-| 升级指南 | 1.x 到 2.0 的字段迁移、资源更新与导出流程 |
+| 入口 | 维护位置 | 输出或用途 |
+| --- | --- | --- |
+| 项目简介 | [中文 README](../README.md)、[英文 README](../README.en.md) | 介绍项目并引导到文档站 |
+| 使用指南、API、升级说明 | [简中](../docs/)、[英文](../docs/en/)、[日文](../docs/ja/) | `pnpm build` 从 `docs/` 构建到 `docs/.vitepress/dist/` |
+| 可视化编辑 | [Playground 外层](../docs/.vitepress/components/Playground.vue)、[编辑器](../src/components/YugiohCard.vue) | 公开路由 `/playground/`，支持 JSON、实时预览和 PNG |
+| 排版实验 | [Play.vue](../play/Play.vue) | `pnpm play`，直接观察 `CompressText` 的内部参数 |
+| 发布库 | [入口](../packages/index.ts)、[Vite 库配置](../vite.config.js) | `pnpm build:lib` 从 `packages/` 生成 `dist/`，与站点分开 |
 
-安装页应让用户从空项目跑通。浏览器示例用 `yugioh-card` 和可访问的资源 URL，Node.js 示例加装 `skia-canvas` 并使用本地绝对资源路径。两端都演示 `await card.ready` 后导出。批量导出示例展示如何复用实例，依次更新数据、等待当前卡片、写入 PNG。
+[VitePress 配置](../docs/.vitepress/config.js) 共用导航结构，为根路径、`/en/`、`/ja/` 提供各自文案、编辑链接和本地搜索。页面路径按语言镜像。文档语言控制界面标签，卡片数据的 `language` 控制卡面，二者可以不同。
 
-三语文档使用相同的 API 名称和枚举，只翻译标签和说明。术语以简中 OCG、英文 TCG、日文 OCG 为参考，例如 `rank` 用「阶级 / Rank / ランク」，`pendulumScale` 用「灵摆刻度 / Pendulum Scale / ペンデュラムスケール」。文档语言和卡片的 `language` 独立配置，例如在英文文档中也能展示日文的第 2 期卡片。 [简中官方卡片数据库](https://db.yugioh-card-cn.com/card_search.action.html) · [英文 TCG 数据库](https://www.db.yugioh-card.com/yugiohdb/card_search.action?request_locale=en) · [日文 OCG 数据库](https://www.db.yugioh-card.com/yugiohdb/card_search.action?request_locale=ja) · [日文 Rush Duel 数据库](https://www.db.yugioh-card.com/rushdb/?request_locale=ja)
+## 一份数据怎样进入三个视图
 
-## 2. 五种卡片的参数页
+[examples.js](../src/assets/demo/examples.js) 中 `cardTypes[type]` 是库导出的构造器名，`cardExamples` 每项提供 `id`、`type` 和 `data`。`findExample` 对未知 ID 回退到第一项。排查卡种错误时先看 ID 是否拼错。默认示例满足 `id === type`，缩略图脚本只选择这些条目。
 
-| 页面 | 重点示例 |
-| --- | --- |
-| 游戏王 `YugiohCard` | 普通怪兽、灵摆、连接，展示 `pendulumEffect` 和 `linkArrows` 的效果 |
-| 超速决斗 `RushDuelCard` | `maximumAtk`、LEGEND 标记、日文与简中样式 |
-| 游戏王卡背 `YugiohBackCard` | 卡背样式、游戏标志和显示开关 |
-| 场地中心卡 `FieldCenterCard` | 卡图、圆角与背面切换 |
-| 游戏王第 2 期 `YugiohSeries2Card` | 日文注音、旧版卡框与卡片文本 |
+| 示例键 | 示例数据 | 参数页与检查重点 |
+| --- | --- | --- |
+| `yugioh` | [现代 OCG](../src/assets/demo/yugioh-demo.js) | [卡面](../docs/reference/cards/yugioh.md)的版式、怪兽类型、注音与 LINK 数值 |
+| `rush-duel` | [超速决斗](../src/assets/demo/rush-duel-demo.js) | [最大攻击力和 LEGEND](../docs/reference/cards/rush-duel.md) |
+| `yugioh-back` | [卡背](../src/assets/demo/yugioh-back-demo.js) | [卡背与标志开关](../docs/reference/cards/yugioh-back.md) |
+| `field-center` | [场地中心](../src/assets/demo/field-center-demo.js) | [卡图与正反面](../docs/reference/cards/field-center.md) |
+| `yugioh-series-2` | [第 2 期](../src/assets/demo/yugioh-series-2-demo.js) | [旧卡框与日文文字](../docs/reference/cards/yugioh-series-2.md) |
 
-每页按「卡片预览 → 可复制示例 → 参数表」组织。参数表列出类型、默认值、可选值和生效条件。比如 `linkArrows` 给出八个位置的对应关系，并说明有效方向去重后如何得到 LINK 数值。通用构造选项集中写在公共 API 页。
+### 参数页先有静态图，再接管为画布
 
-五页共用一个预览组件。每页展示该卡片的默认 Demo，首屏使用同一份数据生成的静态缩略图，进入视口后在浏览器加载 Leafer 并绘制 Canvas，离开页面时释放实例。VitePress 构建时需要将依赖 DOM 的编辑器和渲染器放在客户端动态加载的边界内。 [VitePress SSR 兼容指南](https://vitepress.dev/guide/ssr-compat)
+1. [缩略图脚本](../tools/docs/generate-thumbnails.mjs) 在 Node 中把卡图 URL 转成本地文件路径，用 Skia 绘制，等 `ready` 后导出到 [card-previews](../docs/public/card-previews/)，最后销毁实例。
+2. [CardExample.vue](../docs/.vitepress/components/CardExample.vue) 的初始 HTML 使用这张 WebP。挂载后通过 `IntersectionObserver` 提前 120 px 触发一次动态导入，避免服务端渲染访问浏览器画布。
+3. 实时卡片使用 `0.25 × devicePixelRatio` 作为 `renderScale`，使 CSS 尺寸接近缩略图。`ready` 成功才切换显示，失败时保留静态图并展示错误。卸载时停止观察、销毁实例，并用 `disposed` 忽略迟到结果。
 
-## 3. Playground 的样式与交互
+初始图旧而实时图新，先重新生成缩略图。两者都错，再核对数据、字体和对应卡片类。只有线上画布缺资源时，检查 `base` 与复制目录。
 
-桌面采用**左预览、右编辑**的布局。左侧用暖灰画布和低对比度网格衬托卡片，预览下方提供「适应窗口 / 原始大小」。右侧顶部是卡片类型和示例选择器，下方是 JSON 编辑器，底部放「复制 JSON」「重置示例」和主按钮「导出 PNG」。深色模式跟随文档主题，窄屏改为预览在上、编辑器在下。
+### 在线编辑器如何管理状态
 
-迁移时复用现有 Demo 的五种示例数据、实时更新、加载状态和 PNG 导出。JSON 输入有误时保留上一次有效预览，在编辑器旁显示错误。导出等待当前渲染周期的 `ready`，预览缩放只改变屏幕上的显示尺寸。公开 `/playground/` 面向卡片使用者，现有 [CompressText 调试页](../play/Play.vue) 供开发时检查排版。
+[外层组件](../docs/.vitepress/components/Playground.vue) 在挂载后读取 `?example=rush-duel` 这样的查询参数，异步加载编辑器。三语界面标签来自 [card-playground-labels.js](../src/components/card-playground-labels.js)。
 
-## 4. 1.x → 2.0 迁移
+| 操作 | [YugiohCard.vue](../src/components/YugiohCard.vue) 中的处理 | 设计原因 |
+| --- | --- | --- |
+| 选择或重置示例 | `changeCard` 取消旧导出状态、销毁旧画布、重建卡片和编辑器状态 | 不让上一张卡的可选字段残留 |
+| 修改 JSON | `updateJson` 要求顶层是对象，排除 `null` 和数组，再调用 `setData` | 语法错误保留上一次预览。合法对象按补丁合并，删除一个键不会自动恢复默认值 |
+| 适应窗口、100%、展开预览 | `ResizeObserver`、`previewScale` 和预览中心定位 | 只改变查看方式，不改 JSON 中的 `renderScale` |
+| 观察加载 | `trackReady` 同时检查实例、Promise 和销毁状态 | 上一轮结果不能关闭新一轮的加载提示 |
+| 导出 PNG | `exportImage` 等待当前 `ready`，再次检查实例和输入，调用 `leafer.export`。用请求身份清理按钮状态 | 等待或编码期间防止重复操作。切换和卸载后忽略旧任务，保留当前实例的真实报错 |
 
-以已发布的 **1.9.2** 和 2.0 发布包为对照。文档开头给出一份完整的前后示例，再按五种卡片列出字段改名、值转换与渲染行为变化。 [yugioh-card 1.9.2](https://www.npmjs.com/package/yugioh-card/v/1.9.2)
+## 修改时要一起核对什么
 
-| 1.x | 2.0 |
-| --- | --- |
-| `description`、`image`、`scale` | 对应 `cardText`、`artwork`、`renderScale`，按卡片类型查适用字段 |
-| `firstLineCompress` | `true` 转为 `compressCardTextSegments: [1]`，`false` 转为 `[]`。段号从 1 开始 |
-| `descriptionAlign` | `true` 转为 `cardTextAlign: 'center'`，`false` 转为 `'justify'` |
-| `arrowList` | 改为 `linkArrows`，箭头与 LINK 数值共用这份数据 |
+- **新增字段**。对照[卡片类型和默认数据](compress-text-refactor.md)、[公共 API](../docs/reference/index.md) 和对应卡种的三语参数页。改变既有字段含义时同步[迁移说明](../docs/migration/index.md)，把转换规则放在调用方能够查到的地方。
+- **更换示例或影响默认卡面**。检查注册表、三语标签和缩略图。更新示例数据后运行 `node --experimental-strip-types tools/docs/generate-thumbnails.mjs`。单改说明文字无需重绘。
+- **新增站点页面**。三个语言目录保持相同的相对路径，更新导航和站内链接。`design/` 供维护者查阅，不参与 VitePress 导航。
+- **变更资源路径**。插件将 [卡模与字体](../src/assets/yugioh-card/) 复制到 `card-assets`。组件用 `withBase('/card-assets')` 拼接站点前缀 `/yugioh-card/`。`docs/public/card-previews/` 则由 VitePress 的公共目录提供。
 
-最后给一份升级检查清单，覆盖旧 JSON、`resourcePath` 与新版字体、每次 `setData()` 后重新读取 `ready`，以及重新导出代表性卡片确认排版。
+## 验证和部署
 
-## 5. 构建、发布与验收
+```sh
+pnpm build
+pnpm preview
+```
 
-目前 `pnpm build` 会向 `docs/` 写入 Demo 产物。实施时先调整这个入口，再把 `docs/` 用作文档源码。VitePress 产物写入 `docs/.vitepress/dist`，通过 GitHub Actions 发布到现有 GitHub Pages 地址，配置 `base: '/yugioh-card/'`。Playground 和文档预览共用随同一次构建发布的卡模与字体，浏览器按需加载。 [VitePress 的 GitHub Pages 部署说明](https://vitepress.dev/guide/deploy#github-pages)
+按终端提示访问带 `/yugioh-card/` 前缀的地址。检查三语下的参数页直达、刷新、切换语言和搜索。打开示例后分别确认静态图、实时画布、无效 JSON、重置和 PNG。切换卡片与异步导出交错时，使用[受控导出测试](card-ready.md#12-本次实现的决策与落点)和[组件回归](../src/components/__tests__/export-image.test.js)。
 
-发布前验收三语页面、语言切换、子路径直达与刷新，以及五种卡片的实时预览和 PNG 导出。用**相同的 2.0 示例数据**对照迁移前后的 Demo，检查卡片画面和导出尺寸。额外建议开启 VitePress 本地搜索，发布前分别用 `cardText`、`连接标记`、`ペンデュラム` 验证三语检索。 [VitePress 本地搜索](https://vitepress.dev/reference/default-theme-search#local-search)
+[文档工作流](../.github/workflows/docs.yml) 对 PR 执行构建。只有主仓库 `master` 的非 PR 运行才上传站点产物并部署到 GitHub Pages。库发版和站点发布各有独立入口。
+
+相关设计依据见 [VitePress 的 SSR 边界](https://vitepress.dev/guide/ssr-compat)、[国际化](https://vitepress.dev/guide/i18n)和 [GitHub Pages 部署](https://vitepress.dev/guide/deploy#github-pages)。

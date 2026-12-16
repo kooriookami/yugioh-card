@@ -1,0 +1,50 @@
+# 卡片渲染设计索引
+
+这里记录卡片怎样绘制、为什么选用这些规则，以及改动后怎样验证。第一次读代码可以从[一张卡的绘制过程](#一张卡的绘制过程)开始。排查具体问题时，按下表进入专题。
+
+## 按问题查找
+
+| 现象或改动 | 设计说明 | 优先看哪段代码 | 对应回归 |
+| --- | --- | --- | --- |
+| 首次显示用错字体、更新后导出旧图、加载失败后重试 | [卡片就绪、资源依赖与导出](card-ready.md) | [CardReadiness.update 和 draw](../packages/src/card/readiness.ts) | [就绪周期](../packages/src/card/__tests__/readiness.test.js) · [资源](../packages/src/card/__tests__/resources.test.js) |
+| 改了 JSON 字段，想追到文字节点和注音 | [卡片字段与排版流程](compress-text-refactor.md) | [CompressText.set 和 compressText](../packages/src/compress-text/compress-text.ts) | [通用排版](../packages/src/compress-text/__tests__/compress-text.test.js) |
+| 注音组被拆开、长词溢出、手动换行影响段号 | [从原文到断行单元](text-breaking.md) | [parseBreakText](../packages/src/compress-text/breaking/split-break-word.ts) | [解析](../packages/src/compress-text/__tests__/split-break-word.test.js) · [换行](../packages/src/compress-text/__tests__/breaking.test.js) |
+| 行首括号留白过大、句号恰好挤到下一行 | [行首行尾的标点留白](line-edge-punctuation.md) | [LinePunctuation](../packages/src/compress-text/layout/line-punctuation.ts) | [行边标点](../packages/src/compress-text/__tests__/line-punctuation.test.js) |
+| 正文突然变窄、切小字或超高，指定段倍率不符合预期 | [行高、横向压缩与小字回退](compress-text-height-fix.md) | [正文倍率](../packages/src/compress-text/layout/body-scale.ts) · [高度试排](../packages/src/compress-text/layout/trial-layout.ts) | [高度边界](../packages/src/compress-text/__tests__/height.test.js) · [试排一致性](../packages/src/compress-text/__tests__/trial-layout.test.js) |
+| 日文实卡的字距、断点、注音或首行位置与输出有差异 | [日文 OCG 的字距、断行与注音](jp-font-sidebearings.md) | [栏位样式](../packages/src/yugioh-card/style/jp-style.ts) · [字距](../packages/src/compress-text/jp-spacing.ts) · [整段选行](../packages/src/compress-text/layout/jp-paragraph.ts) | [字距](../packages/src/compress-text/__tests__/jp-spacing.test.js) · [断点](../packages/src/compress-text/__tests__/jp-paragraph.test.js) · [注音](../packages/src/compress-text/__tests__/jp-ruby.test.js) |
+| 移动或改色触发整段重排、批量导出变慢 | [排版更新、缓存与性能验证](text-layout-performance.md) | [文字更新](../packages/src/compress-text/compress-text.ts) · [布局与像素对照](../tools/perf/check-layout.mjs) | [连续更新](../packages/src/compress-text/__tests__/updates.test.js) |
+| 参数页、缩略图、在线编辑器显示不同，切换时旧导出干扰新卡 | [文档站与 Playground](docs-rework.md) | [示例注册表](../src/assets/demo/examples.js) · [编辑器](../src/components/YugiohCard.vue) | [导出状态](../src/components/__tests__/export-image.test.js) |
+
+## 一张卡的绘制过程
+
+1. **选卡种和数据。** 从[发布入口](../packages/index.ts)找到构造器。每个卡片类都定义自己的数据类型、默认值和 `draw()`。构造和后续的 `setData()` 都会触发同步预览。后续更新只合并传入且值不为 `undefined` 的字段。
+2. **确定卡面。** 卡片类按版式决定可见元素和位置，有文字的栏位再选择[样式](../packages/src/card/style-types.ts)和排版参数。先在卡片的 `drawName()`、`drawCardText()` 等方法检查输入，随后再看排版器。
+3. **排文字。** `CompressText` 解析文字、测量母字和读音、选择断点并定位。现代日文 OCG 在满足条件时使用专门的字距、整段排版和注音规则。逻辑宽度决定换行，字形墨迹只占其中一部分。
+4. **确认资源。** 绘制后按[可见节点](../packages/src/card/resources.ts)收集依赖。浏览器可能先显示备用字体，必需字体就绪后重测并更新相关位置。同步预览允许编辑器立即反馈，异步 `ready` 让导出等待最终排版和实际绘制。
+5. **导出。** 每次更新后重新读取并等待 `card.ready`，再导出。连续更新可能共用一个待完成的 Promise。需要保留每一版图像时按顺序更新、等待、导出和保存。示例见 [Node 渲染](../src/server.js) 和 [浏览器编辑器](../src/components/YugiohCard.vue)。
+
+### 五种卡片的入口
+
+五种卡片共享 [Card](../packages/src/card/index.ts) 的画布、资源和就绪机制。表中尺寸为 `renderScale` 和设备像素比生效前的设计坐标。改动公共机制时可用[五类整卡渲染测试](../packages/src/card/__tests__/node-render.test.js)交叉检查。
+
+| 卡种 | 实现与数据类型 | 设计尺寸 | 示例输入 |
+| --- | --- | --- | --- |
+| 现代 OCG | [YugiohCard](../packages/src/yugioh-card/index.ts) | 1394 × 2031 | [yugioh](../src/assets/demo/yugioh-demo.js) |
+| 第 2 期 | [YugiohSeries2Card](../packages/src/yugioh-series-2-card/index.ts) | 1394 × 2031 | [yugioh-series-2](../src/assets/demo/yugioh-series-2-demo.js) |
+| Rush Duel | [RushDuelCard](../packages/src/rush-duel-card/index.ts) | 1394 × 2031 | [rush-duel](../src/assets/demo/rush-duel-demo.js) |
+| 场地中心卡 | [FieldCenterCard](../packages/src/field-center-card/index.ts) | 1488 × 2079 | [field-center](../src/assets/demo/field-center-demo.js) |
+| 卡背 | [YugiohBackCard](../packages/src/yugioh-back-card/index.ts) | 1394 × 2031 | [yugioh-back](../src/assets/demo/yugioh-back-demo.js) |
+
+## 排查示例 · 日文正文多出一行
+
+先用同一份数据等到 `ready` 完成，核对字体、版式、正文框宽高和显式换行。通过 `pnpm play` 打开[排版调试页](../play/Play.vue)，选择 `BETB-JP060` 并切换「允许负字距」。对照[四张样卡的实测结果](jp-font-sidebearings.md#用四张样卡区分字距与横压)，同时检查行数、每行字数和末段倍率。
+
+- **第一处差异在某个词前后。** 先看原文能否在这里[断开](text-breaking.md)，再算相邻字距、[行边标点](line-edge-punctuation.md)和注音需要的空间。不能只数一行有多少字。
+- **候选宽度相同，断点仍不同。** 检查[日文整段方案](jp-font-sidebearings.md)的启用条件、允许的负字距及回退原因。通用排版和整段选行的目标不同。
+- **断点相同，越往下偏得越多。** 优先核对行高和字号。各行都偏移相同距离则先看 `top`。最后检查[高度预算与压缩](compress-text-height-fix.md)，避免用移动文本框来补偿行距。
+
+## 维护与证据
+
+- 依据 [AGENTS.md](../AGENTS.md)，改动代码时在同一次变更里更新受影响的专题及本索引。核对描述、源码入口、公式、示例和测试。对外参数、上手示例和迁移说明在[三语文档站源码](../docs/)维护。
+- 源码回归用 `pnpm test`，修改库后用 `pnpm build:lib`。浏览器资源时序按[受控验证步骤](card-ready.md#12-本次实现的决策与落点)检查。修改文档后执行 `pnpm build` 和 `pnpm preview`。`design/` 由仓库直接展示，站点构建只覆盖 `docs/`，设计文档的相对链接需另行检查。
+- 本次整理对照[发布库](../packages/package.json) `2.0.0-beta.6`。专题中的历史实验、旧版基线与实卡统计用于解释取舍，不能推断所有卡片的官方排版规则。原始记录保留在 [beta.6 的 design 目录](https://github.com/kooriookami/yugioh-card/tree/d63c0334b0f83ed7bd13222ed9c27d3276ef4f1a/design)，本地可用 `git show 2.0.0-beta.6:design/jp-font-sidebearings.md` 等命令查阅。

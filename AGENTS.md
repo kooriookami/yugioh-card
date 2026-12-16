@@ -35,6 +35,7 @@
 
 ## 文档
 
+- 修改代码时，对照 [设计文档索引](design/README.md) 检查受影响的模块。凡是改变了 `design/` 中描述的行为、接口、参数、实现路径或验证方式，都必须在同一次变更中同步更新相关设计文档。提交前对照源码和测试核对说明、示例和链接，历史记录要与当前实现明确区分。
 - [中文 README](README.md) 与 [英文 README](README.en.md) 用于项目简介。公开接口变更同步类型声明和示例，详细用法与升级说明在 [文档站源码](docs/) 中维护。新增页面时同步简中、英文、日文路径。更新示例数据后，运行 `node --experimental-strip-types tools/docs/generate-thumbnails.mjs` 更新预览图。
 - GitHub Pages 的发布源设为 GitHub Actions。[文档工作流](.github/workflows/docs.yml)在 PR 中验证构建，并从 `master` 发布。
 - 完整的 `ready` 语义、引擎边界、设计理由和验收场景集中在 [design/card-ready.md](design/card-ready.md)。这里保留开发约束，详细设计在该文档维护。
