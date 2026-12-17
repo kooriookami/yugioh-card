@@ -47,4 +47,4 @@
 
 - 依据 [AGENTS.md](../AGENTS.md)，改动代码时在同一次变更里更新受影响的专题及本索引。核对描述、源码入口、公式、示例和测试。对外参数、上手示例和迁移说明在[三语文档站源码](../docs/)维护。
 - 源码回归用 `pnpm test`，修改库后用 `pnpm build:lib`。浏览器资源时序按[受控验证步骤](card-ready.md#12-本次实现的决策与落点)检查。修改文档后执行 `pnpm build` 和 `pnpm preview`。`design/` 由仓库直接展示，站点构建只覆盖 `docs/`，设计文档的相对链接需另行检查。
-- 本次整理对照[发布库](../packages/package.json) `2.0.0-beta.6`。专题中的历史实验、旧版基线与实卡统计用于解释取舍，不能推断所有卡片的官方排版规则。原始记录保留在 [beta.6 的 design 目录](https://github.com/kooriookami/yugioh-card/tree/d63c0334b0f83ed7bd13222ed9c27d3276ef4f1a/design)，本地可用 `git show 2.0.0-beta.6:design/jp-font-sidebearings.md` 等命令查阅。
+- 当前[发布库](../packages/package.json)版本为 `2.0.0-beta.7`，日文字体的变更和文件指纹见[字体维护与复测](jp-font-sidebearings.md#字体维护与复测)。专题中的历史实验、旧版基线与实卡统计用于解释取舍，不能推断所有卡片的官方排版规则。原始记录保留在 [beta.6 的 design 目录](https://github.com/kooriookami/yugioh-card/tree/d63c0334b0f83ed7bd13222ed9c27d3276ef4f1a/design)，本地可用 `git show 2.0.0-beta.6:design/jp-font-sidebearings.md` 等命令查阅。
