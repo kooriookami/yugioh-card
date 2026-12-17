@@ -98,7 +98,7 @@ Leafer 的资源队列跨实例共享，其他卡的任务可能延迟本卡视�
 | `CARD_DESTROYED` | 待定期间销毁，或销毁后仍调用 `setData()` |
 | 同步异常 | Node 注册字体、创建 Leafer 或同步绘制都可能直接抛错。调用方应把构造和更新放进异常处理范围 |
 
-两个计时器独立，先到达的失败决定本轮结果。内部对 Promise 挂接空的拒绝处理，兼容只看预览的旧调用方，外部读取的仍是原 Promise。
+两个计时器独立，先到达的失败决定本轮结果。内部对 Promise 挂接空的拒绝处理，避免只看预览的调用方遇到未处理拒绝。外部读取的仍是原 Promise。
 
 ## 10. 生命周期的清理责任
 
@@ -108,7 +108,7 @@ Leafer 的资源队列跨实例共享，其他卡的任务可能延迟本卡视�
 
 [演示组件](../src/components/YugiohCard.vue) 的 `trackReady()` 比较实例和 Promise，`exportImage()` 用独立请求标记防止旧任务覆盖当前按钮和错误提示。切换或卸载时取消结果接收，当前实例的真实错误仍需展示。界面细节见 [Playground](docs-rework.md)。
 
-## 12. 本次实现的决策与落点
+## 12. 回归测试与浏览器验证
 
 回归时以可控的资源信号推进流程。一次延时后的截图无法区分字体已到、测量已更新和新帧已绘制。
 
@@ -124,4 +124,4 @@ Leafer 的资源队列跨实例共享，其他卡的任务可能延迟本卡视�
 1. [就绪测试](../packages/src/card/__tests__/browser/index.html) 的路由是 `/ready-fixture`。先观察备用字体，待状态为 `waiting` 后点击释放并验证。检查真实 FontFace、测量变化、失败重试、销毁和 PNG，最终读取 `body[data-test-state]`。
 2. [导出取消测试](../src/components/__tests__/browser/export.html) 的路由是 `/export-fixture`。先点导出，再切换卡片或卸载并释放资源。旧请求不应增加错误提示。此页以交互观察为准，`released` 只表示已释放清单。
 
-设计沿革见 [原始讨论](https://github.com/kooriookami/yugioh-card/pull/28) 和 [首次实现](https://github.com/kooriookami/yugioh-card/pull/33)。相关引擎接口可查 [FontFaceSet.ready](https://developer.mozilla.org/en-US/docs/Web/API/FontFaceSet/ready)、[Leafer 视图](https://www.leaferjs.com/ui/reference/display/Leafer.html) 和 [资源队列](https://www.leaferjs.com/ui/reference/resource/Resource.html)。
+相关引擎接口可查 [FontFaceSet.ready](https://developer.mozilla.org/en-US/docs/Web/API/FontFaceSet/ready)、[Leafer 视图](https://www.leaferjs.com/ui/reference/display/Leafer.html) 和 [资源队列](https://www.leaferjs.com/ui/reference/resource/Resource.html)。

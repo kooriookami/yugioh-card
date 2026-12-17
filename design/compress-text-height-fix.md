@@ -19,7 +19,7 @@ bounds.height = 局部高度 × Group.scaleY
 
 | 输入 | 字号 20、`lineHeight = 1.05`、无自动折行时 | 原因 |
 | --- | --- | --- |
-| `ABC\nDEF` | 42 | 控制项让游标换行，自身不再贡献一行 |
+| `ABC\nDEF` | 42 | 控制项让游标换行，自身不占额外行高 |
 | `ABC\n\nDEF` | 63 | 中间空行保留 |
 | `\nABC` | 42 | 开头空行保留 |
 | `ABC\n\n` | 21 | 解析时清理末尾换行 |
@@ -67,10 +67,10 @@ bounds.height = 局部高度 × Group.scaleY
 
 `exceedsHeight` 仅当 `actual − limit > 8 × Number.EPSILON × max(1, |actual|, |limit|)` 时判定超高。`57.120000000000005` 与 `57.12` 的尾差不能触发压缩，真实的高度不足仍须处理。试排保留 `line × H + H` 的运算顺序，避免临界值和最终布局分歧。
 
-行高为 43.2 时，1 倍 PNG 上相邻行可能相隔 43 或 44 像素，2 倍可能相隔 86 或 87 像素。只把换行步长取整会改变可容纳行数，例如 `18 × 1.2 × 3 = 64.8`。若今后引入像素对齐，必须让步长、末行、溢出判断与边界共同采用目标导出倍率下的行高。当前保留小数逻辑坐标。
+行高为 43.2 时，1 倍 PNG 上相邻行可能相隔 43 或 44 像素，2 倍可能相隔 86 或 87 像素。只把换行步长取整会改变可容纳行数。例如 `18 × 1.2 × 3 = 64.8`，每行先取整为 22 则需要 66。布局、溢出判断和边界计算都保留小数逻辑坐标。
 
-## 验证与历史依据
+## 回归验证
 
 - [height.test.js](../packages/src/compress-text/__tests__/height.test.js) 覆盖空行、浮点临界、固定前缀、字号切换和无解退出。[trial-layout.test.js](../packages/src/compress-text/__tests__/trial-layout.test.js) 检查试排与实际布局是否一致。
 - 运行 `pnpm test:pages` 打开[高度验证页](../packages/src/compress-text/__tests__/browser/height.html)，对照橙色容器、逻辑边界和 1 倍、2 倍导出。比较同一实例反复更新后的结果与新实例。
-- [Issue #32](https://github.com/kooriookami/yugioh-card/issues/32) 的旧实现曾把两行 42 算成 63，遇到无解输入时试排 1076 次并缩到 0。2026-11-15 的修复记录中，23 个正常样例在相同 Skia 后端解码后的 PNG 一致。该记录只覆盖当时的样例，性能和像素回归方法见[验证工具](text-layout-performance.md)。
+- 用[布局与像素对照工具](text-layout-performance.md)核对行号、最终倍率和导出结果。对无解样例还要检查文字是否可见、试排是否在次数上限内结束。

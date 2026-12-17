@@ -62,7 +62,7 @@ pnpm build
 pnpm preview
 ```
 
-按终端提示访问带 `/yugioh-card/` 前缀的地址。检查三语下的参数页直达、刷新、切换语言和搜索。打开示例后分别确认静态图、实时画布、无效 JSON、重置和 PNG。切换卡片与异步导出交错时，使用[受控导出测试](card-ready.md#12-本次实现的决策与落点)和[组件回归](../src/components/__tests__/export-image.test.js)。
+按终端提示访问带 `/yugioh-card/` 前缀的地址。检查三语下的参数页直达、刷新、切换语言和搜索。打开示例后分别确认静态图、实时画布、无效 JSON、重置和 PNG。切换卡片与异步导出交错时，使用[受控导出测试](card-ready.md#12-回归测试与浏览器验证)和[组件回归](../src/components/__tests__/export-image.test.js)。
 
 [文档工作流](../.github/workflows/docs.yml) 对 PR 执行构建。只有主仓库 `master` 的非 PR 运行才上传站点产物并部署到 GitHub Pages。库发版和站点发布各有独立入口。
 

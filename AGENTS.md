@@ -19,7 +19,7 @@
 - 对修改的 JavaScript、Vue 文件执行 `pnpm exec eslint <文件>`；测试围绕可观察行为和必要的真实引擎边界。
 - 修改库后执行 `pnpm build:lib`，通过类型检查并生成 `dist/` 中的 ESM JavaScript 和 `.d.ts`；修改文档或 Playground 后执行 `pnpm build`，再用 `pnpm preview` 验证静态构建。
 - 涉及发布包兼容性时，将 `dist` 打成 `.tgz` 安装到独立消费项目，验证浏览器与 Node 实际导入和使用的都是发布产物。
-- 字体加载和绘制时序的浏览器验证方式见 [设计文档](design/card-ready.md#12-本次实现的决策与落点)。使用可控的资源信号，配合真实 FontFace、测量和 PNG 导出验证。
+- 字体加载和绘制时序的浏览器验证方式见 [设计文档](design/card-ready.md#12-回归测试与浏览器验证)。使用可控的资源信号，配合真实 FontFace、测量和 PNG 导出验证。
 
 ## 资源、排版与就绪状态
 
@@ -35,7 +35,8 @@
 
 ## 文档
 
-- 修改代码时，对照 [设计文档索引](design/README.md) 检查受影响的模块。凡是改变了 `design/` 中描述的行为、接口、参数、实现路径或验证方式，都必须在同一次变更中同步更新相关设计文档。提交前对照源码和测试核对说明、示例和链接，历史记录要与当前实现明确区分。
+- `design/` 只说明当前实现、设计依据和验证方法。直接改写过时内容，不追加版本变更、旧方案对照或开发日志。版本变化记录在 [CHANGELOG.md](CHANGELOG.md)。
+- 修改代码时，对照 [设计文档索引](design/README.md) 检查受影响的模块。凡是改变了 `design/` 中描述的行为、接口、参数、实现路径或验证方式，都必须在同一次变更中同步更新相关设计文档。提交前对照源码和测试核对说明、示例和链接。
 - [中文 README](README.md) 与 [英文 README](README.en.md) 用于项目简介。公开接口变更同步类型声明和示例，详细用法与升级说明在 [文档站源码](docs/) 中维护。新增页面时同步简中、英文、日文路径。更新示例数据后，运行 `node --experimental-strip-types tools/docs/generate-thumbnails.mjs` 更新预览图。
 - GitHub Pages 的发布源设为 GitHub Actions。[文档工作流](.github/workflows/docs.yml)在 PR 中验证构建，并从 `master` 发布。
 - 完整的 `ready` 语义、引擎边界、设计理由和验收场景集中在 [design/card-ready.md](design/card-ready.md)。这里保留开发约束，详细设计在该文档维护。

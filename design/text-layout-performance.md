@@ -34,7 +34,7 @@
 | [高度试排](../packages/src/compress-text/layout/trial-layout.ts) | `findScaleXForHeight` 的候选倍率用数值计算高度，最终布局再写节点 | 试排次数不等于实际绘制次数。改写相关方法时需要保留完整布局路径 |
 | [字形度量](../packages/src/compress-text/glyph-metrics.ts) 和 [字形轮廓](../packages/src/compress-text/glyph-profile.ts) | 结合实际加载的字体记录复用字形信息 | 同名字体可能来自不同资源目录，换字体后必须重新确定度量 |
 
-卡内文字从 [绘制上下文](../packages/src/compress-text/layout-context.ts) 收到版本和已加载字体。浏览器里独立使用的 `CompressText` 还会响应 `document.fonts` 和字体注册通知，匹配正文及注音字体，合并待执行的重排。对应验证见 [browser-fonts.test.js](../packages/src/compress-text/__tests__/browser-fonts.test.js) 和 [字体时序验证](card-ready.md#12-本次实现的决策与落点)。
+卡内文字从[绘制上下文](../packages/src/compress-text/layout-context.ts)取得 `fontVersion` 和已加载字体。浏览器里独立使用的 `CompressText` 还会响应 `document.fonts` 和字体注册通知，匹配正文及注音字体，合并待执行的重排。对应验证见 [browser-fonts.test.js](../packages/src/compress-text/__tests__/browser-fonts.test.js) 和[字体时序验证](card-ready.md#12-回归测试与浏览器验证)。
 
 ## 如何验证输出没有变化
 
@@ -47,17 +47,17 @@ node --experimental-strip-types tools/perf/check-layout.mjs --cases=tools/perf/b
 
 [check-layout.mjs](../tools/perf/check-layout.mjs) 严格比较布局、节点样式和解码后 RGBA 的哈希，排除计时与内存数据。`--pixels=1` 加入文字与连续更新的像素检查。`--batch` 默认为 0，设为 2 便于快速检查，设为 100 可扩大批量覆盖。两次使用相同数量，避免只比到基线的前几张。五种卡片另做 A → B → C → A 的恢复检查。
 
-- 同一版运行两遍可以排查字体、画布和图片解码的波动。改动本身需要改变排版时，按样本核对预期差异，再用相同版本比较源码与发布包。
-- [入口选择](../tools/perf/runtime-entry.js) 默认从 `packages` 加载源码，`--entry=dist` 可检查构建目录。`--root` 会启用旧版参数适配，资源仍从当前工作目录取。比较历史字体时要单独核实资源版本。
+- 同一输入运行两遍可以排查字体、画布和图片解码的波动。改动本身需要改变排版时，按样本核对预期差异，再用同一份代码比较源码与发布包。
+- [入口选择](../tools/perf/runtime-entry.js) 默认从 `packages` 加载源码，`--entry=dist` 可检查构建目录。资源从当前工作目录的 `src/assets/yugioh-card` 读取，对照时应使用同一份字体和图片。
 - 验证发布包时执行 `pnpm build:lib`，在 `dist` 内用 `pnpm pack` 生成包，安装到独立消费目录。指定 `--entry=<消费目录>/node_modules/yugioh-card` 和 `--runtime=<消费目录>/node-runtime.js`。后者应从消费目录导出 `Leafer`、`useCanvas`、`skia`，让实际绘制和引擎初始化使用同一份依赖。
 
 ### 浏览器对照
 
-用 `pnpm test:pages` 打开 `/tools/perf/browser.html?mode=preview` 可检查源码输出。需要严格对照时使用 [browser-server.mjs](../tools/perf/browser-server.mjs) 和 [验证页](../tools/perf/browser.html)。
+运行 `pnpm test:pages`，打开[浏览器验证页](../tools/perf/browser.html)对应的 `/tools/perf/browser.html?mode=preview`。追加 `&run=breaking` 可同时检查断行、注音标记和控制符。预览模式直接加载[源码入口](../tools/perf/browser-runtime.js)，使用项目自带的示例图片。
 
-1. 先运行 `node tools/perf/prepare-images.mjs` 生成固定的 PNG 样本，再用 `node tools/perf/prepare-baseline.mjs` 从 Git 提取固定提交 `3cc42eb`。加 `--refactor` 会准备 `d7f362f`。两者都属于历史实验，当前排版相对它们已有预期差异。
-2. 运行 `node tools/perf/browser-server.mjs`，依次在独立页面打开 `http://127.0.0.1:5182/tools/perf/browser.html?mode=baseline` 和 `?mode=source`。默认对照报告写到 `node_modules/.cache/layout-perf/browser-*.json`。
-3. 验证 `?mode=package` 还需准备 `node_modules/.cache/layout-perf/package-consumer/runtime.js`，导出与 [browser-runtime.js](../tools/perf/browser-runtime.js) 相同的接口。默认模式与历史基线严格比较。`run=breaking` 记录源码相对 `dd15fac` 的差异，发布包与源码严格比较，需另备该基线。`run=refactor` 使用 `--refactor` 准备的基线和对应消费目录。
+页面依次检查文本、连续更新、100 张 PNG 导出和五种卡片的状态恢复。等 `body[data-test-state]` 变为 `passed` 或 `failed` 后查看结果。[测试服务](../tools/perf/browser-server.mjs)把快照写入 `node_modules/.cache/layout-perf/browser-preview.json`，追加断行检查时文件名为 `browser-breaking-preview.json`。
+
+预览模式会核对同一实例恢复到初始输入时的节点与像素。要比较两次运行，先另存第一份快照，保持浏览器、设备像素比和资源一致，再逐项核对 `text`、`updates`、`batch` 和 `classes`。像素存在差异时先检查节点坐标，再检查图片解码和画布缩放。
 
 ## 耗时与工作量分开测
 
@@ -77,30 +77,8 @@ node --experimental-strip-types --expose-gc tools/perf/benchmark-batch.mjs --rou
 
 先看 `prepare`、`update`、`ready`、`export`、`save` 各阶段耗时，再看 `complete`。每轮复用一个实例，销毁后检查 `remainingImages`。`--expose-gc` 只用于轮末诊断。JS 堆稳定仍需结合 RSS 观察原生图片和画布的内存占用。
 
-## 历史测量与取舍
+### 怎样判断耗时来自哪里
 
-以下数据来自[早期性能优化记录](https://github.com/kooriookami/yugioh-card/blob/d63c0334b0f83ed7bd13222ed9c27d3276ef4f1a/design/text-layout-performance.md)，基线为 `3cc42eb`。Windows 上 Node / Skia 两次成对运行的范围，单位为 ms。此表不代表 beta.6 的耗时。
-
-| 样本 | 基线中位数 / P95 | 优化后中位数 / P95 |
-| --- | --- | --- |
-| 只改位置 | 3.64–3.66 / 5.57–6.10 | 0.0021–0.0022 / 0.0065–0.0067 |
-| 只改纯色 | 3.45–3.59 / 7.18–7.59 | 0.096–0.097 / 0.113–0.127 |
-| 相同正文改宽度 | 3.31–3.35 / 6.92–7.63 | 2.40–2.54 / 4.63–5.21 |
-| 每次更换正文 | 3.13–3.16 / 6.89–7.00 | 2.57–2.59 / 7.08–7.27 |
-| 800 个连续 W 的构造 | 8.32–8.73 / 10.43–10.73 | 8.63–8.71 / 10.04–10.30 |
-| 1600 个连续日文字符的构造 | 11.89–12.17 / 19.84–20.36 | 11.62–12.55 / 21.76–21.95 |
-
-位置和纯色更新直接省掉了重建。更换正文和超长日文的 P95 仍有波动，保留了真实测量节点，没有引入节点池。独立计数能解释收益来自哪里。
-
-| 工作量 | 基线 | 优化后 |
-| --- | --- | --- |
-| 连续 10 次位置变化的文本 Group 重建 | 10 | 0 |
-| 连续 10 次纯色变化的文本 Group 重建 | 10 | 0 |
-| 1600 个日文字符一轮布局的 ruby 数组索引读取 | 34439 | 3239 |
-| 上项扣除两轮常规遍历后的行尾扫描 | 31239 | 39 |
-| 同一高度压缩样本的节点属性写入 | 6048 | 672 |
-| 800 个连续 W 构造时的字素分段调用 | 102 | 2 |
-
-当时 Node 与 Edge 对照了 99 组文本、100 步更新、100 张整卡和五类恢复序列。Edge 默认画布与 JPEG 路径下，同一版也曾出现卡图像素差异。改用固定倍率、CPU 2D 和预解码的无损 PNG 后，布局与像素严格一致。该设置只用于控制测试环境。
-
-100 张独立大图三轮写盘，基线约 29.58 / 29.32 / 28.87 秒，候选约 31.27 / 30.33 / 28.86 秒。期间另有浏览器任务，导出占主要时间，数据无法证明整卡吞吐提升。每轮销毁后本卡图片记录归零，诊断 GC 后 JS 堆约 28–29 MiB，RSS 仍有波动。
+- 移动容器或更新纯色时，先看文字 Group 的重建次数。满足复用条件时应为零。
+- 长词拆分看字素分段次数，长段落换行看行尾扫描次数，高度试排看节点属性写入次数。将计数与对应样例的耗时一起检查。
+- 整卡导出还包括资源等待、编码和写盘。要判断排版优化对整卡的影响，需在相同输入和输出设置下复测完整流程。

@@ -43,8 +43,8 @@
 - **候选宽度相同，断点仍不同。** 检查[日文整段方案](jp-font-sidebearings.md)的启用条件、允许的负字距及回退原因。通用排版和整段选行的目标不同。
 - **断点相同，越往下偏得越多。** 优先核对行高和字号。各行都偏移相同距离则先看 `top`。最后检查[高度预算与压缩](compress-text-height-fix.md)，避免用移动文本框来补偿行距。
 
-## 维护与证据
+## 维护与验证
 
-- 依据 [AGENTS.md](../AGENTS.md)，改动代码时在同一次变更里更新受影响的专题及本索引。核对描述、源码入口、公式、示例和测试。对外参数、上手示例和迁移说明在[三语文档站源码](../docs/)维护。
-- 源码回归用 `pnpm test`，修改库后用 `pnpm build:lib`。浏览器资源时序按[受控验证步骤](card-ready.md#12-本次实现的决策与落点)检查。修改文档后执行 `pnpm build` 和 `pnpm preview`。`design/` 由仓库直接展示，站点构建只覆盖 `docs/`，设计文档的相对链接需另行检查。
-- 当前[发布库](../packages/package.json)版本为 `2.0.0-beta.7`，日文字体的变更和文件指纹见[字体维护与复测](jp-font-sidebearings.md#字体维护与复测)。专题中的历史实验、旧版基线与实卡统计用于解释取舍，不能推断所有卡片的官方排版规则。原始记录保留在 [beta.6 的 design 目录](https://github.com/kooriookami/yugioh-card/tree/d63c0334b0f83ed7bd13222ed9c27d3276ef4f1a/design)，本地可用 `git show 2.0.0-beta.6:design/jp-font-sidebearings.md` 等命令查阅。
+- 设计文档只说明当前实现、设计依据和验证方法。按 [AGENTS.md](../AGENTS.md) 在代码变更时同步改写受影响的内容，核对源码入口、公式、示例和测试。版本变化见 [CHANGELOG.md](../CHANGELOG.md)，对外用法和迁移说明在[三语文档站](../docs/)维护。
+- 修改日文字体或排版参数后，按[字体维护与复测](jp-font-sidebearings.md#字体维护与复测)核对字形度量、样卡断点和注音位置。
+- 源码回归用 `pnpm test`，修改库后用 `pnpm build:lib`。浏览器资源时序按[受控验证步骤](card-ready.md#12-回归测试与浏览器验证)检查。修改文档后执行 `pnpm build` 和 `pnpm preview`。`design/` 由仓库直接展示，站点构建只覆盖 `docs/`，设计文档的相对链接需另行检查。

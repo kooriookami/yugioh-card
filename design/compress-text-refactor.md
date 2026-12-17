@@ -1,6 +1,6 @@
 # 卡片字段与 CompressText 排版流程
 
-[设计索引](README.md) · [2.0 字段迁移](../docs/migration/index.md) · [日文专用排版](jp-font-sidebearings.md)
+[设计索引](README.md) · [卡片参数](../docs/reference/cards/yugioh.md) · [日文专用排版](jp-font-sidebearings.md)
 
 改卡面位置先看具体卡片的 `draw…` 和样式表，改跨卡种的测量、断行、注音再进入 [CompressText](../packages/src/compress-text/compress-text.ts)。两层之间传递的是本次排版需要的字号、宽高和行为选项。用户 JSON 不直接控制内部的测量模式和搜索参数。
 
@@ -17,7 +17,7 @@
 | 类型和底框 | `monsterTypeLine`、`cardLayout`、`monsterFrame`、`pendulumFrame` | `drawMonsterTypeLine` 接收整行文字。`cardFrameUrl` 负责选底图 |
 | 卡面实际尺寸 | `renderScale` | [Card.applyCardScale](../packages/src/card/index.ts) 调整 Leafer 的尺寸与缩放。浏览器还处理设备像素比 |
 
-样式定义见 [style-types.ts](../packages/src/card/style-types.ts)。`inheritProp` 使栏位可继承公共文字选项。现代 OCG 的 `cardText.top` 表示有类型行时的坐标，`topWithoutTypeLine` 用于无类型行，魔陷可覆盖 `spellTrapTop`、`spellTrapLineHeight`。不要再通过类型行高度推算正文起点。
+样式定义见 [style-types.ts](../packages/src/card/style-types.ts)。`inheritProp` 使栏位可继承公共文字选项。现代 OCG 的 `cardText.top` 表示有类型行时的坐标，`topWithoutTypeLine` 用于无类型行，魔陷可覆盖 `spellTrapTop`、`spellTrapLineHeight`。类型行高度只影响正文可用高度，正文起点由样式单独指定。
 
 ## 一次完整排版
 
@@ -67,7 +67,7 @@
 3. [AnnotationLine](../packages/src/compress-text/layout/annotation-overhang.ts) 将每侧的借位需求限制在 `E` 内。两组读音之间可借的空间来自中间正文和两侧短读音的余白。空间不足按各自需求比例分配。负字距导致两组读音相撞时，先回收必要的负间隔。
 4. 每组取左右可借宽度中较小者，两侧对称借位，仍不足的部分等量写入 `paddingLeft` 和 `paddingRight`。首末读音不能借走行边已收掉的标点空白或待清理的行尾空格。
 
-例如旧样本 `の[X(エクシーズ12121212)][素(そ)]` 中，`X` 宽约 18.82 px，读音压至 60% 后仍约 81.43 px。忽略描边，每侧需要 31.31 px。左右分别可借 13.00 和 8.22 px，所以两侧各借 8.22 px、各补 23.09 px。这组数值用来说明通用公式，换字体或改用日文专用定位后需重新测量。
+例如母字宽 20 px、读音宽 100 px、无描边时，读音压至 60 px 后每侧仍伸出 20 px。若左侧可借 13 px、右侧可借 8 px，为了让读音居中，两侧各借 8 px、各补 12 px。
 
 ### 为什么放不下时还会再试一个字
 
@@ -77,18 +77,14 @@
 
 通用 `placeRt()` 以母字逻辑中心定位，纵向偏移 `rtOffsetY × fontSizeScale`。增加读音字距时额外补偿半个间隔，抵消引擎把末字之后的字距也计入宽度的影响。
 
-## 2.0 公开参数命名
+## 公开参数的含义
 
 字段按渲染职责命名。`cardText` 可容纳召唤条件、效果或背景文字。`monsterTypeLine` 表达完整的「龙族／灵摆／效果」，`cardLayout` 选择版式，`monsterFrame` 选择底框。`show…` 控制显隐，`applyNameGradient`、`roundCorners` 和 `renderBackSide` 描述绘制行为。`cardNumber` 和 `password` 分别保存印刷编号和密码，后者用字符串保留前导零。
 
-迁移完整列表维护在[升级指南](../docs/migration/index.md)。追查旧代码时尤其注意这些需要转换值的字段。
-
-| 旧输入 | 当前输入 | 容易误解的地方 |
-| --- | --- | --- |
-| `descriptionZoom` 与 `scale` | `bodyTextFontSizeScale` 与 `renderScale` | 一个影响测量和换行，另一个改变整个画布 |
-| `firstLineCompress` | `true` 转为 `compressCardTextSegments: [1]`，`false` 转为 `[]` | 选的是首个显式段 |
-| `descriptionAlign` | `true` 转为 `cardTextAlign: 'center'`，`false` 转为 `'justify'` | 还可选 `left`、`right` |
-| `arrowList` | `linkArrows` | 只用 1 到 8 的有效整数方向，去重后既画箭头又计算 LINK |
+- `bodyTextFontSizeScale` 影响文字测量和换行，`renderScale` 缩放整张卡片。
+- `compressCardTextSegments: [1]` 选择首个显式段，`[]` 表示未指定。段号与自动折出的视觉行号相互独立。
+- `cardTextAlign` 默认值为 `justify`，还可选 `left`、`center`、`right`。
+- `linkArrows` 只接受 1 到 8 的整数方向。去重后的方向集合决定箭头位置和 LINK 数值。
 
 ### 中日英字段对照
 
@@ -107,8 +103,8 @@
 | 连接箭头和数值 | 连接标记、连接数值 | リンクマーカー、LINKの数値 | Link Arrows、LINK Rating |
 | 印刷编号 | 卡编号（规则书）、卡片编号（赛事公告） | カードナンバー | Card Number |
 
-## 回归与沿革
+## 回归验证
 
 查[通用排版测试](../packages/src/compress-text/__tests__/compress-text.test.js)、[日文注音测试](../packages/src/compress-text/__tests__/jp-ruby.test.js)和[连续更新测试](../packages/src/compress-text/__tests__/updates.test.js)。同一输入应分别核对新建和更新后的行号、正文补白、读音位置和边界。
 
-[Issue #35](https://github.com/kooriookami/yugioh-card/issues/35) 对应的内部整理与 2.0 字段迁移分属不同阶段。历史提交 `0b3d305` 中的 `firstSegmentScaleX` 已扩展为按段索引的 `segmentScaleX`。`descriptionZoom`、`firstLineCompress` 等旧名只用于读旧数据和历史对照。
+排查指定段压缩时，对照[段倍率与高度搜索](compress-text-height-fix.md)检查 `segmentScaleX` 的段索引，以及末段自动倍率是否适用。

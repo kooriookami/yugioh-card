@@ -27,7 +27,7 @@
 可收右侧 = R / U + w − o − A / U
 ```
 
-下面按 beta.6 的 [ygo-jp.woff2](../src/assets/yugioh-card/yugioh/font/ygo-jp.woff2) 举例，统一换算为字体单位。此表给出未计入描边、注音、额外字距和缩放前的值。
+下表使用 [ygo-jp.woff2](../src/assets/yugioh-card/yugioh/font/ygo-jp.woff2) 的字体单位，未计入描边、注音、额外字距和缩放。
 
 | 字符和外侧 | 文件占宽 | 原生模式可收 | `title` 或 `optical` 单字框 | 单字框中还可收 |
 | --- | ---: | ---: | ---: | ---: |
@@ -62,4 +62,4 @@
 
 用 `甲。乙` 改变容器宽度，观察句号从行末回到行中。再试 `【甲】`、`[甲(こう)]。`、尾随空格和带图标的魔陷。切换日文和简中时复用同一实例，确认样式关闭后自然占宽恢复。相关断行禁则见 [text-breaking.md](text-breaking.md)。
 
-行边位置的设计参考 [JLReq 开括号](https://www.w3.org/TR/jlreq/#positioning_of_opening_brackets_at_line_head)与[闭括号、句读和中点](https://www.w3.org/TR/jlreq/#positioning_of_closing_brackets_full_stops_commas_and_middle_dots_at_line_end)。旧版 `305138a` 对照时的字体和锚点已有变化，当前数值应随实际字体和样式复测。
+行边位置的设计参考 [JLReq 开括号](https://www.w3.org/TR/jlreq/#positioning_of_opening_brackets_at_line_head)与[闭括号、句读和中点](https://www.w3.org/TR/jlreq/#positioning_of_closing_brackets_full_stops_commas_and_middle_dots_at_line_end)。更换字体后按[字体复测步骤](jp-font-sidebearings.md#字体维护与复测)核对表中的留白和挤量。

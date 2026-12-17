@@ -51,8 +51,8 @@
 
 [解析单测](../packages/src/compress-text/__tests__/split-break-word.test.js) 检查原文往返、非法括号、控制符和字素边界。[试排回归](../packages/src/compress-text/__tests__/trial-layout.test.js) 检查断点进入高度搜索后是否一致。
 
-## 依赖选择与历史对照
+## 断行规则与字素边界
 
-`css-line-break` 给出行分隔规则，`Intl.Segmenter` 保护运行环境识别的字素。两者解决的问题不同。项目基于 [css-line-break 的数据](https://github.com/niklasvh/css-line-break/blob/master/src/LineBreak.txt) 做过替换评估，原有 99 组文本在保护字素后未观察到值得换库的断点差异。遇到新 Unicode 字符的具体反例，先固定运行环境和最小样本，再评估[数据版本](https://github.com/niklasvh/css-line-break/issues/32)。
+`css-line-break` 根据[行分隔数据](https://github.com/niklasvh/css-line-break/blob/master/src/LineBreak.txt)给出候选断点，`Intl.Segmenter` 排除字素内部的断点。遇到特殊 Unicode 字符时，先固定运行环境和最小输入，分别检查候选断点和字素边界，再检查标记分组与超宽回退。
 
-当时以 `dd15fac` 为对照，新增的 15 组边界样例中有 10 组布局变化、8 组像素变化。原有 99 组文本保持一致。这是断行修正的历史记录。重新核对时用 [breaking-cases.js](../tools/perf/breaking-cases.js) 和[布局对照工具](text-layout-performance.md)，分别列出规则允许的变化和意外差异。
+将最小输入加入 [breaking-cases.js](../tools/perf/breaking-cases.js)，用[布局对照工具](text-layout-performance.md)同时核对断点和实际输出，确认没有拆开组合字符或丢失控制符。
