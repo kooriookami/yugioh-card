@@ -5,6 +5,8 @@ import type { BreakUnit, HardBreakSegment, RubyLayout, TextItem } from './types.
 export interface AnnotationOverhangLayout {
   fontSize: number;
   maxOverhang: number;
+  /** 日文正文允许读音向行框外借用的宽度。 */
+  edgeOverhang?: number;
   maxLetterSpacing: number;
   strokeOutset: number;
 }
@@ -42,7 +44,7 @@ export class AnnotationLine {
 
   get #endPadding() {
     const available = this.advance - this.#lastEnd - (this.punctuation.end ?? 0) - this.#trailingSpace;
-    return this.#padding(Math.max(0, available));
+    return this.#padding(Math.max(0, available + (this.#layout.edgeOverhang ?? 0)));
   }
 
   get width() {
@@ -86,13 +88,13 @@ export class AnnotationLine {
       this.#trailingSpace = ruby.text === ' ' && !ruby.atomic ? this.#trailingSpace + occupied : 0;
     }
 
-    if (rt.width === undefined || rt.minWidth === undefined) {
+    if (rt.width === undefined || !rt.minWidth) {
       this.advance += occupied;
       return;
     }
 
     const { maxOverhang, maxLetterSpacing, strokeOutset } = this.#layout;
-    const fittedWidth = getFittedRtWidth(bodyWidth, rt.width, rt.minWidth);
+    const fittedWidth = getFittedRtWidth(bodyWidth, rt.width, rt.spacedLetter ? 0 : rt.minWidth);
     const gaps = rt.stretchGaps ?? 0;
     const stretch = getRtStretchSpacing(bodyWidth, rt.width, gaps, maxLetterSpacing) * gaps * (rt.stretchGapRatio ?? 1);
     const outset = (fittedWidth + stretch - bodyWidth) / 2 + strokeOutset * (rt.width ? fittedWidth / rt.width : 1);
@@ -114,7 +116,7 @@ export class AnnotationLine {
       this.#writeLastPadding(padding);
       borrowLeft = requestedLeft * share;
     } else {
-      const available = this.advance - (this.punctuation.start ?? 0);
+      const available = this.advance - (this.punctuation.start ?? 0) + (this.#layout.edgeOverhang ?? 0);
       borrowLeft = Math.min(requestedLeft, Math.max(0, available));
     }
 

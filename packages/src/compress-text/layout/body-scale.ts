@@ -1,5 +1,6 @@
 export const lastSegmentUnscaledSymbols = '●①②③④⑤⑥⑦⑧⑨⑩';
 export const rtStretchTargetWidthRatio = 0.9;
+export const minRtScaleX = 0.6; // 通用排版的常规注音压缩下限。
 
 export const getFittedRtWidth = (bodyWidth: number, rtWidth: number, minRtWidth: number) =>
   rtWidth > bodyWidth ? Math.max(bodyWidth, minRtWidth) : rtWidth;

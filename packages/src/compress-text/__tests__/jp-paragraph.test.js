@@ -150,10 +150,12 @@ test('Japanese pendulum effects use their own line height and spacing budget abo
   close(rtNode.scaleX, 0.8);
   assert.ok(Math.abs((rtNode.children.at(-1).x - rtNode.children[0].x) * rtNode.scaleX - 39) < 0.1);
 
-  // 同样的 950px 行框，正文的 68u 上限不足以在第一个句号处断行。
+  // 在 955px 的临界宽度下，只有灵摆栏的 90u 扩张额度足以在第一个句号处断行。
+  upper.set({ width: 955 });
+  assert.equal(ends(upper)[0], 27);
   upper.set({ jpParagraph: {} });
-  assert.notEqual(ends(upper)[0], 27);
-  upper.set({ jpParagraph: { pendulum: true } });
+  assert.equal(ends(upper)[0], 29);
+  upper.set({ width: 950, jpParagraph: { pendulum: true } });
   assert.deepEqual(ends(upper), expected);
 
   card.setData({ cardLayout: 'trap' });
@@ -205,79 +207,95 @@ test('paragraph boundaries preserve explicit empty lines and font size changes',
   assert.deepEqual(ends(text, 2), [33, 70, 107, 144, 179, 215, 245]);
 });
 
-test('long readings at both edges share space within the affected line only', t => {
+test('body spacing for long readings stays inside the line while ruby can overhang both edges', t => {
   const p = '[P(ペンデュラム)]';
   const base = 'PモンスターとPモンスターを選ぶ。' + effect;
   const text = make(t, { text: base, width: 240, height: 270 });
   const before = rows(text);
   assert.equal(before[0], 'PモンスターとP');
-  const positions = () => text.rubyList.filter(r => r.line > 0).map(r => r.rubyNode.x);
-  const otherLines = positions();
+  const otherLines = () => placements(text).filter(([line]) => line > 0).flat();
+  const original = otherLines();
+  const firstGap = text.rubyList[1].gapBefore;
   text.set({ text: base.replaceAll('P', p) });
   assert.deepEqual(rows(text), before);
-  assert.deepEqual(positions(), otherLines);
+  const current = otherLines();
+  assert.equal(current.length, original.length);
+  current.forEach((v, i) => close(v, original[i]));
+  assert.ok(text.rubyList[1].gapBefore > firstGap);
   for (const scale of [1, 0.85]) {
     text.set({ fontSizeScale: scale, width: 240 * scale, height: 270 * scale });
     const line = text.rubyLineMap.get(0);
     const [left, right] = text.flatItemList.filter(item => item.rt.text);
-    assert.ok(left.ruby.paddingLeft > 0 && right.ruby.paddingRight > 0);
+    const overhang = 0.75 * text.rtFontSize * scale;
+    close(left.ruby.rubyNode.x, 0);
+    close(right.ruby.rubyNode.x + right.ruby.width, text.width);
+    close(text.rubyLineMap.get(1)[0].gapBefore, 0);
+    close(left.ruby.paddingLeft, 0);
+    close(right.ruby.paddingRight, 0);
     close(text.getLineRemainWidth(line), 0);
     close(text.bounds.width, text.width);
     for (const { ruby, rt } of [left, right]) {
       const box = rt.rtNode.getBounds('content', 'local');
-      assert.ok(box.x >= -1e-5 && box.x + box.width <= text.width + 1e-5);
+      const distance = rt === left.rt ? -box.x : box.x + box.width - text.width;
+      assert.ok(Math.abs(distance - overhang) < 1e-5);
       assert.ok(Math.abs(rt.rtNode.x - ruby.rubyNode.x - ruby.width / 2) <= text.fontSize * scale / 4);
       assert.ok(rt.rtNode.scaleX >= 0.6);
     }
   }
 });
 
-test('a short material line uses its remaining space without tightening the letters', t => {
-  const base = 'Pモンスター２体\n' + effect.repeat(2);
-  const text = make(t, { text: base, width: 320, height: 270, jpParagraph: { material: true } });
+test('a short material line only moves for the space two readings still need after overhang', t => {
+  const base = 'XXモンスター２体\n' + effect.repeat(2);
+  const text = make(t, { text: base.replaceAll('X', '[X(え)]'), width: 320, height: 270, jpParagraph: { material: true } });
   const before = rows(text);
   const positions = () => text.rubyLineMap.get(0).map(r => r.rubyNode.x);
   const original = positions();
-  text.set({ text: base.replace('P', '[P(ペンデュラム)]') });
+  text.set({ text: base.replaceAll('X', '[X(エクシーズ)]') });
   assert.deepEqual(rows(text), before);
   const shift = text.rubyList[0].paddingLeft;
   assert.ok(shift > 0);
   positions().forEach((x, i) => close(x, original[i] + shift));
+  close(text.flatItemList[0].rt.rtNode.getBounds('content', 'local').x, -9.75);
 });
 
 test('trailing space is counted once and a failed retry leaves no partial placements', t => {
   const options = {
-    text: 'モンスター２体P\nモンスターをデッキへ戻す。', width: 258, height: 270, jpParagraph: { material: true },
+    text: 'モンスター２体XX\nモンスターをデッキへ戻す。', width: 285, height: 270, jpParagraph: { material: true },
   };
   const text = make(t, options);
   const spare = text.getLineRemainWidth(text.rubyLineMap.get(0));
-  const annotated = options.text.replace('P', '[P(ペンデュラム)]');
+  const annotated = options.text.replaceAll('X', '[X(エクシーズ)]');
   text.set({ text: annotated });
   const firstLine = text.rubyLineMap.get(0);
-  const last = firstLine.find(r => r.text === 'P');
+  const last = firstLine.findLast(r => r.text === 'X');
   assert.ok(spare > 0 && last.paddingRight > spare);
   close(text.getLineRemainWidth(firstLine), 0);
-  const rect = text.flatItemList.find(item => item.rt.text).rt.rtNode.getBounds('content', 'local');
-  assert.ok(rect.x + rect.width <= text.width + 1e-5);
+  const rect = text.flatItemList.findLast(item => item.rt.text).rt.rtNode.getBounds('content', 'local');
+  close(rect.x + rect.width, text.width + 9.75);
+  const fitted = placements(text);
 
   text.set({ jpParagraph: { material: true, shrink: 0 } });
-  const generic = make(t, { ...options, text: annotated, jpParagraph: undefined });
-  assert.deepEqual(placements(text), placements(generic));
+  assert.deepEqual(rows(text).slice(0, 2), ['モンスター２体', 'XX']);
+  for (const ruby of text.rubyList) close(ruby.width, ruby.originalWidth);
+  text.set({ jpParagraph: options.jpParagraph });
+  assert.deepEqual(placements(text), fitted);
 });
 
-test('the second reading can require more room than the first in a compressed line', t => {
+test('a compressed line can use the edge allowance to keep adjacent readings apart', t => {
   const base = 'X召喚に成功した場合、' + effect + 'カードをデッキに戻す。';
   const text = make(t, { text: base, width: 390, height: 3 * config.fontSize * config.lineHeight });
   const before = rows(text);
   const scale = text.lastSegmentScaleX;
   assert.ok(scale < 1);
   text.set({ text: base.replace('X召喚', '[X(エクシーズ)][召(しょう)][喚(かん)]') });
-  close(text.lastSegmentScaleX, scale);
+  // 增加 X 与召之间的间隔后，整段需要多压缩一个步长。
+  close(text.lastSegmentScaleX, scale - jpParagraph.scaleStep);
   assert.deepEqual(rows(text), before);
   const first = text.flatItemList[0];
   assert.ok(first.rt.minWidth / 2 <= first.ruby.width / 2 + text.fontSize / 4);
-  assert.ok(first.ruby.paddingLeft > 0);
-  let edge = 0;
+  close(first.ruby.paddingLeft, 0);
+  close(first.rt.rtNode.getBounds('content', 'local').x, -9.75);
+  let edge = -9.75;
   for (const { rt } of text.flatItemList.slice(0, 3)) {
     const rect = rt.rtNode.getBounds('content', 'local');
     assert.ok(rect.x >= edge - 1e-5);

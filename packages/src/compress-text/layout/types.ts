@@ -76,8 +76,10 @@ export interface Annotation {
   text: string;
   rtNode?: IText | IGroup;
   width?: number;
-  /** 供摆放、换行和压缩试算共用的最小占宽。 */
+  /** 供摆放、换行和压缩试算共用的最小占宽。0 表示母字排定后再适配读音。 */
   minWidth?: number;
+  /** 单个字母的注音留白已计入相邻字距，试排时不再对称补白。 */
+  spacedLetter?: boolean;
   stretchGaps?: number;
   /** 注音扩字距时，可见字缝数与用于计算字距的字素间隙数之比。 */
   stretchGapRatio?: number;

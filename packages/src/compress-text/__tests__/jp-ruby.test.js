@@ -34,12 +34,12 @@ const body = (t, text, options = {}) => {
 const find = (text, base) => text.flatItemList.find(({ ruby }) => ruby.text === base);
 const span = ({ rt: { rtNode: node } }) => (node.children.at(-1).x - node.children[0].x) * node.scaleX;
 const displacement = ({ ruby, rt }) => rt.rtNode.x - ruby.rubyNode.x - ruby.width / 2;
-const checkLine = text => {
+const checkLine = (text, overhang = 0) => {
   let last;
   for (const { ruby, rt } of text.flatItemList) {
     if (!rt.rtNode) continue;
     const { x, width } = rt.rtNode.getBounds('content', 'local');
-    assert.ok(x >= -1e-5 && x + width <= text.width + 1e-5, rt.text);
+    assert.ok(x >= -overhang - 1e-5 && x + width <= text.width + overhang + 1e-5, rt.text);
     if (last?.line === ruby.line) assert.ok(x >= last.end + 0.5 * text.fontSizeScale - 1e-5, rt.text);
     last = { line: ruby.line, end: x + width };
   }
@@ -66,6 +66,40 @@ test('indivisible Japanese names fit the attribute frame before distributing rea
   await card.ready;
   close(title.lastSegmentScaleX, 1);
   close(find(title, '世').rt.rtNode.x, title.width / 2);
+});
+
+test('a long title abbreviation uses its own ink width with either split or grouped readings', async t => {
+  const suffix = '1000 [夢(む)][幻(げん)][虚(きょ)][光(こう)][神(しん)]ヌメロニアス・ヌメロニア';
+  const card = await cardWith(t, { name: 'CiNo.' + suffix });
+  const title = card.nameNode;
+  const before = [title.lastSegmentScaleX, title.bounds.width, find(title, '夢').ruby.rubyNode.x];
+  for (const prefix of ['[C(カオス)][i(イマジナリー)][No.(ナンバーズ)]', '[CiNo.(カオスイマジナリーナンバーズ)]']) {
+    card.setData({ name: prefix + suffix });
+    await card.ready;
+    const digits = title.flatItemList.findIndex(({ ruby }) => ruby.text === '1000');
+    assert.equal(digits, prefix.startsWith('[C(') ? 3 : 1);
+    const group = title.flatItemList.slice(0, digits);
+    const boxes = group.map(({ rt }) => rt.rtNode.getBounds('content', 'local'));
+    const right = boxes.at(-1).x + boxes.at(-1).width;
+    close(right - boxes[0].x, 120, 2);
+    assert.ok(right <= title.rubyList[digits].rubyNode.x);
+    for (const { ruby, rt } of group) {
+      close(ruby.paddingLeft ?? 0, 0);
+      close(ruby.paddingRight ?? 0, 0);
+      assert.ok(rt.rtNode.scaleX > 0 && rt.rtNode.scaleX < 0.6);
+    }
+    close(title.lastSegmentScaleX, before[0]);
+    close(title.bounds.width, before[1]);
+    close(find(title, '夢').ruby.rubyNode.x, before[2]);
+    checkLine(title);
+  }
+  // DBGV-JP028 的缩写压缩程度较小，后面的 6 同样不分担读音。
+  card.setData({ name: '[C(カオス)][No.(ナンバーズ)]6 [先史遺産(オーパーツ)]カオス・アトランタル' });
+  await card.ready;
+  const last = find(title, 'No.').rt.rtNode;
+  const rect = last.getBounds('content', 'local');
+  assert.ok(last.scaleX > 0.6 && rect.x + rect.width <= find(title, '6').ruby.rubyNode.x);
+  checkLine(title);
 });
 
 test('overlong readings share one title frame even when the normal minimum widths cannot fit', async t => {
@@ -193,8 +227,8 @@ test('long readings borrow horizontal space and condense independently of the pa
 
 test('neighboring readings move apart without narrowing independent groups on the same line', t => {
   const text = body(t, 'の[L(リンク)][召(しょう)][喚(かん)]を[竜(りゅう)]');
-  assert.ok(displacement(find(text, 'L')) < -2);
-  assert.ok(displacement(find(text, '召')) > 2);
+  close(displacement(find(text, 'L')), -1.6, 0.2);
+  close(displacement(find(text, '召')), 1.6, 0.2);
   close(find(text, 'L').rt.rtNode.scaleX, 1);
   const original = span(find(text, '竜'));
   checkLine(text);
@@ -203,6 +237,100 @@ test('neighboring readings move apart without narrowing independent groups on th
   assert.ok(find(text, 'L').rt.rtNode.scaleX < 1);
   close(span(find(text, '竜')), original);
   close(displacement(find(text, '竜')), 0);
+});
+
+test('isolated letters with long readings use independent Japanese side bearings and weighted avoidance', t => {
+  const term = 'て[X(エクシーズ)][召(しょう)][喚(かん)]';
+  const text = body(t, term);
+  for (const scale of [1, 0.75]) {
+    text.set({ fontSizeScale: scale });
+    const letter = find(text, 'X');
+    const summon = find(text, '召');
+    const gap = (a, b) => (b.ruby.rubyNode.x - a.ruby.rubyNode.x - a.ruby.width) / scale;
+    // BLZD-JP006 末行，排除整行字距后的实测附加间距约为 7.0 和 4.2 px。
+    close(gap(find(text, 'て'), letter), 7, 0.3);
+    close(gap(letter, summon), 4.2, 0.3);
+    close(letter.ruby.paddingLeft, 0);
+    close(letter.ruby.paddingRight, 0);
+    assert.ok(displacement(letter) < 0 && displacement(summon) > -displacement(letter));
+    close(displacement(find(text, '喚')), 0);
+    checkLine(text);
+  }
+  text.set({ fontSizeScale: 1, text: 'て[X(エクシーズ)][素(そ)][材(ざい)]' });
+  for (const base of ['X', '素', '材']) close(displacement(find(text, base)), 0);
+  text.set({ text: 'の[P(ペンデュラム)][召(しょう)][喚(かん)]' });
+  assert.ok(displacement(find(text, '召')) > 5);
+  assert.ok(Math.abs(displacement(find(text, '喚'))) <= 2.6 + 1e-5);
+  checkLine(text);
+});
+
+test('mixed letter spacing excludes short, grouped and explicit readings and never leaks into titles', t => {
+  const value = body(t, 'の[X(エクシーズ)]モ');
+  for (const [text, options] of [
+    ['の[X(え)]モ', {}], ['の[EX(エクストラ)]モ', {}], ['の[X(エクシーズ)]モ', { rtScaleXOverride: 1 }],
+    ['の[X(エクシーズ)]モ', { rtScaleXOverride: null, jpParagraph: undefined }],
+    ['の[X(エクシーズ)]モ', { jpTitle: true, sideBearingMode: 'title' }],
+  ]) {
+    value.set({ text, ...options });
+    for (const ruby of value.rubyList) close(ruby.gapBefore ?? 0, 0);
+  }
+  value.set({ jpTitle: false, sideBearingMode: 'optical', jpParagraph: {} });
+  assert.ok(find(value, 'X').ruby.gapBefore > 6);
+});
+
+test('an infeasible line restores conservative letter widths and the next update can use optical spacing', t => {
+  const sample = 'の[P(ペンデュラム)]モンスター';
+  const text = body(t, sample.repeat(5), { width: 160, height: 45 });
+  for (const { ruby, rt } of text.flatItemList.filter(item => item.rt.text)) {
+    close(rt.rtNode.scaleX, 0.6);
+    close(ruby.gapBefore ?? 0, 0);
+  }
+  text.set({ text: sample, width: 500, height: 270 });
+  const letter = find(text, 'P');
+  close(letter.rt.rtNode.scaleX, 0.8);
+  close(letter.ruby.gapBefore, 7, 0.2);
+  checkLine(text);
+});
+
+test('line-initial X can overhang the effect frame while the following short reading stays close', t => {
+  const text = body(t, '[X(エクシーズ)][素(そ)][材(ざい)]としている場合、');
+  for (const [rtFontSize, fontSizeScale] of [[13, 1], [12, 1], [13, 0.75]]) {
+    text.set({ rtFontSize, fontSizeScale });
+    const x = find(text, 'X');
+    close(x.ruby.rubyNode.x, 0);
+    const start = x.rt.rtNode.getBounds('content', 'local').x;
+    const em = rtFontSize * fontSizeScale;
+    assert.ok(start < 0 && start >= -0.75 * em - 1e-5);
+    assert.ok(Math.abs(displacement(find(text, '素'))) <= 0.2 * em + 1e-5);
+    checkLine(text, 0.75 * em);
+  }
+  text.set({ jpParagraph: undefined });
+  checkLine(text);
+});
+
+test('extreme kana and mixed readings condense around their own base without displacing neighbors', t => {
+  const ritual = reading => 'カード１[枚(まい)]で[儀(' + reading + ')][式(しき)][召(しょう)][喚(かん)]の';
+  for (const wrap of [false, true]) {
+    const sample = reading => wrap ? 'このカードは魔法カードである。' + 'モンスター'.repeat(4) + ritual(reading) + 'モンスター'.repeat(8) : ritual(reading);
+    const text = body(t, sample('ぎ'));
+    const positions = () => text.rubyList.map(r => [r.line, r.rubyNode.x, r.width]);
+    const original = positions();
+    for (const reading of ['ぎ5666666555666656', 'ぎ' + 'あ'.repeat(16)]) {
+      text.set({ text: sample(reading) });
+      assert.deepEqual(positions(), original);
+      const item = find(text, '儀');
+      const node = item.rt.rtNode;
+      close(displacement(item), 0);
+      assert.ok(node.scaleX > 0 && node.scaleX < 0.6);
+      assert.ok(node.getBounds('content', 'local').width <= item.ruby.width + 2 * text.rtFontSize);
+      for (const base of ['枚', '式', '喚']) {
+        const neighbor = find(text, base);
+        close(displacement(neighbor), 0);
+        close(neighbor.rt.rtNode.scaleX, 1);
+      }
+      checkLine(text, 9.75);
+    }
+  }
 });
 
 test('ruby follows font availability and incremental paint, while explicit overrides and clusters stay native', t => {

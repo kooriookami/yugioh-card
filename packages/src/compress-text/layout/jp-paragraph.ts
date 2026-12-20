@@ -7,6 +7,7 @@ export const jpParagraph = {
   pendulumExpand: 90, // 灵摆栏较窄，允许短行在效果编号前结束。
   clearance: 32,
   rubyGap: 0.5,
+  rubyOverhang: 0.75, // 正文行边可借用的注音字身数，左右分别计算。
   normalCenter: 10,
   shortCenter: 12,
   denseCenter: 5,

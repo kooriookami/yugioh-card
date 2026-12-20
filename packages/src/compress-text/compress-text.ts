@@ -24,13 +24,13 @@ import { textGraphemes } from './breaking/text-graphemes.ts';
 import { getTextLayoutContext } from './layout-context.ts';
 import { getGlyphMeasurements, getGlyphMetrics, type GlyphResolver, type SideBearingMode } from './glyph-metrics.ts';
 import { createBodyRun } from './body-run.ts';
-import { getBodyScaleX, getFittedRtWidth, getRtStretchSpacing, lastSegmentUnscaledSymbols, rtStretchTargetWidthRatio } from './layout/body-scale.ts';
+import { getBodyScaleX, getFittedRtWidth, getRtStretchSpacing, lastSegmentUnscaledSymbols, minRtScaleX, rtStretchTargetWidthRatio } from './layout/body-scale.ts';
 import { AnnotationLine, layoutAnnotationLines, type AnnotationOverhangLayout } from './layout/annotation-overhang.ts';
 import { getPunctuationSpacing, isInvisibleLayoutText, LinePunctuation, type PunctuationLayout, type PunctuationSpacing, type PunctuationTrim } from './layout/line-punctuation.ts';
 import { trialLayoutHeight } from './layout/trial-layout.ts';
 import { layoutJpEffect } from './layout/jp-effect.ts';
-import type { JpParagraphOptions } from './layout/jp-paragraph.ts';
-import { createJpRubyResolver } from './layout/jp-ruby.ts';
+import { jpParagraph, type JpParagraphOptions } from './layout/jp-paragraph.ts';
+import { createJpRubyResolver, spaceJpRubyLetters } from './layout/jp-ruby.ts';
 import { planJpReadings, type ReadingLayout } from './layout/jp-readings.ts';
 import type {
   Annotation, BreakUnit, CompressTextOptions, HardBreakSegment, JpReading,
@@ -54,7 +54,6 @@ const normalizeSegmentNumbers = (value: unknown) => {
 };
 
 const defaultLineHeightRatio = 1.15; // 默认正文与注音行高倍率。
-const minRtScaleX = 0.6; // 常规注音横向压缩的下限。
 const annotationFitLimit = 32; // 不可断项放不进整行时，试算可保留的最小注音宽度。
 const segmentScaleSteps = 1000; // 指定段倍率以千分之一为步长。
 const scaleXSearchPrecision = 0.01; // 高度压缩时二分搜索的停止精度。
@@ -78,7 +77,8 @@ export class CompressText extends TextGroup {
   #linePunctuation?: LinePunctuation;
   #itemPunctuation?: LinePunctuation;
   #lineTrims?: Map<number, PunctuationSpacing>;
-  #lineLayout?: AnnotationOverhangLayout;
+  #lineLayout?: AnnotationOverhangLayout & ReadingLayout;
+  #reserveLetterReadings = false;
   #jpTitle = false;
   #jpParagraph?: JpParagraphOptions;
 
@@ -594,9 +594,21 @@ export class CompressText extends TextGroup {
     return this.#jpTitle && sideBearingModes.get(this) === 'title' && this.width > 0 && this.hardBreakSegments.length === 1;
   }
 
-  /** 按常规下限适配注音，借位后仍放不进整行的不可断项才继续缩小。 */
+  /** 日文卡名先排母字，正文的超长读音交给同行避让。其余读音参与通用测宽。 */
   private fitAnnotationWidths() {
-    const line = this.width && this.#lineLayout && new AnnotationLine(this.#lineLayout, this.#punctuationLayout);
+    const layout = this.#lineLayout;
+    if (layout?.region) {
+      for (const { ruby, rt } of this.flatItemList) {
+        if (rt.width === undefined) continue;
+        const min = rt.width * minRtScaleX;
+        rt.minWidth = layout.region === 'title' || min > ruby.originalWidth + 2 * layout.maxOverhang ? 0 : min;
+      }
+      if (layout.region === 'body' && layout.parentMetrics && !this.#reserveLetterReadings) {
+        spaceJpRubyLetters(this.flatItemList, layout.parentMetrics, layout.fontSize);
+      }
+      return;
+    }
+    const line = this.width && layout && new AnnotationLine(layout, this.#punctuationLayout);
     // 卡名的所有读音必须共享一行。母字本身就能放下时，不能让一组超长读音占满整行。
     const fitTogether = this.#singleLineTitle && this.rubyList.reduce((sum, ruby) => sum + ruby.originalWidth, 0) <= this.width;
     for (const items of fitTogether ? [this.flatItemList] : this.parseList) {
@@ -679,34 +691,57 @@ export class CompressText extends TextGroup {
     const metrics = getGlyphMetrics(this.fontFamily, sideBearingModes.get(this), fonts);
     glyphResolvers.set(this, metrics);
     this.#resolvePunctuation = this.#punctuationTrim && getPunctuationSpacing(this.fontFamily, this.#punctuationTrim, fonts, metrics);
+    this.#reserveLetterReadings = false;
     this.resetCompressionState();
     this.#refreshPunctuationLayout();
     this.#itemPunctuation = this.#punctuationLayout && new LinePunctuation();
     this.rebuildParseCache();
     this.resetGroup();
     this.createRuby();
-    const readings = this.#readingLayout();
-    if (!this.#layoutJpParagraphs(metrics, readings)) {
+    if (!this.#layoutJpParagraphs(metrics, this.#lineLayout ?? this.#readingLayout())) {
       this.compressRuby();
       this.alignRuby();
-      if (!readings.resolveRuby || !this.#layoutJpReadings(readings)) this.placeRt();
+      if (!this.#lineLayout?.resolveRuby) this.placeRt();
+      else if (!this.#layoutJpReadings(this.#lineLayout)) {
+        if (this.flatItemList.some(item => item.rt.spacedLetter)) this.#restoreLetterWidths();
+        this.placeRt();
+      }
     }
     this.createGradient();
     this.createBounds();
     this.add(this.group!);
   }
 
-  #readingLayout(): ReadingLayout {
+  // 行内避让无解时，原生居中绘制需要重新预留注音宽度。撤掉互斥的字母间距再试排一次。
+  #restoreLetterWidths() {
+    this.#reserveLetterReadings = true;
+    for (const [i, { ruby, rt }] of this.flatItemList.entries()) {
+      rt.spacedLetter = false;
+      ruby.pairGapEm = this.#pairGap(this.rubyList[i - 1], ruby);
+    }
+    this.resetCompressionState();
+    this.updateFontSize();
+    this.compressRuby();
+    this.alignRuby();
+  }
+
+  // 母字试排、行边借位和最终注音定位共享同一次字体检查和字号换算。
+  #readingLayout(): AnnotationOverhangLayout & ReadingLayout {
     const fontSize = this.getCurrentFontSize() * this.fontSizeScale;
+    const em = Math.max(0, this.rtFontSize * this.fontSizeScale);
     const mode = sideBearingModes.get(this);
-    const region = this.#jpTitle && mode === 'title' ? 'title' : this.#jpParagraph && mode === 'optical' ? 'body' : undefined;
+    const region = this.#singleLineTitle ? 'title' : this.#jpParagraph && mode === 'optical' ? 'body' : undefined;
     const eligible = region && this.width > 0 && this.rtFontSize > 0 && this.fontSizeScale > 0 &&
       !this.rtLetterSpacing && !this.rtStrokeWidth && this.rtScaleXOverride === null &&
-      this.flatItemList.some(({ rt }) => rt.text) && this.constructor === CompressText;
+      this.constructor === CompressText && this.flatItemList.some(({ rt }) => rt.text);
     const metrics = eligible && getGlyphMeasurements(this.rtFontFamily, layoutFonts.get(this));
     return {
       width: this.width, fontSize, fontSizeScale: this.fontSizeScale, maxLetterSpacing: this.#maxRtLetterSpacing(),
-      resolveRuby: metrics && region ? createJpRubyResolver(metrics, region, this.rtFontSize * this.fontSizeScale, fontSize) : undefined,
+      maxOverhang: em, strokeOutset: Math.max(0, this.rtStrokeWidth) / 2,
+      region: metrics ? region : undefined, rubyEm: em,
+      edgeOverhang: metrics && region === 'body' ? jpParagraph.rubyOverhang * em : 0,
+      parentMetrics: metrics ? getGlyphMeasurements(this.fontFamily, layoutFonts.get(this)) : undefined,
+      resolveRuby: metrics && region ? createJpRubyResolver(metrics, region, em, fontSize) : undefined,
     };
   }
 
@@ -772,12 +807,7 @@ export class CompressText extends TextGroup {
         }
       }
     }
-    this.#lineLayout = needsLine ? {
-      fontSize: this.getCurrentFontSize() * this.fontSizeScale,
-      maxOverhang: Math.max(0, this.rtFontSize * this.fontSizeScale),
-      maxLetterSpacing: this.#maxRtLetterSpacing(),
-      strokeOutset: Math.max(0, this.rtStrokeWidth) / 2,
-    } : undefined;
+    this.#lineLayout = needsLine ? this.#readingLayout() : undefined;
     this.fitAnnotationWidths();
     this.relayoutBody();
   }
@@ -1488,10 +1518,7 @@ export class CompressText extends TextGroup {
     const fontSize = this.getCurrentFontSize();
     const fontSizeRatio = fontSize / this.fontSize;
     if (this.#linePunctuation) this.#refreshPunctuationLayout();
-    if (this.#lineLayout) {
-      this.#lineLayout.fontSize = fontSize * this.fontSizeScale;
-      this.#lineLayout.maxLetterSpacing = this.#maxRtLetterSpacing();
-    }
+    if (this.#lineLayout) this.#lineLayout = this.#readingLayout();
     this.rubyList.forEach(ruby => {
       const rubyNode = ruby.rubyNode;
       if (ruby.bodyRun) {

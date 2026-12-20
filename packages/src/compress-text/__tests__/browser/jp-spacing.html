@@ -240,6 +240,32 @@ try {
   const pReading = text => text.flatItemList.find(item => item.ruby.text === 'P').rt.rtNode;
   check(equal(pReading(title).scaleX, 1) && equal(pReading(cards[0].cardTextNode).scaleX, 0.8),
     '同一长读音分别使用卡名和正文的可用空间');
+  const suffix = '1000 [夢(む)][幻(げん)][虚(きょ)][光(こう)][神(しん)]ヌメロニアス・ヌメロニア';
+  for (const prefix of ['[C(カオス)][i(イマジナリー)][No.(ナンバーズ)]', '[CiNo.(カオスイマジナリーナンバーズ)]']) {
+    cards[0].setData({ name: prefix + suffix });
+    await cards[0].ready;
+    const digits = title.rubyList.findIndex(r => r.text === '1000');
+    const runs = title.flatItemList.slice(0, digits).map(item => item.rt.rtNode);
+    const left = runs[0].getBounds('content', 'local').x;
+    const last = runs.at(-1).getBounds('content', 'local');
+    const right = last.x + last.width;
+    check(runs.every(run => run.scaleX > 0 && run.scaleX < 0.6) && left >= 0 && right <= title.rubyList[digits].rubyNode.x
+      && Math.abs(right - left - 120) < 3, `卡名缩写的 ${digits} 组读音共用 CiNo. 的宽度`);
+  }
+  const ritual = make('カード１[枚(まい)]で[儀(ぎ5666666555666656)][式(しき)][召(しょう)][喚(かん)]の', 'optical', {
+    jpParagraph: {}, rtFontSize: 13,
+  });
+  const [gi, shiki] = ritual.flatItemList.filter(item => ['儀', '式'].includes(item.ruby.text));
+  check(gi.rt.rtNode.scaleX < 0.6 && shiki.rt.rtNode.scaleX === 1 &&
+    [gi, shiki].every(({ rt, ruby }) => equal(rt.rtNode.x, ruby.rubyNode.x + ruby.width / 2)),
+    '超长读音收窄后仍与相邻短读音分别居中');
+  const summon = make('て[X(エクシーズ)][召(しょう)][喚(かん)]', 'optical', { jpParagraph: {}, rtFontSize: 13 });
+  const [, xLetter, shou, kan] = summon.flatItemList;
+  const shift = ({ rt, ruby }) => rt.rtNode.x - ruby.rubyNode.x - ruby.width / 2;
+  check(Math.abs(xLetter.ruby.gapBefore - 7) < 0.3 && Math.abs(shou.ruby.gapBefore - 4.2) < 0.3
+    && !xLetter.ruby.paddingLeft && !xLetter.ruby.paddingRight, '单个字母 X 与两侧日文字分别留空，母字不重复补白');
+  check(shift(xLetter) < 0 && shift(shou) > -shift(xLetter) && equal(shift(kan), 0),
+    'X召喚 的长读音与相邻假名错开，未冲突的读音保持居中');
   const plant = '[捕食植物(プレデター・プランツ)]';
   const grouped = make(plant + '\n' + plant, 'optical', { jpParagraph: { material: true } });
   const [materialSpan, effectSpan] = grouped.flatItemList.filter(item => item.rt.text).map(({ rt }) => {
@@ -255,9 +281,9 @@ try {
   const [leftP, rightP] = edge.flatItemList.filter(item => item.rt.text);
   const leftBox = leftP.rt.rtNode.getBounds('content', 'local');
   const rightBox = rightP.rt.rtNode.getBounds('content', 'local');
-  check(leftP.ruby.line === 0 && rightP.ruby.line === 0 && leftP.ruby.paddingLeft > 0 && rightP.ruby.paddingRight > 0
-    && leftBox.x >= -0.001 && rightBox.x + rightBox.width <= edge.width + 0.001
-    && equal(edge.getLineRemainWidth(edge.rubyLineMap.get(0)), 0), '行首、行尾的长注音在行框内避让，正文保留整行');
+  check(leftP.ruby.line === 0 && rightP.ruby.line === 0 && !leftP.ruby.paddingLeft && !rightP.ruby.paddingRight
+    && Math.abs(leftBox.x + 9.75) < 0.001 && Math.abs(rightBox.x + rightBox.width - edge.width - 9.75) < 0.001
+    && equal(edge.getLineRemainWidth(edge.rubyLineMap.get(0)), 0), '行首、行尾的长注音可各伸出 0.75 个注音字身，正文保留整行');
   edge.set({ text: '[K9(ケーナイン)]モンスターを対象として発動できる。このカードをデッキに戻して発動できる。', width: 320 });
   const k9 = edge.rubyList[0];
   const nine = k9.rubyNode.children.at(-1);
@@ -277,15 +303,16 @@ try {
   check(linkBody.rubyList.filter(r => r.line === 0 || /^[①②]$/u.test(r.text)).every(r => r.rubyNode.scaleX === 1),
     '素材条件和带圈数字不参与末段压缩');
   let lastReading;
+  const margin = linkBody.rtFontSize * linkBody.fontSizeScale * 0.75;
   for (const { ruby, rt } of linkBody.flatItemList) {
     if (!rt.rtNode) continue;
     const { x, width } = rt.rtNode.getBounds('content', 'local');
-    if (x < -0.001 || x + width > linkBody.width + 0.001 || (lastReading?.line === ruby.line && x < lastReading.end - 0.001)) {
+    if (x < -margin - 0.001 || x + width > linkBody.width + margin + 0.001 || (lastReading?.line === ruby.line && x < lastReading.end - 0.001)) {
       throw new Error(`第 ${ruby.line + 1} 行注音越界或重叠 ${rt.text}`);
     }
     lastReading = { line: ruby.line, end: x + width };
   }
-  check(!!lastReading, '压缩正文的相邻注音互相避让并保留在行框内');
+  check(!!lastReading, '压缩正文的相邻注音互相避让，行边伸出量受限');
   cards[0].setData({ language: 'en', name: 'Normal English', cardText: 'Normal English' });
   await cards[0].ready;
   check(cards[0].nameNode.rubyList.every(ruby => !ruby.bodyRun), '切换英文后恢复原生路径');

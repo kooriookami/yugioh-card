@@ -76,7 +76,11 @@ Explicit segment compression, body text strokes and other alignments use the gen
 
 The default Japanese style spaces kana separately for `name` and `cardText`. Use `[竜(りゅう)]` for one character or `[異解△(イカイ)]` for a shared reading. A name with one reading across the entire title still fits on one line.
 
-Short readings can spread across several characters. Long readings can extend into nearby space, shift sideways or narrow to avoid other readings and line edges. Ruby can stay at full width when the base text narrows. Card text with a stroke uses the general ruby rules.
+The card name is laid out first, then the ruby adjusts to fit. Short readings can spread across several characters. You can annotate an abbreviation in parts, as in `[C(カオス)][i(イマジナリー)][No.(ナンバーズ)]1000`. Long readings share the width of the abbreviation, leaving the digits clear.
+
+In Card Text and Pendulum Effects, ruby stays centered over its base when possible. In `て[X(エクシーズ)][召(しょう)][喚(かん)]`, the space on each side of X adjusts independently. Neighboring readings can move by different amounts to avoid overlap.
+
+Ruby can extend up to 0.75 ruby em beyond either end of a line. Very long readings use nearby space and narrow to keep neighboring short readings close to their centers. Card text with a stroke uses the general ruby rules.
 
 ### Link Arrows and Link Rating {#link-arrows}
 

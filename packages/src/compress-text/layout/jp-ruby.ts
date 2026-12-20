@@ -2,7 +2,7 @@ import { textGraphemes } from '../breaking/text-graphemes.ts';
 import type { GlyphMeasurements } from '../glyph-metrics.ts';
 import { getContourDistance } from '../glyph-profile.ts';
 import { rtStretchTargetWidthRatio } from './body-scale.ts';
-import type { JpReading } from './types.ts';
+import type { JpReading, TextItem } from './types.ts';
 
 // 第 13 期日文 OCG 扫描样本的近似值。tracking 按注音字号计算，借位阈值按母字字号计算。
 const rubySpacing = {
@@ -13,6 +13,8 @@ const rubySpacing = {
     baseWidthBlend: 0.5, // 0 取对齐前宽度，1 取对齐后宽度
     stretchRatio: 0.96,
     maxExtraSpacing: 0.5, // 整组相对基础跨度最多补多少个注音字身
+    letterSpace: 0.1, // 长读音的独立字母与日文相邻时，按正文字身留空
+    maxLetterSpace: 0.2, // 包含日文侧恢复的留白
   },
   contourScale: 0.45,
   condenseAfter: 0.65,
@@ -32,7 +34,37 @@ export type JpRubyResolver = (reading: JpReading) => JpRubyShape | undefined;
 // 只拆分具有全角字身的独立假名和日文间隔符。组合字符、异体选择符等保留原生塑形。
 const kana = /^[ぁ-ゖゝゞァ-ヺ・ーヽヾ＝]+$/u;
 const han = /\p{Script=Han}/u;
+const letter = /^[A-Za-z]$/u;
+const japanese = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー０-９]$/u;
 const distances = new WeakMap<GlyphMeasurements['font'], Map<string, number | null>>();
+
+// 字母与日文之间的基础字偶距为零。只恢复相邻日文字朝向字母一侧的留白，
+// 所以「てX召」两侧宽度不同。记录在后一个字上，换行时自然丢弃跨行间隔。
+export function spaceJpRubyLetters(items: TextItem[], metrics: GlyphMeasurements, fontSize: number) {
+  const { letterSpace, maxLetterSpace } = rubySpacing.body;
+  for (const [i, { ruby, rt }] of items.entries()) {
+    if (!rt.text || !letter.test(ruby.text) || !ruby.bodyRun) continue;
+    const before = items[i - 1]?.ruby;
+    const after = items[i + 1]?.ruby;
+    if (/[A-Za-z]$/u.test(before?.text ?? '') || /^[A-Za-z]/u.test(after?.text ?? '')) continue;
+    // 每侧分摊超出部分的 1/5，三假名「リンク」通常只需约 0.08em。
+    const excess = (rt.width ?? 0) - ruby.originalWidth;
+    const active = rt.minWidth && rt.text.length >= 3 && kana.test(rt.text) && excess > 0;
+    const extra = active ? Math.min(letterSpace, excess / (5 * fontSize)) : 0;
+    rt.spacedLetter = false;
+    for (const left of [true, false]) {
+      const neighbor = left ? before : after;
+      const part = neighbor?.bodyRun?.segments.at(left ? -1 : 0);
+      if (!part?.metric || !japanese.test(part.text)) continue;
+      const raw = metrics.getMeasurement(part.text);
+      if (!raw) continue;
+      const trim = left ? raw.advance / metrics.units - part.metric.width + part.metric.offset : -part.metric.offset;
+      const gap = active ? Math.max(0, Math.min(maxLetterSpace, trim + extra)) : 0;
+      (left ? ruby : after).pairGapEm = gap;
+      if (gap) rt.spacedLetter = true;
+    }
+  }
+}
 
 function bodyStretchSpan(reading: JpReading, n: number, span: number, em: number) {
   const { ruby, width, bodyWidthBeforeJustify: before } = reading;
