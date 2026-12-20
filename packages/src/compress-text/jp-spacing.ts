@@ -19,6 +19,9 @@ const centered = /^[：；・]$/u;
 const latin = /^[A-Za-z∀]$/u;
 const symbol = /^[×＆＋－＝●☆★△]$/u;
 const circled = /^[①-⑳]$/u;
+// 卡名中普通片假名接小写元音或拗音。促音「ッ」和长音符不参与。
+const titleKanaPair = /^(?![ァィゥェォッャュョヮヵヶ])[ァ-ヺ][ァィゥェォャュョ]$/u;
+const titleKanaMinClearance = 230;
 
 /** 单字的逻辑框用于行首尾、注音居中和没有可用字偶的边界。 */
 const getMarkMetric = (char: string, measurements: GlyphMeasurements, title: boolean): GlyphMetric | null => {
@@ -71,6 +74,11 @@ export const createJpSpacing = (mode: 'title' | 'optical', measurements: GlyphMe
       const delta = optical.tracking - optical.strength * distance;
       return (title ? Math.min(0, delta) : delta) / 1024;
     }
+    if (title) {
+      // 「ヴォ」的浊点与小假名上下错开。按轮廓距离减半，扣回单字框已收的部分，只收紧不放宽。
+      const target = Math.max(titleKanaMinClearance, distance * 0.5);
+      return Math.min(0, (target - distance) / 1024 + trimRight + trimLeft);
+    }
 
     // 全角标点只扣相邻一侧多出的空白。用半角框估算距离，再扣掉单字框已做的调整。
     // 例如「。そ」两字绘制原点的间距应为 512 - 100 = 412u。
@@ -81,8 +89,10 @@ export const createJpSpacing = (mode: 'title' | 'optical', measurements: GlyphMe
   };
 
   // 断行和光学字偶距共用轮廓。未知轮廓不提供额外的收紧额度。
-  const measurePair = (a: string, b: string) => {
+  const measurePair = (a: string, b: string, needClearance = false) => {
     const key = a + b;
+    const enabled = !title || (latin.test(a) && latin.test(b)) || titleKanaPair.test(key);
+    if (!enabled && !needClearance) return null;
     const cached = pairs.get(key);
     if (cached) return cached;
     const first = resolve(a);
@@ -92,7 +102,7 @@ export const createJpSpacing = (mode: 'title' | 'optical', measurements: GlyphMe
     const distance = before && after ? getContourDistance(before.glyph, after.glyph, units) : null;
     const trimRight = first && before ? before.advance / units - first.width + first.offset : 0;
     const trimLeft = second ? -second.offset : 0;
-    const gap = first && second && distance !== null ? adjust(a, b, distance, trimRight, trimLeft) : 0;
+    const gap = enabled && first && second && distance !== null ? adjust(a, b, distance, trimRight, trimLeft) : 0;
     const clearance = distance === null ? 0 : distance + (gap - trimRight - trimLeft) * 1024;
     const value = { gap, clearance };
     if (pairs.size >= 16384) pairs.clear();
@@ -100,7 +110,7 @@ export const createJpSpacing = (mode: 'title' | 'optical', measurements: GlyphMe
     return value;
   };
   return Object.assign(resolve, {
-    pair: (a: string, b: string) => title && !(latin.test(a) && latin.test(b)) ? 0 : measurePair(a, b).gap,
-    clearance: (a: string, b: string) => measurePair(a, b).clearance,
+    pair: (a: string, b: string) => measurePair(a, b)?.gap ?? 0,
+    clearance: (a: string, b: string) => measurePair(a, b, true)!.clearance,
   });
 };

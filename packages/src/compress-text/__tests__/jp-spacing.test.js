@@ -136,6 +136,43 @@ test('title spacing supplies finite metrics for every eligible glyph', () => {
   assert.ok(count >= 6901, `covered ${count} eligible glyphs`);
 });
 
+test('compressed Japanese titles tuck small katakana under the preceding strokes', t => {
+  const name = 'エヴォルテクター シュバリエ';
+  const text = make(t, { text: name, fontSize: 108, width: 1033, height: 200, jpTitle: true });
+  assert.equal(text.currentLine, 0);
+  assert.ok(text.lastSegmentScaleX < 1 && text.bounds.width <= text.width);
+  const font = getFontInfo(fonts.fonts.get('ygo-jp'));
+  const x = origins(text);
+  const em = text.fontSize * text.lastSegmentScaleX;
+  const center = i => {
+    const { minX, maxX } = font.glyphForCodePoint(name.codePointAt(i)).bbox;
+    return x[i] + (minX + maxX) * em / 2048;
+  };
+  // SR09-JP006 扫描图的相邻墨框中心距，包含整行横压。
+  for (const [pair, expected] of [['ヴォ', 62.8], ['シュ', 67.8]]) {
+    const i = name.indexOf(pair);
+    assert.ok(Math.abs(center(i + 1) - center(i) - expected) < 2, pair);
+  }
+});
+
+test('title kana pairs preserve clearance and apply once across reading boundaries', t => {
+  const title = getGlyphMetrics('ygo-jp', 'title', fonts.fonts);
+  assert.ok(title.pair('ヴ', 'ォ') < 0);
+  close(title.clearance('テ', 'ィ'), 230);
+  for (const [a, b] of ['キャ', 'ヴオ', 'ヴッ', 'ッォ', 'ァィ', 'ーォ', '漢ォ', 'しゅ', 'ヴｫ']) {
+    close(title.pair(a, b), 0);
+  }
+  const plain = make(t, { text: 'ヴォ' });
+  for (const text of ['[ヴォ(ヴォ)]', '[ヴ(ヴ)][ォ(ォ)]']) {
+    const annotated = make(t, { text, jpTitle: true, rtFontSize: 12 });
+    close(step(annotated), step(plain));
+    close(annotated.bounds.width, plain.bounds.width);
+  }
+  assert.ok(step(plain) < step(optical(t, 'ヴォ')));
+  const native = make(t, { text: 'ヴォ', sideBearingMode: 'native' });
+  close(native.bounds.width, 2 * native.fontSize);
+});
+
 test('optical spacing follows the outline gaps measured on uncompressed OCG effect lines', t => {
   const font = getFontInfo(fonts.fonts.get('ygo-jp'));
   // 实卡墨框间距，已归一到 1024 UPM。两组假名的原生间距只差 6u。
@@ -255,6 +292,8 @@ test('unreadable paths fall back to base metrics and do not affect other loaded 
   close(text.bounds.width, make(t, { text: 'ルドルド' }).bounds.width);
   assert.equal(attempts, 2);
   assert.ok(optical(t, 'ルドルド').bounds.width > text.bounds.width);
+  const title = getGlyphMetrics('ygo-jp', 'title', loadedFonts);
+  close(title.pair('ヴ', 'ォ'), 0);
 });
 
 test('halfwidth digits, ASCII punctuation, other scripts, whitespace and missing glyphs keep native metrics', t => {
