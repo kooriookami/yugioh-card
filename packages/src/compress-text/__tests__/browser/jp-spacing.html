@@ -294,6 +294,12 @@ try {
   check(lineEnds(cards[0].cardTextNode) === '37,74,111,146,183', '日文正文默认尝试收回短末行');
   check(cards[0].cardTextNode.y === 1544 && equal(cards[0].cardTextNode.getLineHeight(), 38 * 1.18),
     '魔陷正文使用独立的顶部坐标和行高');
+  cards[0].setData(paragraphs[4]);
+  await cards[0].ready;
+  const list = cards[0].cardTextNode;
+  const counts = [...list.rubyLineMap.values()].map(row => Array.from(row.map(r => r.text).join('').trimEnd()).length);
+  check(counts.join(',') === '35,21,38,36,35,26,34,21' && equal(list.lastSegmentScaleX, 1),
+    'INFO-JP057 收紧第一个条目的字距，四段各占两行，末段保持原宽');
   cards[0].setData(paragraphs[2]);
   await cards[0].ready;
   const linkBody = cards[0].cardTextNode;

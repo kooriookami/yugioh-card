@@ -65,9 +65,8 @@
           >
             <span>允许负字距</span>
             <el-switch
-              v-model="editableConfig.jpParagraph.shrink"
-              :active-value="jpParagraph.shrink"
-              :inactive-value="0"
+              :model-value="editableConfig.jpParagraph.shrink !== 0"
+              @update:model-value="editableConfig.jpParagraph.shrink = $event ? undefined : 0"
             />
           </label>
 
@@ -173,7 +172,6 @@
 import { Leafer } from 'leafer-unified';
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { CompressText } from '/packages/src/compress-text';
-import { jpParagraph } from '/packages/src/compress-text/layout/jp-paragraph.ts';
 import jpStyle from '/packages/src/yugioh-card/style/jp-style.ts';
 import { parseBreakText, splitBreakWordWithBracket } from '/packages/src/compress-text/breaking/split-break-word.ts';
 import { loadFontBrowser } from '/packages/src/utils/font-loader.ts';
@@ -241,11 +239,11 @@ const cases = [
     config: card.cardLayout === 'pendulum' ? {
       ...jpEffectConfig(jpStyle.pendulumEffect, 950, 230),
       text: card.pendulumEffect,
-      jpParagraph: { pendulum: true, shrink: jpParagraph.shrink },
+      jpParagraph: { pendulum: true },
     } : {
       ...(card.cardLayout === 'monster' ? jpMonsterConfig : jpBodyConfig),
       text: card.cardText,
-      jpParagraph: { material: !!card.monsterTypeLine, shrink: jpParagraph.shrink },
+      jpParagraph: { material: !!card.monsterTypeLine },
     },
   })),
   {
@@ -273,7 +271,7 @@ const cases = [
     config: {
       ...jpBodyConfig,
       text: '[異解△(イカイ)]の[竜(りゅう)]と[P(ペンデュラム)]モンスター\nこのカードが[L(リンク)][召(しょう)][喚(かん)]した[場(ば)][合(あい)]、[EX(エクストラ)]デッキから',
-      jpParagraph: { shrink: jpParagraph.shrink },
+      jpParagraph: {},
     },
   },
   {

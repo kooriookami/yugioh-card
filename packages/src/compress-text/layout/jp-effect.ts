@@ -1,6 +1,6 @@
 import type { GlyphResolver } from '../glyph-metrics.ts';
 import type { HardBreakSegment, JpReading, TextItem } from './types.ts';
-import { distributeJpGaps, jpParagraph, planJpParagraph, type JpGlyph, type JpParagraphOptions } from './jp-paragraph.ts';
+import { distributeJpGaps, jpParagraph, planJpParagraph, tightJpParagraphs, type JpGlyph, type JpParagraphOptions } from './jp-paragraph.ts';
 import { getJpReadingInsets, planJpReadings, type ReadingLayout } from './jp-readings.ts';
 
 interface Layout extends ReadingLayout {
@@ -36,7 +36,7 @@ interface Row {
 const fixed = /^[①-⑳●]$/u;
 
 // 每个现有断行单元只提供一个合法断点。单元内单独绘制的字形仍可分配字距。
-function measureSegment(segment: HardBreakSegment, metrics: GlyphResolver, fontSize: number, shrink: number) {
+function measureSegment(segment: HardBreakSegment, metrics: GlyphResolver, fontSize: number, shrink: number, maxShrink: number) {
   const glyphs: JpGlyph[] = [];
   const spans: Span[] = [];
   const cuts = [0];
@@ -65,7 +65,7 @@ function measureSegment(segment: HardBreakSegment, metrics: GlyphResolver, fontS
         const clearance = prev ? metrics.clearance!(prev.char, char) : 0;
         glyphs.push({
           char, width, pair: pair * 1024, fixed: pinned,
-          room: pinned && prev?.fixed ? 0 : Math.max(0, Math.min(shrink, clearance - jpParagraph.clearance)),
+          room: pinned && prev?.fixed ? 0 : Math.max(0, Math.min(maxShrink, clearance - jpParagraph.clearance)),
           trimStart: i === 0 ? Math.max(0, ruby.punctuationSpacing?.start ?? 0) * 1024 : 0,
           trimEnd: i === count - 1 ? Math.max(0, ruby.punctuationSpacing?.end ?? 0) * 1024 : 0,
         });
@@ -84,7 +84,9 @@ function measureSegment(segment: HardBreakSegment, metrics: GlyphResolver, fontS
     }
     if (glyphs.length > cuts.at(-1)!) cuts.push(glyphs.length);
   }
-  return { glyphs, spans, cuts, newline };
+  // 先扣除笔画和读音的保护量，再分别限制常规行与紧排行。两种方案共用字形测量。
+  const normal = maxShrink === shrink ? glyphs : glyphs.map(g => g.room > shrink ? { ...g, room: shrink } : g);
+  return { glyphs: normal, tightGlyphs: glyphs, spans, cuts, newline };
 }
 
 function planRow(
@@ -141,39 +143,139 @@ function planRow(
   }
 }
 
+type Segment = NonNullable<ReturnType<typeof measureSegment>>;
+type Paragraph = NonNullable<ReturnType<typeof planJpParagraph>>;
+
+function placeSegment(data: Segment, plan: Paragraph, layout: Layout, material: boolean) {
+  const { glyphs, spans, newline } = data;
+  const rows: Row[] = [];
+  const positions: Placement[] = [];
+  let cursor = 0;
+  for (const { end, adjustment } of plan.lines) {
+    const begin = cursor;
+    while (cursor < spans.length && spans[cursor].start < end) cursor++;
+    const row = planRow(glyphs, spans.slice(begin, cursor), positions, plan.scale, adjustment, layout, material);
+    if (!row) return;
+    rows.push(row);
+  }
+  rows.at(-1)!.newline = newline;
+  return rows;
+}
+
+function emptyRow(newline?: TextItem): Row {
+  return { spans: [], positions: [], readings: [], width: 0, trimStart: 0, trimEnd: 0, paddingLeft: 0, paddingRight: 0, newline };
+}
+
+interface Choice {
+  rows: Row[];
+  lastScale: number;
+  compression: number;
+  score: number;
+}
+
+// 不缩短的段保留原来的字距。每个更短的行数先试原宽，连同注音一起验证。
+function segmentChoices(data: Segment, normal: Paragraph | undefined, excess: number, box: number, layout: Layout, afterMaterial: boolean) {
+  const choices: Choice[] = [];
+  if (!normal) return [{ rows: [emptyRow(data.newline)], lastScale: 1, compression: 0, score: 0 }];
+  const add = (source: Segment, plan: Paragraph) => {
+    const rows = placeSegment(source, plan, layout, false);
+    if (!rows) return false;
+    choices.push({ rows, lastScale: plan.scale, compression: (1 - plan.scale) ** 2, score: plan.score });
+    return true;
+  };
+  add(data, normal);
+  const count = normal.lines.length;
+  if (count === 1) return choices;
+  const tight = { ...data, glyphs: data.tightGlyphs };
+  const min = Math.max(1, count - excess);
+  for (const { count: n, plan } of tightJpParagraphs(tight.glyphs, tight.cuts, box, min, count - 1)) {
+    if (plan && add(tight, plan)) continue;
+    const compressed = planJpParagraph(data.glyphs, data.cuts, box, n, afterMaterial);
+    if (compressed?.lines.length === n) add(data, compressed);
+  }
+  return choices;
+}
+
+// 以省下的行数为状态。先最小化各段横压损失的平方和，再比较断点和字距。
+function tightenBody(body: Segment[], layout: Layout, box: number, limit: number, material: boolean) {
+  const plans = [];
+  let total = 0;
+  let multiline = 0;
+  for (const { glyphs, cuts } of body) {
+    const normal = glyphs.length ? planJpParagraph(glyphs, cuts, box, limit, false) : undefined;
+    if (glyphs.length && normal?.scale !== 1) return;
+    const count = normal?.lines.length ?? 1;
+    total += count;
+    if (count > 1) multiline++;
+    plans.push(normal);
+  }
+  // 单行说明加一段长效果没有可互换的行数，沿用该效果自己的横压规则。
+  const excess = total - limit;
+  if (excess <= 0 || multiline < 2) return;
+
+  let best = new Map<number, Choice>([[0, { score: 0, compression: 0, rows: [], lastScale: 1 }]]);
+  for (const [index, data] of body.entries()) {
+    const normal = plans[index];
+    const count = normal?.lines.length ?? 1;
+    const candidates = segmentChoices(data, normal, excess, box, layout, material && index === 0);
+    const next = new Map<number, Choice>();
+    for (const [saved, prev] of best) {
+      for (const candidate of candidates) {
+        const savedLines = saved + count - candidate.rows.length;
+        if (savedLines > excess) continue;
+        const compression = prev.compression + candidate.compression;
+        const score = prev.score + candidate.score;
+        const current = next.get(savedLines);
+        if (current && (compression > current.compression ||
+          (compression === current.compression && score >= current.score))) continue;
+        next.set(savedLines, { score, compression, rows: prev.rows.concat(candidate.rows), lastScale: candidate.lastScale });
+      }
+    }
+    if (!next.size) return;
+    best = next;
+  }
+  return best.get(excess);
+}
+
 // 所有段落及注音都适配后才提交，任一段无解时原场景可以继续按通用流程排版。
 function planRows(segments: HardBreakSegment[], metrics: GlyphResolver, layout: Layout, options: JpParagraphOptions) {
   const em = layout.fontSize * jpParagraph.emRatio;
-  const px = em / 1024;
+  const box = layout.width * 1024 / em;
   const expand = options.pendulum ? jpParagraph.pendulumExpand : jpParagraph.expand;
   const maxLines = Math.floor(layout.height / layout.lineHeight + 1e-8);
   if (maxLines < segments.length) return;
+  const start = options.material ? 1 : 0;
+  const shrink = options.shrink ?? jpParagraph.shrink;
+  let canTighten = !options.pendulum && shrink > 0 && segments.length - start > 1;
+  const maxShrink = canTighten ? options.shrink ?? jpParagraph.overflowShrink : shrink;
+  const measured: Segment[] = [];
+  for (const segment of segments) {
+    const data = measureSegment(segment, metrics, layout.fontSize, shrink, maxShrink);
+    if (!data) return;
+    measured.push(data);
+  }
   const rows: Row[] = [];
   let lastScale = 1;
-  for (const [index, segment] of segments.entries()) {
-    const data = measureSegment(segment, metrics, layout.fontSize, options.shrink ?? jpParagraph.shrink);
-    if (!data) return;
-    const { glyphs, spans, cuts, newline } = data;
-    if (!glyphs.length) {
-      rows.push({ spans: [], positions: [], readings: [], width: 0, trimStart: 0, trimEnd: 0, paddingLeft: 0, paddingRight: 0, newline });
+  let materialLines = 0;
+  for (const [index, data] of measured.entries()) {
+    if (index === start) materialLines = rows.length;
+    if (!data.glyphs.length) {
+      rows.push(emptyRow(data.newline));
       continue;
     }
     const remaining = maxLines - rows.length - (segments.length - index - 1);
-    const plan = planJpParagraph(glyphs, cuts, layout.width / px, remaining, !!options.material && index === 1, expand);
-    if (!plan) return;
-    const { scale } = plan;
-    const material = options.material && index === 0;
-    if (index === segments.length - 1) lastScale = scale;
-    const positions: Placement[] = [];
-    let cursor = 0;
-    for (const { end, adjustment } of plan.lines) {
-      const begin = cursor;
-      while (cursor < spans.length && spans[cursor].start < end) cursor++;
-      const row = planRow(glyphs, spans.slice(begin, cursor), positions, scale, adjustment, layout, !!material);
-      if (!row) return;
-      rows.push(row);
+    const plan = planJpParagraph(data.glyphs, data.cuts, box, remaining, !!options.material && index === 1, expand);
+    const hasOtherLines = index < measured.length - 1 || rows.length - materialLines > index - start;
+    if (canTighten && index >= start && hasOtherLines && (!plan || plan.scale < 1)) {
+      canTighten = false;
+      const body = tightenBody(measured.slice(start), layout, box, maxLines - materialLines, !!options.material);
+      if (body) return { rows: rows.slice(0, materialLines).concat(body.rows), lastScale: body.lastScale };
     }
-    rows.at(-1)!.newline = newline;
+    if (!plan) return;
+    const placed = placeSegment(data, plan, layout, index < start);
+    if (!placed) return;
+    if (index === segments.length - 1) lastScale = plan.scale;
+    rows.push(...placed);
   }
   return { rows, lastScale };
 }

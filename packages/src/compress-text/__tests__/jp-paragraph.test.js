@@ -13,7 +13,7 @@ import { distributeJpGaps, jpParagraph } from '../layout/jp-paragraph.ts';
 useCanvas('skia', skia);
 const resourcePath = path.resolve('src/assets/yugioh-card');
 const fonts = getNodeFontResource(path.join(resourcePath, 'yugioh/font'), skia);
-const [field, continuous, link, pendulum] = JSON.parse(fs.readFileSync(new URL('../../../../play/jp-paragraphs.json', import.meta.url), 'utf8'));
+const [field, continuous, link, pendulum, dragon] = JSON.parse(fs.readFileSync(new URL('../../../../play/jp-paragraphs.json', import.meta.url), 'utf8'));
 
 const rows = text => [...text.rubyLineMap.values()].map(line => line.map(r => r.text).join('').replace(/\n$/u, ''));
 const placements = text => text.rubyList.map(r => [r.line, r.rubyNode.x, r.width, r.rubyNode.scaleX]);
@@ -79,6 +79,71 @@ test('justified Japanese effects automatically fit a short final line without sc
   card.setData({ cardTextAlign: 'justify' });
   await card.ready;
   assert.deepEqual(ends(text), justified);
+});
+
+test('INFO-JP057 saves a line in the first list item without squeezing the last item', async t => {
+  const card = await readyCard(t, dragon);
+  const text = card.cardTextNode;
+  const actual = rows(text);
+  assert.deepEqual(actual.map(row => row.length), [35, 21, 38, 36, 35, 26, 34, 21]);
+  assert.ok(actual[2].endsWith('そのモンスターとは'));
+  assert.deepEqual(actual.map(row => row.startsWith('●')), [false, false, true, false, true, false, true, false]);
+  close(text.fontSize, 38);
+  close(text.bounds.width, 1172);
+  close(text.bounds.height, 8 * 38 * 1.18);
+  close(text.lastSegmentScaleX, 1);
+  let previous;
+  for (const { ruby, rt } of text.flatItemList) {
+    if (ruby.bodyRun) close(ruby.rubyNode.scaleX, 1);
+    if (!rt.rtNode) continue;
+    const rect = rt.rtNode.getBounds('content', 'local');
+    if (previous?.line === ruby.line) assert.ok(rect.x >= previous.right - 1e-5);
+    previous = { line: ruby.line, right: rect.x + rect.width };
+  }
+  const original = placements(text);
+  text.set({ height: 9 * text.getLineHeight() });
+  assert.deepEqual(rows(text).map(row => row.length), [35, 21, 36, 34, 4, 35, 26, 34, 21]);
+  text.set({ height: 385, jpParagraph: { shrink: 55 } });
+  assert.deepEqual(rows(text).slice(2, 4).map(row => row.length), [37, 37]);
+  text.set({ jpParagraph: { shrink: 0 } });
+  assert.ok(text.lastSegmentScaleX < 0.7);
+  text.set({ jpParagraph: {} });
+  assert.deepEqual(placements(text), original);
+});
+
+test('two paragraphs can each save a line, preserving material and explicit blank lines', t => {
+  const [lead, item] = dragon.cardText.split('\n');
+  const text = make(t, {
+    text: ['素材', item, '', lead, item].join('\n'), jpParagraph: { material: true },
+  });
+  assert.deepEqual(rows(text).map(row => row.length), [2, 38, 36, 0, 35, 21, 38, 36]);
+  assert.equal(rows(text)[0], '素材');
+  assert.equal(rows(text)[3], '');
+  assert.ok(text.rubyList.filter(r => r.bodyRun).every(r => r.rubyNode.scaleX === 1));
+
+  // A one-line condition leaves only one flexible paragraph, with its usual scale.
+  text.set({ text: '説明\n' + item, height: 3 * text.getLineHeight(), jpParagraph: {} });
+  const single = make(t, { text: item, height: 2 * text.getLineHeight() });
+  assert.deepEqual(rows(text).slice(1), rows(single));
+  assert.ok(single.lastSegmentScaleX < 1);
+  close(text.lastSegmentScaleX, single.lastSegmentScaleX);
+});
+
+test('overflow beyond the spacing limit uses horizontal compression only where needed', t => {
+  const items = [42, 42, 35].map(n => '●' + '日'.repeat(n));
+  const text = make(t, { text: items.join('\n'), height: 3 * config.fontSize * config.lineHeight });
+  assert.deepEqual(rows(text), items);
+  close(text.lastSegmentScaleX, 1);
+  for (const [index, line] of text.rubyLineMap) {
+    close(line[0].rubyNode.scaleX, 1);
+    if (index < 2) assert.ok(line[1].rubyNode.scaleX < 1);
+    else close(line[1].rubyNode.scaleX, 1);
+    assert.ok(text.getLineRemainWidth(line) >= -1e-5);
+  }
+  const overrides = { text: dragon.cardText, compressSegments: [2] };
+  const explicit = make(t, overrides);
+  const generic = make(t, { ...overrides, jpParagraph: undefined });
+  assert.deepEqual(placements(explicit), placements(generic));
 });
 
 test('the material line and circled numbers stay at full scale, adjacent ruby does not overlap', async t => {

@@ -3,6 +3,7 @@ export const jpParagraph = {
   // 在 1172px 的框内，标称 38px 的正文约能排 32140u。纵向行高仍按原字号计算。
   emRatio: 1172 * 1024 / (32140 * 38),
   shrink: 55,
+  overflowShrink: 75, // 多段正文合计超高时，只给需要省行的段落更多收紧空间。
   expand: 68,
   pendulumExpand: 90, // 灵摆栏较窄，允许短行在效果编号前结束。
   clearance: 32,
@@ -66,7 +67,7 @@ const numbered = /^[①-⑳]$/u;
 const epsilon = 1e-6;
 
 // 只给禁则和注音允许的断点打分。分词结果从 UTF-16 坐标转换到可见字素边界。
-function scoreBreaks(glyphs: JpGlyph[], cuts: number[]): Boundary[] {
+function scoreBreaks(glyphs: JpGlyph[], cuts: number[], tightening: boolean): Boundary[] {
   const text = glyphs.map(g => g.char);
   const words = new Set(Array.from(segmenter.segment(text.join('')), part => part.index));
   let offset = 0;
@@ -97,6 +98,9 @@ function scoreBreaks(glyphs: JpGlyph[], cuts: number[]): Boundary[] {
       const long = 'ンー'.includes(a) && kana.test(text[j - 2]) && kana.test(b) && kana.test(text[j + 1]);
       const middle = /^[ァ-ヺー][ンー][ァ-ヺー]$/u.test(suffix) && kana.test(b) && kana.test(text[j + 1]);
       cost = long ? 0.6 : middle ? 1.2 : 11;
+    } else if (tightening && /[にでと]/u.test(a) && /[はも]/u.test(b)) {
+      // 为省行移动断点时，尽量保留「には」「でも」「とは」等连续助词。
+      cost = 1.5;
     } else if (particle.test(a) || /(?:から|して|または|まで|その|この|場合|だけ|のみ|時に)$/u.test(suffix)) cost = -0.6;
     else if (particle.test(b)) cost = 0.6;
     else if (han.test(a) && han.test(b)) cost = 0.3;
@@ -109,7 +113,7 @@ function scoreBreaks(glyphs: JpGlyph[], cuts: number[]): Boundary[] {
 }
 
 // 将字宽拆成原宽部分和随正文缩放的部分。每个候选行只量一次，之后所有倍率复用。
-function measure(glyphs: JpGlyph[], cuts: number[], box: number, maxLines: number, expand: number) {
+function measure(glyphs: JpGlyph[], cuts: number[], box: number, maxLines: number, expand: number, tightening = false) {
   const width = [0];
   const fixed = [0];
   const capacity = [0];
@@ -125,9 +129,9 @@ function measure(glyphs: JpGlyph[], cuts: number[], box: number, maxLines: numbe
   }
   const n = glyphs.length;
   // 即使每行都用尽收紧额度和行边挤量仍然溢出，直接交回通用压缩。
-  const maxWidth = box / jpParagraph.minScale;
+  const maxWidth = tightening ? box : box / jpParagraph.minScale;
   if (width[n] - capacity[n] > maxLines * (maxWidth + maxTrim + maxEnd) + epsilon) return;
-  const edges = scoreBreaks(glyphs, cuts);
+  const edges = scoreBreaks(glyphs, cuts, tightening);
   const minimum = width.map((value, i) => value - capacity[i]);
   const monotone = minimum.every((v, i) => i === 0 || v >= minimum[i - 1]);
   const total = width[n] - glyphs[0].trimStart - glyphs[n - 1].trimEnd;
@@ -237,6 +241,14 @@ export function planJpParagraph(
     if (plan && (!best || plan.score < best.score)) best = plan;
   }
   return best ?? normal;
+}
+
+// 保持字形原宽，只比较指定行数的断点。复用同一份测量结果试排不同的行数。
+export function* tightJpParagraphs(glyphs: JpGlyph[], cuts: number[], box: number, min: number, max: number) {
+  const m = measure(glyphs, cuts, box, max, jpParagraph.expand, true);
+  for (let n = max; n >= min; n--) {
+    yield { count: n, plan: m && search(m, n, 1, jpParagraph.normalCenter, true) };
+  }
 }
 
 /** 个别字缝先达到下限时，把剩余宽差分给其他字缝。 */
