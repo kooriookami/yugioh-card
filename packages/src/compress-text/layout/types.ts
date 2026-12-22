@@ -76,9 +76,9 @@ export interface Annotation {
   text: string;
   rtNode?: IText | IGroup;
   width?: number;
-  /** 供摆放、换行和压缩试算共用的最小占宽。0 表示母字排定后再适配读音。 */
+  /** 通用注音试排的最小占宽。0 表示母字排定后再适配读音。 */
   minWidth?: number;
-  /** 单个字母的注音留白已计入相邻字距，试排时不再对称补白。 */
+  /** 独立字母已计入同行字距，注音避让时优先保持居中。 */
   spacedLetter?: boolean;
   stretchGaps?: number;
   /** 注音扩字距时，可见字缝数与用于计算字距的字素间隙数之比。 */
@@ -91,6 +91,8 @@ export interface TextItem<Ruby extends ParsedRuby = RubyLayout> {
 }
 
 export interface JpReading extends TextItem {
+  /** 前一项母字也带读音。用于区分连续标注的缩写与隔字的两组读音。 */
+  adjacent: boolean;
   center: number;
   width: number;
   /** 普通效果正文分配行内字距前的母字组宽，已计入横向倍率。卡名和素材条件不传。 */

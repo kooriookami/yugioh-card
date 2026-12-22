@@ -94,7 +94,7 @@ export class AnnotationLine {
     }
 
     const { maxOverhang, maxLetterSpacing, strokeOutset } = this.#layout;
-    const fittedWidth = getFittedRtWidth(bodyWidth, rt.width, rt.spacedLetter ? 0 : rt.minWidth);
+    const fittedWidth = getFittedRtWidth(bodyWidth, rt.width, rt.minWidth);
     const gaps = rt.stretchGaps ?? 0;
     const stretch = getRtStretchSpacing(bodyWidth, rt.width, gaps, maxLetterSpacing) * gaps * (rt.stretchGapRatio ?? 1);
     const outset = (fittedWidth + stretch - bodyWidth) / 2 + strokeOutset * (rt.width ? fittedWidth / rt.width : 1);

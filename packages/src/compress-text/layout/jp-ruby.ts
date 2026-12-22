@@ -17,7 +17,7 @@ const rubySpacing = {
     maxLetterSpace: 0.2, // 包含日文侧恢复的留白
   },
   contourScale: 0.45,
-  condenseAfter: 0.65,
+  titleOverhang: 0.65,
   condensedScale: 0.8,
   condensedTracking: -0.05,
 };
@@ -26,10 +26,9 @@ export interface JpRubyShape {
   /** 各假名的绘制原点相对组中心的距离，尚未应用组的横向倍率。 */
   origins: number[];
   width: number;
-  scale: number;
 }
 
-export type JpRubyResolver = (reading: JpReading) => JpRubyShape | undefined;
+export type JpRubyResolver = (reading: JpReading, abbreviation: boolean) => JpRubyShape | undefined;
 
 // 只拆分具有全角字身的独立假名和日文间隔符。组合字符、异体选择符等保留原生塑形。
 const kana = /^[ぁ-ゖゝゞァ-ヺ・ーヽヾ＝]+$/u;
@@ -37,6 +36,19 @@ const han = /\p{Script=Han}/u;
 const letter = /^[A-Za-z]$/u;
 const japanese = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー０-９]$/u;
 const distances = new WeakMap<GlyphMeasurements['font'], Map<string, number | null>>();
+
+// 读音可以使用的两侧余白总和。单个卡名字母需要容纳「P（ペンデュラム）」这类读音。
+export function jpRubyAllowance(region: 'title' | 'body', grouped: boolean, em: number, parentEm: number) {
+  if (region === 'title') return grouped ? 2 * em : parentEm * rubySpacing.titleOverhang;
+  return (grouped ? 4 : 2.5) * em;
+}
+
+// 先在一个注音字身的余量内逐渐收窄。达到常用的 80% 后可继续借位，借满后只收窄读音。
+export function fitJpRubyWidth(natural: number, base: number, allowance: number, em: number, singleTitle: boolean) {
+  const initial = base + (singleTitle ? allowance : Math.min(allowance, em));
+  const preferred = Math.min(base + allowance, Math.max(initial, natural * rubySpacing.condensedScale));
+  return Math.min(natural, preferred);
+}
 
 // 字母与日文之间的基础字偶距为零。只恢复相邻日文字朝向字母一侧的留白，
 // 所以「てX召」两侧宽度不同。记录在后一个字上，换行时自然丢弃跨行间隔。
@@ -49,7 +61,7 @@ export function spaceJpRubyLetters(items: TextItem[], metrics: GlyphMeasurements
     if (/[A-Za-z]$/u.test(before?.text ?? '') || /^[A-Za-z]/u.test(after?.text ?? '')) continue;
     // 每侧分摊超出部分的 1/5，三假名「リンク」通常只需约 0.08em。
     const excess = (rt.width ?? 0) - ruby.originalWidth;
-    const active = rt.minWidth && rt.text.length >= 3 && kana.test(rt.text) && excess > 0;
+    const active = rt.text.length >= 3 && kana.test(rt.text) && excess > 0;
     const extra = active ? Math.min(letterSpace, excess / (5 * fontSize)) : 0;
     rt.spacedLetter = false;
     for (const left of [true, false]) {
@@ -91,7 +103,7 @@ export function createJpRubyResolver(
     distances.set(font, pairs);
   }
 
-  return reading => {
+  return (reading, abbreviation) => {
     const { rt, ruby, width: baseWidth } = reading;
     const { text } = rt;
     const n = text.length;
@@ -115,11 +127,14 @@ export function createJpRubyResolver(
     }
 
     const span = origins[n - 1];
-    const tight = span + em - baseWidth > parentEm * rubySpacing.condenseAfter;
+    const singleTitle = region === 'title' && !rt.stretchGaps;
+    // 缩写中的各段共用母字范围，短段不单独拉开读音，避免挤窄相邻长段。
+    const allowance = abbreviation ? 0 : singleTitle ? parentEm * rubySpacing.titleOverhang : em;
+    const excess = span + em - baseWidth - allowance;
     let extra = 0;
-    if (tight) {
-      extra = rubySpacing.condensedTracking * em;
-    } else if (rt.stretchGaps) {
+    if (excess > 0) {
+      extra = Math.max(rubySpacing.condensedTracking * em, -excess / (n - 1));
+    } else if (rt.stretchGaps && !abbreviation) {
       let target = region === 'body' ? bodyStretchSpan(reading, n, span, em) : baseWidth * (n - 1) / n;
       if (region === 'title' && han.test(ruby.text) && ruby.originalWidth > 0) {
         // 汉字卡名首尾假名的中心各留约 0.3 个压缩后的母字。
@@ -130,6 +145,6 @@ export function createJpRubyResolver(
     }
     const width = span + extra * (n - 1) + em;
     for (let i = 0; i < n; i++) origins[i] += extra * i - width / 2;
-    return { origins, width, scale: tight ? rubySpacing.condensedScale : 1 };
+    return { origins, width };
   };
 }

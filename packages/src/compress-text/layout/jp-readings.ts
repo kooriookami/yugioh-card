@@ -1,8 +1,8 @@
 import type { JpReading } from './types.ts';
 import type { GlyphMeasurements } from '../glyph-metrics.ts';
-import { getRtStretchSpacing, minRtScaleX, rtStretchTargetWidthRatio } from './body-scale.ts';
+import { getRtStretchSpacing, rtStretchTargetWidthRatio } from './body-scale.ts';
 import { jpParagraph } from './jp-paragraph.ts';
-import type { JpRubyResolver } from './jp-ruby.ts';
+import { fitJpRubyWidth, jpRubyAllowance, type JpRubyResolver } from './jp-ruby.ts';
 
 export interface ReadingLayout {
   width: number;
@@ -38,7 +38,7 @@ function align(widths: number[], targets: number[], shifts: number[], weights: n
     const shift = shifts[i];
     const min = i === 0 ? Math.max(-layout.edgeOverhang, value - shift) : value - shift;
     const max = i === widths.length - 1 ? Math.min(layout.width + layout.edgeOverhang - width - advance, value + shift) : value + shift;
-    if (min > max) return { start: i, end: i };
+    if (min > max + 1e-7) return { start: i, end: i };
     positions.push(advance);
     advance += width + gap;
     blocks.push({ start: i, count: 1, weight: weights[i], value, min, max });
@@ -47,7 +47,7 @@ function align(widths: number[], targets: number[], shifts: number[], weights: n
       const left = blocks.at(-1)!;
       left.min = Math.max(left.min, right.min);
       left.max = Math.min(left.max, right.max);
-      if (left.min > left.max) return { start: left.start, end: i };
+      if (left.min > left.max + 1e-7) return { start: left.start, end: i };
       left.value += (right.value - left.value) * right.weight / (left.weight + right.weight);
       left.weight += right.weight;
       left.count += right.count;
@@ -62,6 +62,18 @@ function align(widths: number[], targets: number[], shifts: number[], weights: n
 
 const offset = (block: Block) => Math.min(block.max, Math.max(block.min, block.value));
 
+// 从最靠左的合法中心顺推即可判断冲突区能否容纳当前宽度。最终中心仍由 align 做加权避让。
+function fitsRange(start: number, end: number, widths: number[], targets: number[], shifts: number[], gap: number, layout: ReadingLayout) {
+  let x = start === 0 ? -layout.edgeOverhang : -Infinity;
+  for (let i = start; i <= end; i++) {
+    const half = widths[i] / 2;
+    const center = Math.max(targets[i] - shifts[i], x + half);
+    if (center > targets[i] + shifts[i]) return false;
+    x = center + half + gap;
+  }
+  return end < widths.length - 1 || x - gap <= layout.width + layout.edgeOverhang;
+}
+
 // 正文中一两个假名的短读音通常居中，给长读音让位时最多移约 2.6px（13px 字号）。
 function maxShift({ rt, width }: JpReading, layout: ReadingLayout) {
   const limit = layout.fontSize / 4;
@@ -70,113 +82,86 @@ function maxShift({ rt, width }: JpReading, layout: ReadingLayout) {
   return rt.width! <= Math.min(width, 2 * layout.rubyEm) ? Math.min(limit, layout.rubyEm * 0.2) : limit;
 }
 
-// 仅在原行无解时计算。相邻长注音可能连在一起，第二组也可能决定行首需要让出的空间。
-export function getJpReadingInsets(readings: JpReading[], layout: ReadingLayout, bodyWidth: number) {
-  const gap = jpParagraph.rubyGap * layout.fontSizeScale;
-  const inset = (right: boolean) => {
-    let advance = 0;
-    let missing = 0;
-    for (let i = 0; i < readings.length; i++) {
-      const reading = readings[right ? readings.length - 1 - i : i];
-      const { center, rt } = reading;
-      // 相对母字实际占宽计算，短行尚未用完的余白由调用方统一抵扣。
-      const distance = right ? bodyWidth - center : center;
-      missing = Math.max(missing, advance + rt.minWidth! / 2 - distance - maxShift(reading, layout) - layout.edgeOverhang);
-      advance += rt.minWidth! + gap;
-    }
-    // 补白后本行会重新分配字距，给相邻母字的位移留一个注音间隔。
-    return missing > 0 ? missing + gap : 0;
-  };
-  return { left: inset(false), right: inset(true) };
-}
-
 const latin = /^[A-Za-z.]+$/u;
 
-// 连续标注的字母缩写共用一段空间。句点结尾的缩写在句点处收住，给编号留出位置。
-function fitTitle(readings: JpReading[], layout: ReadingLayout, targets: number[], widths: number[], natural: number[], gap: number) {
-  for (let i = 0; i < readings.length; i++) {
-    const first = readings[i];
-    const abbreviation = latin.test(first.ruby.text);
-    let end = i;
-    let measured = first.rt.width!;
-    let total = natural[i];
-    while (abbreviation && end + 1 < readings.length) {
-      const prev = readings[end];
-      const next = readings[end + 1];
-      const space = next.center - next.width / 2 - (prev.center + prev.width / 2);
-      if (!latin.test(next.ruby.text) || Math.abs(space - (next.ruby.gapBefore ?? 0)) > 1e-5) break;
-      measured += next.rt.width!;
-      end++;
-      total += natural[end];
+// 卡名缩写和带句点的正文缩写可分段标注。只合并连续母字的读音范围，不跨越空格和编号。
+function shapeReadings(readings: JpReading[], layout: ReadingLayout) {
+  const groups: { start: number; end: number; dotted: boolean }[] = [];
+  const shapes = [];
+  for (let start = 0; start < readings.length; start++) {
+    let end = start;
+    const abbreviation = latin.test(readings[start].ruby.text);
+    if (abbreviation) {
+      while (readings[end + 1]?.adjacent && latin.test(readings[end + 1].ruby.text)) end++;
     }
-    const last = readings[end];
-    let left = first.center - first.width / 2;
-    let right = last.center + last.width / 2;
-    const baseWidth = right - left;
-    const dotted = abbreviation && last.ruby.text.endsWith('.');
-    if ((dotted && measured > baseWidth) || measured * minRtScaleX > baseWidth + layout.rubyEm) {
-      // 比例字母保留原始边距，用首尾笔画定位。
-      const font = layout.parentMetrics;
-      if (font && abbreviation) {
-        const a = font.getMeasurement(first.ruby.text[0]);
-        const b = font.getMeasurement(last.ruby.text.at(-1)!);
-        if (a && b) {
-          left += a.left / font.units * layout.fontSize * first.ruby.rubyNode.scaleX!;
-          right -= b.right / font.units * layout.fontSize * last.ruby.rubyNode.scaleX!;
-        }
-      }
-      const scale = Math.min(1, (right - left - (end - i) * gap) / total);
-      if (scale > 0) {
-        for (let j = i; j <= end; j++) {
-          widths[j] = natural[j] * scale;
-          targets[j] = left + widths[j] / 2;
-          left += widths[j] + gap;
-        }
-      }
-    }
-    i = end;
+    const dotted = abbreviation && readings[end].ruby.text.endsWith('.');
+    const grouped = dotted || (layout.region === 'title' && end > start);
+    if (grouped) groups.push({ start, end, dotted });
+    for (let i = start; i <= end; i++) shapes.push(layout.resolveRuby?.(readings[i], grouped));
+    start = end;
   }
-}
-
-// 普通借位仍放不下的读音只使用相邻读音之间的对称空白，不推走邻字。
-function fitLongBodyReadings(readings: JpReading[], layout: ReadingLayout, widths: number[], gap: number) {
-  for (const [i, { rt, center, width }] of readings.entries()) {
-    if (rt.minWidth !== 0) continue;
-    const room = (j: number) => {
-      const other = readings[j];
-      if (!other) return (j < 0 ? center : layout.width - center) + layout.edgeOverhang;
-      const distance = Math.abs(other.center - center) - gap;
-      return other.rt.minWidth === 0 ? distance / 2 : distance - widths[j] / 2;
-    };
-    const borrow = layout.rubyEm * (rt.stretchGaps ? 2 : 1);
-    const available = Math.min(room(i - 1), room(i + 1), width / 2 + borrow);
-    widths[i] = Math.min(widths[i], Math.max(width, 2 * available));
-  }
+  return { groups, shapes };
 }
 
 export function planJpReadings(readings: JpReading[], layout: ReadingLayout) {
   if (!readings.length) return [];
-  const shapes = readings.map(item => layout.resolveRuby?.(item));
-  const ideal = readings.map(({ rt, width }, i) => {
+  const gap = jpParagraph.rubyGap * layout.fontSizeScale;
+  const { groups, shapes } = shapeReadings(readings, layout);
+  const natural = readings.map(({ rt, width }, i) => {
     const shape = shapes[i];
-    if (shape) return shape.width * shape.scale;
+    if (shape) return shape.width;
     if (layout.resolveRuby && rt.text.length === 1) return rt.width!;
     const stretch = getRtStretchSpacing(width, rt.width!, rt.stretchGaps ?? 0, layout.maxLetterSpacing);
-    const natural = stretch ? Math.min(width * rtStretchTargetWidthRatio,
+    return stretch ? Math.min(width * rtStretchTargetWidthRatio,
       rt.width! + stretch * rt.stretchGaps! * (rt.stretchGapRatio ?? 1)) : rt.width!;
-    return rt.minWidth === 0 ? natural : Math.max(rt.minWidth!, Math.min(natural, width));
   });
-  const gap = jpParagraph.rubyGap * layout.fontSizeScale;
+  const widths = readings.map(({ rt, width, center }, i) => {
+    let allowance = jpRubyAllowance(layout.region ?? 'body', !!rt.stretchGaps, layout.rubyEm, layout.fontSize);
+    if (layout.region === 'title' && (readings[i].adjacent || readings[i + 1]?.adjacent)) allowance = 0;
+    if (layout.region === 'body' && !rt.spacedLetter && natural[i] > width) {
+      // 长读音相邻时先各自保留母字范围，共用的空隙再由 align 分配。
+      // 若直接扣掉邻组未压缩的全宽，两组同时变长时反而会彼此挤窄。
+      const prev = readings[i - 1];
+      const next = readings[i + 1];
+      const left = prev ? prev.center + Math.min(prev.width, prev.rt.width!) / 2 + gap : -layout.edgeOverhang;
+      const right = next ? next.center - Math.min(next.width, next.rt.width!) / 2 - gap : layout.width + layout.edgeOverhang;
+      allowance = Math.min(allowance, Math.max(0, 2 * Math.min(center - left, right - center) - width));
+    }
+    return fitJpRubyWidth(natural[i], width, allowance, layout.rubyEm, layout.region === 'title' && !rt.stretchGaps);
+  });
   const targets = readings.map(item => item.center);
   const shifts = readings.map(item => maxShift(item, layout));
   // 读音越长，离开窄字母中心的代价越高。相邻读音仍受各自的偏移上限约束。
   const weights = readings.map(({ rt }) => rt.spacedLetter ? (rt.text.length / 3) ** 2 : 1);
-  if (layout.region === 'title') {
-    fitTitle(readings, layout, targets, ideal, readings.map(({ rt }, i) => shapes[i]?.width ?? rt.width!), gap);
-  } else if (layout.region === 'body') {
-    fitLongBodyReadings(readings, layout, ideal, gap);
+  for (const { start, end, dotted } of groups) {
+    const first = readings[start];
+    const last = readings[end];
+    let left = first.center - first.width / 2;
+    let right = last.center + last.width / 2;
+    // 句点后面紧接编号时，只用缩写首尾笔画之间的范围。整段选行尚未写入节点倍率。
+    if (dotted && layout.parentMetrics) {
+      const { getMeasurement, units } = layout.parentMetrics;
+      const a = getMeasurement(first.ruby.text[0]);
+      const b = getMeasurement(last.ruby.text.at(-1)!);
+      if (a && b && first.ruby.originalWidth && last.ruby.originalWidth) {
+        left += a.left / units * layout.fontSize * first.width / first.ruby.originalWidth;
+        right -= b.right / units * layout.fontSize * last.width / last.ruby.originalWidth;
+      }
+    }
+    const gaps = (end - start) * gap;
+    const available = right - left - gaps;
+    let total = 0;
+    for (let i = start; i <= end; i++) total += natural[i];
+    if (total <= available || available <= 0) continue;
+    const allowance = dotted || first.adjacent || readings[end + 1]?.adjacent ? 0 : 2 * layout.rubyEm;
+    const fitted = fitJpRubyWidth(total, available, allowance, layout.rubyEm, false);
+    let x = (left + right - fitted - gaps) / 2;
+    for (let i = start; i <= end; i++) {
+      widths[i] = natural[i] * fitted / total;
+      targets[i] = x + widths[i] / 2;
+      x += widths[i] + gap;
+    }
   }
-  const widths = ideal.slice();
   for (;;) {
     const result = align(widths, targets, shifts, weights, gap, layout);
     if (result.centers) {
@@ -185,20 +170,36 @@ export function planJpReadings(readings: JpReading[], layout: ReadingLayout) {
         const shape = shapes[i];
         const stretch = Math.max(0, widths[i] - rt.width!);
         const spacing = !shape && stretch && rt.stretchGaps ? stretch / rt.stretchGaps / (rt.stretchGapRatio ?? 1) : 0;
-        const scale = shape ? widths[i] / shape.width : Math.min(1, widths[i] / rt.width!);
+        const scale = Math.min(1, widths[i] / (shape?.width ?? rt.width!));
         return { rt, center: centers[i] + spacing / 2, scale, spacing, origins: shape?.origins };
       });
     }
-    let changed = false;
-    for (let i = result.start; i <= result.end; i++) {
-      const { rt } = readings[i];
-      // 保留试排时的最小宽度。没有预留的读音最多缩到最后一个正步长，避免缩成零宽。
-      const step = ideal[i] * 0.05;
-      const floor = rt.minWidth ? rt.minWidth * Math.max(1, (shapes[i]?.width ?? rt.width!) / rt.width!) : step;
-      if (widths[i] <= floor) continue;
-      widths[i] = Math.max(floor, widths[i] - step);
-      changed = true;
+    const { start, end } = result;
+    // 先收回超出母字的部分。仍放不下时仅继续横压冲突区的读音，不重排母字。
+    const before = widths.slice(start, end + 1);
+    const reduce = (ratio: number, keepBase: boolean) => {
+      for (let i = start; i <= end; i++) {
+        const width = before[i - start];
+        const room = keepBase ? Math.max(0, width - readings[i].width) : width;
+        widths[i] = width - ratio * room;
+      }
+    };
+    const fits = () => fitsRange(start, end, widths, targets, shifts, gap, layout);
+    reduce(1, true);
+    const keepBase = fits();
+    if (!keepBase) {
+      reduce(1, false);
+      if (!fits()) return;
     }
-    if (!changed) return;
+    let low = 0;
+    let high = 1;
+    for (let k = 0; k < 16; k++) {
+      const mid = (low + high) / 2;
+      reduce(mid, keepBase);
+      if (fits()) high = mid;
+      else low = mid;
+    }
+    if (!keepBase && high === 1) return;
+    reduce(high, keepBase);
   }
 }

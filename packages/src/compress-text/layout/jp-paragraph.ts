@@ -32,7 +32,7 @@ export interface JpGlyph {
   char: string;
   width: number;
   pair: number;
-  /** 同行时与前一字之间可再收紧的距离，已扣笔画和注音的保护量。 */
+  /** 同行时与前一字之间可再收紧的距离，已扣笔画的保护量。 */
   room: number;
   fixed: boolean;
   trimStart: number;

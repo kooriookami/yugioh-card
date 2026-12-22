@@ -16,6 +16,8 @@ const fonts = getNodeFontResource(path.join(resourcePath, 'yugioh/font'), skia);
 const [field, continuous, link, pendulum, dragon] = JSON.parse(fs.readFileSync(new URL('../../../../play/jp-paragraphs.json', import.meta.url), 'utf8'));
 
 const rows = text => [...text.rubyLineMap.values()].map(line => line.map(r => r.text).join('').replace(/\n$/u, ''));
+// 保留母字组和断点，用空读音对照正文布局，避免通用注音的补白参与比较。
+const withoutReadings = text => text.replace(/\([^()]*\)\]/gu, '()]');
 const placements = text => text.rubyList.map(r => [r.line, r.rubyNode.x, r.width, r.rubyNode.scaleX]);
 const ends = (text, skip = 0) => {
   let count = 0;
@@ -142,8 +144,10 @@ test('overflow beyond the spacing limit uses horizontal compression only where n
   }
   const overrides = { text: dragon.cardText, compressSegments: [2] };
   const explicit = make(t, overrides);
-  const generic = make(t, { ...overrides, jpParagraph: undefined });
-  assert.deepEqual(placements(explicit), placements(generic));
+  const plain = make(t, { ...overrides, text: withoutReadings(overrides.text), jpParagraph: undefined });
+  assert.deepEqual(placements(explicit), placements(plain));
+  assert.ok(explicit.segmentScaleX.get(1) < 0.5);
+  assert.deepEqual(explicit.segmentScaleX, plain.segmentScaleX);
 });
 
 test('the material line and circled numbers stay at full scale, adjacent ruby does not overlap', async t => {
@@ -167,7 +171,7 @@ test('the material line and circled numbers stay at full scale, adjacent ruby do
     const rect = rt.rtNode.getBounds('content', 'local');
     if (prev?.line === ruby.line) assert.ok(rect.x >= prev.right - 1e-5, ruby.text);
     assert.ok(rect.x >= -1e-5 && rect.x + rect.width <= text.width + 1e-5);
-    assert.ok(rt.rtNode.scaleX >= 0.6 - 1e-6);
+    assert.ok(rt.rtNode.scaleX > 0 && rt.rtNode.scaleX <= 1);
     prev = { line: ruby.line, right: rect.x + rect.width };
     count++;
   }
@@ -255,7 +259,7 @@ test('font arrival recomposes once, and explicit spacing controls keep their own
     { text: field.cardText + '葛\u{E0100}' },
   ]) {
     const actual = make(t, extra);
-    const generic = make(t, { ...extra, jpParagraph: undefined });
+    const generic = make(t, { ...extra, text: withoutReadings(extra.text ?? field.cardText), jpParagraph: undefined });
     assert.deepEqual(rows(actual), rows(generic));
     close(actual.bounds.width, generic.bounds.width);
     close(actual.lastSegmentScaleX, generic.lastSegmentScaleX);
@@ -304,46 +308,30 @@ test('body spacing for long readings stays inside the line while ruby can overha
       const distance = rt === left.rt ? -box.x : box.x + box.width - text.width;
       assert.ok(Math.abs(distance - overhang) < 1e-5);
       assert.ok(Math.abs(rt.rtNode.x - ruby.rubyNode.x - ruby.width / 2) <= text.fontSize * scale / 4);
-      assert.ok(rt.rtNode.scaleX >= 0.6);
+      assert.ok(rt.rtNode.scaleX > 0 && rt.rtNode.scaleX < 1);
     }
   }
 });
 
-test('a short material line only moves for the space two readings still need after overhang', t => {
-  const base = 'XXモンスター２体\n' + effect.repeat(2);
-  const text = make(t, { text: base.replaceAll('X', '[X(え)]'), width: 320, height: 270, jpParagraph: { material: true } });
-  const before = rows(text);
-  const positions = () => text.rubyLineMap.get(0).map(r => r.rubyNode.x);
-  const original = positions();
-  text.set({ text: base.replaceAll('X', '[X(エクシーズ)]') });
-  assert.deepEqual(rows(text), before);
-  const shift = text.rubyList[0].paddingLeft;
-  assert.ok(shift > 0);
-  positions().forEach((x, i) => close(x, original[i] + shift));
-  close(text.flatItemList[0].rt.rtNode.getBounds('content', 'local').x, -9.75);
-});
-
-test('trailing space is counted once and a failed retry leaves no partial placements', t => {
-  const options = {
-    text: 'モンスター２体XX\nモンスターをデッキへ戻す。', width: 285, height: 270, jpParagraph: { material: true },
-  };
-  const text = make(t, options);
-  const spare = text.getLineRemainWidth(text.rubyLineMap.get(0));
-  const annotated = options.text.replaceAll('X', '[X(エクシーズ)]');
-  text.set({ text: annotated });
-  const firstLine = text.rubyLineMap.get(0);
-  const last = firstLine.findLast(r => r.text === 'X');
-  assert.ok(spare > 0 && last.paddingRight > spare);
-  close(text.getLineRemainWidth(firstLine), 0);
-  const rect = text.flatItemList.findLast(item => item.rt.text).rt.rtNode.getBounds('content', 'local');
-  close(rect.x + rect.width, text.width + 9.75);
-  const fitted = placements(text);
-
-  text.set({ jpParagraph: { material: true, shrink: 0 } });
-  assert.deepEqual(rows(text).slice(0, 2), ['モンスター２体', 'XX']);
-  for (const ruby of text.rubyList) close(ruby.width, ruby.originalWidth);
-  text.set({ jpParagraph: options.jpParagraph });
-  assert.deepEqual(placements(text), fitted);
+test('adjacent readings at either end of the material line cannot shift the base or change the breaks', t => {
+  for (const material of ['XXモンスター２体', 'モンスター２体XX']) {
+    const sample = reading => material.replaceAll('X', `[X(${reading})]`) + '\n' + effect;
+    const text = make(t, { text: sample('え'), width: 285, height: 270, jpParagraph: { material: true } });
+    for (const shrink of [undefined, 0]) {
+      text.set({ text: sample('え'), jpParagraph: { material: true, shrink } });
+      const original = placements(text);
+      text.set({ text: sample('エクシーズ') });
+      assert.deepEqual(placements(text), original);
+      const [first, second] = text.flatItemList.filter(item => item.rt.text);
+      const [a, b] = [first, second].map(({ ruby, rt }) => {
+        close(ruby.paddingLeft + ruby.paddingRight, 0);
+        assert.ok(rt.rtNode.scaleX > 0 && rt.rtNode.scaleX < 0.8);
+        return rt.rtNode.getBounds('content', 'local');
+      });
+      assert.ok(a.x >= -9.75 && b.x + b.width <= text.width + 9.75);
+      assert.ok(a.x + a.width + jpParagraph.rubyGap <= b.x + 1e-5);
+    }
+  }
 });
 
 test('a compressed line can use the edge allowance to keep adjacent readings apart', t => {
@@ -357,7 +345,7 @@ test('a compressed line can use the edge allowance to keep adjacent readings apa
   close(text.lastSegmentScaleX, scale - jpParagraph.scaleStep);
   assert.deepEqual(rows(text), before);
   const first = text.flatItemList[0];
-  assert.ok(first.rt.minWidth / 2 <= first.ruby.width / 2 + text.fontSize / 4);
+  assert.ok(Math.abs(first.rt.rtNode.x - first.ruby.width / 2) <= text.fontSize / 4);
   close(first.ruby.paddingLeft, 0);
   close(first.rt.rtNode.getBounds('content', 'local').x, -9.75);
   let edge = -9.75;

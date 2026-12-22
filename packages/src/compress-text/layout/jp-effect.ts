@@ -1,7 +1,7 @@
 import type { GlyphResolver } from '../glyph-metrics.ts';
 import type { HardBreakSegment, JpReading, TextItem } from './types.ts';
 import { distributeJpGaps, jpParagraph, planJpParagraph, tightJpParagraphs, type JpGlyph, type JpParagraphOptions } from './jp-paragraph.ts';
-import { getJpReadingInsets, planJpReadings, type ReadingLayout } from './jp-readings.ts';
+import { planJpReadings, type ReadingLayout } from './jp-readings.ts';
 
 interface Layout extends ReadingLayout {
   height: number;
@@ -27,8 +27,6 @@ interface Row {
   readings: NonNullable<ReturnType<typeof planJpReadings>>;
   trimStart: number;
   trimEnd: number;
-  paddingLeft: number;
-  paddingRight: number;
   width: number;
   newline?: TextItem;
 }
@@ -41,7 +39,6 @@ function measureSegment(segment: HardBreakSegment, metrics: GlyphResolver, fontS
   const spans: Span[] = [];
   const cuts = [0];
   let newline: TextItem | undefined;
-  let rightRoom: number | undefined;
   for (const unit of segment) {
     for (const item of unit) {
       const { ruby, rt } = item;
@@ -70,21 +67,12 @@ function measureSegment(segment: HardBreakSegment, metrics: GlyphResolver, fontS
           trimEnd: i === count - 1 ? Math.max(0, ruby.punctuationSpacing?.end ?? 0) * 1024 : 0,
         });
       }
-      if (rt.text) {
-        if (!rt.width || rt.minWidth === undefined) return;
-        const fitted = Math.max(rt.minWidth, Math.min(ruby.originalWidth, rt.width));
-        const space = (ruby.originalWidth - fitted) * 512 / fontSize;
-        if (rightRoom !== undefined) {
-          const first = glyphs[start];
-          first.room = Math.min(first.room, Math.max(0, rightRoom + first.pair + space));
-        }
-        rightRoom = space;
-      } else rightRoom = undefined;
+      if (rt.text && !rt.width) return;
       spans.push({ item, start, end: glyphs.length });
     }
     if (glyphs.length > cuts.at(-1)!) cuts.push(glyphs.length);
   }
-  // 先扣除笔画和读音的保护量，再分别限制常规行与紧排行。两种方案共用字形测量。
+  // 先保护相邻笔画，再分别限制常规行与紧排行。读音在母字定位后适配。
   const normal = maxShrink === shrink ? glyphs : glyphs.map(g => g.room > shrink ? { ...g, room: shrink } : g);
   return { glyphs: normal, tightGlyphs: glyphs, spans, cuts, newline };
 }
@@ -98,49 +86,35 @@ function planRow(
   const px = layout.fontSize * jpParagraph.emRatio / 1024;
   const trimStart = glyphs[start].trimStart * px * (glyphs[start].fixed ? 1 : scale);
   const trimEnd = glyphs[end - 1].trimEnd * px * (glyphs[end - 1].fixed ? 1 : scale);
-  let paddingLeft = 0;
-  let paddingRight = 0;
-  for (;;) {
-    const gaps = distributeJpGaps(glyphs, start, end, adjustment, scale);
-    let x = paddingLeft - trimStart;
-    for (let i = start; i < end; i++) {
-      const g = glyphs[i];
-      const sx = g.fixed ? 1 : scale;
-      const gap = i === start ? 0 : px * (g.pair * Math.min(sx, positions[i - 1].scale) + gaps[i - start - 1]);
-      const width = g.width * px * sx;
-      x += gap;
-      positions[i] = { x, width, scale: sx, gap };
-      x += width;
-    }
-    const remaining = layout.width - (x + paddingRight - trimEnd);
-    if (remaining < -1e-5) return;
-    const marks: JpReading[] = [];
-    for (const span of spans) {
-      if (!span.item.rt.text) continue;
-      const left = positions[span.start].x;
-      const last = positions[span.end - 1];
-      const width = last.x + last.width - left;
-      // 只扣掉组内分摊的字距，保留光学字偶距和固定宽度字符的实际占宽。
-      let before = width;
-      for (let i = span.start; i < span.end - 1; i++) before -= gaps[i - start] * px;
-      marks.push({
-        ...span.item, center: left + width / 2, width,
-        bodyWidthBeforeJustify: material ? undefined : before,
-      });
-    }
-    const readings = planJpReadings(marks, layout);
-    if (readings) {
-      return { spans, positions, readings, width: x + paddingRight, trimStart, trimEnd, paddingLeft, paddingRight };
-    }
-
-    // 行边长注音先借用本行余白，再从可收紧的字缝腾出差额。只重排一次，保留断点和倍率。
-    if (paddingLeft || paddingRight) return;
-    const { left, right } = getJpReadingInsets(marks, layout, x - trimEnd);
-    if (!left && !right) return;
-    paddingLeft = left;
-    paddingRight = right;
-    adjustment -= Math.max(0, left + right - remaining) / px;
+  const gaps = distributeJpGaps(glyphs, start, end, adjustment, scale);
+  let x = -trimStart;
+  for (let i = start; i < end; i++) {
+    const g = glyphs[i];
+    const sx = g.fixed ? 1 : scale;
+    const gap = i === start ? 0 : px * (g.pair * Math.min(sx, positions[i - 1].scale) + gaps[i - start - 1]);
+    const width = g.width * px * sx;
+    x += gap;
+    positions[i] = { x, width, scale: sx, gap };
+    x += width;
   }
+  if (x - trimEnd > layout.width + 1e-5) return;
+  const marks: JpReading[] = [];
+  for (const [index, span] of spans.entries()) {
+    if (!span.item.rt.text) continue;
+    const left = positions[span.start].x;
+    const last = positions[span.end - 1];
+    const width = last.x + last.width - left;
+    // 只扣掉组内分摊的字距，保留光学字偶距和固定宽度字符的实际占宽。
+    let before = width;
+    for (let i = span.start; i < span.end - 1; i++) before -= gaps[i - start] * px;
+    marks.push({
+      ...span.item, center: left + width / 2, width,
+      adjacent: !!spans[index - 1]?.item.rt.text,
+      bodyWidthBeforeJustify: material ? undefined : before,
+    });
+  }
+  const readings = planJpReadings(marks, layout);
+  if (readings) return { spans, positions, readings, width: x, trimStart, trimEnd };
 }
 
 type Segment = NonNullable<ReturnType<typeof measureSegment>>;
@@ -163,7 +137,7 @@ function placeSegment(data: Segment, plan: Paragraph, layout: Layout, material: 
 }
 
 function emptyRow(newline?: TextItem): Row {
-  return { spans: [], positions: [], readings: [], width: 0, trimStart: 0, trimEnd: 0, paddingLeft: 0, paddingRight: 0, newline };
+  return { spans: [], positions: [], readings: [], width: 0, trimStart: 0, trimEnd: 0, newline };
 }
 
 interface Choice {
@@ -287,15 +261,14 @@ export function layoutJpEffect(
   if (!plan) return;
   for (const [line, row] of plan.rows.entries()) {
     const y = line * layout.lineHeight;
-    for (const [index, { item: { ruby }, start, end }] of row.spans.entries()) {
+    for (const { item: { ruby }, start, end } of row.spans) {
       const first = row.positions[start];
       const last = row.positions[end - 1];
       const run = ruby.bodyRun;
       ruby.line = line;
       ruby.width = last.x + last.width - first.x;
       ruby.gapBefore = first.gap;
-      ruby.paddingLeft = index === 0 ? row.paddingLeft : 0;
-      ruby.paddingRight = index === row.spans.length - 1 ? row.paddingRight : 0;
+      ruby.paddingLeft = ruby.paddingRight = 0;
       ruby.rubyNode.x = first.x;
       ruby.rubyNode.y = y;
       ruby.rubyNode.scaleX = run ? first.scale : first.scale * jpParagraph.emRatio;

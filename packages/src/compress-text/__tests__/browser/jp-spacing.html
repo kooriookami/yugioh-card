@@ -240,7 +240,30 @@ try {
   const pReading = text => text.flatItemList.find(item => item.ruby.text === 'P').rt.rtNode;
   check(equal(pReading(title).scaleX, 1) && equal(pReading(cards[0].cardTextNode).scaleX, 0.8),
     '同一长读音分别使用卡名和正文的可用空间');
+  let previousWidth = 0;
+  const titleWidth = make('ギアギアギア [XG()]', 'title', { jpTitle: true, fontSize: 108, rtFontSize: 20, width: 1033 }).bounds.width;
+  for (let n = 7; n <= 20; n++) {
+    cards[0].setData({ name: `ギアギアギア [XG(クロスギガント${'ト'.repeat(n - 7)})]` });
+    await cards[0].ready;
+    const { ruby, rt } = title.flatItemList.find(item => item.ruby.text === 'XG');
+    const width = rt.rtNode.getBounds('content', 'local').width;
+    if (width + 1e-5 < previousWidth || !equal(title.bounds.width, titleWidth) || ruby.paddingLeft || ruby.paddingRight) {
+      throw new Error(`XG 的 ${n} 字读音出现突缩或影响了母字`);
+    }
+    previousWidth = width;
+  }
+  check(title.flatItemList.at(-1).rt.rtNode.scaleX < 0.6, '卡名注音随长度逐步收窄，低于 60% 后仍保持原卡名宽度');
+  const repeated = `[儀(${'ト'.repeat(20)})]`;
+  const narrow = make(repeated + 'カ' + repeated, 'title', { jpTitle: true, fontSize: 108, rtFontSize: 20, width: 390 });
+  const longReadings = narrow.flatItemList.filter(item => item.rt.text).map(item => item.rt.rtNode);
+  const [firstBox, lastBox] = longReadings.map(node => node.getBounds('content', 'local'));
+  check(narrow.currentLine === 0 && longReadings.every(node => node.scaleX > 0 && node.scaleX < 0.6 && node.children[0].fontSize === 20)
+    && firstBox.x >= 0 && firstBox.x + firstBox.width <= lastBox.x && lastBox.x + lastBox.width <= narrow.width,
+    '两组超长读音只横压注音，保留字号和母字间距');
   const suffix = '1000 [夢(む)][幻(げん)][虚(きょ)][光(こう)][神(しん)]ヌメロニアス・ヌメロニア';
+  cards[0].setData({ name: 'CiNo.' + suffix });
+  await cards[0].ready;
+  const numberX = title.rubyList.find(r => r.text === '1000').rubyNode.x;
   for (const prefix of ['[C(カオス)][i(イマジナリー)][No.(ナンバーズ)]', '[CiNo.(カオスイマジナリーナンバーズ)]']) {
     cards[0].setData({ name: prefix + suffix });
     await cards[0].ready;
@@ -249,16 +272,20 @@ try {
     const left = runs[0].getBounds('content', 'local').x;
     const last = runs.at(-1).getBounds('content', 'local');
     const right = last.x + last.width;
-    check(runs.every(run => run.scaleX > 0 && run.scaleX < 0.6) && left >= 0 && right <= title.rubyList[digits].rubyNode.x
-      && Math.abs(right - left - 120) < 3, `卡名缩写的 ${digits} 组读音共用 CiNo. 的宽度`);
+    const firstBase = title.rubyList[0];
+    const lastBase = title.rubyList[digits - 1];
+    check(runs.every(run => run.scaleX > 0 && run.scaleX < 0.6) && left >= -1e-5 && right <= numberX
+      && !firstBase.paddingLeft && !lastBase.paddingRight && equal(title.rubyList[digits].rubyNode.x, numberX)
+      && Math.abs(right - left - 120) < 3, `卡名缩写的 ${digits} 组读音收在 CiNo. 上方，保持编号位置`);
   }
   const ritual = make('カード１[枚(まい)]で[儀(ぎ5666666555666656)][式(しき)][召(しょう)][喚(かん)]の', 'optical', {
     jpParagraph: {}, rtFontSize: 13,
   });
   const [gi, shiki] = ritual.flatItemList.filter(item => ['儀', '式'].includes(item.ruby.text));
-  check(gi.rt.rtNode.scaleX < 0.6 && shiki.rt.rtNode.scaleX === 1 &&
-    [gi, shiki].every(({ rt, ruby }) => equal(rt.rtNode.x, ruby.rubyNode.x + ruby.width / 2)),
-    '超长读音收窄后仍与相邻短读音分别居中');
+  check(gi.rt.rtNode.scaleX > 0 && gi.rt.rtNode.scaleX < 0.4 && shiki.rt.rtNode.scaleX === 1 &&
+    !gi.ruby.paddingLeft && !gi.ruby.paddingRight &&
+    [gi, shiki].every(({ rt, ruby }) => Math.abs(rt.rtNode.x - ruby.rubyNode.x - ruby.width / 2) < 0.5),
+    '超长读音继续横压，母字不加补白，相邻短读音保留原宽');
   const summon = make('て[X(エクシーズ)][召(しょう)][喚(かん)]', 'optical', { jpParagraph: {}, rtFontSize: 13 });
   const [, xLetter, shou, kan] = summon.flatItemList;
   const shift = ({ rt, ruby }) => rt.rtNode.x - ruby.rubyNode.x - ruby.width / 2;

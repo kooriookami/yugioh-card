@@ -34,6 +34,7 @@ const body = (t, text, options = {}) => {
 const find = (text, base) => text.flatItemList.find(({ ruby }) => ruby.text === base);
 const span = ({ rt: { rtNode: node } }) => (node.children.at(-1).x - node.children[0].x) * node.scaleX;
 const displacement = ({ ruby, rt }) => rt.rtNode.x - ruby.rubyNode.x - ruby.width / 2;
+const positions = text => text.rubyList.map(r => [r.line, r.rubyNode.x, r.width, r.rubyNode.scaleX]);
 const checkLine = (text, overhang = 0) => {
   let last;
   for (const { ruby, rt } of text.flatItemList) {
@@ -68,12 +69,48 @@ test('indivisible Japanese names fit the attribute frame before distributing rea
   close(find(title, '世').rt.rtNode.x, title.width / 2);
 });
 
-test('a long title abbreviation uses its own ink width with either split or grouped readings', async t => {
+test('XG narrows progressively past 60% without shifting the title or changing its width', async t => {
+  const card = await cardWith(t, { name: 'ギアギアギア XG' });
+  const title = card.nameNode;
+  const original = positions(title);
+  let previous = { scale: 1, width: 0 };
+  for (let n = 7; n <= 23; n++) {
+    card.setData({ name: `ギアギアギア [XG(クロスギガント${'ト'.repeat(n - 7)})]` });
+    await card.ready;
+    const item = find(title, 'XG');
+    const { ruby, rt: { rtNode } } = item;
+    const scale = rtNode.scaleX;
+    const width = rtNode.getBounds('content', 'local').width;
+    assert.ok(scale > 0 && scale <= previous.scale + 1e-6 && previous.scale - scale < 0.1);
+    assert.ok(width >= previous.width - 1e-6);
+    if (n === 7) close(scale, 1);
+    if (n >= 18) {
+      assert.ok(scale < 0.6);
+      close(width, ruby.width + title.rtFontSize * 2);
+    }
+    close(ruby.paddingLeft, 0);
+    close(ruby.paddingRight, 0);
+    close(displacement(item), 0);
+    close(title.lastSegmentScaleX, 1);
+    assert.deepEqual(positions(title), original);
+    checkLine(title);
+    previous = { scale, width };
+  }
+  card.setData({ name: 'ギアギアギア [XG(クロスギガント)]' });
+  await card.ready;
+  close(find(title, 'XG').ruby.paddingLeft, 0);
+  close(find(title, 'XG').rt.rtNode.scaleX, 1);
+});
+
+const prefixes = ['[C(カオス)][i(イマジナリー)][No.(ナンバーズ)]', '[CiNo.(カオスイマジナリーナンバーズ)]'];
+
+test('split and grouped CiNo. readings fit the ink of the prefix without moving 1000', async t => {
   const suffix = '1000 [夢(む)][幻(げん)][虚(きょ)][光(こう)][神(しん)]ヌメロニアス・ヌメロニア';
   const card = await cardWith(t, { name: 'CiNo.' + suffix });
   const title = card.nameNode;
-  const before = [title.lastSegmentScaleX, title.bounds.width, find(title, '夢').ruby.rubyNode.x];
-  for (const prefix of ['[C(カオス)][i(イマジナリー)][No.(ナンバーズ)]', '[CiNo.(カオスイマジナリーナンバーズ)]']) {
+  const before = title.lastSegmentScaleX;
+  const numberX = find(title, '1000').ruby.rubyNode.x;
+  for (const prefix of prefixes) {
     card.setData({ name: prefix + suffix });
     await card.ready;
     const digits = title.flatItemList.findIndex(({ ruby }) => ruby.text === '1000');
@@ -81,16 +118,19 @@ test('a long title abbreviation uses its own ink width with either split or grou
     const group = title.flatItemList.slice(0, digits);
     const boxes = group.map(({ rt }) => rt.rtNode.getBounds('content', 'local'));
     const right = boxes.at(-1).x + boxes.at(-1).width;
+    assert.ok(right <= title.rubyList[digits].rubyNode.x + 1e-5);
+    // 实卡中读音宽约 120px，句点到 1 的空白接近字形本身的留白。
     close(right - boxes[0].x, 120, 2);
-    assert.ok(right <= title.rubyList[digits].rubyNode.x);
+    close(title.rubyList[digits].rubyNode.x, numberX);
     for (const { ruby, rt } of group) {
-      close(ruby.paddingLeft ?? 0, 0);
-      close(ruby.paddingRight ?? 0, 0);
-      assert.ok(rt.rtNode.scaleX > 0 && rt.rtNode.scaleX < 0.6);
+      close(ruby.paddingLeft, 0);
+      close(ruby.paddingRight, 0);
+      close(rt.rtNode.scaleX, 0.45, 0.02);
+      close(rt.rtNode.children[0].fontSize, title.rtFontSize);
     }
-    close(title.lastSegmentScaleX, before[0]);
-    close(title.bounds.width, before[1]);
-    close(find(title, '夢').ruby.rubyNode.x, before[2]);
+    close(title.lastSegmentScaleX, before);
+    assert.equal(title.currentLine, 0);
+    assert.ok(title.bounds.width <= title.width + 1e-5);
     checkLine(title);
   }
   // DBGV-JP028 的缩写压缩程度较小，后面的 6 同样不分担读音。
@@ -102,7 +142,31 @@ test('a long title abbreviation uses its own ink width with either split or grou
   checkLine(title);
 });
 
-test('overlong readings share one title frame even when the normal minimum widths cannot fit', async t => {
+test('dotted abbreviations stop before digits in compressed effect and pendulum text', t => {
+  for (const pendulum of [false, true]) {
+    const text = body(t, '', {
+      width: pendulum ? 190 : 285, jpParagraph: { pendulum }, rtFontSize: pendulum ? 12 : 13, compressSegments: [1],
+    });
+    for (const prefix of prefixes) {
+      const sample = '「' + prefix + '1000」モンスターを召喚する';
+      text.set({ text: sample.replace(/\([^)]+\)/gu, '()') });
+      const original = positions(text);
+      text.set({ text: sample });
+      assert.deepEqual(positions(text), original);
+      const group = text.flatItemList.filter(item => item.rt.text);
+      const number = text.rubyList.find(r => r.text.startsWith('1000'));
+      const right = group.at(-1).rt.rtNode.getBounds('content', 'local');
+      assert.ok(right.x + right.width <= number.rubyNode.x);
+      for (const { rt } of group) {
+        assert.ok(rt.rtNode.scaleX > 0 && rt.rtNode.scaleX < 0.4);
+        close(rt.rtNode.scaleX, group[0].rt.rtNode.scaleX);
+      }
+      checkLine(text);
+    }
+  }
+});
+
+test('overlong readings keep their font size in both full-width and compressed titles', async t => {
   const left = `[古(${'か'.repeat(60)})]`;
   const right = `[龍(${'り'.repeat(60)})]`;
   const card = await cardWith(t, { name: left + right });
@@ -116,12 +180,37 @@ test('overlong readings share one title frame even when the normal minimum width
     let edge = 0;
     for (const base of ['古', '龍']) {
       const { rtNode } = find(title, base).rt;
-      assert.ok(rtNode.scaleX > 0 && rtNode.scaleX < 0.6);
+      assert.ok(rtNode.scaleX > 0 && rtNode.scaleX < 0.2);
+      close(rtNode.children[0].fontSize, title.rtFontSize);
       const { x, width } = rtNode.getBounds('content', 'local');
       assert.ok(x >= edge - 1e-5);
       edge = x + width;
     }
     assert.ok(edge <= title.width + 1e-5);
+  }
+});
+
+test('two growing readings share the gap without a sudden drop or a change to the base text', t => {
+  for (const title of [false, true]) {
+    const text = body(t, '', title ? {
+      jpParagraph: undefined, jpTitle: true, sideBearingMode: 'title', fontSize: 108, rtFontSize: 20, width: 390,
+    } : {});
+    text.set({ text: '[儀(ぎ)]カ[儀(ぎ)]' });
+    const original = positions(text);
+    let previous = 0;
+    for (let n = 5; n <= 22; n++) {
+      const term = `[儀(${'ト'.repeat(n)})]`;
+      text.set({ text: term + 'カ' + term });
+      const { rtNode } = find(text, '儀').rt;
+      const width = rtNode.getBounds('content', 'local').width;
+      assert.ok(width >= previous - jpParagraph.rubyGap);
+      assert.ok(rtNode.scaleX > 0 && rtNode.scaleX <= 1);
+      assert.deepEqual(positions(text), original);
+      assert.equal(text.currentLine, 0);
+      checkLine(text, title ? 0 : 0.75 * text.rtFontSize);
+      previous = width;
+    }
+    assert.ok(find(text, '儀').rt.rtNode.scaleX < 0.6);
   }
 });
 
@@ -278,13 +367,15 @@ test('mixed letter spacing excludes short, grouped and explicit readings and nev
   assert.ok(find(value, 'X').ruby.gapBefore > 6);
 });
 
-test('an infeasible line restores conservative letter widths and the next update can use optical spacing', t => {
+test('a very narrow line retains the independent letter spacing while only the readings condense further', t => {
   const sample = 'の[P(ペンデュラム)]モンスター';
   const text = body(t, sample.repeat(5), { width: 160, height: 45 });
   for (const { ruby, rt } of text.flatItemList.filter(item => item.rt.text)) {
-    close(rt.rtNode.scaleX, 0.6);
-    close(ruby.gapBefore ?? 0, 0);
+    assert.ok(rt.rtNode.scaleX > 0 && rt.rtNode.scaleX < 0.6);
+    close(ruby.gapBefore / ruby.rubyNode.scaleX, 7, 0.2);
+    close(ruby.paddingLeft + ruby.paddingRight, 0);
   }
+  checkLine(text, 0.75 * text.rtFontSize);
   text.set({ text: sample, width: 500, height: 270 });
   const letter = find(text, 'P');
   close(letter.rt.rtNode.scaleX, 0.8);
@@ -308,29 +399,87 @@ test('line-initial X can overhang the effect frame while the following short rea
   checkLine(text);
 });
 
-test('extreme kana and mixed readings condense around their own base without displacing neighbors', t => {
+test('effect and pendulum readings borrow available space and continue narrowing at constant body width', t => {
+  for (const pendulum of [false, true]) {
+    const text = body(t, '', { jpParagraph: { pendulum }, rtFontSize: pendulum ? 12 : 13 });
+    for (const [base, suffix] of [['XG', 'の'], ['儀', '[式(しき)]']]) {
+      let previous = 0;
+      for (let n = 4; n <= 20; n++) {
+        text.set({ text: `の[${base}(${'あ'.repeat(n)})]${suffix}` });
+        const { ruby, rt: { rtNode } } = find(text, base);
+        const width = rtNode.getBounds('content', 'local').width;
+        assert.ok(width >= previous - 1e-5);
+        assert.ok(rtNode.scaleX > 0 && rtNode.scaleX <= 1);
+        close(ruby.paddingLeft, 0);
+        close(ruby.paddingRight, 0);
+        if (n === 20) assert.ok(rtNode.scaleX < 0.6);
+        checkLine(text);
+        previous = width;
+      }
+    }
+  }
+});
+
+test('long kana and mixed readings leave the original line breaks, parent positions and short neighbors intact', t => {
   const ritual = reading => 'カード１[枚(まい)]で[儀(' + reading + ')][式(しき)][召(しょう)][喚(かん)]の';
   for (const wrap of [false, true]) {
     const sample = reading => wrap ? 'このカードは魔法カードである。' + 'モンスター'.repeat(4) + ritual(reading) + 'モンスター'.repeat(8) : ritual(reading);
-    const text = body(t, sample('ぎ'));
-    const positions = () => text.rubyList.map(r => [r.line, r.rubyNode.x, r.width]);
-    const original = positions();
-    for (const reading of ['ぎ5666666555666656', 'ぎ' + 'あ'.repeat(16)]) {
-      text.set({ text: sample(reading) });
-      assert.deepEqual(positions(), original);
-      const item = find(text, '儀');
-      const node = item.rt.rtNode;
-      close(displacement(item), 0);
-      assert.ok(node.scaleX > 0 && node.scaleX < 0.6);
-      assert.ok(node.getBounds('content', 'local').width <= item.ruby.width + 2 * text.rtFontSize);
-      for (const base of ['枚', '式', '喚']) {
-        const neighbor = find(text, base);
-        close(displacement(neighbor), 0);
-        close(neighbor.rt.rtNode.scaleX, 1);
+    const text = body(t, sample('ぎ'), { textAlign: 'justify' });
+    for (const pendulum of [false, true]) {
+      text.set({ jpParagraph: { pendulum }, rtFontSize: pendulum ? 12 : 13, width: pendulum ? 950 : 1172 });
+      const original = positions(text);
+      for (const reading of ['ぎ5666666555666656', 'ぎ' + 'あ'.repeat(16)]) {
+        text.set({ text: sample(reading) });
+        const item = find(text, '儀');
+        const node = item.rt.rtNode;
+        assert.ok(node.scaleX > 0 && node.scaleX < 0.4);
+        assert.deepEqual(positions(text), original);
+        close(item.ruby.paddingLeft + item.ruby.paddingRight, 0);
+        close(displacement(item), 0, 0.5);
+        for (const base of ['枚', '式', '喚']) {
+          const neighbor = find(text, base);
+          close(displacement(neighbor), 0, 0.5);
+          close(neighbor.rt.rtNode.scaleX, 1);
+        }
+        assert.ok(text.bounds.width <= text.width + 1e-5);
+        checkLine(text, 0.75 * text.rtFontSize);
       }
-      checkLine(text, 9.75);
+      text.set({ text: sample('ぎ') });
+      assert.deepEqual(positions(text), original);
     }
   }
+});
+
+test('a long reading alone cannot force more paragraph compression', t => {
+  for (const pendulum of [false, true]) {
+    const lineHeight = pendulum ? 1.14 : 1.18;
+    const reading = pendulum ? 'あ'.repeat(52) : 'び'.repeat(35);
+    const sample = r => 'モンスター'.repeat(3) + `[儀(${r})][式(しき)]` + 'デッキ'.repeat(9);
+    const text = body(t, sample('ぎ'), {
+      width: 350, height: 4 * 38 * lineHeight, lineHeight, textAlign: 'justify',
+      rtFontSize: pendulum ? 12 : 13, jpParagraph: { pendulum },
+    });
+    const original = positions(text);
+    text.set({ text: sample(reading) });
+    const { ruby, rt } = find(text, '儀');
+    assert.deepEqual(positions(text), original);
+    assert.equal(text.currentLine, 3);
+    assert.ok(text.lastSegmentScaleX < 1 && text.bounds.width <= text.width + 1e-5);
+    assert.ok(rt.rtNode.scaleX > 0 && rt.rtNode.scaleX < 0.2);
+    close(ruby.paddingLeft + ruby.paddingRight, 0);
+    close(find(text, '式').rt.rtNode.scaleX, 1);
+    checkLine(text, 0.75 * text.rtFontSize);
+  }
+});
+
+test('a reading wider than an entire effect line only shrinks horizontally', t => {
+  const text = body(t, `[儀(${'あ'.repeat(28)})]`, { width: 120 });
+  const node = find(text, '儀').rt.rtNode;
+  assert.ok(node.scaleX > 0 && node.scaleX < 0.2);
+  close(node.children[0].fontSize, text.rtFontSize);
+  checkLine(text, 0.75 * text.rtFontSize);
+  text.set({ text: '[儀(ぎ)]' });
+  close(find(text, '儀').rt.rtNode.fontSize, text.rtFontSize);
 });
 
 test('ruby follows font availability and incremental paint, while explicit overrides and clusters stay native', t => {
