@@ -1,6 +1,8 @@
 import type { IGroup, IImage, ILeafer, IRect } from '@leafer-ui/interface';
 import { Group, Image, Rect, Text } from 'leafer-unified';
 import { nameDefaults, setCardName, type NameFinishData } from '../card/name-finish.ts';
+import { setRarity } from '../card/rarity.ts';
+import type { rushRarities } from '../card/rarity-light.ts';
 import { Card, type CardOptions } from '../card/index.ts';
 import { leaferVisibility } from '../utils/index.ts';
 import type { RushDuelStyle } from '../card/style-types.ts';
@@ -31,7 +33,7 @@ export interface RushDuelCardData extends NameFinishData {
   password: string;
   showLegendMark: boolean;
   cornerMark: '' | 'laser1' | 'laser2' | 'laser3' | 'laser4';
-  rarity: '' | 'sr' | 'rr' | 'pser';
+  rarity: '' | typeof rushRarities[number];
   roundCorners: boolean;
   renderScale: number;
 }
@@ -52,7 +54,6 @@ export class RushDuelCard extends Card<RushDuelCardData> {
   battleStatsNode: IGroup | null = null;
   legendMarkNode: IImage | null = null;
   cornerMarkNode: IImage | null = null;
-  rarityOverlayNode: IImage | null = null;
   cardWidth = 1394;
   cardHeight = 2031;
 
@@ -98,7 +99,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
 
   draw() {
     this.drawCardFrame();
-    this.drawName();
+    const name = this.drawName();
     this.drawAttribute();
     this.drawLevel();
     this.drawSpellTrapLabel();
@@ -111,8 +112,8 @@ export class RushDuelCard extends Card<RushDuelCardData> {
     this.drawBattleStats();
     this.drawLegendMark();
     this.drawCornerMark();
-    this.drawRarityOverlay();
     this.applyCardScale();
+    this.setLightLayers(this.data, name, setRarity(this));
   }
 
   drawCardFrame() {
@@ -134,7 +135,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       this.nameNode = new CompressText({ rtFontFamily: 'rd-tip' });
       this.leafer.add(this.nameNode);
     }
-    const foil = setCardName(this.nameNode, this.data, {
+    return setCardName(this.nameNode, this.data, {
       fontFamily: name.fontFamily,
       fontSize: name.fontSize,
       letterSpacing: name.letterSpacing || 0,
@@ -145,9 +146,8 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       height: 200,
       x: 71,
       y: name.top,
-      zIndex: 10,
+      zIndex: 30,
     });
-    this.light.update(this.data, foil);
   }
 
   drawAttribute() {
@@ -160,7 +160,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       x: 1138,
       y: 68,
       visible: this.showAttribute,
-      zIndex: 30,
+      zIndex: 21,
     });
   }
 
@@ -198,7 +198,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
 
     this.levelNode.set({
       visible: this.data.cardLayout === 'monster',
-      zIndex: 40,
+      zIndex: 23,
     });
   }
 
@@ -261,7 +261,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
 
     this.spellTrapLabelNode.set({
       visible: ['spell', 'trap'].includes(this.data.cardLayout),
-      zIndex: 10,
+      zIndex: 30,
     });
   }
 
@@ -416,7 +416,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
 
     this.maximumAtkNode.set({
       visible: leaferVisibility(this.data.cardLayout === 'monster' && this.data.maximumAtk),
-      zIndex: 30,
+      zIndex: 22,
     });
   }
 
@@ -473,7 +473,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
 
     this.battleStatsNode.set({
       visible: this.data.cardLayout === 'monster',
-      zIndex: 30,
+      zIndex: 22,
     });
   }
 
@@ -506,22 +506,6 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       y: 1913,
       visible: leaferVisibility(this.data.cornerMark),
       zIndex: 120,
-    });
-  }
-
-  drawRarityOverlay() {
-    if (!this.rarityOverlayNode) {
-      this.rarityOverlayNode = new Image();
-      this.leafer.add(this.rarityOverlayNode);
-    }
-
-    const rarityOverlayUrl = this.data.rarity ? `${this.baseImage}/rare-${this.data.rarity}.png` : '';
-
-    this.rarityOverlayNode.set({
-      url: rarityOverlayUrl,
-      cornerRadius: this.data.roundCorners ? 24 : 0,
-      visible: leaferVisibility(this.data.rarity),
-      zIndex: 100,
     });
   }
 

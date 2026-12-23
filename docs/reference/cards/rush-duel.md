@@ -35,7 +35,7 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `name` | `string` | `''` | 卡名 |
 | `nameColor` | `string` | `''` | 普通印色，空字符串使用黑色 |
 | `nameFinish` | `enum` | `''` | [卡名材质](../index.md#name-finish)。`''`、`silver`、`gold`、`silver-prism`、`gold-prism`、`red-prism` |
-| `animateLight` | `boolean` | `false` | 实验性流光动画。浏览器中生效，普通印色保持静止 |
+| `animateLight` | `boolean` | `false` | 浏览器实验功能。卡面与卡名的反光共用四秒周期，最高 120 帧/秒 |
 | `cardLayout` | `enum` | `'monster'` | `monster` 怪兽、`spell` 魔法、`trap` 陷阱 |
 | `attribute` | `enum` | `'dark'` | 怪兽属性可选 `dark` 暗、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 风、`divine` 神、`''` 隐藏属性 |
 | `spellTrapIcon` | `enum` | `''` | `''` 无图标、`equip` 装备、`field` 场地、`quick-play` 速攻、`ritual` 仪式、`continuous` 永续、`counter` 反击 |

@@ -3,6 +3,11 @@ export const cardPlaygroundLabels = {
     cardType: '卡片类型',
     reference: '查看参数',
     preview: '卡片预览',
+    rarity: '卡面罕贵度',
+    rarities: {
+      ur: '金闪 · UR', ser: '银碎 · SER', pser: '镜碎 · PSER', gr: '黄金 · GR', gser: '黄金碎闪 · GSER',
+      hr: '全息 · HR', dt: '平行闪 · DT', sr: '面闪 · SR', rr: '超速 · RR',
+    },
     finish: '卡名材质',
     finishes: {
       silver: '银箔 · R / HR', gold: '金箔 · UR / UTR',
@@ -39,6 +44,11 @@ export const cardPlaygroundLabels = {
     cardType: 'Card type',
     reference: 'Card parameters',
     preview: 'Card preview',
+    rarity: 'Card rarity',
+    rarities: {
+      ur: 'Ultra Rare · UR', ser: 'Secret Rare · SER', pser: 'Prismatic Secret · PSER', gr: 'Gold Rare · GR',
+      gser: 'Gold Secret · GSER', hr: 'Holographic · HR', dt: 'Parallel · DT', sr: 'Super Rare · SR', rr: 'Rush Rare · RR',
+    },
     finish: 'Name finish',
     finishes: {
       silver: 'Silver · R / HR', gold: 'Gold · UR / UTR',
@@ -75,6 +85,11 @@ export const cardPlaygroundLabels = {
     cardType: 'カードの種類',
     reference: 'パラメーターを見る',
     preview: 'カードプレビュー',
+    rarity: 'レアリティ',
+    rarities: {
+      ur: 'ウルトラ · UR', ser: 'シークレット · SER', pser: 'プリシク · PSER', gr: 'ゴールド · GR',
+      gser: 'ゴールドシークレット · GSER', hr: 'ホログラフィック · HR', dt: 'パラレル · DT', sr: 'スーパー · SR', rr: 'ラッシュ · RR',
+    },
     finish: 'カード名の加工',
     finishes: {
       silver: '銀箔 · R / HR', gold: '金箔 · UR / UTR',

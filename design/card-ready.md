@@ -31,6 +31,7 @@ try {
 | 同步预览 | [CardReadiness.update / draw](../packages/src/card/readiness.ts) | 已执行具体卡片的 `draw()`，浏览器可先用备用字体 |
 | 发现依赖 | [collectResources / CardImages.sync](../packages/src/card/resources.ts) | 按预览的可见节点收集最新字体和图片，释放已移除的图片 |
 | 检查与重排 | [schedule / check](../packages/src/card/readiness.ts) | 微任务合并通知，核对必需资源及本次测量用的字体身份 |
+| 准备卡面反光 | [prepareImages](../packages/src/card/readiness.ts) | 图片齐备后生成当前版式的[卡面蒙版](name-finish.md#卡面反光)，图片已缓存时同步准备 |
 | 确认渲染 | [waitForView / finish](../packages/src/card/readiness.ts) | 当前修订的渲染已发生且 `imageReady` 成立，或本轮已明确失败 |
 
 字体到齐后若身份变化，`check()` 会回到 `draw()`，再同步图片并安排下一轮检查。文字变宽可能改变后续节点的位置和依赖，因此不能在字体回调里直接解决 Promise。
@@ -86,7 +87,11 @@ try {
 
 Leafer 的资源队列跨实例共享，其他卡的任务可能延迟本卡视图完成。显式预载可以把资源任务加入 `Resource.tasker`。**不能把整个 `card.ready` 放进该队列**，否则队列等待视图，视图又等待队列清空。升级引擎后应重测这条边界。
 
-[卡名箔面](name-finish.md)与母字在同一次同步绘制中生成。透明母字保留字体依赖，字体版本改变后按新布局重建箔面。`animateLight` 的逐帧重绘不进入 `update()`，等待 `ready` 不需要等一个动画周期。`LeaferEvent.END` 同时停止本卡的光照时钟。
+[卡名箔面](name-finish.md)与母字在同一次同步绘制中生成。透明母字保留字体依赖，字体版本改变后按新布局重建箔面。
+
+整卡材质需要卡图和图标。每次绘制由 `setLightLayers` 更新 `afterImages`，清空罕贵度也会清空待执行的回调。全部图片已缓存时，`update` 在 `images.sync` 后同步准备。其余情况由 `check` 在依赖就绪、进入 `waitForView` 前准备。两条路径都消费当前回调并将错误交给本次就绪周期。销毁时丢弃未执行的回调。
+
+`animateLight` 的逐帧重绘不进入 `update()`，等待 `ready` 不需要等一个动画周期。`LeaferEvent.END` 同时停止本卡的光照时钟并释放材质纹理。
 
 ## 9. 失败、超时与恢复
 

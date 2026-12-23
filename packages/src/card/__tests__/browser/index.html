@@ -93,7 +93,7 @@ const options = {
   data: { name: 'Blue-Eyes White Dragon', language: 'en', monsterTypeLine: 'Beast-Warrior / Pendulum / Tuner / Effect', cardText: 'A visible fallback preview while fonts and images are loading.', artwork: '/ready-resources/photo.jpg', cardNumber: 'READY-EN001', password: '89631139', renderScale: 0.2 },
 };
 const a = new ObservedCard({ ...options, view: 'a' });
-const b = new ObservedCard({ ...options, view: 'b', data: { ...options.data, nameFinish: 'silver-prism' } });
+const b = new ObservedCard({ ...options, view: 'b', data: { ...options.data, nameFinish: 'silver-prism', rarity: 'pser' } });
 const plate = () => b.nameNode.group.children.find(node => node.tag === 'Canvas');
 const fallbackPlate = plate();
 class FailedMaskCard extends FieldCenterCard {
@@ -150,6 +150,7 @@ async function start() {
     const different = (left, right) => left.some((value, index) => Math.abs(value - right[index]) > 1);
     const staticName = namePixels(), surface = plate(), group = b.nameNode.group;
     const staticFoil = surface.canvas.view.toDataURL();
+    const frameLimit = b.leafer.renderer.config.maxFPS;
     b.setData({ animateLight: true });
     const animatedReady = b.ready;
     await animatedReady;
@@ -163,9 +164,36 @@ async function start() {
     await b.ready;
     await new Promise(requestAnimationFrame);
     check(surface.canvas.view.toDataURL() === staticFoil && !different(staticName, namePixels()), '停用流光后恢复正面光下的静态箔面');
+    check(b.leafer.renderer.config.maxFPS === frameLimit, '停止播放后恢复引擎原有的帧率设置');
     b.setData({ nameFinish: '', animateLight: true });
     await b.ready;
     check(surface.destroyed && !plate(), '恢复普通印色时释放材质画布');
+    const sheet = b.leafer.children.find(node => node.tag === 'Canvas');
+    const artPixels = () => document.querySelector('#b canvas').getContext('2d').getImageData(46, 90, 180, 145).data;
+    const still = artPixels(), bodyReady = b.ready, drawsBefore = b.drawCount;
+    await waitFor(() => different(still, artPixels()));
+    check(sheet && !sheet.destroyed && b.ready === bodyReady && b.drawCount === drawsBefore, '普通印色时卡面可以独立流动，复用同一张膜与就绪周期');
+    b.setData({ animateLight: false });
+    await b.ready;
+    const staticBody = artPixels();
+    const sampleFilm = () => b.leafer.children.find(node => node.tag === 'Canvas').context.getImageData(400, 700, 220, 210).data;
+    const coldFilm = sampleFilm();
+    b.setData({ rarity: '' });
+    await b.ready;
+    check(sheet.destroyed && different(staticBody, artPixels()), '清空罕贵度后销毁膜面并还原原图');
+    b.setData({ rarity: 'pser' });
+    await b.ready;
+    check(!different(coldFilm, sampleFilm()), '资源就绪后重新创建的静态镜碎与首次加载相同');
+    await new Promise(requestAnimationFrame);
+    check(artPixels().every((value, i) => Math.abs(value - staticBody[i]) <= 2), '缩小至 0.2 倍的预览画布恢复镜碎，容许两层混合的色道舍入');
+    const alphaAt = (x, y) => b.leafer.children.find(node => node.tag === 'Canvas').context.getImageData(x, y, 1, 1).data[3];
+    check(alphaAt(20, 830) === 255 && alphaAt(0, 0) === 0, '镜碎银底覆盖外边并保留透明圆角');
+    b.setData({ rarity: 'gser' });
+    await b.ready;
+    check([102, 1290].every(x => alphaAt(x, 1526) === 255 && alphaAt(x, 1902) === 255 && !alphaAt(x, 1540)),
+      '黄金碎闪覆盖效果框四角的凸起，内凹处仍显示原始纸面');
+    b.setData({ rarity: '' });
+    await b.ready;
     const old = a.ready, draws = a.drawCount;
     a.setData({ name: 'Cached synchronous update' });
     check(a.nameNode.text === 'Cached synchronous update' && a.drawCount === draws + 1 && a.ready !== old, '缓存后的 setData 同步更新节点并建立新 Promise');

@@ -1,7 +1,7 @@
 import { isBrowser } from '../utils/index.ts';
 
 export interface CardLightData {
-  /** 实验功能。浏览器中让反光沿同一方向循环移动。 */
+  /** 实验功能。在浏览器中播放卡面和卡名反光，碎光卡名的切面独立闪烁。 */
   animateLight: boolean;
 }
 
@@ -9,7 +9,10 @@ export interface CardLightData {
 export type LightLayer = (progress: number, strength: number) => void;
 
 const cycleMs = 4000;
+const maxFPS = 120;
 export const lightProgress = (elapsedMs: number) => (elapsedMs % cycleMs) / cycleMs;
+// 按首帧划分时间段，避免在 144 Hz 上每次等待满 8.33 ms 退化成 72 fps。
+export const lightFrame = (elapsedMs: number) => Math.round(elapsedMs * maxFPS / 1000);
 
 /** 一张卡共用一个时钟。帧回调只更新材质，不触发 setData 或新的 ready 周期。 */
 export class CardLight {
@@ -17,14 +20,21 @@ export class CardLight {
   #frame?: number;
   #elapsed = 0;
   #start?: number;
-  #last = 0;
+  #restoreLimit?: () => void;
 
-  update(data: CardLightData, ...layers: (LightLayer | undefined)[]) {
+  update(data: CardLightData, renderer: { maxFPS?: number }, ...layers: (LightLayer | undefined)[]) {
     this.#layers = layers.filter(layer => layer !== undefined);
     const play = isBrowser && typeof requestAnimationFrame === 'function' && data.animateLight === true && this.#layers.length > 0;
     if (!play) this.#stop();
     this.#paint();
-    if (play && this.#frame === undefined) this.#frame = requestAnimationFrame(this.#tick);
+    if (play && this.#frame === undefined) {
+      // 播放期间只做一次限帧。Leafer 自带的间隔限制会丢掉高刷屏上的短帧。
+      if (renderer.maxFPS === maxFPS) {
+        renderer.maxFPS = 0;
+        this.#restoreLimit = () => { if (renderer.maxFPS === 0) renderer.maxFPS = maxFPS; };
+      }
+      this.#frame = requestAnimationFrame(this.#tick);
+    }
   }
 
   #paint() {
@@ -37,10 +47,10 @@ export class CardLight {
   #tick = (time: number) => {
     if (this.#frame === undefined) return;
     this.#start ??= time;
-    // 按实际耗时推进，掉帧或切换箔面时仍沿同一方向移动。
-    if (time - this.#last >= 1000 / 30 - 1) {
-      this.#last = time;
-      this.#elapsed = time - this.#start;
+    // 跟随浏览器刷新。按时间而非帧数推进，高刷、掉帧和切换材质都不会改变速度。
+    const elapsed = time - this.#start;
+    if (lightFrame(elapsed) > lightFrame(this.#elapsed)) {
+      this.#elapsed = elapsed;
       this.#paint();
     }
     if (this.#frame !== undefined) this.#frame = requestAnimationFrame(this.#tick);
@@ -48,9 +58,10 @@ export class CardLight {
 
   #stop() {
     if (this.#frame !== undefined) cancelAnimationFrame(this.#frame);
+    this.#restoreLimit?.();
+    this.#restoreLimit = undefined;
     this.#frame = this.#start = undefined;
     this.#elapsed = 0;
-    this.#last = 0;
   }
 
   destroy() {

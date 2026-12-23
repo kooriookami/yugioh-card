@@ -60,6 +60,19 @@
               :aria-label="labels.finish"
             >
               <ElSelect
+                v-if="rarityOptions.length"
+                class="finish-picker rarity-picker"
+                :model-value="finish.rarity"
+                :placeholder="labels.rarity"
+                :options="rarityOptions"
+                :aria-label="labels.rarity"
+                clearable
+                value-on-clear=""
+                :teleported="false"
+                :disabled="!!jsonError"
+                @change="changeFinish({ rarity: $event })"
+              />
+              <ElSelect
                 class="finish-picker"
                 :model-value="finish.nameFinish"
                 :placeholder="labels.finish"
@@ -75,7 +88,7 @@
                 <ElSwitch
                   :model-value="finish.animateLight"
                   :aria-label="labels.animate"
-                  :disabled="!!jsonError || !finish.nameFinish"
+                  :disabled="!!jsonError || (!finish.nameFinish && !finish.rarity)"
                   @change="changeFinish({ animateLight: $event })"
                 />
                 <span>{{ labels.animate }}</span>
@@ -177,10 +190,17 @@ const previewScale = computed(() => {
 
 let resizeObserver;
 const cardInstance = shallowRef(null);
+const rarityOptions = computed(() => {
+  const type = selectedExample.value.type;
+  const modes = type === 'yugioh' ? ['ur', 'ser', 'pser', 'gr', 'gser', 'hr', 'dt']
+    : type === 'rush-duel' ? ['sr', 'rr', 'pser'] : [];
+  return modes.map(value => ({ value, label: labels.value.rarities[value] }));
+});
 const finish = computed(() => {
   const data = cardInstance.value?.data;
   if (!data || !Object.hasOwn(data, 'nameFinish')) return null;
   return {
+    rarity: rarityOptions.value.some(option => option.value === data.rarity) ? data.rarity : '',
     nameFinish: CardConstructors.resolveNameFinish(data),
     animateLight: data.animateLight,
   };
@@ -558,7 +578,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
+  gap: 8px 12px;
   padding: 10px 12px;
   border-bottom: 1px solid var(--workbench-border);
   background: var(--workbench-surface);
@@ -569,6 +589,11 @@ onBeforeUnmount(() => {
   flex: 1 1 188px;
   min-width: 0;
   max-width: 260px;
+}
+
+.rarity-picker {
+  flex-basis: 145px;
+  max-width: 212px;
 }
 
 .light-control {

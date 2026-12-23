@@ -44,7 +44,7 @@
 | --- | --- | --- |
 | 选择或重置示例 | `changeCard` 取消旧导出状态、销毁旧画布、重建卡片和编辑器状态 | 不让上一张卡的可选字段残留 |
 | 修改 JSON | `updateJson` 要求顶层是对象，排除 `null` 和数组，再调用 `setData` | 语法错误保留上一次预览。合法对象按补丁合并，删除一个键不会自动恢复默认值 |
-| 选择材质或开关流光动画 | `changeFinish` 写回 JSON 并调用 `updateJson`。用 `resolveNameFinish` 判断能否开启动画 | 三类正面卡片共用控件，编辑 JSON 和控件得到相同的[卡名材质](name-finish.md)。无效 JSON 时禁用控件，普通印色下禁用动画开关 |
+| 选择材质或开关流光动画 | `changeFinish` 写回 JSON 并调用 `updateJson`。用 `resolveNameFinish` 和当前卡种的 `rarityOptions` 分别校验卡名和卡面 | 三类正面卡片可选择[卡名材质](name-finish.md)，现代 OCG 与超速决斗另有卡面选择器。有任意一种有效材质即可开启动画，无效 JSON 时禁用控件 |
 | 适应窗口、100%、展开预览 | `ResizeObserver`、`previewScale` 和预览中心定位 | 只改变查看方式，不改 JSON 中的 `renderScale` |
 | 观察加载 | `trackReady` 同时检查实例、Promise 和销毁状态 | 上一轮结果不能关闭新一轮的加载提示 |
 | 导出 PNG | `exportImage` 等待当前 `ready`，再次检查实例和输入，调用 `leafer.export`。用请求身份清理按钮状态 | 等待或编码期间防止重复操作。切换和卸载后忽略旧任务，保留当前实例的真实报错 |

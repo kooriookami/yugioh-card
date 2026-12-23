@@ -2,7 +2,7 @@ import type { ILeafer, ILeaferInputData, IRect } from '@leafer-ui/interface';
 import { Text, Leafer, LeaferEvent, useCanvas } from 'leafer-unified';
 import { isBrowser, isNode } from '../utils/index.ts';
 import { getBrowserCardFonts, getNodeFontResource, type SkiaCanvas } from '../utils/font-loader.ts';
-import { CardLight } from './light.ts';
+import { CardLight, type CardLightData, type LightLayer } from './light.ts';
 import { CardReadiness } from './readiness.ts';
 
 const fontPathMap: Partial<Record<string, string>> = {
@@ -96,6 +96,11 @@ export class Card<TData extends object = object> {
 
   draw() {
     // need to be overridden
+  }
+
+  protected setLightLayers(data: CardLightData, name?: LightLayer, surface?: { prepare: () => void; paint: LightLayer }) {
+    this._readiness.afterImages = surface?.prepare;
+    this.light.update(data, this.leafer!.renderer.config, name, surface?.paint);
   }
 
   applyCardScale() {

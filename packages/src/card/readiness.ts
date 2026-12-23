@@ -26,6 +26,7 @@ export class CardReadiness {
   declare getFonts: GetFonts;
   declare timeout: number;
   declare images: CardImages;
+  afterImages?: () => void;
   declare fonts: FontResource | null;
   declare families: Set<string>;
   declare imageRequirements: ImageRequirements;
@@ -96,6 +97,7 @@ export class CardReadiness {
     try {
       this.draw();
       this.images.sync(retry || initial, this.imageRequirements);
+      if (this.afterImages && [...this.images.records.values()].every(record => record.status === 'loaded')) this.prepareImages();
     } catch (error) {
       this.finish(error);
       // 构造失败时调用方拿不到实例，必须在这里释放本卡资源。
@@ -195,7 +197,14 @@ export class CardReadiness {
       return;
     }
     if (imagesPending) return;
+    this.prepareImages();
     if (!this.cancelView) this.waitForView();
+  }
+
+  private prepareImages() {
+    const paint = this.afterImages;
+    this.afterImages = undefined;
+    paint?.();
   }
 
   waitForView() {
@@ -243,6 +252,7 @@ export class CardReadiness {
     this.finish(readyError('CARD_DESTROYED', 'Card was destroyed before it became ready'));
     this.unsubscribeFonts?.();
     this.unsubscribeFontChanges?.();
+    this.afterImages = undefined;
     this.images.destroy();
     this.imageRequirements?.clear();
   }

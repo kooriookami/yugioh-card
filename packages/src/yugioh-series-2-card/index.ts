@@ -149,7 +149,7 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       y: name.top,
       zIndex: 10,
     });
-    this.light.update(this.data, foil);
+    this.setLightLayers(this.data, foil);
   }
 
   drawAttribute() {

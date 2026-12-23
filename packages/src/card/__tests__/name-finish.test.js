@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import skia from 'skia-canvas';
 import { resolveNameFinish, RushDuelCard, YugiohCard, YugiohSeries2Card } from '../../../index.ts';
-import { foilFinishes, prepareFoil } from '../foil.ts';
-import { lightProgress } from '../light.ts';
+import { prepareFoil } from '../foil.ts';
+import { lightFrame, lightProgress } from '../light.ts';
 
 const resourcePath = path.resolve('src/assets/yugioh-card');
 const create = (t, Card, data) => {
@@ -78,49 +78,91 @@ test('the shared light advances uniformly through consecutive cycles', () => {
   }
 });
 
-test('prism facets peak at staggered times as the continuous highlight passes', () => {
-  const width = 192, height = 34;
-  const data = new Uint8ClampedArray(width * height * 4);
-  for (let y = 8; y < height - 8; y++) {
-    for (let x = 8; x < width - 8; x++) data[(y * width + x) * 4 + 3] = 255;
-  }
-  const paint = prepareFoil({ data, width, height }, 1, 0, 40, false);
-  for (const mode of ['silver-prism', 'gold-prism', 'red-prism']) {
-    // 在同一条横笔画上每隔 4 个像素采样，区分整行亮度和单个切面的峰值。
-    const peaks = Array.from({ length: 40 }, () => ({ value: -1, frame: 0 }));
-    const frames = 32;
-    const levels = Array.from({ length: frames }, (_, frame) => {
-      paint(mode, frame / frames, 1);
-      let sum = 0;
-      peaks.forEach((peak, i) => {
-        const k = (17 * width + 16 + 4 * i) * 4;
-        const value = (data[k] + data[k + 1] + data[k + 2]) / 3;
-        if (value > peak.value) {
-          peak.value = value;
-          peak.frame = frame;
-        }
-        sum += value;
-      });
-      return sum / peaks.length;
-    });
-    const crest = levels.indexOf(Math.max(...levels));
-    assert.ok(levels[crest] - Math.min(...levels) > 80, `${mode} needs a visible light and dark band`);
-    const nearby = peaks.filter(({ frame }) => {
-      const gap = Math.abs(frame - crest);
-      return Math.min(gap, frames - gap) <= frames / 8;
-    });
-    assert.ok(nearby.length >= peaks.length * 0.9, `${mode} sparkles should follow the band`);
-    assert.ok(new Set(nearby.map(peak => peak.frame)).size >= 4, `${mode} facets should flash separately`);
+test('light follows browser frames up to 120 fps without changing the four-second period', () => {
+  for (const hz of [30, 60, 75, 90, 120, 144, 165, 240]) {
+    let paints = 0, last = 0;
+    for (let i = 1; i <= 4 * hz; i++) {
+      const now = Math.round(i * 10000 / hz) / 10;
+      if (lightFrame(now) === lightFrame(last)) continue;
+      paints++;
+      last = now;
+      if (i % hz === 0) assert.equal(lightProgress(now), (i / hz % 4) / 4);
+    }
+    assert.equal(paints, 4 * Math.min(120, hz), `${hz} Hz`);
+    assert.equal(last, 4000);
   }
 });
 
-test('the reflected band travels in one direction across the loop boundary on every foil', () => {
+function foilSample() {
   const width = 220, height = 120;
   const data = new Uint8ClampedArray(width * height * 4);
   for (let y = 8; y < height - 8; y++) {
     for (let x = 8; x < width - 8; x++) data[(y * width + x) * 4 + 3] = 255;
   }
   const paint = prepareFoil({ data, width, height }, 1, 40, 4, false);
+  return { paint, data, width, height };
+}
+
+test('prism highlights brighten scattered facets, linger briefly and loop without a travelling band', () => {
+  const { paint, data, width, height } = foilSample();
+  // 每四个像素采样，统计相对静态底色亮度增加超过 35 的切面。
+  const samples = [];
+  for (let y = 12; y < height - 10; y += 4) {
+    for (let x = 12; x < width - 10; x += 4) {
+      samples.push({ k: (y * width + x) * 4, strip: Math.floor(y * 4 / height), lit: false });
+    }
+  }
+  for (const [mode, density] of [['silver-prism', 0.10], ['gold-prism', 0.15], ['red-prism', 0.17]]) {
+    paint(mode, 0, 0);
+    const still = data.slice();
+    paint(mode, 0);
+    const front = data.slice();
+    let litSamples = 0, flashes = 0;
+    const frames = 80;
+    for (let frame = 0; frame <= frames; frame++) {
+      paint(mode, frame / frames);
+      const strips = [0, 0, 0, 0];
+      for (const sample of samples) {
+        const { k, strip } = sample;
+        const r = data[k] - still[k], g = data[k + 1] - still[k + 1], b = data[k + 2] - still[k + 2];
+        assert.ok(r >= 0 && g >= 0 && b >= 0 && data[k + 3] === still[k + 3]);
+        const lit = 0.2126 * r + 0.7152 * g + 0.0722 * b > 35;
+        if (lit) strips[strip]++;
+        // 以第 0 帧为初始状态，最后一帧计入跨周期的闪光。
+        if (frame && lit) {
+          litSamples++;
+          if (!sample.lit) flashes++;
+        }
+        sample.lit = lit;
+      }
+      assert.ok(strips.every(count => count > 0), `${mode} must sparkle across all four strips`);
+    }
+    const fraction = litSamples / (frames * samples.length);
+    const duration = litSamples / flashes * (4000 / frames);
+    assert.ok(Math.abs(fraction - density) < 0.025, `${mode} lit fraction: ${fraction}`);
+    assert.ok(duration > 340 && duration < 425, `${mode} average flash: ${duration} ms`);
+    assert.deepEqual(data, front);
+    paint(mode, 0, 0.5);
+    assert.ok(data.every((value, i) => Math.abs(value - (still[i] + front[i]) / 2) <= 1));
+    paint(mode, 0, 0);
+    assert.deepEqual(data, still);
+  }
+});
+
+test('switching finishes and seeking within a loop never accumulates highlights or changes the pattern', () => {
+  const { paint, data } = foilSample();
+  for (const mode of ['red-prism', 'gold', 'red-prism', 'silver-prism', 'gold-prism', 'silver', 'silver-prism']) {
+    const fresh = foilSample();
+    paint(mode, 0.37);
+    fresh.paint(mode, 0.37);
+    assert.deepEqual(data, fresh.data);
+    paint(mode, 0.9);
+    paint(mode, 0, 0);
+  }
+});
+
+test('the reflected band on plain silver and gold travels in one direction across the loop boundary', () => {
+  const { paint, data, width } = foilSample();
   // 在一个光带间距内按行累加亮度。用圆周均值跟踪主高光，避免单个切面的闪烁影响方向。
   const bandAngle = () => {
     let cos = 0, sin = 0;
@@ -136,12 +178,12 @@ test('the reflected band travels in one direction across the loop boundary on ev
     }
     return Math.atan2(sin, cos);
   };
-  for (const mode of foilFinishes) {
+  for (const mode of ['silver', 'gold']) {
     paint(mode, 0, 0);
     const still = data.slice();
     paint(mode, 0);
     const front = data.slice();
-    assert.equal(front.every((value, i) => value === still[i]), !mode.endsWith('-prism'));
+    assert.deepEqual(front, still);
     let previous = bandAngle();
     for (let time = 250; time <= 4250; time += 250) {
       paint(mode, lightProgress(time));

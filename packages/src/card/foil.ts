@@ -1,3 +1,6 @@
+import { cosine, noise, sine } from './foil-math.ts';
+import { preparePrismLight } from './prism-light.ts';
+
 export const foilFinishes = ['silver', 'gold', 'silver-prism', 'gold-prism', 'red-prism'] as const;
 export type Foil = typeof foilFinishes[number];
 
@@ -9,14 +12,10 @@ const ramp = (x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-// 固定在卡面坐标上的切面。方向只影响反射，不移动纹理或重新随机取样。
-function noise(x: number, y: number, seed: number) {
-  let h = Math.imul(x, 0x1f123bb5) ^ Math.imul(y, 0x5f356495) ^ seed;
-  h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
-  h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
+const fourth = (x: number) => x * x * x * x;
+const eighth = (x: number) => fourth(x * x);
 
+// 固定在卡面坐标上的切面。方向只影响反射，不移动纹理或重新随机取样。
 function tile(x: number, y: number, seed: number, feather: number) {
   const u = Math.floor(x), v = Math.floor(y);
   const fx = ramp((x - u - 0.5) / feather + 0.5);
@@ -110,15 +109,10 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
     fields[j + 11] = a / opacity;
   }
 
-  return function illuminate(mode: Foil, progress: number, strength = 1) {
-    // 空间频率决定光带的形状。时间相位只减去整圈的整数倍，让光带单向移动并无缝衔接。
-    const angle = progress * tau;
+  function paintBase(mode: Foil, angle = 0) {
     const plain = mode === 'silver' || mode === 'gold';
     const gold = mode === 'gold' || mode === 'gold-prism';
     const red = mode === 'red-prism';
-    // 红、金底色会压低反射亮度，保留更多暗部细节，并给闪点更高的峰值。
-    const shadowDepth = red ? 12 : gold ? 18 : 24;
-    const flashGain = red ? 92 : gold ? 72 : 32;
     for (let p = 0, j = 0; p < positions.length; p++, j += stride) {
       const k = positions[p];
       const nx = fields[j + 2], ny = fields[j + 3];
@@ -126,46 +120,38 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
       const edge = nx * 0.36 + ny * 0.84;
       const rise = Math.min(1, Math.abs(nx) + Math.abs(ny));
       const phase = fields[j];
-      const reflection = Math.cos(phase - angle);
+      const reflection = cosine(phase - angle);
       const shine = (1 + reflection) * 0.5;
       const env = fields[j + 1] - 0.43 * reflection;
-      const high = Math.sin(env * 0.97 - 0.65 - angle);
+      const high = sine(env * 0.97 - 0.65 - angle);
       const band = env - 1.74 - angle;
-      const focus = Math.max(0, Math.cos(band));
-      const narrow = focus ** 8;
-      const low = Math.max(0, Math.cos(env - 3.92 - angle)) ** 3;
+      const focus = Math.max(0, cosine(band));
+      const narrow = eighth(focus);
+      const low = Math.max(0, cosine(env - 3.92 - angle)) ** 3;
       let lum, hue, amp;
       if (plain) {
         // 连续的银箔或金箔反光。
         lum = 173 + 41 * high + 44 * narrow - 67 * low + 44 * (shine - 0.32)
-          + 28 * Math.cos(phase * 2.35 - 2 * angle) + 86 * edge + 9 * rise + 9 * grain + 6 * fine;
+          + 28 * cosine(phase * 2.35 - 2 * angle) + 86 * edge + 9 * rise + 9 * grain + 6 * fine;
         hue = 3.72 + 3.25 * shine * shine;
         amp = gold ? 0 : 6.5 + 5 * (1 - shine);
       } else {
         const t = fields[j + 4], colored = fields[j + 5], d = fields[j + 7], chip = fields[j + 10];
-        // 宽光带跨字连续移动。暗部压低零散反光，让亮带和后方的阴影连成一片。
-        const lit = focus * focus;
-        const scatter = mix(1, 0.22 + 0.48 * lit, strength);
-        const sweep = 24 * high - 34 * low + 22 * (shine - 0.5) - shadowDepth;
-        // 切面朝向决定闪光的先后，只有主光带扫到时才出现短促的彩色高光。
-        const offset = (t - 0.5) * 1.6 + (d - 0.5) * 0.65;
-        const flash = strength && lit ? lit * Math.max(0, Math.cos(band + offset)) ** 20 : 0;
-        const spec = Math.cos(t * tau + phase * 0.33 - angle);
-        const glint = Math.cos(d * tau + phase * 1.19 - angle);
-        const bright = Math.max(0, spec) ** 9;
-        const spectrum = fields[j + 6] - angle + 0.29 * Math.sin(phase * 1.6 - 2 * angle);
-        hue = spectrum - 0.61 * Math.sin(2 * (spectrum - 0.61)) + 0.55 * fine;
-        amp = 3 + colored * (20 + 34 * t) * (0.8 + 0.4 * spec) + 35 * chip ** 8;
+        // 碎光固定使用正面光下的金属底色和切面纹理。
+        const spec = cosine(t * tau + phase * 0.33);
+        const glint = cosine(d * tau + phase * 1.19);
+        const bright = spec > 0 ? eighth(spec) * spec : 0;
+        const spectrum = fields[j + 6] + 0.29 * sine(phase * 1.6);
+        hue = spectrum - 0.61 * sine(2 * (spectrum - 0.61)) + 0.55 * fine;
+        amp = 3 + colored * (20 + 34 * t) * (0.8 + 0.4 * spec) + 35 * eighth(chip);
         const speckle = 16 * (d - 0.5) + 19 * fine + 9 * grain + 19 * (chip - 0.5)
-          + (16 * spec + 24 * bright) * scatter;
+          + (16 * spec + 24 * bright);
         lum = 217 + 12 * high + 18 * narrow - 36 * low + 13 * (shine - 0.5)
-          + 1.13 * speckle + 10 * glint * scatter - 0.34 * amp + edge * 39 + 4 * rise;
+          + 1.13 * speckle + 10 * glint - 0.34 * amp + edge * 39 + 4 * rise;
         if (red || gold) {
           amp *= red ? 0.22 : 0.45;
-          lum += -36 + (21 * glint + Math.max(0, glint) ** 12 * 32) * scatter + speckle * 0.59 + 18 * edge;
+          lum += -36 + (21 * glint + fourth(Math.max(0, glint)) ** 3 * 32) + speckle * 0.59 + 18 * edge;
         }
-        lum += strength * (sweep + flashGain * flash);
-        amp *= mix(1, 0.8 + 0.58 * lit + flash, strength);
       }
       if (pale) lum -= 19 * (1 - rise);
       const hot = clamp((lum - 207) / 91);
@@ -180,11 +166,26 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
         g = lum * (0.075 + 0.32 * hot * hot);
         b = lum * (0.14 + 0.42 * hot * hot);
       }
-      const h1 = amp * Math.cos(hue), h2 = 0.8660254 * amp * Math.sin(hue);
+      const h1 = amp * cosine(hue), h2 = 0.8660254 * amp * sine(hue);
       const coverage = fields[j + 11];
       data[k] = mix(13, Math.min(255, Math.max(0, r + h1)), coverage);
       data[k + 1] = mix(16, Math.min(255, Math.max(0, g - 0.5 * h1 + h2)), coverage);
       data[k + 2] = mix(19, Math.min(255, Math.max(0, b - 0.5 * h1 - h2)), coverage);
     }
+  }
+
+  let sparkle: ReturnType<typeof preparePrismLight> | undefined;
+  return function illuminate(mode: Foil, progress: number, strength = 1) {
+    if (mode === 'silver' || mode === 'gold') return paintBase(mode, progress * tau);
+    if (!strength) return paintBase(mode);
+    sparkle ??= preparePrismLight(data, positions, p => {
+      const i = positions[p] / 4, j = p * stride;
+      return {
+        x: left + ((i % width) + 0.5) / scale,
+        y: top + (Math.floor(i / width) + 0.5) / scale,
+        fine: fields[j + 4], coarse: fields[j + 7], chip: fields[j + 10], coverage: fields[j + 11],
+      };
+    }, paintBase);
+    sparkle(mode, progress, strength);
   };
 }

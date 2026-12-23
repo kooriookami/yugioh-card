@@ -1,6 +1,8 @@
 import type { IGroup, IImage, ILeafer, IRect } from '@leafer-ui/interface';
 import { Group, Image, Rect, Text } from 'leafer-unified';
 import { nameDefaults, setCardName, type NameFinishData } from '../card/name-finish.ts';
+import { setRarity } from '../card/rarity.ts';
+import type { ocgRarities } from '../card/rarity-light.ts';
 import { Card, type CardOptions } from '../card/index.ts';
 import type { YugiohStyle } from '../card/style-types.ts';
 import { CompressText } from '../compress-text/index.ts';
@@ -44,7 +46,7 @@ export interface YugiohCardData extends NameFinishData {
   password: string;
   copyrightLanguage: '' | 'sc' | 'jp' | 'en';
   cornerMark: '' | 'laser1' | 'laser2' | 'laser3' | 'laser4';
-  rarity: '' | 'dt' | 'ur' | 'gr' | 'hr' | 'ser' | 'gser' | 'pser';
+  rarity: '' | typeof ocgRarities[number];
   show20thAnniversaryMark: boolean;
   roundCorners: boolean;
   renderScale: number;
@@ -80,8 +82,6 @@ export class YugiohCard extends Card<YugiohCardData> {
   passwordNode: CompressText | null = null;
   copyrightMarkNode: IImage | null = null;
   cornerMarkNode: IImage | null = null;
-  rarityOverlayNode: IImage | null = null;
-  attributeRarityOverlayNode: IImage | null = null;
   anniversaryMarkNode: IImage | null = null;
   cardWidth = 1394;
   cardHeight = 2031;
@@ -139,7 +139,7 @@ export class YugiohCard extends Card<YugiohCardData> {
     const linkArrows = new Set(directions.filter(direction => Number.isInteger(direction) && direction >= 1 && direction <= 8));
 
     this.drawCardFrame();
-    this.drawName();
+    const name = this.drawName();
     this.drawAttribute();
     this.drawLevel();
     this.drawRank();
@@ -156,10 +156,9 @@ export class YugiohCard extends Card<YugiohCardData> {
     this.drawPassword();
     this.drawCopyrightMark();
     this.drawCornerMark();
-    this.drawRarityOverlay();
-    this.drawAttributeRarityOverlay();
     this.drawAnniversaryMark();
     this.applyCardScale();
+    this.setLightLayers(this.data, name, setRarity(this));
   }
 
   drawCardFrame() {
@@ -181,7 +180,7 @@ export class YugiohCard extends Card<YugiohCardData> {
       this.nameNode = new CompressText();
       this.leafer.add(this.nameNode);
     }
-    const foil = setCardName(this.nameNode, this.data, {
+    return setCardName(this.nameNode, this.data, {
       fontFamily: name.fontFamily,
       sideBearingMode: name.sideBearingMode,
       jpTitle: name.sideBearingMode === 'title',
@@ -197,9 +196,8 @@ export class YugiohCard extends Card<YugiohCardData> {
       height: 200,
       x: 116,
       y: name.top,
-      zIndex: 10,
+      zIndex: 30,
     });
-    this.light.update(this.data, foil);
   }
 
   drawAttribute() {
@@ -341,7 +339,7 @@ export class YugiohCard extends Card<YugiohCardData> {
 
     this.spellTrapLabelNode.set({
       visible: ['spell', 'trap'].includes(this.data.cardLayout),
-      zIndex: 10,
+      zIndex: 30,
     });
   }
 
@@ -760,39 +758,6 @@ export class YugiohCard extends Card<YugiohCardData> {
     });
   }
 
-  drawRarityOverlay() {
-    if (!this.rarityOverlayNode) {
-      this.rarityOverlayNode = new Image();
-      this.leafer.add(this.rarityOverlayNode);
-    }
-
-    const suffix = this.data.cardLayout === 'pendulum' ? '-pendulum' : '';
-    const rarityOverlayUrl = this.data.rarity ? `${this.baseImage}/rare-${this.data.rarity}${suffix}.png` : '';
-
-    this.rarityOverlayNode.set({
-      url: rarityOverlayUrl,
-      cornerRadius: this.data.roundCorners ? 24 : 0,
-      visible: leaferVisibility(this.data.rarity),
-      zIndex: 100,
-    });
-  }
-
-  drawAttributeRarityOverlay() {
-    if (!this.attributeRarityOverlayNode) {
-      this.attributeRarityOverlayNode = new Image();
-      this.leafer.add(this.attributeRarityOverlayNode);
-    }
-
-    const attributeRarityOverlayUrl = `${this.baseImage}/attribute-rare.png`;
-    this.attributeRarityOverlayNode.set({
-      url: attributeRarityOverlayUrl,
-      x: 1163,
-      y: 96,
-      visible: this.showAttributeRarityOverlay,
-      zIndex: 30,
-    });
-  }
-
   drawAnniversaryMark() {
     if (!this.anniversaryMarkNode) {
       this.anniversaryMarkNode = new Image();
@@ -913,10 +878,6 @@ export class YugiohCard extends Card<YugiohCardData> {
       }
     }
     return name;
-  }
-
-  get showAttributeRarityOverlay() {
-    return this.showAttribute && ['hr', 'ser', 'gser', 'pser'].includes(this.data.rarity);
   }
 
   get showLevel() {

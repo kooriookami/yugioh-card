@@ -20,3 +20,5 @@ card-assets/
 - **Card artwork.** Set `artwork` to the image URL in a browser or an absolute file path in the Node.js example. Cross-origin image servers must allow CORS for browser PNG export.
 
 Point `resourcePath` to the parent of `yugioh/` and the other card directories. If rendering fails, check the URL or path in the error, then check the directory layout and package version.
+
+The renderer generates rarity effects without extra transparent images. If your site also runs an older version that uses those images, keep a separate copy of its matching assets.
