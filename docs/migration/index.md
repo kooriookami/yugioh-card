@@ -50,11 +50,10 @@
 | 1.x | 2.0 |
 | --- | --- |
 | `align` | `nameTextAlign` |
-| `gradient` | `applyNameGradient` |
-| `gradientColor1` | `nameGradientColor1` |
-| `gradientColor2` | `nameGradientColor2` |
 | `copyright` | `copyrightLanguage` |
 | `font` | `textStylePreset` |
+
+删除 `gradient`、`gradientColor1`、`gradientColor2`。使用过 2.0 测试版时，也请移除 `applyNameGradient`、`nameGradientColor1` 和 `nameGradientColor2`。原有两种颜色无法直接换算为箔面，建议改为 `nameFinish: 'silver-prism'`。要让卡名始终沿用普通印色，可选 `nameFinish: ''`。[查看卡名材质与流光](../reference/index.md#name-finish)
 
 ### 游戏王 {#ygo}
 

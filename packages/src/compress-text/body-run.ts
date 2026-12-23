@@ -75,18 +75,7 @@ export const createBodyRun = (style: TextLeafStyle, metrics: GlyphResolver | nul
       return x;
     },
     paint(data) {
-      // 默认线性渐变为垂直方向；所有子字形共享正文段的渐变坐标。
-      const gradient = data.fill && typeof data.fill === 'object' && 'type' in data.fill && data.fill.type === 'linear' ? data.fill : null;
-      const height = gradient ? Math.max(...segments.map(segment => segment.node!.getBounds('content', 'inner').height)) : 0;
-      for (const segment of segments) {
-        const text = segment.node!;
-        const fill = gradient ? {
-          ...gradient,
-          from: { type: 'px', x: this.width / 2 - text.x!, y: 0 },
-          to: { type: 'px', x: this.width / 2 - text.x!, y: height },
-        } : data.fill;
-        text.set({ ...data, fill } as ITextInputData);
-      }
+      for (const segment of segments) segment.node!.set(data as ITextInputData);
     },
   };
   run.resize(style.fontSize, style.lineHeight);

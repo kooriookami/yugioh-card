@@ -45,7 +45,7 @@ for (const [index, data] of (skipText ? [] : cases).entries()) {
   try { output.text.push(await capture(text, view, args.pixels === '1')); }
   finally { view.destroy(true); }
 }
-for (const extra of (skipText ? [] : [{}, { gradient: true }, { strokeWidth: 1, rtStrokeWidth: 1 }, { sideBearingMode: 'native' }, { height: 35, autoSmallSize: true, smallFontSize: 12 }])) {
+for (const extra of (skipText ? [] : [{}, { color: '#bc5431', rtColor: '#114477' }, { strokeWidth: 1, rtStrokeWidth: 1 }, { sideBearingMode: 'native' }, { height: 35, autoSmallSize: true, smallFontSize: 12 }])) {
   const view = new Leafer({ width: 1400, height: 650 });
   const text = createText({ text: '[日あー(X)] AV。\n日  日', fontFamily: 'ygo-jp', fontSize: 38, width: 400, sideBearingMode: 'optical', ...extra });
   view.add(text);

@@ -50,11 +50,10 @@ This is a partial data object for a monster card. Segment numbers start at `1` a
 | 1.x | 2.0 |
 | --- | --- |
 | `align` | `nameTextAlign` |
-| `gradient` | `applyNameGradient` |
-| `gradientColor1` | `nameGradientColor1` |
-| `gradientColor2` | `nameGradientColor2` |
 | `copyright` | `copyrightLanguage` |
 | `font` | `textStylePreset` |
+
+Remove `gradient`, `gradientColor1` and `gradientColor2`. For 2.0 beta data, also remove `applyNameGradient`, `nameGradientColor1` and `nameGradientColor2`. The two colors have no direct foil equivalent. Use `nameFinish: 'silver-prism'` for fine prismatic foil or `nameFinish: ''` to keep plain ink regardless of rarity. [Name finish and light animation](../reference/index.md#name-finish)
 
 ### Yu-Gi-Oh! {#ygo}
 

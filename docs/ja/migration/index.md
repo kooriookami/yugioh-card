@@ -50,11 +50,10 @@ Yugioh Card 2.0 ではカードデータのフィールドを変更しました�
 | 1.x | 2.0 |
 | --- | --- |
 | `align` | `nameTextAlign` |
-| `gradient` | `applyNameGradient` |
-| `gradientColor1` | `nameGradientColor1` |
-| `gradientColor2` | `nameGradientColor2` |
 | `copyright` | `copyrightLanguage` |
 | `font` | `textStylePreset` |
+
+`gradient`、`gradientColor1`、`gradientColor2` を削除してください。2.0 ベータ版の `applyNameGradient`、`nameGradientColor1`、`nameGradientColor2` も削除します。2色から箔の加工には直接変換できません。細かな銀色の反射には `nameFinish: 'silver-prism'`、常に通常印刷にする場合は `nameFinish: ''` を指定します。[カード名の加工と光のアニメーション](../reference/index.md#name-finish)
 
 ### 遊戯王 {#ygo}
 

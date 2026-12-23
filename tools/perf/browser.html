@@ -98,7 +98,7 @@ try {
       if (first.text.includes('[') || !output.text[index].layout.items.some(item => item.rt.text || index === 108)) throw new Error('ruby 解析失败');
     }
   }
-  for (const extra of [{}, { gradient: true }, { strokeWidth: 1, rtStrokeWidth: 1 }, { sideBearingMode: 'native' }, { height: 35, autoSmallSize: true, smallFontSize: 12 }]) {
+  for (const extra of [{}, { color: '#bc5431', rtColor: '#114477' }, { strokeWidth: 1, rtStrokeWidth: 1 }, { sideBearingMode: 'native' }, { height: 35, autoSmallSize: true, smallFontSize: 12 }]) {
     const view = new Leafer({ view: host, width: 1400, height: 650 });
     const text = createText({ text: '[日あー(X)] AV。\n日  日', fontFamily: 'ygo-jp', fontSize: 38, width: 400, sideBearingMode: 'optical', ...extra });
     view.add(text);

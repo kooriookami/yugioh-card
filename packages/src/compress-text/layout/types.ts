@@ -17,9 +17,6 @@ export interface TextSettings {
   textJustifyLast: boolean;
   color: IFill & IStroke;
   strokeWidth: number;
-  gradient: boolean;
-  gradientColor1: string;
-  gradientColor2: string;
   rtFontFamily: string;
   rtFontSize: number;
   rtFontWeight: IFontWeight;

@@ -11,7 +11,7 @@ import { CompressText } from '../compress-text.ts';
 useCanvas('skia', skia);
 const fonts = getNodeFontResource(path.resolve('src/assets/yugioh-card/yugioh/font'), skia);
 
-for (const extra of [{}, { gradient: true }, { strokeWidth: 1, rtStrokeWidth: 1 }, { sideBearingMode: 'native' }, { width: 150, height: 35, autoSmallSize: true, smallFontSize: 12 }]) {
+for (const extra of [{}, { color: '#bc5431', rtColor: '#114477' }, { strokeWidth: 1, rtStrokeWidth: 1 }, { sideBearingMode: 'native' }, { width: 150, height: 35, autoSmallSize: true, smallFontSize: 12 }]) {
   test(`incremental text updates match fresh layout and paint: ${JSON.stringify(extra)}`, () => {
     const data = { text: '[日あー(X)] AV。\n日  日', fontFamily: 'ygo-jp', fontSize: 38, width: 400, sideBearingMode: 'optical', ...extra };
     const text = new CompressText(data);

@@ -54,6 +54,34 @@
               </ElButton>
             </div>
             <div
+              v-if="finish"
+              class="finish-controls"
+              role="group"
+              :aria-label="labels.finish"
+            >
+              <ElSelect
+                class="finish-picker"
+                :model-value="finish.nameFinish"
+                :placeholder="labels.finish"
+                :options="finishOptions"
+                :aria-label="labels.finish"
+                clearable
+                value-on-clear=""
+                :teleported="false"
+                :disabled="!!jsonError"
+                @change="changeFinish({ nameFinish: $event })"
+              />
+              <label class="light-control">
+                <ElSwitch
+                  :model-value="finish.animateLight"
+                  :aria-label="labels.animate"
+                  :disabled="!!jsonError || !finish.nameFinish"
+                  @change="changeFinish({ animateLight: $event })"
+                />
+                <span>{{ labels.animate }}</span>
+              </label>
+            </div>
+            <div
               ref="preview"
               class="preview-surface"
               :class="{ 'is-fit-window': previewMode === 'fit' }"
@@ -102,11 +130,12 @@
 </template>
 
 <script setup>
-import { ElButton, ElSelect } from 'element-plus';
+import { ElButton, ElSelect, ElSwitch } from 'element-plus';
 import 'element-plus/es/components/button/style/css';
 import 'element-plus/es/components/select/style/css';
+import 'element-plus/es/components/switch/style/css';
 import 'element-plus/theme-chalk/dark/css-vars.css';
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, triggerRef } from 'vue';
 import * as CardConstructors from 'yugioh-card';
 import JsonEditorVue from 'json-editor-vue';
 import { cardTypes, findExample } from '../assets/demo/examples.js';
@@ -148,6 +177,15 @@ const previewScale = computed(() => {
 
 let resizeObserver;
 const cardInstance = shallowRef(null);
+const finish = computed(() => {
+  const data = cardInstance.value?.data;
+  if (!data || !Object.hasOwn(data, 'nameFinish')) return null;
+  return {
+    nameFinish: CardConstructors.resolveNameFinish(data),
+    animateLight: data.animateLight,
+  };
+});
+const finishOptions = computed(() => Object.entries(labels.value.finishes).map(([value, label]) => ({ value, label })));
 const cardPending = ref(false);
 const cardError = ref('');
 const exporting = ref(false);
@@ -292,10 +330,16 @@ const updateJson = value => {
   }
   try {
     cardInstance.value?.setData(data);
+    triggerRef(cardInstance);
     void trackReady();
   } catch (error) {
     cardError.value = error.message;
   }
+};
+
+const changeFinish = patch => {
+  if (jsonError.value) return;
+  updateJson(JSON.stringify({ ...JSON.parse(jsonData.value), ...patch }, null, 2));
 };
 
 const copyJson = async () => {
@@ -508,6 +552,29 @@ onBeforeUnmount(() => {
 .preview-toolbar {
   padding: 8px 12px;
   border-bottom: 1px solid var(--workbench-border);
+}
+
+.finish-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--workbench-border);
+  background: var(--workbench-surface);
+  font-size: 13px;
+}
+
+.finish-picker {
+  flex: 1 1 188px;
+  min-width: 0;
+  max-width: 260px;
+}
+
+.light-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .preview-toggle {

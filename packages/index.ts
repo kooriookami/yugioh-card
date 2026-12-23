@@ -1,3 +1,5 @@
+export { resolveNameFinish, type NameFinish, type NameFinishData } from './src/card/name-finish.ts';
+export type { CardLightData } from './src/card/light.ts';
 export * from './src/card/index.ts';
 export * from './src/field-center-card/index.ts';
 export * from './src/rush-duel-card/index.ts';

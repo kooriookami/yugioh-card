@@ -1,5 +1,6 @@
 import type { IGroup, IImage, ILeafer, IRect } from '@leafer-ui/interface';
 import { Group, Image, Rect } from 'leafer-unified';
+import { nameDefaults, setCardName, type NameFinishData } from '../card/name-finish.ts';
 import { Card, type CardOptions } from '../card/index.ts';
 import { leaferVisibility } from '../utils/index.ts';
 import type { Series2Style } from '../card/style-types.ts';
@@ -8,15 +9,12 @@ import jpStyle from './style/jp-style.ts';
 import custom1Style from './style/custom1-style.ts';
 import custom2Style from './style/custom2-style.ts';
 
-export interface YugiohSeries2CardData {
+export interface YugiohSeries2CardData extends NameFinishData {
   language: 'jp';
   textStylePreset: '' | 'custom1' | 'custom2';
   name: string;
   nameColor: string;
   nameTextAlign: 'left' | 'center' | 'right';
-  applyNameGradient: boolean;
-  nameGradientColor1: string;
-  nameGradientColor2: string;
   cardLayout: 'monster' | 'spell' | 'trap';
   attribute: 'dark' | 'light' | 'earth' | 'water' | 'fire' | 'wind' | 'divine' | '';
   spellTrapIcon: '' | 'equip' | 'field' | 'quick-play' | 'ritual' | 'continuous' | 'counter';
@@ -63,10 +61,8 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
     textStylePreset: '',
     name: '',
     nameColor: '',
+    ...nameDefaults,
     nameTextAlign: 'left',
-    applyNameGradient: false,
-    nameGradientColor1: '#999999',
-    nameGradientColor2: '#ffffff',
     cardLayout: 'monster',
     attribute: 'dark',
     spellTrapIcon: '',
@@ -137,17 +133,13 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       this.nameNode = new CompressText();
       this.leafer.add(this.nameNode);
     }
-    this.nameNode.set({
-      text: this.data.name,
+    const foil = setCardName(this.nameNode, this.data, {
       fontFamily: name.fontFamily,
       sideBearingMode: name.sideBearingMode,
       fontSize: name.fontSize,
       letterSpacing: name.letterSpacing || 0,
       textAlign: this.data.nameTextAlign || 'left',
       color: this.data.nameColor || this.autoNameColor,
-      gradient: this.data.applyNameGradient,
-      gradientColor1: this.data.nameGradientColor1,
-      gradientColor2: this.data.nameGradientColor2,
       rtFontSize: name.rtFontSize,
       rtOffsetY: name.rtOffsetY,
       rtColor: this.autoNameColor,
@@ -157,6 +149,7 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       y: name.top,
       zIndex: 10,
     });
+    this.light.update(this.data, foil);
   }
 
   drawAttribute() {

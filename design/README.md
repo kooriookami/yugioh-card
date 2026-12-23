@@ -7,6 +7,7 @@
 | 现象或改动 | 设计说明 | 优先看哪段代码 | 对应回归 |
 | --- | --- | --- | --- |
 | 首次显示用错字体、更新后导出旧图、加载失败后重试 | [卡片就绪、资源依赖与导出](card-ready.md) | [CardReadiness.update 和 draw](../packages/src/card/readiness.ts) | [就绪周期](../packages/src/card/__tests__/readiness.test.js) · [资源](../packages/src/card/__tests__/resources.test.js) |
+| 卡名箔面、描边或流光动画 | [卡名材质与光照](name-finish.md) | [setCardName](../packages/src/card/name-finish.ts) · [CardLight](../packages/src/card/light.ts) | [卡名字面](../packages/src/card/__tests__/name-finish.test.js) · [浏览器](../packages/src/card/__tests__/browser/index.html) |
 | 改了 JSON 字段，想追到文字节点和注音 | [卡片字段与排版流程](compress-text-refactor.md) | [CompressText.set 和 compressText](../packages/src/compress-text/compress-text.ts) | [通用排版](../packages/src/compress-text/__tests__/compress-text.test.js) |
 | 注音组被拆开、长词溢出、手动换行影响段号 | [从原文到断行单元](text-breaking.md) | [parseBreakText](../packages/src/compress-text/breaking/split-break-word.ts) | [解析](../packages/src/compress-text/__tests__/split-break-word.test.js) · [换行](../packages/src/compress-text/__tests__/breaking.test.js) |
 | 行首括号留白过大、句号恰好挤到下一行 | [行首行尾的标点留白](line-edge-punctuation.md) | [LinePunctuation](../packages/src/compress-text/layout/line-punctuation.ts) | [行边标点](../packages/src/compress-text/__tests__/line-punctuation.test.js) |

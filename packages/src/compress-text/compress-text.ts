@@ -10,7 +10,7 @@
  * 3. 创建正文与注音节点并测量尺寸。
  * 4. 对超宽连续纯文本执行布局阶段的回退切段。
  * 5. 根据宽高限制横向压缩指定段或末段，必要时切换到小字。
- * 6. 完成正文对齐、注音定位、渐变效果与最终边界统计。
+ * 6. 完成正文对齐、注音定位与最终边界统计。
  *
  * 其中，超长连续文本的处理属于布局阶段的回退逻辑，不会改变默认分词模块的基础语义。
  * 在浏览器环境中，模块还会在字体加载完成后自动重新执行一次排版，以确保测量结果准确。
@@ -59,11 +59,6 @@ const segmentScaleSteps = 1000; // 指定段倍率以千分之一为步长。
 const scaleXSearchPrecision = 0.01; // 高度压缩时二分搜索的停止精度。
 const scaleXSearchLimit = 32; // 每个字号档位的搜索预算，避免无解时持续到浮点下溢。
 const smallFontFallbackScaleXThreshold = 0.7; // autoSmallSize 触发切换到小字模式的缩放阈值。
-const gradientStops = [0, 0.4, 0.55, 0.6, 0.75]; // 渐变填充的关键色标位置。
-const gradientStrokeColor = 'rgba(0, 0, 0, 0.6)'; // 渐变模式下正文描边与阴影共用的颜色。
-const gradientStrokeWidthRatio = 0.025; // 渐变模式下描边宽度相对字号的倍率。
-const gradientShadowBlurRatio = 0.015; // 渐变模式下阴影模糊相对字号的倍率。
-const gradientShadowOffsetYRatio = 0.025; // 渐变模式下阴影纵向偏移相对字号的倍率。
 const exceedsHeight = (actual: number, limit: number) => actual - limit > 8 * Number.EPSILON * Math.max(1, Math.abs(actual), Math.abs(limit));
 
 const TextGroup: new () => IGroup = Group;
@@ -94,9 +89,6 @@ export class CompressText extends TextGroup {
   declare textJustifyLast: boolean;
   declare color: TextSettings['color'];
   declare strokeWidth: number;
-  declare gradient: boolean;
-  declare gradientColor1: string;
-  declare gradientColor2: string;
   declare rtFontFamily: string;
   declare rtFontSize: number;
   declare rtFontWeight: TextSettings['rtFontWeight'];
@@ -164,9 +156,6 @@ export class CompressText extends TextGroup {
       textJustifyLast: false,
       color: 'black',
       strokeWidth: 0,
-      gradient: false,
-      gradientColor1: '#999999',
-      gradientColor2: '#ffffff',
       rtFontFamily: 'ygo-tip',
       rtFontSize: 13,
       rtFontWeight: 'bold',
@@ -281,7 +270,7 @@ export class CompressText extends TextGroup {
     if (changed && !needCompressText && (this.constructor !== CompressText || !defaultTextMethods.every(([name, method]) => this[name] === method))) {
       needCompressText = true;
     }
-    const canUpdateColors = !this.gradient && typeof this.color === 'string' && typeof this.rtColor === 'string';
+    const canUpdateColors = typeof this.color === 'string' && typeof this.rtColor === 'string';
     if (needCompressText || (changed && (!this.group || this.group.destroyed)) || (colorsChanged && !canUpdateColors)) {
       this.compressText();
     } else if (colorsChanged) {
@@ -682,7 +671,7 @@ export class CompressText extends TextGroup {
    * 2. 重建解析缓存。
    * 3. 重建承载 group。
    * 4. 测量正文，处理超宽回退，再测量注音。
-   * 5. 计算压缩、对齐、注音、渐变与边界。
+   * 5. 计算压缩、对齐、注音与边界。
    * 6. 将结果挂入当前 Group。
    */
   compressText() {
@@ -701,7 +690,6 @@ export class CompressText extends TextGroup {
       this.alignRuby();
       if (!this.#lineLayout?.resolveRuby || !this.#layoutJpReadings(this.#lineLayout)) this.placeRt();
     }
-    this.createGradient();
     this.createBounds();
     this.add(this.group!);
   }
@@ -729,7 +717,7 @@ export class CompressText extends TextGroup {
     if (!this.#jpParagraph || sideBearingModes.get(this) !== 'optical' || !metrics?.clearance ||
       this.textAlign !== 'justify' || this.textJustifyLast || !this.width || !this.height ||
       this.compressSegments.length || this.letterSpacing || this.wordSpacing || this.rtLetterSpacing ||
-      this.strokeWidth || this.rtStrokeWidth || this.gradient || this.rtScaleXOverride !== null ||
+      this.strokeWidth || this.rtStrokeWidth || this.rtScaleXOverride !== null ||
       this.currentLine + 1 <= this.hardBreakSegments.length || this.constructor !== CompressText) return false;
     const plan = layoutJpEffect(this.hardBreakSegments, metrics, {
       ...readings,
@@ -1333,7 +1321,7 @@ export class CompressText extends TextGroup {
       fontSize,
       fontSizeRatio: currentFontSize / this.fontSize,
       letterSpacing: Math.max(0, this.letterSpacing),
-      strokeOutset: this.gradient ? fontSize * (gradientStrokeWidthRatio + gradientShadowBlurRatio) : Math.max(0, this.strokeWidth) / 2,
+      strokeOutset: Math.max(0, this.strokeWidth) / 2,
       rtStrokeOutset: Math.max(0, this.rtStrokeWidth) / 2,
     };
   }
@@ -1574,44 +1562,7 @@ export class CompressText extends TextGroup {
     }
   }
 
-  // 视觉效果与边界
-
-  /**
-   * 为正文节点应用渐变、描边和阴影效果。
-   *
-   * 仅在 gradient 开启时生效。
-   */
-  createGradient() {
-    if (this.gradient) {
-      const fontSize = this.getCurrentFontSize();
-      this.rubyList.forEach(ruby => {
-        const rubyNode = ruby.rubyNode;
-        const paint: TextPaint = {
-          fill: {
-            type: 'linear',
-            stops: [
-              { offset: gradientStops[0], color: this.gradientColor1 },
-              { offset: gradientStops[1], color: this.gradientColor2 },
-              { offset: gradientStops[2], color: this.gradientColor2 },
-              { offset: gradientStops[3], color: this.gradientColor1 },
-              { offset: gradientStops[4], color: this.gradientColor2 },
-            ],
-          },
-          stroke: gradientStrokeColor,
-          strokeWidth: fontSize * gradientStrokeWidthRatio * this.fontSizeScale,
-          strokeAlign: 'outside',
-          shadow: {
-            blur: fontSize * gradientShadowBlurRatio * this.fontSizeScale,
-            x: 0,
-            y: fontSize * gradientShadowOffsetYRatio * this.fontSizeScale,
-            color: gradientStrokeColor,
-          },
-        };
-        if (ruby.bodyRun) ruby.bodyRun.paint(paint);
-        else rubyNode.set(paint as ITextInputData);
-      });
-    }
-  }
+  // 边界
 
   /**
    * 根据当前行分组结果统计最终渲染边界。

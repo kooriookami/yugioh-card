@@ -26,6 +26,38 @@
 
 `await card.ready` は、現在のカードに必要なフォントと画像、最終レイアウト、描画の完了を待ちます。`setData()` のたびに取得し直してください。必須リソースのエラーまたはタイムアウトで Promise が拒否されます。エラー処理後は、データを再度更新してリトライできます。
 
+## カード名の加工と光のアニメーション {#name-finish}
+
+遊戯王、第2期、ラッシュデュエルで `NameFinishData` を共用します。サンプルのカード名は通常印刷です。[Playground](../playground/) で箔加工を選び、アニメーションを有効にすると反射の動きを確認できます。
+
+| `nameFinish` | カード名の見え方 |
+| --- | --- |
+| `''` | 通常印刷。`nameColor` または枠の既定色を使用 |
+| `silver` | 銀箔（R・HR） |
+| `gold` | 金箔（UR・UTR） |
+| `silver-prism` | 銀色のシークレット加工（SER・PSER） |
+| `gold-prism` | 25周年のような金色のシークレット加工 |
+| `red-prism` | 20周年のような赤色のシークレット加工 |
+
+`nameFinish` とカードのレアリティ `rarity` は個別に設定できます。箔加工を選ぶと親文字に箔の色と濃い縁取りが付きます。ルビの色、字間、横方向の圧縮率は変わりません。加工を解除すると `nameColor` に戻ります。両方が空の場合、遊戯王と第2期は枠に応じて黒か白、ラッシュデュエルは黒になります。
+
+`NameFinish` 型には表の 6 つの値が含まれます。`resolveNameFinish(data)` は適用する加工を返します。未指定または無効な場合は空文字列を返します。
+
+実験機能 `animateLight` の既定値は `false` です。有効にすると箔の反射が右下に向かって流れ、4 秒周期で繰り返します。銀・金・赤のシークレット加工では、光の帯が通ると小さな反射面が順に輝きます。無効にすると正面から光が当たる静止状態に戻ります。設定を変更したら `card.ready` を待ちます。アニメーションの各フレームは同じ Promise を使います。
+
+```ts
+import { resolveNameFinish } from 'yugioh-card';
+
+card.setData({ nameFinish: 'silver-prism', animateLight: true });
+await card.ready;
+resolveNameFinish(card.data); // 'silver-prism'
+
+card.setData({ nameFinish: '' });
+await card.ready;
+```
+
+ブラウザで PNG に書き出すと 1 フレームが保存されます。結果を固定するにはアニメーションを無効にします。Node.js では常に正面から光が当たる静止画を描画します。カードの破棄時にアニメーションも停止します。
+
 ## Leafer での書き出しと破棄 {#export-and-destroy}
 
 `card.leafer` はカードを描画する Leafer インスタンスです。`export()` と `destroy()` はこのインスタンスから呼び出します。

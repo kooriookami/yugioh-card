@@ -18,7 +18,7 @@
 
 ## 一份数据怎样进入三个视图
 
-[examples.js](../src/assets/demo/examples.js) 中 `cardTypes[type]` 是库导出的构造器名，`cardExamples` 每项提供 `id`、`type` 和 `data`。`findExample` 对未知 ID 回退到第一项。排查卡种错误时先看 ID 是否拼错。默认示例满足 `id === type`，缩略图脚本只选择这些条目。
+[examples.js](../src/assets/demo/examples.js) 中 `cardTypes[type]` 是库导出的构造器名，`cardExamples` 每项提供 `id`、`type` 和 `data`。`findExample` 对未知 ID 回退到第一项。排查卡种错误时先看 ID 是否拼错。三类正面示例省略 `nameFinish` 和光效字段，默认使用普通印色。编辑器根据实例数据判断是否提供材质控件，材质选择器直接读取实例的 `nameFinish`。清空选择时写回空字符串，切换或重置示例时恢复未选择状态。默认示例满足 `id === type`，缩略图脚本只选择这些条目。
 
 | 示例键 | 示例数据 | 参数页与检查重点 |
 | --- | --- | --- |
@@ -44,6 +44,7 @@
 | --- | --- | --- |
 | 选择或重置示例 | `changeCard` 取消旧导出状态、销毁旧画布、重建卡片和编辑器状态 | 不让上一张卡的可选字段残留 |
 | 修改 JSON | `updateJson` 要求顶层是对象，排除 `null` 和数组，再调用 `setData` | 语法错误保留上一次预览。合法对象按补丁合并，删除一个键不会自动恢复默认值 |
+| 选择材质或开关流光动画 | `changeFinish` 写回 JSON 并调用 `updateJson`。用 `resolveNameFinish` 判断能否开启动画 | 三类正面卡片共用控件，编辑 JSON 和控件得到相同的[卡名材质](name-finish.md)。无效 JSON 时禁用控件，普通印色下禁用动画开关 |
 | 适应窗口、100%、展开预览 | `ResizeObserver`、`previewScale` 和预览中心定位 | 只改变查看方式，不改 JSON 中的 `renderScale` |
 | 观察加载 | `trackReady` 同时检查实例、Promise 和销毁状态 | 上一轮结果不能关闭新一轮的加载提示 |
 | 导出 PNG | `exportImage` 等待当前 `ready`，再次检查实例和输入，调用 `leafer.export`。用请求身份清理按钮状态 | 等待或编码期间防止重复操作。切换和卸载后忽略旧任务，保留当前实例的真实报错 |
@@ -65,5 +66,7 @@ pnpm preview
 按终端提示访问带 `/yugioh-card/` 前缀的地址。检查三语下的参数页直达、刷新、切换语言和搜索。打开示例后分别确认静态图、实时画布、无效 JSON、重置和 PNG。切换卡片与异步导出交错时，使用[受控导出测试](card-ready.md#12-回归测试与浏览器验证)和[组件回归](../src/components/__tests__/export-image.test.js)。
 
 [文档工作流](../.github/workflows/docs.yml) 对 PR 执行构建。只有主仓库 `master` 的非 PR 运行才上传站点产物并部署到 GitHub Pages。库发版和站点发布各有独立入口。
+
+浏览器测试页通过 [Vite 配置](../test-pages/vite.config.js) 将 `yugioh-card` 排除出预构建。编辑器使用工作区源码，独立消费项目按自己的安装路径导入发布包，两者不会命中同一份预构建缓存。
 
 相关设计依据见 [VitePress 的 SSR 边界](https://vitepress.dev/guide/ssr-compat)、[国际化](https://vitepress.dev/guide/i18n)和 [GitHub Pages 部署](https://vitepress.dev/guide/deploy#github-pages)。

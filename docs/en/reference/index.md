@@ -26,6 +26,38 @@ Import the classes below from `yugioh-card`. Each class takes `CardOptions<TData
 
 `await card.ready` waits for the current card's required fonts, images, final layout, and a draw. Read it again after each call to `setData()`. The promise rejects on required asset errors or a timeout. After handling an error, you can start another update to retry.
 
+## Name finish and light animation {#name-finish}
+
+Yu-Gi-Oh!, Series 2 and Rush Duel share `NameFinishData`. The examples use plain ink by default. Choose a foil finish in the [Playground](../playground/) and enable light animation to see the reflections move.
+
+| `nameFinish` | Name appearance |
+| --- | --- |
+| `''` | Plain ink in `nameColor` or the frame default |
+| `silver` | Silver foil for R or HR |
+| `gold` | Gold foil for UR or UTR |
+| `silver-prism` | Silver prismatic foil for SER or PSER |
+| `gold-prism` | Gold prismatic foil for 25th Anniversary names |
+| `red-prism` | Red prismatic foil for 20th Anniversary names |
+
+Set `nameFinish` independently of the card’s `rarity`. A foil finish supplies the base glyph color and a dark outline. Ruby color, spacing and horizontal compression stay the same. Clearing the finish restores `nameColor`. When both are empty, Yu-Gi-Oh! and Series 2 use black or white according to the frame. Rush Duel uses black.
+
+The `NameFinish` type covers the six values above. `resolveNameFinish(data)` returns the effective finish or an empty string for a missing or invalid value.
+
+The experimental `animateLight` option defaults to `false`. When enabled, the reflection sweeps down and to the right in a continuous four-second loop. On all three prismatic finishes, individual facets flash in succession as the highlight passes. Turning it off restores static front lighting. Await `card.ready` after changing settings. Animation frames reuse the same readiness promise.
+
+```ts
+import { resolveNameFinish } from 'yugioh-card';
+
+card.setData({ nameFinish: 'silver-prism', animateLight: true });
+await card.ready;
+resolveNameFinish(card.data); // 'silver-prism'
+
+card.setData({ nameFinish: '' });
+await card.ready;
+```
+
+Browser PNG exports capture a single frame. Disable animation for repeatable output. Node.js always uses static front lighting. Destroying the card stops animation.
+
 ## Export and cleanup with Leafer {#export-and-destroy}
 
 `card.leafer` is the Leafer instance that renders the card. It provides both `export()` and `destroy()`.

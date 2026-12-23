@@ -30,11 +30,10 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `language` | `enum` | `'jp'` | `jp` 日文 |
 | `textStylePreset` | `enum` | `''` | 字体与文字排版预设。`''` 使用语言默认样式，`custom1` 和 `custom2` 使用对应的自定义预设 |
 | `name` | `string` | `''` | 卡名 |
-| `nameColor` | `string` | `''` | 卡名颜色，空字符串用默认色 |
+| `nameColor` | `string` | `''` | 普通印色，空字符串使用卡框默认色 |
+| `nameFinish` | `enum` | `''` | [卡名材质](../index.md#name-finish)。`''`、`silver`、`gold`、`silver-prism`、`gold-prism`、`red-prism` |
+| `animateLight` | `boolean` | `false` | 实验性流光动画。浏览器中生效，普通印色保持静止 |
 | `nameTextAlign` | `enum` | `'left'` | `left` 左对齐、`center` 居中、`right` 右对齐 |
-| `applyNameGradient` | `boolean` | `false` | 启用卡名渐变 |
-| `nameGradientColor1` | `string` | `'#999999'` | 卡名渐变起始色 |
-| `nameGradientColor2` | `string` | `'#ffffff'` | 卡名渐变结束色 |
 | `cardLayout` | `enum` | `'monster'` | `monster` 怪兽、`spell` 魔法、`trap` 陷阱 |
 | `attribute` | `enum` | `'dark'` | 怪兽属性可选 `dark` 暗、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 风、`divine` 神、`''` 隐藏属性 |
 | `spellTrapIcon` | `enum` | `''` | `''` 无图标、`equip` 装备、`field` 场地、`quick-play` 速攻、`ritual` 仪式、`continuous` 永续、`counter` 反击 |

@@ -33,7 +33,9 @@ Import `RushDuelCard` from `yugioh-card`. Pass card fields in the constructor's 
 | --- | --- | --- | --- |
 | `language` | `enum` | `'sc'` | `sc` Simplified Chinese, `jp` Japanese |
 | `name` | `string` | `''` | Card name |
-| `nameColor` | `string` | `''` | Name color. Empty uses the default |
+| `nameColor` | `string` | `''` | Ink color. An empty string uses black |
+| `nameFinish` | `enum` | `''` | [Name finish](../index.md#name-finish). `''`, `silver`, `gold`, `silver-prism`, `gold-prism`, `red-prism` |
+| `animateLight` | `boolean` | `false` | Experimental light animation in browsers. Ink stays still |
 | `cardLayout` | `enum` | `'monster'` | `monster` Monster, `spell` Spell, `trap` Trap |
 | `attribute` | `enum` | `'dark'` | Monster Attributes include `dark` DARK, `light` LIGHT, `earth` EARTH, `water` WATER, `fire` FIRE, `wind` WIND, `divine` DIVINE, `''` Hide the Attribute |
 | `spellTrapIcon` | `enum` | `''` | `''` No icon, `equip` Equip, `field` Field, `quick-play` Quick-Play, `ritual` Ritual, `continuous` Continuous, `counter` Counter |

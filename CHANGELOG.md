@@ -1,5 +1,11 @@
 ## Changelog
 
+### 未发布
+
+- 游戏王、第 2 期和超速决斗支持普通印色、银箔、金箔及银、金、红三种碎光卡名。`nameFinish` 与 `rarity` 独立。箔面自带深色描边，清空材质后使用 `nameColor` 或卡框默认色
+- 新增实验性 `animateLight`，可在 Playground 开启或关闭单向循环的流光动画。三种碎光的彩色切面随光带经过依次闪亮
+- 移除 `applyNameGradient`、`nameGradientColor1`、`nameGradientColor2`。镜碎卡名可改用 `nameFinish: 'silver-prism'`
+
 ### 2.0.0-beta.11
 
 _2026-12-22_

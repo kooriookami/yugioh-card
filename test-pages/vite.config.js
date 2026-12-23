@@ -11,6 +11,8 @@ export default defineConfig(environment => mergeConfig(projectConfig(environment
   resolve: { dedupe: ['vue'] },
   optimizeDeps: {
     entries: ['play/index.html', '**/__tests__/browser/*.html', 'tools/perf/browser.html'],
+    // 编辑器和独立消费项目必须各自解析本地库，不能共用预构建的其中一份。
+    exclude: ['yugioh-card'],
     force: true,
   },
   server: { host: '127.0.0.1', port: 5175, open: '/test-pages/' },

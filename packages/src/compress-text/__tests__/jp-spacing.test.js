@@ -563,10 +563,10 @@ test('small font fallback and external scale update both logical and drawn posit
   const scaled = make(t, { ...data, scaleX: 1.5, scaleY: 2 });
   close(scaled.bounds.width, text.bounds.width * 1.5);
   close(scaled.bounds.height, text.bounds.height * 2);
-  text.set({ height: 200, gradient: true, color: '#f00', strokeWidth: 1 });
+  text.set({ height: 200, color: '#f00', strokeWidth: 1 });
   const nodes = children(text.rubyList[0]);
-  assert.ok(nodes.every(node => node.fontSize === 38 && node.fill.type === 'linear' && node.stroke));
-  close(nodes[0].x + nodes[0].fill.from.x, nodes[1].x + nodes[1].fill.from.x);
+  assert.ok(nodes.every(node => node.fontSize === 38 && node.fill === '#f00' && node.stroke === '#f00'));
+  close(text.rubyList[0].width, text.rubyList[0].bodyRun.width * text.rubyList[0].rubyNode.scaleX);
 });
 
 test('trimmed and native single-glyph renders have identical ink pixels', async () => {

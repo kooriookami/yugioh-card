@@ -232,20 +232,18 @@ test('CompressText keeps unresolvable one-line height readable and stops searchi
   assert.ok(updateTextScaleCount < 40);
 });
 
-test('CompressText gradient styling is applied to ruby nodes', () => {
+test('body and annotation colors remain independent', t => {
   const instance = new CompressText({
     ...baseConfig,
     text: '[魔(ま)][法(ほう)]カード',
     width: 220,
-    gradient: true,
+    color: '#333333',
+    rtColor: '#aabbcc',
   });
-  const rubyNode = instance.rubyList[0].rubyNode;
-
-  assert.equal(rubyNode.stroke, 'rgba(0, 0, 0, 0.6)');
-  assert.equal(rubyNode.strokeAlign, 'outside');
-  assert.equal(rubyNode.fill.type, 'linear');
-  assert.equal(rubyNode.fill.stops.length, 5);
-  assert.equal(rubyNode.shadow.color, 'rgba(0, 0, 0, 0.6)');
+  t.after(() => instance.destroy());
+  const { ruby, rt } = instance.flatItemList[0];
+  assert.equal(ruby.rubyNode.fill, '#333333');
+  assert.equal(rt.rtNode.fill, '#aabbcc');
 });
 
 test('CompressText compresses wide annotations before reserving their remaining width', t => {

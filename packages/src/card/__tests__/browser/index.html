@@ -93,7 +93,9 @@ const options = {
   data: { name: 'Blue-Eyes White Dragon', language: 'en', monsterTypeLine: 'Beast-Warrior / Pendulum / Tuner / Effect', cardText: 'A visible fallback preview while fonts and images are loading.', artwork: '/ready-resources/photo.jpg', cardNumber: 'READY-EN001', password: '89631139', renderScale: 0.2 },
 };
 const a = new ObservedCard({ ...options, view: 'a' });
-const b = new ObservedCard({ ...options, view: 'b' });
+const b = new ObservedCard({ ...options, view: 'b', data: { ...options.data, nameFinish: 'silver-prism' } });
+const plate = () => b.nameNode.group.children.find(node => node.tag === 'Canvas');
+const fallbackPlate = plate();
 class FailedMaskCard extends FieldCenterCard {
   drawArtworkMask() { super.drawArtworkMask(); this.artworkMaskNode.url = '/ready-resources/missing-mask.png'; }
 }
@@ -138,10 +140,32 @@ async function start() {
     await release('photo');
     await Promise.all([a.ready, b.ready]);
     check(state === 'ready' && a.leafer.imageReady && b.leafer.imageReady, '两张卡片的资源、排版和实际渲染全部完成');
+    check(fallbackPlate?.destroyed && plate() && a.nameNode.bounds.width === b.nameNode.bounds.width, '字体加载后替换镜碎蒙版，母字宽度与普通卡名一致');
     const counts = await (await fetch(`${controlOrigin}/ready-test/counts`)).json();
     window.readyTest.coldFontFiles = Object.keys(counts).filter(file => file.endsWith('.woff2'));
     check(counts['yugioh/font/font-list.json'] === 1 && counts['yugioh/font/ygo-en-italic.woff2'] === 1 && window.readyTest.coldFontFiles.every(file => counts[file] === 1), '并发卡片共用真实字体请求');
     check(!counts['yugioh/font/ygo-kr.woff2'] && !counts['yugioh/font/ygo-jp.woff2'] && !counts['yugioh/font/ygo-sc.woff2'], '英文首屏只请求当前卡片使用的字体');
+    const namePixels = () => document.querySelector('#b canvas').getContext('2d').getImageData(20, 18, 210, 32).data;
+    // 整卡缩至 0.2 倍时，浏览器全量绘制与局部重绘的色道舍入可能相差 1。
+    const different = (left, right) => left.some((value, index) => Math.abs(value - right[index]) > 1);
+    const staticName = namePixels(), surface = plate(), group = b.nameNode.group;
+    const staticFoil = surface.canvas.view.toDataURL();
+    b.setData({ animateLight: true });
+    const animatedReady = b.ready;
+    await animatedReady;
+    const beforeAnimation = b.drawCount;
+    await waitFor(() => different(staticName, namePixels()));
+    check(b.ready === animatedReady && b.drawCount === beforeAnimation && b.nameNode.group === group && plate() === surface,
+      '流光改变实际画布像素，持续复用排版、材质层和 ready');
+    const frame = await b.leafer.export('png', { screenshot: true });
+    check(frame.data.startsWith('data:image/png;base64,'), '动画中可以导出静态 PNG');
+    b.setData({ animateLight: false });
+    await b.ready;
+    await new Promise(requestAnimationFrame);
+    check(surface.canvas.view.toDataURL() === staticFoil && !different(staticName, namePixels()), '停用流光后恢复正面光下的静态箔面');
+    b.setData({ nameFinish: '', animateLight: true });
+    await b.ready;
+    check(surface.destroyed && !plate(), '恢复普通印色时释放材质画布');
     const old = a.ready, draws = a.drawCount;
     a.setData({ name: 'Cached synchronous update' });
     check(a.nameNode.text === 'Cached synchronous update' && a.drawCount === draws + 1 && a.ready !== old, '缓存后的 setData 同步更新节点并建立新 Promise');
@@ -209,7 +233,7 @@ async function start() {
       try {
         await document.fonts.ready;
         await new Promise(requestAnimationFrame);
-        const measured = () => text.flatItemList[0][part].originalWidth;
+        const measured = () => part === 'rt' ? text.flatItemList[0].rt.width : text.flatItemList[0].ruby.originalWidth;
         const before = measured();
         let layouts = 0;
         const compress = text.compressText.bind(text);

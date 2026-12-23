@@ -1,7 +1,8 @@
 import type { ILeafer, ILeaferInputData, IRect } from '@leafer-ui/interface';
-import { Text, Leafer, useCanvas } from 'leafer-unified';
+import { Text, Leafer, LeaferEvent, useCanvas } from 'leafer-unified';
 import { isBrowser, isNode } from '../utils/index.ts';
 import { getBrowserCardFonts, getNodeFontResource, type SkiaCanvas } from '../utils/font-loader.ts';
+import { CardLight } from './light.ts';
 import { CardReadiness } from './readiness.ts';
 
 const fontPathMap: Partial<Record<string, string>> = {
@@ -36,6 +37,7 @@ export class Card<TData extends object = object> {
   view: CardOptions<TData>['view'] | null = null;
   resourcePath: CardOptions<TData>['resourcePath'] | null = null;
   skia: SkiaCanvas | null | undefined = null;
+  protected readonly light = new CardLight();
   private _readiness: CardReadiness;
 
   constructor(data: CardOptions<TData> = {}) {
@@ -84,6 +86,7 @@ export class Card<TData extends object = object> {
         width: this.cardWidth,
         height: this.cardHeight,
       });
+      this.leafer.on(LeaferEvent.END, () => this.light.destroy());
     } catch (error) {
       this._readiness.finish(error);
       this._readiness.destroy();

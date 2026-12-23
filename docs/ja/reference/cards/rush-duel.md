@@ -33,7 +33,9 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | --- | --- | --- | --- |
 | `language` | `enum` | `'sc'` | `sc` 簡体字中国語、`jp` 日本語 |
 | `name` | `string` | `''` | カード名 |
-| `nameColor` | `string` | `''` | カード名の色。空文字列で既定色 |
+| `nameColor` | `string` | `''` | 通常印刷の色。空文字列で黒を使用 |
+| `nameFinish` | `enum` | `''` | [カード名の加工](../index.md#name-finish)。`''`、`silver`、`gold`、`silver-prism`、`gold-prism`、`red-prism` |
+| `animateLight` | `boolean` | `false` | 光を動かす実験機能。ブラウザでのみ有効。通常印刷では動かない |
 | `cardLayout` | `enum` | `'monster'` | `monster` モンスター、`spell` 魔法、`trap` 罠 |
 | `attribute` | `enum` | `'dark'` | モンスターの属性は `dark` 闇、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 風、`divine` 神、`''` 属性を非表示 |
 | `spellTrapIcon` | `enum` | `''` | `''` アイコンなし、`equip` 装備、`field` フィールド、`quick-play` 速攻、`ritual` 儀式、`continuous` 永続、`counter` カウンター |

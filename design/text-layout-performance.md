@@ -16,8 +16,8 @@
 | --- | --- | --- |
 | 值相同，字体版本未变 | 保留原排版 | 新数组按内容比较时仅适用于 `compressSegments` 等明确处理的配置 |
 | 只改 `x`、`y`、`visible`、`zIndex` | 更新容器 | 文字 Group 和局部坐标保持不变 |
-| 只改 `color`、`rtColor`，或同时移动容器 | 无渐变且两种颜色都是字符串时执行 `updateColors()` | 正文、逐字绘制的字形、成组注音都要更新。有描边的注音仍取正文颜色作描边 |
-| 文字、字宽、字号、行距、段落策略等发生变化 | 调用 `compressText()` | 重建断行和注音位置。渐变文字改色也走完整流程 |
+| 只改 `color`、`rtColor`，或同时移动容器 | 两种颜色都是字符串时执行 `updateColors()` | 正文、逐字绘制的字形、成组注音都要更新。有描边的注音仍取正文颜色作描边 |
+| 文字、字宽、字号、行距、段落策略等发生变化 | 调用 `compressText()` | 重建断行和注音位置。复杂填充改色也走完整流程 |
 | 绘制上下文的 `fontVersion` 改变 | 即使 `set({})` 也重排 | 排除沿用 fallback 字体宽度的可能 |
 
 `set` 只处理传入的键。普通属性显式传 `null` 或 `undefined` 会取默认值，省略则保留现值。`compressSegments` 先规范化为去重、升序的正整数。`jpTitle`、`jpParagraph`、`punctuationTrim`、`sideBearingMode` 各自比较内部配置，段落选项检查 `material`、`pendulum` 和 `shrink`。
@@ -31,6 +31,7 @@
 | `getParseList` 中的 `parsedTexts` | 每实例只记最近的原文。首次解析只记文本，第二次排同文时保存词元，之后从词元重建 `TextItem`。换文覆盖，销毁清除 | 单次输入省去额外副本。节点、临时缩放和换行位置不会污染下一次排版 |
 | `findLargestFittingTextFragment` 和 `fittingEnds` | 采用默认测量方法时，以选中的片段对象为键保存字素结束位置 | 继续拆长词时省去重复分段，仍按真实文本测量前缀 |
 | `relayoutBody` 与行尾查找 | 默认顺序布局中从最近放置的索引向前找，重排时重置并恢复被隐藏的尾空格 | 避免每行从整段末尾开始扫描。直接调用或改写辅助方法时保留保守查找 |
+| [卡名材质](name-finish.md) | 按本轮文字组保存字形蒙版生成的压边、切面和绘制缓冲区。更新光向只改变笔画颜色 | 改变材质或光向无需重做字距和注音，换字体时随排版重建 |
 | [高度试排](../packages/src/compress-text/layout/trial-layout.ts) | `findScaleXForHeight` 的候选倍率用数值计算高度，最终布局再写节点 | 试排次数不等于实际绘制次数。改写相关方法时需要保留完整布局路径 |
 | [字形度量](../packages/src/compress-text/glyph-metrics.ts) 和 [字形轮廓](../packages/src/compress-text/glyph-profile.ts) | 结合实际加载的字体记录复用字形信息 | 同名字体可能来自不同资源目录，换字体后必须重新确定度量 |
 

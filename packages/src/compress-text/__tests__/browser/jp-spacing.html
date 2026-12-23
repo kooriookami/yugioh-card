@@ -202,10 +202,11 @@ try {
     view.add(text); samples.push(text);
   }
   samplesReady.value = true;
-  const mixed = make('[日12,.　あ(X)]', 'title', { gradient: true, letterSpacing: 2 });
+  const mixed = make('[日12,.　あ(X)]', 'title', { color: '#28496a', letterSpacing: 2 });
   const nodes = mixed.rubyList[0].rubyNode.children;
-  check(nodes.map(node => node.text).join('|') === '日|12,.　|あ' && nodes.every(node => node.fill.type === 'linear'), '混合文字保留西文段、全角空格和渐变');
-  check(equal(nodes[0].x + nodes[0].fill.from.x, nodes[1].x + nodes[1].fill.from.x), '子字形使用共同的渐变坐标');
+  check(nodes.map(node => node.text).join('|') === '日|12,.　|あ' && nodes.every(node => node.fill === '#28496a'), '混合文字保留西文段、全角空格和字色');
+  mixed.set({ color: '#7c3d15' });
+  check(nodes.every(node => node.fill === '#7c3d15'), '子字形在原位一起改色');
   const exports = [];
   for (const card of cards) {
     const modern = card instanceof YugiohCard;

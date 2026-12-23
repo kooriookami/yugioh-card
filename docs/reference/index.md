@@ -26,6 +26,38 @@
 
 `await card.ready` 等待当前卡片所需的字体、图片、最终排版和一次绘制。每次 `setData()` 后重新读取。必需资源出错或超时时，Promise 会拒绝。处理错误后，可以发起一次新的更新重试。
 
+## 卡名材质与流光 {#name-finish}
+
+游戏王、第 2 期和超速决斗共用 `NameFinishData`。示例卡默认使用普通印色。在 [Playground](../playground/) 选择箔面后，可开启流光动画观察反射。
+
+| `nameFinish` | 卡名字面 |
+| --- | --- |
+| `''` | 普通印色，沿用 `nameColor` 或卡框默认色 |
+| `silver` | 银箔，适合 R、HR |
+| `gold` | 金箔，适合 UR、UTR |
+| `silver-prism` | 银色碎光，适合 SER、PSER |
+| `gold-prism` | 金色碎光，适合 25 周年字面 |
+| `red-prism` | 红色碎光，适合 20 周年字面 |
+
+`nameFinish` 和卡面罕贵度 `rarity` 分开设置。选择箔面时，材质决定母字颜色并自动加深描边，注音颜色、字距与横压保持原样。清空材质会恢复 `nameColor`。两者都为空时，游戏王和第 2 期按卡框选择黑色或白色，超速决斗使用黑色。
+
+`NameFinish` 包含表中六个值。`resolveNameFinish(data)` 返回实际使用的材质，缺省或无效时返回空字符串。
+
+实验选项 `animateLight` 默认为 `false`。开启后，箔面反光持续向右下方移动，每四秒循环一次。银、金、红三种碎光的彩色切面会随光带经过依次闪亮。关闭后恢复静态正面光。切换动画或材质后照常等待 `card.ready`，后续动画帧共用同一个就绪周期。
+
+```ts
+import { resolveNameFinish } from 'yugioh-card';
+
+card.setData({ nameFinish: 'silver-prism', animateLight: true });
+await card.ready;
+resolveNameFinish(card.data); // 'silver-prism'
+
+card.setData({ nameFinish: '' });
+await card.ready;
+```
+
+浏览器导出的 PNG 是单帧。需要固定结果时先关闭动画。Node.js 始终按静态正面光渲染。销毁卡片会停止动画。
+
 ## Leafer 导出和销毁 {#export-and-destroy}
 
 `card.leafer` 是当前卡片的 Leafer 实例。导出和销毁都通过这个实例调用。

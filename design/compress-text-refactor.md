@@ -10,7 +10,7 @@
 
 | 要改的内容 | 对外字段 | 进入渲染器的位置 |
 | --- | --- | --- |
-| 名称、颜色、对齐、渐变 | `name`、`nameColor`、`nameTextAlign`、`applyNameGradient`、`nameGradientColor1`、`nameGradientColor2` | `drawName` 设置卡名容器和渐变，名称样式决定是否走日文单行适配 |
+| 名称、颜色、对齐、材质 | `name`、`nameColor`、`nameTextAlign`、`nameFinish`、`animateLight` | `drawName` 传入名称样式，`setCardName` 根据母字排版生成[材质层](name-finish.md) |
 | 文本框与排版 | `cardText`、`cardTextAlign`、`compressCardTextSegments` | `drawCardText` 传入 `text`、`textAlign` 和 `compressSegments`。选择有无类型行或魔陷的起点，再扣除实际占用高度 |
 | 灵摆区 | `pendulumEffect`、`pendulumScale` | `drawPendulumEffect` 与 `drawPendulumScale` 分开。效果栏不接收主正文的指定段列表 |
 | 文字大小和描边 | `bodyTextFontSizeScale`、`bodyTextStrokeWidth` | 主正文和灵摆效果共用倍率。描边还传给种族类型行，对应注音也有 `rtStrokeWidth` |
@@ -29,7 +29,7 @@
 | 先测正文 | `createRubyNode` → `applyOverflowFallback` | 用真实宽度决定是否拆超宽纯文本，得到最终的相邻项关系 |
 | 再测读音 | `createRuby` 内计算 `pairGapEm`、创建 `rtNode`、`fitAnnotationWidths`、`relayoutBody` | 母字与读音的试排宽度、初步行数和位置 |
 | 选择布局 | `#layoutJpParagraphs` 或 `compressRuby` → `alignRuby` | 成功的日文整段方案已定位正文和读音。其余情况先定正文位置，再用 `#layoutJpReadings` 或 `placeRt` |
-| 输出 | `createGradient` → `createBounds` → `add` | 最终样式、逻辑边界和子节点。随后卡片收集实际可见资源 |
+| 输出 | `createBounds` → `add` | 最终样式、逻辑边界和子节点。随后卡片收集实际可见资源 |
 
 正文在前，读音在后，原因是超宽回退会改变谁与谁相邻。断行前就把字偶距或读音位置写死，换行后容易把上一行的间隔带到行首。
 
@@ -85,7 +85,7 @@
 
 ## 公开参数的含义
 
-字段按渲染职责命名。`cardText` 可容纳召唤条件、效果或背景文字。`monsterTypeLine` 表达完整的「龙族／灵摆／效果」，`cardLayout` 选择版式，`monsterFrame` 选择底框。`show…` 控制显隐，`applyNameGradient`、`roundCorners` 和 `renderBackSide` 描述绘制行为。`cardNumber` 和 `password` 分别保存印刷编号和密码，后者用字符串保留前导零。
+字段按渲染职责命名。`cardText` 可容纳召唤条件、效果或背景文字。`monsterTypeLine` 表达完整的「龙族／灵摆／效果」，`cardLayout` 选择版式，`monsterFrame` 选择底框。`show…` 控制显隐，`animateLight`、`roundCorners` 和 `renderBackSide` 描述绘制行为。`cardNumber` 和 `password` 分别保存印刷编号和密码，后者用字符串保留前导零。
 
 - `bodyTextFontSizeScale` 影响文字测量和换行，`renderScale` 缩放整张卡片。
 - `compressCardTextSegments: [1]` 选择首个显式段，`[]` 表示未指定。段号与自动折出的视觉行号相互独立。

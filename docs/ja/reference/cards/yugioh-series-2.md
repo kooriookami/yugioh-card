@@ -30,11 +30,10 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `language` | `enum` | `'jp'` | `jp` 日本語 |
 | `textStylePreset` | `enum` | `''` | フォントと文字組みのプリセット。`''` 言語の既定値、`custom1` カスタム1、`custom2` カスタム2 |
 | `name` | `string` | `''` | カード名 |
-| `nameColor` | `string` | `''` | カード名の色。空文字列で既定色 |
+| `nameColor` | `string` | `''` | 通常印刷の色。空文字列で枠に応じた既定色を使用 |
+| `nameFinish` | `enum` | `''` | [カード名の加工](../index.md#name-finish)。`''`、`silver`、`gold`、`silver-prism`、`gold-prism`、`red-prism` |
+| `animateLight` | `boolean` | `false` | 光を動かす実験機能。ブラウザでのみ有効。通常印刷では動かない |
 | `nameTextAlign` | `enum` | `'left'` | `left` 左揃え、`center` 中央揃え、`right` 右揃え |
-| `applyNameGradient` | `boolean` | `false` | カード名にグラデーションを適用 |
-| `nameGradientColor1` | `string` | `'#999999'` | カード名のグラデーションの開始色 |
-| `nameGradientColor2` | `string` | `'#ffffff'` | カード名のグラデーションの終了色 |
 | `cardLayout` | `enum` | `'monster'` | `monster` モンスター、`spell` 魔法、`trap` 罠 |
 | `attribute` | `enum` | `'dark'` | モンスターの属性は `dark` 闇、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 風、`divine` 神、`''` 属性を非表示 |
 | `spellTrapIcon` | `enum` | `''` | `''` アイコンなし、`equip` 装備、`field` フィールド、`quick-play` 速攻、`ritual` 儀式、`continuous` 永続、`counter` カウンター |

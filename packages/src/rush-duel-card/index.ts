@@ -1,5 +1,6 @@
 import type { IGroup, IImage, ILeafer, IRect } from '@leafer-ui/interface';
 import { Group, Image, Rect, Text } from 'leafer-unified';
+import { nameDefaults, setCardName, type NameFinishData } from '../card/name-finish.ts';
 import { Card, type CardOptions } from '../card/index.ts';
 import { leaferVisibility } from '../utils/index.ts';
 import type { RushDuelStyle } from '../card/style-types.ts';
@@ -7,7 +8,7 @@ import { CompressText } from '../compress-text/index.ts';
 import scStyle from './style/sc-style.ts';
 import jpStyle from './style/jp-style.ts';
 
-export interface RushDuelCardData {
+export interface RushDuelCardData extends NameFinishData {
   language: 'sc' | 'jp';
   name: string;
   nameColor: string;
@@ -59,6 +60,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
     language: 'sc',
     name: '',
     nameColor: '',
+    ...nameDefaults,
     cardLayout: 'monster',
     attribute: 'dark',
     spellTrapIcon: '',
@@ -132,8 +134,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       this.nameNode = new CompressText({ rtFontFamily: 'rd-tip' });
       this.leafer.add(this.nameNode);
     }
-    this.nameNode.set({
-      text: this.data.name,
+    const foil = setCardName(this.nameNode, this.data, {
       fontFamily: name.fontFamily,
       fontSize: name.fontSize,
       letterSpacing: name.letterSpacing || 0,
@@ -146,6 +147,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       y: name.top,
       zIndex: 10,
     });
+    this.light.update(this.data, foil);
   }
 
   drawAttribute() {

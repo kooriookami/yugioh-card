@@ -86,6 +86,8 @@ try {
 
 Leafer 的资源队列跨实例共享，其他卡的任务可能延迟本卡视图完成。显式预载可以把资源任务加入 `Resource.tasker`。**不能把整个 `card.ready` 放进该队列**，否则队列等待视图，视图又等待队列清空。升级引擎后应重测这条边界。
 
+[卡名箔面](name-finish.md)与母字在同一次同步绘制中生成。透明母字保留字体依赖，字体版本改变后按新布局重建箔面。`animateLight` 的逐帧重绘不进入 `update()`，等待 `ready` 不需要等一个动画周期。`LeaferEvent.END` 同时停止本卡的光照时钟。
+
 ## 9. 失败、超时与恢复
 
 错误构造见 [resource-error.ts](../packages/src/utils/resource-error.ts)。`check()` 优先检查当前已知失败，例如清单仍在加载时，已失败的必需图片也能立刻结束等待。
@@ -116,12 +118,12 @@ Leafer 的资源队列跨实例共享，其他卡的任务可能延迟本卡视�
 | --- | --- |
 | 等待中更新、超时、同步失败和销毁 | [readiness.test.js](../packages/src/card/__tests__/readiness.test.js) 与 [resources.test.js](../packages/src/card/__tests__/resources.test.js) |
 | 清单、字体注册、同名替换和独立文本 | [font-loader.test.js](../packages/src/utils/__tests__/font-loader.test.js)、[font-registration.test.js](../packages/src/card/__tests__/font-registration.test.js)、[browser-fonts.test.js](../packages/src/compress-text/__tests__/browser-fonts.test.js) |
-| 真实 Skia 和五种卡片导出 | [node-render.test.js](../packages/src/card/__tests__/node-render.test.js) |
+| 真实 Skia、五种卡片导出、箔面描边与光向 | [node-render.test.js](../packages/src/card/__tests__/node-render.test.js) · [name-finish.test.js](../packages/src/card/__tests__/name-finish.test.js) |
 | 切换、卸载、实际失败和重复点击 | [export-image.test.js](../src/components/__tests__/export-image.test.js) |
 
 运行 `pnpm test` 检查上述回归。浏览器运行 `pnpm test:pages`，从[测试首页](../test-pages/index.html)打开以下两个页面。[受控服务](../packages/src/card/__tests__/browser/server.mjs) 负责按信号释放资源。
 
-1. [就绪测试](../packages/src/card/__tests__/browser/index.html) 的路由是 `/ready-fixture`。先观察备用字体，待状态为 `waiting` 后点击释放并验证。检查真实 FontFace、测量变化、失败重试、销毁和 PNG，最终读取 `body[data-test-state]`。
+1. [就绪测试](../packages/src/card/__tests__/browser/index.html) 的路由是 `/ready-fixture`。先观察备用字体，待状态为 `waiting` 后点击释放并验证。检查真实 FontFace、母字和注音测量、箔面替换、动画中导出与停用复原、失败重试和销毁，最终读取 `body[data-test-state]`。
 2. [导出取消测试](../src/components/__tests__/browser/export.html) 的路由是 `/export-fixture`。先点导出，再切换卡片或卸载并释放资源。旧请求不应增加错误提示。此页以交互观察为准，`released` 只表示已释放清单。
 
 相关引擎接口可查 [FontFaceSet.ready](https://developer.mozilla.org/en-US/docs/Web/API/FontFaceSet/ready)、[Leafer 视图](https://www.leaferjs.com/ui/reference/display/Leafer.html) 和 [资源队列](https://www.leaferjs.com/ui/reference/resource/Resource.html)。

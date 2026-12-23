@@ -105,7 +105,7 @@ D = min(前字右侧空白(y) + 后字左侧空白(z) + 0.75 × |y − z|)
 [CompressText.#layoutJpParagraphs](../packages/src/compress-text/compress-text.ts) 在初步断行之后判断。以下任一条件不满足时，落回[通用压缩和对齐](compress-text-height-fix.md)。这条回退仍可保留光学单字和字偶距。
 
 1. 实例是默认 `CompressText`，存在 `jpParagraph`、`optical` 模式和可用的轮廓间距解析器。宽高已给出，初排视觉行数多于显式段数。
-2. 使用两端对齐，未强制末行对齐，也未指定压缩段。没有自定义的字距、词距、注音字距、描边、渐变或固定注音倍率。
+2. 使用两端对齐，未强制末行对齐，也未指定压缩段。没有自定义的字距、词距、注音字距、描边或固定注音倍率。
 3. [measureSegment](../packages/src/compress-text/layout/jp-effect.ts) 能逐字得到正的逻辑宽度。原生单字可沿用实测宽度，例如 `K9` 中的 `9`。多字原生塑形段、空白、零宽控制符和多码点组合字会让整段方案退出。
 4. 所有显式段和每行读音均能排下。`planRows` 先保存方案，`layoutJpEffect` 在全体成功后才写入节点。任何一行无解都不会留下半套坐标。
 

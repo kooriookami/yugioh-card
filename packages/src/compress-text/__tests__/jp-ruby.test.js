@@ -58,12 +58,12 @@ test('indivisible Japanese names fit the attribute frame before distributing rea
   };
   check();
   close(span(title.flatItemList[0]), 959, 6);
-  card.setData({ name: '[鉄獣式撃滅兵装(トライブリゲード・アームズ)]“[Mouser(マウザー)]”', applyNameGradient: true, nameTextAlign: 'right' });
+  card.setData({ name: '[鉄獣式撃滅兵装(トライブリゲード・アームズ)]“[Mouser(マウザー)]”', nameFinish: 'silver-prism', nameTextAlign: 'right' });
   await card.ready;
   check();
   assert.equal(find(title, 'Mouser').rt.rtNode.scaleX, 1);
   assert.match((await card.leafer.export('png', { screenshot: true })).data, /^data:image\/png;base64,/);
-  card.setData({ name: '[世(せ)]', nameTextAlign: 'center', applyNameGradient: false });
+  card.setData({ name: '[世(せ)]', nameTextAlign: 'center', nameFinish: '' });
   await card.ready;
   close(title.lastSegmentScaleX, 1);
   close(find(title, '世').rt.rtNode.x, title.width / 2);
