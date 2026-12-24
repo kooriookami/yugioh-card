@@ -67,7 +67,13 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 
 ### Parallel films {#parallel}
 
-`npr` adds a single film with intersecting rows and columns of reflective dots to a standard card. The three Duel Terminal patterns use staggered dots, irregular shards or hollow squares. All four keep the original frame. Stars and attributes reflect the film only. Use `animateLight` for motion and set `nameFinish` separately to style the name.
+`npr`, `ser`, `pser` and `gser` share a cross pattern with fine vertical lines in the horizontal bands of light. `npr` covers the whole card, including the text box. `ser` applies the film only to the artwork and visible symbols, keeping the original frames. The three Duel Terminal patterns use staggered dots, irregular shards or hollow squares. `npr` and all three DT finishes keep the original frame. Stars and attributes reflect the film only.
+
+`pser` and `gser` leave effect text, battle stats and Pendulum Scale numbers clear. The film continues across attributes, Level and Rank stars, Pendulum diamonds, Spell/Trap icons and active Link Arrows. Each also has its own highlights. `pser` uses a silver border and artwork frame with warm gold text box trim. On Pendulum Cards, all its frames are silver. `gser` uses textured gold frames.
+
+`gr` uses smooth gold frames. Its attribute and stars have neutral white highlights over a warm gold base. The border and artwork frame of `hr` share the silver base of `pser` and add a holographic spectrum.
+
+Use `animateLight` for motion and set `nameFinish` separately to style the name.
 
 ```js
 card.setData({ rarity: 'npr', animateLight: true });

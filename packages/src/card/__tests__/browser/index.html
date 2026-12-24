@@ -45,7 +45,7 @@
 import { ElButton } from 'element-plus';
 import 'element-plus/es/components/button/style/css';
 import { createApp, h, ref } from 'vue';
-import { FieldCenterCard, YugiohCard } from '/packages/index.ts';
+import { FieldCenterCard, RushDuelCard, YugiohCard } from '/packages/index.ts';
 import { setRarity } from '/packages/src/card/rarity.ts';
 import { CompressText } from '/packages/src/compress-text/compress-text.ts';
 import { Leafer } from 'leafer-unified';
@@ -199,21 +199,28 @@ async function start() {
     check(artPixels().every((value, i) => Math.abs(value - staticBody[i]) <= 2), '缩小至 0.2 倍的预览画布恢复镜碎，容许两层混合的色道舍入');
     const alphaAt = (x, y) => b.leafer.children.find(node => node.tag === 'Canvas').context.getImageData(x, y, 1, 1).data[3];
     check(alphaAt(20, 830) === 255 && alphaAt(0, 0) === 0, '镜碎银底覆盖外边并保留透明圆角');
+    check(alphaAt(700, 1511) === 255 && !alphaAt(700, 1670), '镜碎的金属效果框围住未覆膜的正文纸面');
     b.setData({ rarity: 'gser' });
     await b.ready;
     check([102, 1290].every(x => alphaAt(x, 1526) === 255 && alphaAt(x, 1902) === 255 && !alphaAt(x, 1540)),
       '黄金碎闪覆盖效果框四角的凸起，内凹处仍显示原始纸面');
     // 合成到深色底上再比较，避免低透明度像素转换为非预乘颜色时放大舍入差。
-    const composite = () => {
-      const layer = b.leafer.children.find(node => node.tag === 'Canvas');
+    const composite = (card = b) => {
+      const layer = card.leafer.children.find(node => node.tag === 'Canvas');
+      const rush = card instanceof RushDuelCard;
       probe.globalCompositeOperation = 'copy';
       probe.fillStyle = '#222';
       probe.fillRect(0, 0, 240, 150);
       probe.globalCompositeOperation = 'source-over';
-      probe.drawImage(layer.canvas.view, 406, 652, 240, 150, 0, 0, 240, 150);
+      // 同时取外边、图框、效果框、属性、星星和卡图，覆盖三种合成路径。
+      probe.drawImage(layer.canvas.view, 0, 330, 240, 50, 0, 0, 240, 50);
+      probe.drawImage(layer.canvas.view, 72, 1495, 120, 50, 0, 50, 120, 50);
+      probe.drawImage(layer.canvas.view, 1163, 122, 120, 50, 120, 50, 120, 50);
+      probe.drawImage(layer.canvas.view, rush ? 106 : 506, rush ? 1330 : 260, 120, 50, 0, 100, 120, 50);
+      probe.drawImage(layer.canvas.view, 406, 652, 120, 50, 120, 100, 120, 50);
       return probe.getImageData(0, 0, 240, 150).data;
     };
-    for (const rarity of ['npr', 'dt-dot', 'dt-shard', 'dt-square', 'hr']) {
+    for (const rarity of ['gser', 'pser', 'ser', 'gr', 'npr', 'dt-dot', 'dt-shard', 'dt-square', 'hr']) {
       b.setData({ rarity });
       await b.ready;
       const film = setRarity(b);
@@ -226,6 +233,17 @@ async function start() {
     }
     b.setData({ rarity: '' });
     await b.ready;
+    const rush = new RushDuelCard({ ...options, data: {
+      language: 'sc', level: 8, rarity: 'pser', artwork: options.data.artwork,
+    } });
+    try {
+      await rush.ready;
+      const film = setRarity(rush);
+      film.paint(.13, 0);
+      const reference = composite(rush);
+      film.paint(.13, 1);
+      check(composite(rush).every((v, i) => Math.abs(v - reference[i]) <= 3), '超速决斗镜碎的银边、星面与卡图在同一光位颜色一致');
+    } finally { rush.leafer.destroy(true); }
     const old = a.ready, draws = a.drawCount;
     a.setData({ name: 'Cached synchronous update' });
     check(a.nameNode.text === 'Cached synchronous update' && a.drawCount === draws + 1 && a.ready !== old, '缓存后的 setData 同步更新节点并建立新 Promise');

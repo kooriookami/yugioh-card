@@ -5,7 +5,7 @@ import { type Canvas, ImageManager } from 'leafer-unified';
  * 沿 1394 × 2031 底图的金属内沿裁出原始颜色和明暗。保留框外的投影、黑色勾边与四角内凹。
  * 普通卡的效果栏在底框上，灵摆卡的图框、刻度和两个效果栏共用一张遮罩。
  */
-export function sampleFrame(canvas: Canvas, artworkMask: IImage, frame: IImage, pendulum: boolean, gold: boolean) {
+export function sampleFrame(canvas: Canvas, artworkMask: IImage, frame: IImage, pendulum: boolean, includeEffect: boolean) {
   const ctx = canvas.context;
   ctx.clearRect(0, 0, canvas.width!, canvas.height!);
 
@@ -34,7 +34,7 @@ export function sampleFrame(canvas: Canvas, artworkMask: IImage, frame: IImage, 
     stamp(artworkMask, 'evenodd');
   }
 
-  if (pendulum || gold) {
+  if (pendulum || includeEffect) {
     ctx.beginPath();
     const top = pendulum ? 352 : 1511;
     ctx.rect(82, top, 12, 1918 - top);

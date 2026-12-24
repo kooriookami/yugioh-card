@@ -43,6 +43,8 @@ export interface Film {
   table: Uint8ClampedArray;
   columns: number;
   extraOffset: number;
+  // 全息卡图占据表头，每个采样点使用三个相邻表项。金属框和图标各自只占一项。
+  hologramEntries?: number;
   index(x: number, y: number, rim: boolean, slope: number): number;
   illuminate(progress: number): void;
 }

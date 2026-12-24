@@ -6,6 +6,8 @@ import { RushDuelCard, YugiohCard } from '../../../index.ts';
 import { setRarity } from '../rarity.ts';
 import { prepareIconLight } from '../rarity-icons.ts';
 import { makeFilm } from '../rarity-light.ts';
+import { front, lightLane } from '../rarity-math.ts';
+import { polishedFrame } from '../rarity-metal.ts';
 import { collectResources } from '../resources.ts';
 
 const artwork = path.resolve('src/assets/image/blue-eyes.jpg');
@@ -80,7 +82,10 @@ test('rarity follows the visible symbols, frame, pendulum opening, and Rush Duel
   assert.equal(alpha(card, 687, 357), 255);
   card.setData({ rarity: 'pser', roundCorners: false });
   await card.ready;
-  assert.ok(alpha(card, 0, 0) > 0 && alpha(card, 34, 840) > 0 && alpha(card, 750, 1770) > 0);
+  assert.ok(alpha(card, 0, 0) > 0 && alpha(card, 34, 840) > 0);
+  assert.equal(alpha(card, 750, 1770), 0);
+  assert.equal(alpha(card, 750, 1420), 0);
+  assert.equal(alpha(card, 145, 1440), 0);
   card.setData({ rarity: 'rr' });
   await card.ready;
   assert.equal(plate(card), undefined);
@@ -90,9 +95,9 @@ test('rarity follows the visible symbols, frame, pendulum opening, and Rush Duel
   assert.ok(alpha(rd, 188, 1390) > 0, 'level badge overlaps the stats background');
 });
 
-test('PSER and GSER share neutral highlights across stars and the attribute without tinting its lettering', async t => {
+test('PSER, GSER and GR use neutral highlights on stars and attributes while GR retains its warm base', async t => {
   const card = create(t, YugiohCard, { attribute: 'light', renderScale: 0.27 });
-  for (const rarity of ['pser', 'gser']) {
+  for (const rarity of ['pser', 'gser', 'gr']) {
     card.setData({ rarity });
     await card.ready;
     const surface = setRarity(card);
@@ -112,12 +117,86 @@ test('PSER and GSER share neutral highlights across stars and the attribute with
     assert.ok(mean(1203, 291, 2) > mean(559, 291, 2) + 40);
     assert.ok(mean(1227, 160, 1) > dim + 10);
     assert.ok(pixels(1227, 150, 1).every(channel => channel >= 250));
-    // 比较同一光位下的区域平均色，给两种底膜的色差留出余量。
+    // 更换框色不影响十字膜与白光的混合。GR 的暖金底色降低了蓝色分量，主光经过时仍接近白色。
     const matchesHighlight = (x, y, rgb) => rgb.every((value, channel) => Math.abs(mean(x, y, channel) - value) < 5);
-    assert.ok(matchesHighlight(1203, 291, [214, 177, 143]), `${rarity} star`);
-    assert.ok(matchesHighlight(1227, 160, [200, 192, 180]), `${rarity} attribute`);
+    assert.ok(matchesHighlight(1203, 291, rarity === 'gr' ? [233, 180, 111] : [226, 181, 146]), `${rarity} star`);
+    assert.ok(matchesHighlight(1227, 160, rarity === 'gr' ? [208, 194, 168] : [209, 189, 180]), `${rarity} attribute`);
+    if (rarity === 'gr') {
+      surface.paint(.531, 0);
+      assert.ok(matchesHighlight(1203, 291, [217, 128, 32]));
+      assert.ok(matchesHighlight(1227, 160, [170, 151, 119]));
+    }
     surface.paint(1, 0);
     assert.deepEqual(pixels(1163, 96, 128), still);
+  }
+});
+
+test('SER and Rush Duel PSER use the NPR pattern at the same coordinates with their own masks', async t => {
+  // 留空卡图，排除原画明暗对覆盖率的影响。在横竖两道亮带相交处采样。
+  const ser = create(t, YugiohCard, { rarity: 'ser', artwork: '' });
+  const rush = create(t, RushDuelCard, { rarity: 'pser', artwork: '' });
+  await Promise.all([ser.ready, rush.ready]);
+  const film = makeFilm('npr', 1394, 2031);
+  const indices = Array.from({ length: 120 * 90 }, (_, i) =>
+    film.index(798.5 + i % 120, 807.5 + Math.floor(i / 120), false, 0));
+  for (const phase of [.13, .62, .99]) {
+    film.illuminate(phase);
+    for (const card of [ser, rush]) {
+      setRarity(card).paint(phase, 0);
+      const data = plate(card).context.getImageData(798, 807, 120, 90).data;
+      assert.ok(indices.every((j, i) => data[4 * i + 3] === film.table[4 * j + 3]), card.data.rarity);
+    }
+    for (const [x, y] of [[43, 820], [162, 820], [720, 144], [684, 1512], [700, 1740]]) {
+      assert.equal(alpha(ser, x, y), 0);
+    }
+    assert.equal(alpha(rush, 43, 820), 255);
+    const paper = plate(rush).context.getImageData(600, 1720, 160, 32).data;
+    const opacity = paper.filter((_, i) => i % 4 === 3);
+    assert.ok(opacity.some(a => a > 0) && opacity.every(a => a <= 80));
+  }
+});
+
+test('cross film stays registered on the attribute and star when their specular light has passed', () => {
+  const w = 1394, h = 2031;
+  const box = { x: 734, y: 52, width: 120, height: 120 };
+  const size = w * (box.y + box.height);
+  const icons = new Uint8ClampedArray(size * 4);
+  const samples = [];
+  for (let y = 100; y < 110; y++) {
+    for (let x = 774; x < 818; x++) {
+      const pixel = y * w + x;
+      icons[pixel * 4 + 3] = 255;
+      samples.push(pixel);
+    }
+  }
+  const reference = makeFilm('npr', w, h);
+  const at = (film, pixel) => film.index(pixel % w + .5, Math.floor(pixel / w) + .5, false, 0);
+  const indices = samples.map(p => at(reference, p));
+  reference.illuminate(.5);
+  const cases = [
+    ['pser', 'attribute'], ['gser', 'star'], ['ser', 'attribute'], ['ser', 'star'],
+    ['pser', 'rush-attribute'], ['pser', 'rush-star'],
+  ];
+  for (const [mode, kind] of cases) {
+    const film = makeFilm(mode, w, h, box.width * box.height);
+    const map = new Uint32Array(size), coverage = new Uint8ClampedArray(size).fill(255);
+    for (const p of samples) map[p] = at(film, p);
+    const paint = prepareIconLight([{ ...box, kind }], {
+      mode, width: w, height: h, map, coverage, icons, ground: icons, tone: null, table: film.table, extraOffset: film.extraOffset,
+    });
+    film.illuminate(.5);
+    paint(.5);
+    let glints = 0;
+    for (const [i, p] of samples.entries()) {
+      const k = indices[i] * 4;
+      // 取远离白字和球缘的纯黑底，反光等于同坐标膜色乘透明度。
+      const expected = Math.round(reference.table[k] * reference.table[k + 3] / 255);
+      const value = film.table[4 * map[p]];
+      if (kind.endsWith('attribute')) assert.equal(value, expected);
+      else assert.ok(value <= expected && value >= Math.floor(.88 * expected), '星尖只减弱同位置的膜色');
+      if (expected > 20) glints++;
+    }
+    assert.ok(glints > 0, mode);
   }
 });
 
@@ -205,6 +284,49 @@ test('gold follows all four raised corners, the recessed text opening and pendul
       }
     }
   }
+});
+
+test('OCG metal presets keep warm standard text trim, silver pendulum trim and uncovered effect paper', async t => {
+  const card = create(t, YugiohCard, { rarity: 'pser', pendulumScale: 8 });
+  function goldAt(x, y, width, height) {
+    const data = plate(card).context.getImageData(x, y, width, height).data;
+    let warmth = 0;
+    for (let i = 0; i < data.length; i += 4) warmth += data[i] - data[i + 2];
+    return warmth / (width * height) > 65;
+  }
+  for (const rarity of ['pser', 'gser']) {
+    for (const cardLayout of ['monster', 'pendulum']) {
+      card.setData({ rarity, cardLayout });
+      await card.ready;
+      const gold = rarity === 'gser';
+      const pendulum = cardLayout === 'pendulum';
+      for (const phase of [0, .35, .72]) {
+        setRarity(card).paint(phase, 0);
+        assert.equal(goldAt(100, 8, 1194, 30), gold);
+        assert.equal(goldAt(200, 355, 994, 8), gold);
+        assert.equal(goldAt(200, 1507, 994, 9), gold || !pendulum);
+        assert.ok(alpha(card, 102, 1523) >= 210 && alpha(card, 1290, 1902) >= 210);
+        assert.equal(alpha(card, 120, 1550), 0);
+        assert.equal(alpha(card, 1100, 1880), 0);
+        if (pendulum) {
+          assert.equal(goldAt(200, 1267, 994, 8), gold);
+          for (const x of [200, 1190]) {
+            assert.ok(alpha(card, x, 1350) >= 210);
+            assert.equal(goldAt(x - 3, 1300, 7, 180), gold);
+          }
+          for (const x of [145, 1250]) {
+            assert.ok(alpha(card, x, 1355) > 0);
+            assert.equal(alpha(card, x, 1440), 0);
+          }
+          assert.equal(alpha(card, 620, 1450), 0);
+        }
+      }
+    }
+  }
+  card.setData({ rarity: 'npr' });
+  await card.ready;
+  assert.ok(alpha(card, 700, 1700) > 0 && alpha(card, 620, 1450) > 0);
+  assert.ok(alpha(card, 695, 1511) < 255);
 });
 
 test('silver and gold prismatic frames keep a textured metal base throughout the light cycle', () => {
@@ -335,6 +457,26 @@ test('UR and SER pick out the visible spell icon, active arrows and colored scal
   shines(1207, 1320, 90, 68, .36);
   // 灵摆纸底略微透出下方的卡图，数字上没有菱形高光。
   assert.ok(alpha(card, 145, 1440) < 16, 'the scale number stays clear');
+});
+
+test('HR adds a shifting spectrum to the shared polished silver on the border and artwork frame', () => {
+  const w = 1394, h = 2031;
+  const silver = polishedFrame(w, h, 'silver');
+  const base = new Uint8ClampedArray(silver.count * 4);
+  const film = makeFilm('hr', w, h);
+  for (const [x, y] of [[1122.5, 22.5], [1232.5, 982.5]]) {
+    const i = 4 * film.index(x, y, true, 0), j = 4 * silver.index(x, y);
+    const phase = lightLane(x / w, y / h) - front;
+    const difference = offset => {
+      silver.illuminate(base, 0, phase + offset);
+      film.illuminate(phase + offset);
+      assert.equal(film.table[i + 3], 255);
+      return [0, 1, 2].map(c => film.table[i + c] - base[j + c]);
+    };
+    assert.ok(difference(.5).every(delta => Math.abs(delta) <= 2));
+    const lit = difference(.12);
+    assert.ok(Math.max(...lit) - Math.min(...lit) > 45);
+  }
 });
 
 test('HR shifts the artwork spectrum while retaining the metallic border and bare effect paper', async t => {

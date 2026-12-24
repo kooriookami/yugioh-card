@@ -58,3 +58,5 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `rarity` | `enum` | `''` | `''` 標準の仕上げ、`sr` スーパーレア、`rr` ラッシュレア、`pser` プリズマティックシークレットレア |
 | `roundCorners` | `boolean` | `true` | 角を丸める |
 | `renderScale` | `number` | `1` | カードの基準サイズに対する倍率 |
+
+`pser` は[遊戯王のノーマルパラレル](./yugioh.md#parallel)と同じ十字模様を使い、外枠は銀色になります。属性とレベルの星には個別のハイライトが入ります。テキスト欄は反射を抑え、攻撃力・守備力・マキシマム攻撃力の文字には反射がかかりません。

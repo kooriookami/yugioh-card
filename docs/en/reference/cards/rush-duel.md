@@ -58,3 +58,5 @@ Import `RushDuelCard` from `yugioh-card`. Pass card fields in the constructor's 
 | `rarity` | `enum` | `''` | `''` Default finish, `sr` Super Rare, `rr` Rush Rare, `pser` Prismatic Secret Rare |
 | `roundCorners` | `boolean` | `true` | Round the corners |
 | `renderScale` | `number` | `1` | Scale relative to native dimensions |
+
+`pser` uses the same cross pattern as [Normal Parallel in Yu-Gi-Oh!](./yugioh.md#parallel) with a silver outer border. The attribute and Level star have separate highlights. Reflections are softer in the text box and leave ATK, DEF and MAXIMUM ATK lettering clear.

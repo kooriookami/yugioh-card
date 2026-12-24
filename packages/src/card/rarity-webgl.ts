@@ -1,4 +1,5 @@
 import type { ICanvasContext2D } from '@leafer-ui/interface';
+import type { Film } from './rarity-math.ts';
 
 // 只在动画时加速最后的查色与混合。蒙版、切面和当前光向的颜色表与静态绘制共用。
 const vertex = `#version 300 es
@@ -15,19 +16,22 @@ uniform highp sampler2D coverage;
 uniform highp sampler2D tone;
 uniform highp sampler2D detail;
 uniform highp sampler2D palette;
-uniform bool hologram;
+uniform int hologramEntries;
+uniform bool embossed;
 uniform bool parallelFilm;
 out vec4 outputColor;
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   p.y = textureSize(facets, 0).y - 1 - p.y;
   float opacity = texelFetch(coverage, p, 0).r;
-  float lightness = hologram ? texelFetch(tone, p, 0).r : 0.0;
+  float lightness = embossed ? texelFetch(tone, p, 0).r : 0.0;
   int i = int(texelFetch(facets, p, 0).r);
   int w = textureSize(palette, 0).x;
   ivec2 cell = ivec2(i % w, i / w);
   vec4 color = texelFetch(palette, cell, 0);
-  if (lightness > 0.0) {
+  if (lightness > 0.0 && i >= hologramEntries) {
+    color.rgb = clamp(color.rgb + lightness - 128. / 255., 0., 1.);
+  } else if (lightness > 0.0) {
     vec4 art = texelFetch(detail, p, 0);
     vec4 base = texelFetch(palette, cell + ivec2(1, 0), 0);
     vec4 spectrum = texelFetch(palette, cell + ivec2(2, 0), 0);
@@ -68,7 +72,8 @@ function setup(width: number, height: number) {
   ['facets', 'coverage', 'tone', 'detail', 'palette'].forEach((name, i) => gl.uniform1i(gl.getUniformLocation(program, name), i));
   return {
     view, gl, limit: gl.getParameter(gl.MAX_TEXTURE_SIZE),
-    hologram: gl.getUniformLocation(program, 'hologram'),
+    hologramEntries: gl.getUniformLocation(program, 'hologramEntries'),
+    embossed: gl.getUniformLocation(program, 'embossed'),
     parallelFilm: gl.getUniformLocation(program, 'parallelFilm'),
   };
 }
@@ -77,10 +82,11 @@ function setup(width: number, height: number) {
 let shared: ReturnType<typeof setup> | undefined;
 
 export function createProjector(width: number, height: number, map: Uint32Array, coverage: Uint8ClampedArray,
-  tone: Uint8ClampedArray | null, detail: Uint8ClampedArray | undefined, table: Uint8ClampedArray, columns: number) {
+  tone: Uint8ClampedArray | null, detail: Uint8ClampedArray | undefined, film: Film) {
+  const { table, columns, hologramEntries = 0 } = film;
   if (shared === undefined) shared = setup(width, height);
   if (!shared) return null;
-  const { view, gl, hologram, parallelFilm, limit } = shared;
+  const { view, gl, hologramEntries: hologramLimit, embossed, parallelFilm, limit } = shared;
   if (view.width !== width || view.height !== height || columns > limit || gl.isContextLost()) return null;
   const rows = table.length / (4 * columns);
   if (rows > limit) return null;
@@ -117,7 +123,8 @@ export function createProjector(width: number, height: number, map: Uint32Array,
     draw(context: ICanvasContext2D) {
       if (gl.isContextLost()) return false;
       for (let i = 0; i < textures.length; i++) bind(i);
-      gl.uniform1i(hologram, tone && detail ? 1 : 0);
+      gl.uniform1i(hologramLimit, hologramEntries);
+      gl.uniform1i(embossed, tone ? 1 : 0);
       gl.uniform1i(parallelFilm, detail && !tone ? 1 : 0);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, columns, rows, gl.RGBA, gl.UNSIGNED_BYTE, table);
       gl.drawArrays(gl.TRIANGLES, 0, 3);

@@ -7,6 +7,7 @@
 | 现象或改动 | 设计说明 | 优先看哪段代码 | 对应回归 |
 | --- | --- | --- | --- |
 | 首次显示用错字体、更新后导出旧图、加载失败后重试 | [卡片就绪、资源依赖与导出](card-ready.md) | [CardReadiness.update 和 draw](../packages/src/card/readiness.ts) | [就绪周期](../packages/src/card/__tests__/readiness.test.js) · [资源](../packages/src/card/__tests__/resources.test.js) |
+| 新增罕贵度、复用材质或统一流光方向与速度 | [材质复用与光效一致性规范](name-finish.md#材质复用与光效一致性规范) | [材质预设](../packages/src/card/rarity-metal.ts) · [光轴](../packages/src/card/rarity-math.ts) · [时钟](../packages/src/card/light.ts) | [光照一致性验收](name-finish.md#光照一致性验收) |
 | 卡名箔面、描边或流光动画 | [卡名材质与光照](name-finish.md) | [setCardName](../packages/src/card/name-finish.ts) · [CardLight](../packages/src/card/light.ts) | [卡名字面](../packages/src/card/__tests__/name-finish.test.js) · [浏览器](../packages/src/card/__tests__/browser/index.html) |
 | 卡面罕贵度、遮罩与动画合成 | [卡面反光](name-finish.md#卡面反光) | [setRarity](../packages/src/card/rarity.ts) · [makeFilm](../packages/src/card/rarity-light.ts) | [卡面绘制](../packages/src/card/__tests__/rarity.test.js) · [浏览器](../packages/src/card/__tests__/browser/index.html) |
 | 改了 JSON 字段，想追到文字节点和注音 | [卡片字段与排版流程](compress-text-refactor.md) | [CompressText.set 和 compressText](../packages/src/compress-text/compress-text.ts) | [通用排版](../packages/src/compress-text/__tests__/compress-text.test.js) |

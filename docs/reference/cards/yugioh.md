@@ -67,7 +67,13 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 
 ### 平行闪膜 {#parallel}
 
-`npr` 在普通卡面上铺一层横竖交叉的点阵闪膜。三种 DUEL TERMINAL 闪膜分别使用错列圆点、大小不一的多边形碎片和空心方块。四种闪膜都保留原卡框，星星和属性只随膜面反光。`animateLight` 控制流光，卡名材质由 `nameFinish` 单独决定。
+`npr`、`ser`、`pser` 和 `gser` 共用十字闪膜，横向光带里能看到细竖纹。`npr` 在普通卡面上整卡覆膜，包括效果栏。`ser` 只覆盖卡图和可见图标，保留原有卡框。三种 DUEL TERMINAL 闪膜分别使用错列圆点、大小不一的多边形碎片和空心方块。`npr` 和三种 DT 都保留原卡框，星星和属性只随膜面反光。
+
+`pser` 和 `gser` 的效果正文、攻守数值和灵摆刻度数字不覆膜。属性、等级星、阶级星、灵摆菱形、魔陷图标和点亮的连接箭头沿用卡面纹理，并有独立高光。`pser` 的外边和图框为银色，普通效果框为暖金色，灵摆卡的框线统一为银色。`gser` 使用金色碎纹框。
+
+`gr` 使用光滑金框，属性球和星星在暖金底色上反射中性白光。`hr` 的外沿和图框与 `pser` 共用银色底材，并叠加全息分光。
+
+`animateLight` 控制流光，`nameFinish` 单独设置卡名材质。
 
 ```js
 card.setData({ rarity: 'npr', animateLight: true });

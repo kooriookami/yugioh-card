@@ -1,92 +1,133 @@
-import { noise } from './foil-math.ts';
-import { cycle, lightLane, front, spot, gain, clamp, makeSpectrum, palette, type Film } from './rarity-math.ts';
+import { cosine, noise } from './foil-math.ts';
+import { cycle, lightLane, front, spot, gain, smooth, makeSpectrum, palette, type Film } from './rarity-math.ts';
+import { engrave, type Material } from './rarity-metal.ts';
 
-const spectrum = makeSpectrum(2.32);
+const spectrum = makeSpectrum(2.12, .028);
+const pitchX = 9.13, pitchY = 9.54;
 
-// 平爆只有一层点阵。两组垂直相交的亮带分别在点心、肩部和外缘衍射。
-export function parallel(w: number, h: number): Film {
-  const cols = 116, pitch = w / cols, rows = Math.ceil(h / pitch);
-  const facet = [0, 0.42, 0.9, 1];
-  const lut = palette(cols * facet.length, cols * rows * facet.length);
+// 在槽外、槽肩、纵向细线和中心碎点取样。横带保留纵纹，竖带将细线断成珠点。
+const profiles = [
+  [0, 0, 0, 0], [.15, .09, 0, 0], [.46, .21, 0, 0], [.91, .39, 0, 0],
+  [.24, .24, .29, 0], [.48, .48, .63, .25], [.76, .76, .91, .68],
+  [1, 1, .70, .28], [1, 1, 1, 1],
+];
+const stride = profiles.length;
+
+// 横带、竖带、槽面和散点的相位各不相同，整轮曲线只生成一次。
+const steps = 8192;
+const light = new Float32Array(steps * 6);
+for (let i = 0; i < steps; i++) {
+  const d = i / steps, j = i * 6;
+  const main = spot(d, .16), beam = spot(d - .008, .053), soft = spot(d + .117, .063);
+  light[j] = .05 + .28 * main + .73 * spot(d - .015, .124) + .24 * soft + .13 * spot(d - .43, .085);
+  light[j + 1] = .04 + .21 * main + .76 * spot(d + .024, .110) + .25 * soft + .10 * spot(d - .43, .11);
+  light[j + 2] = .016 + .098 * main + .112 * beam + .077 * soft;
+  light[j + 3] = .15 + .48 * main + .12 * beam;
+  light[j + 4] = spot(d, .031) + .38 * spot(d - .25, .021) + .24 * spot(d + .183, .026);
+  light[j + 5] = gain * (.11 * main + .089 * beam + .053 * soft);
+}
+const sample = (phase: number) => (Math.round(phase * steps) & (steps - 1)) * 6;
+
+// 同一设计坐标始终指向同一刻线。图标与框不会从各自的左上角重排纹理。
+export function parallel(w: number, h: number, material: Material, extraEntries: number, pendulum: boolean): Film {
+  const cols = Math.ceil(w / pitchX) + 1, rows = Math.ceil(h / pitchY) + 1;
+  const frameStart = cols * rows * stride;
+  const lut = palette(cols * stride, frameStart * (material.frame ? 2 : 1), extraEntries);
   const { table } = lut;
-  const boxes = Array.from({ length: cols * rows }, (_, i) => {
-    const row = Math.floor(i / cols),
-      col = i % cols;
-    const u = ((col + 0.5) * pitch) / w,
-      v = ((row + 0.5) * pitch) / h;
-    const a = noise(col, row, 116),
-      b = noise(col, row, 534),
-      c = noise(col, row, 188);
-    const dx = cycle((col - 10) / 36),
-      dy = cycle((row - 15) / 36);
-    const xBeam =
-      spot(dx, 0.016) + 0.7 * spot(dx + 0.081, 0.013) + 0.29 * spot(dx - 0.055, 0.012) + 0.048 * spot(dx, 0.097);
-    const yBeam =
-      spot(dy, 0.015) + 0.83 * spot(dy - 0.058, 0.013) + 0.28 * spot(dy + 0.078, 0.016) + 0.045 * spot(dy, 0.099);
-    const broadX = spot(dx, 0.116),
-      broadY = spot(dy, 0.113);
-    const lane = lightLane(u, v);
+  const lines = Array.from({ length: cols }, (_, col) => {
+    const u = (col - .12) * pitchX / w, ax = cycle(2.85 * u + .247);
+    const band = .96 * spot(ax, .032) + .42 * spot(ax - .059, .017) + .29 * spot(ax + .051, .018) + .20 * spot(ax, .096);
+    return { u, ax, band, dx: .085 * (noise(col, 2, 9) - .5), dy: .055 * (noise(col, 8, 3) - .5),
+      groove: noise(col, 1, 1), tint: noise(col, 3, 2) };
+  });
+  const cells = Array.from({ length: cols * rows }, (_, i) => {
+    const col = i % cols, row = Math.floor(i / cols);
+    const { u, ax, band, groove, tint } = lines[col];
+    const v = (row - .145) * pitchY / h, ay = cycle(3.877 * v + .374);
+    const across = spot(ay, .031) + .50 * spot(ay - .057, .015) + .285 * spot(ay + .047, .012) + .18 * spot(ay, .088);
+    const a = noise(col, row, 17), b = noise(col, row, 41), c = noise(col, row, 57);
+    const patch = noise(col, Math.floor((row + 3) / 7), 57);
+    const bias = .065 * (noise(row, 3, 7) - .5);
+    const outside = Math.min(u * w, (1 - u) * w, v * h, (1 - v) * h) < 56;
+    const lower = !outside && v * h > (pendulum ? 1250 : 1490);
     return {
-      a,
-      b,
-      c,
-      lane,
-      xBeam,
-      yBeam,
-      broadX,
-      broadY,
-      strength: 0.64 + 0.36 * noise(Math.floor(col / 4), Math.floor(row / 3), 819),
-      tx: 0.04 + 0.11 * dx + 0.054 * b,
-      ty: 0.46 - 0.23 * dy + 0.053 * a,
+      lane: lightLane(u, v) - front, focus: .49 * (b - .5) + .17 * (groove - .5),
+      hue: .52 - .56 * u - .03 * v + (band > across ? .41 * ax : -.49 * ay) + .07 * (tint - .5) + bias * .31,
+      dotHue: .12 + .66 * a + .12 * patch, white: .27 + .49 * smooth(.82, 1, b),
+      dx: .067 * (c - .5), dy: .081 * (a - .5),
+      wx: across * (.80 + .26 * b), wy: band * (.84 + .24 * a),
+      vertical: .65 + .36 * groove + .29 * a, facet: .32 + .68 * b,
+      fill: .27 + .78 * patch, flake: smooth(.672, .976, c),
+      metal: lower && !pendulum && material.effect ? material.effect : material.frame,
+      coat: outside ? .53 : lower ? .32 : .47,
+      metalHue: .15 + 1.83 * u + 1.54 * v + .26 * cosine(2 * Math.PI * (1.1 * u + .36 * v)) + .068 * (groove - .5),
+      cut: .26 * (groove - .5) + .16 * (a - .5),
+      hair: (.69 + .31 * noise(col, 3, 17)) * (.25 + .56 * a + .14 * b),
+      used: false, rim: false,
     };
   });
-  function index(x: number, y: number) {
-    const x0 = x / pitch,
-      y0 = y / pitch;
-    const col = Math.floor(x0),
-      row = Math.floor(y0);
-    const j = row * cols + col;
-    const { a, b, c } = boxes[j];
-    const dx = x0 - col - 0.5 + 0.076 * (a - 0.5),
-      dy = y0 - row - 0.5 + 0.076 * (b - 0.5);
-    const r = Math.sqrt(1.27 * dx * dx + 0.81 * dy * dy) + 0.053 * (c - 0.5);
-    return j * facet.length + (r < 0.164 ? 3 : r < 0.246 ? 2 : r < 0.321 ? 1 : 0);
+
+  function index(x: number, y: number, rim: boolean) {
+    const px = x / pitchX + .12, col = Math.round(px), line = lines[col];
+    const py = y / pitchY + .145 + line.dy, row = Math.round(py);
+    const i = row * cols + col, cell = cells[i];
+    const dx = px - col + line.dx, dy = py - row + cell.dy;
+    const distance = (dx + cell.dx) ** 2 + (.96 * dy) ** 2;
+    const ax = Math.abs(dx);
+    let j = ax < .10 ? 3 : ax < .17 ? 2 : ax < .32 ? 1 : 0;
+    if (distance < .30 ** 2) {
+      if (distance < .162 ** 2) j = 8;
+      else if (ax < .10) j = 7;
+      else j = distance < .196 ** 2 ? 6 : distance < .235 ** 2 ? 5 : 4;
+    }
+    cell.used = true;
+    if (rim && cell.metal) {
+      cell.rim = true;
+      return frameStart + i * stride + j;
+    }
+    return i * stride + j;
   }
 
-  function illuminate(t: number) {
-    const phase = (t + front) % 1;
-    for (let j = 0; j < boxes.length; j++) {
-      const { a, b, c, lane, xBeam, yBeam, broadX, broadY, strength, tx, ty } = boxes[j];
-      const d = lane - phase;
-      const big = spot(d, 0.151),
-        main = spot(d - 0.01, 0.052),
-        echo = spot(d + 0.115, 0.056);
-      const sharpX = spot(d + 0.025 + 0.05 * (a - 0.5), 0.086);
-      const sharpY = spot(d - 0.021 + 0.042 * (b - 0.5), 0.076);
-      const glint = spot(d + 0.44 * (c - 0.5), 0.028);
-      const x = xBeam * strength * (0.025 + 1.24 * sharpX + 0.32 * big + 0.19 * echo + 0.237 * glint);
-      const y = yBeam * strength * (0.024 + 1.25 * sharpY + 0.34 * big + 0.21 * echo + 0.21 * glint);
-      const dust =
-        (0.014 + 0.076 * big + 0.043 * main) * (0.53 + 0.47 * a) +
-        (0.32 + 0.33 * big) * glint * clamp(3.3 * (b - 0.71));
-      const soft = 0.047 * big + 0.085 * main + 0.033 * echo;
-      const bandGlow = 0.115 * (x + y) + 0.037 * big * (broadX + broadY);
-      for (let z = 0; z < 3; z++) {
-        const dispersion = 2 * d - z / 3;
-        const r = 0.106 + 0.894 * spectrum(tx + dispersion + 0.14 * sharpX);
-        const g = 0.107 + 0.893 * spectrum(ty + dispersion + 0.086 * sharpY);
-        const dot = 0.153 + 0.847 * spectrum(0.24 + dispersion + 0.22 * a);
-        const diff = soft * (z === 0 ? 0.987 : z === 1 ? 0.975 : 0.955) + bandGlow * (0.73 + 0.14 * r + 0.13 * g);
-        const mix = r * x + g * y + dust * dot;
-        for (let p = 0; p < facet.length; p++) {
-          const f = facet[p],
-            amount = soft + bandGlow + f * (x + y + dust);
-          const k = 4 * (j * facet.length + p);
-          table[k + z] = (255 * (diff + f * mix)) / Math.max(0.0000001, amount);
-          if (!z) table[k + 3] = 255 * gain * amount;
+  const colour = new Float64Array(3), fleck = new Float64Array(3);
+  function illuminate(progress: number) {
+    for (let i = 0; i < cells.length; i++) {
+      const cell = cells[i];
+      if (!cell.used) continue;
+      const phase = cell.lane - progress, offset = sample(phase);
+      const wx = cell.wx * light[offset], wy = cell.wy * light[offset + 1];
+      const glint = light[sample(phase + cell.focus) + 4];
+      const fill = cell.fill * (light[offset + 2] + .23 * glint);
+      const dust = light[offset + 3] + 1.68 * glint;
+      const warmth = light[offset + 5];
+      for (let c = 0; c < 3; c++) {
+        colour[c] = spectrum(cell.hue + 2 * phase - c / 3);
+        fleck[c] = cell.white + .038 + .43 * spectrum(cell.dotHue + 2 * phase - c / 3) + .48 * colour[c];
+      }
+      for (let j = 0; j < stride; j++) {
+        const profile = profiles[j];
+        const line = profile[0] * cell.vertical, bead = profile[1] * cell.vertical, facet = profile[2] * cell.facet;
+        const speck = profile[3] * cell.flake + .051 * facet;
+        const cross = wx * (.104 + .86 * line + .14 * facet) + wy * (.09 + .47 * facet + .62 * bead);
+        const reflection = gain * (1.01 * cross + .91 * fill * (.69 * bead + .34 * facet));
+        const flash = gain * speck * (dust + .52 * cross);
+        // 颜色表存直通色与覆盖率。透明底保留图案，窄峰能接近白色。
+        const alpha = Math.min(1, .006 + .93 * reflection + 1.35 * flash + .85 * warmth);
+        const dim = Math.min(.80, .66 * reflection + .25 * flash + .54 * warmth);
+        const base = 145 * (alpha - dim) + 253 * (.08 * reflection + .33 * warmth);
+        const chroma = 253 * (.96 * reflection + .67 * warmth);
+        const spark = 253 * flash, scale = 1 / alpha;
+        const k = 4 * (i * stride + j);
+        table[k] = (base + chroma * colour[0] + spark * fleck[0]) * scale;
+        table[k + 1] = (base + chroma * colour[1] + spark * fleck[1]) * scale;
+        table[k + 2] = (base + chroma * colour[2] + spark * fleck[2]) * scale;
+        table[k + 3] = 255 * alpha;
+        if (cell.rim && cell.metal) {
+          engrave(table, frameStart * 4 + k, k, cell.metal, phase, cell.cut, cell.metalHue,
+            profile[0] * cell.hair, profile[1] * profile[0], speck, cell.coat);
         }
       }
     }
   }
+
   return { ...lut, index, illuminate };
 }

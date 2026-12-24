@@ -58,3 +58,5 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `rarity` | `enum` | `''` | `''` 默认外观、`sr` 面闪稀有、`rr` 超速稀有、`pser` 镜碎稀有 |
 | `roundCorners` | `boolean` | `true` | 使用圆角 |
 | `renderScale` | `number` | `1` | 卡片原始尺寸的倍率 |
+
+`pser` 与[游戏王的平爆](./yugioh.md#parallel)共用十字闪膜，外沿覆银。属性球与等级星有独立高光，正文区域减弱反光，攻守和极限攻击力文字保持清晰。

@@ -2,7 +2,7 @@ import type { IImage, IUI } from '@leafer-ui/interface';
 import type { YugiohCard } from '../yugioh-card/index.ts';
 import { cosine, noise } from './foil-math.ts';
 import type { SymbolSurface } from './rarity-icons.ts';
-import { cycle, front, gain, iconProfile as bell, lightLane, smooth } from './rarity-math.ts';
+import { cycle, front, gain, iconProfile as bell, lightLane, smooth, type Film } from './rarity-math.ts';
 
 interface Mark {
   kind: 'scale' | 'arrow' | 'icon';
@@ -50,13 +50,12 @@ export function area(box: Pick<Mark, 'width' | 'height'>) {
 }
 
 // 星星与属性之后的表项用于异形标记。只记录有颜色的像素，不让周围的黑边或透明区闪光。
-export function prepareMarkLight(boxes: Mark[], ink: Uint8ClampedArray, surface: SymbolSurface) {
-  const { mode, width: w, height: h, map, coverage, tone, table, extraOffset: start } = surface;
-  const secret = mode === 'ser' || mode === 'gser' || mode === 'pser';
+export function prepareMarkLight(boxes: Mark[], ink: Uint8ClampedArray, surface: SymbolSurface, cross?: Film) {
+  const { width: w, height: h, map, coverage, tone, table, extraOffset: start } = surface;
   const size = boxes.reduce((sum, box) => sum + area(box), 0);
-  const phase = new Float32Array(size), bias = new Float32Array(size);
-  const hue = new Float32Array(size), cell = new Float32Array(size);
+  const phase = new Float32Array(size), hue = new Float32Array(size);
   const pigment = new Uint8ClampedArray(3 * size);
+  const source = cross ? new Uint32Array(size) : null;
   let count = 0;
   for (const { x: x0, y: y0, width, height, kind } of boxes) {
     const center = lightLane((x0 + width / 2) / w, (y0 + height / 2) / h) - front;
@@ -77,23 +76,31 @@ export function prepareMarkLight(boxes: Mark[], ink: Uint8ClampedArray, surface:
         pigment[i * 3 + 1] = g;
         pigment[i * 3 + 2] = b;
         const u = (x + .5 - x0) / width - .5, v = (y + .5 - y0) / height - .5;
-        const gx = (x + 4) / 6.2, gy = (y + 1.5) / 7.5, tx = Math.floor(gx), ty = Math.floor(gy);
-        const f = noise(tx, 0, 531), m = noise(tx, ty, 341);
-        cell[i] = .20 + .80 * (1 - smooth(.26, .495, Math.max(Math.abs(gx - tx - .5), .81 * Math.abs(gy - ty - .5))));
         const at = lightLane((x + .5) / w, (y + .5) / h) - front;
         phase[i] = center + 1.70 * (at - center) + .012 * Math.abs(u + v);
-        bias[i] = .22 * (f - .5) + .016 * (m - .5);
+        if (cross && source) {
+          // 刻度处已扣除纸面，重新按卡面坐标取膜，避免沿用空白或下方的金属框。
+          source[i] = cross.index(x + .5, y + .5, false, 0) * 4;
+          continue;
+        }
+        const gx = (x + 4) / 6.2, gy = (y + 1.5) / 7.5, tx = Math.floor(gx), ty = Math.floor(gy);
+        const f = noise(tx, 0, 531), m = noise(tx, ty, 341);
         hue[i] = .15 + .56 * f + .14 * m;
       }
     }
   }
   return (progress: number) => {
     for (let i = 0; i < count; i++) {
-      const d = cycle(phase[i] - progress), glow = bell(d / .108);
-      const body = secret ? cell[i] * (.038 + .45 * glow + .93 * bell((d + bias[i]) / .044)) : .24 * glow;
+      const d = cycle(phase[i] - progress), body = .24 * bell(d / .108);
       const high = .37 * bell(d / .028) + .16 * bell((d + .035) / .007) + .14 * bell((d - .19) / .026);
       for (let c = 0; c < 3; c++) {
-        const color = pigment[3 * i + c];
+        let color = pigment[3 * i + c];
+        if (source) {
+          const k = source[i];
+          color += (table[k + c] - color) * table[k + 3] / 255;
+          table[4 * (start + i) + c] = color + (255 - color) * gain * high;
+          continue;
+        }
         const spectral = .5 + .5 * cosine(2 * Math.PI * (hue[i] - .66 * d - c / 3));
         const lift = gain * Math.min(.94, high + body * (.25 + .67 * spectral));
         table[4 * (start + i) + c] = color + (255 - color) * lift;
