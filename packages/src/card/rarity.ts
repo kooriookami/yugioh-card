@@ -4,6 +4,7 @@ import type { RushDuelCard } from '../rush-duel-card/index.ts';
 import type { YugiohCard } from '../yugioh-card/index.ts';
 import type { LightLayer } from './light.ts';
 import { sampleFrame } from './rarity-frame.ts';
+import { prepareIconLight, type IconRegion } from './rarity-icons.ts';
 import { makeFilm, ocgRarities, rushRarities, smooth, type Rarity } from './rarity-light.ts';
 import { createProjector } from './rarity-webgl.ts';
 
@@ -29,6 +30,27 @@ function sample(canvas: Canvas, nodes: (IUI | null)[], width: number, height: nu
   return canvas.context.getImageData(0, 0, width, height).data;
 }
 
+function iconRegions(card: Face) {
+  const regions: IconRegion[] = [];
+  function add(node: IUI | null, kind: IconRegion['kind']) {
+    if (!node?.visible) return;
+    const { x, y, width, height } = node.getBounds('box', 'local');
+    if (width && height) regions.push({ x, y, width, height, kind });
+  }
+  if ('rankNode' in card) {
+    // 等级从右往左排，阶级从左往右排。按实际横坐标统一切面的顺序。
+    for (const group of [card.levelNode, card.rankNode]) {
+      if (!group?.visible) continue;
+      for (const node of group.children) add(node, 'star');
+    }
+    regions.sort((a, b) => a.x - b.x);
+  } else if (card.levelNode?.visible) {
+    add(card.levelNode.children[0], 'rush-star');
+  }
+  add(card.attributeNode, 'rankNode' in card ? 'attribute' : 'rush-attribute');
+  return regions;
+}
+
 /** 只从已经加载的图层读取覆盖范围。文字、注音、链接箭头和防伪标在膜面上方单独绘制。 */
 function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
   const { cardWidth: w, cardHeight: h, artworkNode: art, data } = card;
@@ -38,7 +60,9 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
   const metal = gold || mode === 'pser';
   const edgeWidth = rush ? 44 : 47;
   const full = mode === 'pser' || mode === 'dt' || mode === 'hr';
-  const film = makeFilm(mode, w, h);
+  const regions = mode === 'pser' || mode === 'gser' ? iconRegions(card) : [];
+  const film = makeFilm(mode, w, h, regions.reduce((sum, box) => sum + box.width * box.height, 0));
+  let lightIcons: ReturnType<typeof prepareIconLight> | undefined;
   const map = new Uint32Array(w * h);
   const coverage = new Uint8ClampedArray(w * h);
   const tone = mode === 'hr' ? new Uint8ClampedArray(w * h) : null;
@@ -51,7 +75,8 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
   try {
     const mask = sample(scratch, [card.artworkMaskNode], w, h);
     const stats = rush ? sample(scratch, [card.maximumAtkNode, card.battleStatsNode], w, h) : null;
-    const icons = sample(scratch, [card.attributeNode, card.levelNode, rush ? null : card.rankNode], w, rush ? h : 340);
+    const symbols = [card.attributeNode, card.levelNode, rush ? null : card.rankNode];
+    const icons = sample(scratch, symbols, w, rush ? h : 340);
     const frame = metal && !rush ? sampleFrame(scratch, card.artworkMaskNode!, card.cardFrameNode!, pendulum, gold) : null;
     const left = art!.x!, top = art!.y!, right = left + art!.width!, bottom = top + art!.height!;
     let image: Uint8ClampedArray | undefined;
@@ -118,6 +143,19 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
         map[p] = film.index(x + .5, y + .5, false, slope);
       }
     }
+    if (regions.length) {
+      // 依照实际层序保留星星下沿的图框投影。超速决斗的等级标覆盖卡图，只取图标自身的不透明部分。
+      const ground = rush ? icons : sample(scratch, [card.cardFrameNode, ...symbols, card.artworkMaskNode], w, 340);
+      const level = regions.find(box => box.kind === 'rush-star');
+      if (level) {
+        scratch.context.clearRect(0, 0, level.width, level.height);
+        scratch.draw(card.levelNode!.children[0], { x: 0, y: 0 });
+        level.image = scratch.context.getImageData(0, 0, level.width, level.height).data;
+      }
+      lightIcons = prepareIconLight(regions, {
+        width: w, height: h, icons, ground, map, coverage, table: film.table, extraOffset: film.extraOffset,
+      });
+    }
   } finally {
     scratch.destroy();
   }
@@ -145,6 +183,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
   return {
     paint(progress: number, moving: boolean) {
       film.illuminate(progress);
+      lightIcons?.(progress);
       if (moving && projector === undefined) projector = createProjector(w, h, map, coverage, tone, film.table, film.columns);
       if (!moving || !projector?.draw(canvas.context)) paintPixels();
       canvas.paint();

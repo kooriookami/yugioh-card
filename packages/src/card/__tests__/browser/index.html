@@ -93,7 +93,7 @@ const options = {
   data: { name: 'Blue-Eyes White Dragon', language: 'en', monsterTypeLine: 'Beast-Warrior / Pendulum / Tuner / Effect', cardText: 'A visible fallback preview while fonts and images are loading.', artwork: '/ready-resources/photo.jpg', cardNumber: 'READY-EN001', password: '89631139', renderScale: 0.2 },
 };
 const a = new ObservedCard({ ...options, view: 'a' });
-const b = new ObservedCard({ ...options, view: 'b', data: { ...options.data, nameFinish: 'silver-prism', rarity: 'pser' } });
+const b = new ObservedCard({ ...options, view: 'b', data: { ...options.data, nameFinish: 'silver-prism', rarity: 'pser', level: 8 } });
 const plate = () => b.nameNode.group.children.find(node => node.tag === 'Canvas');
 const fallbackPlate = plate();
 class FailedMaskCard extends FieldCenterCard {
@@ -169,9 +169,19 @@ async function start() {
     await b.ready;
     check(surface.destroyed && !plate(), '恢复普通印色时释放材质画布');
     const sheet = b.leafer.children.find(node => node.tag === 'Canvas');
+    // 在独立画布取样，避免反复回读动画膜层触发浏览器切换合成路径。
+    const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    probe.globalCompositeOperation = 'copy';
+    const symbol = (x, y) => {
+      probe.drawImage(sheet.canvas.view, x, y, 40, 40, 0, 0, 40, 40);
+      return probe.getImageData(0, 0, 40, 40).data;
+    };
+    const star = symbol(1183, 271), attribute = symbol(1178, 132);
     const artPixels = () => document.querySelector('#b canvas').getContext('2d').getImageData(46, 90, 180, 145).data;
     const still = artPixels(), bodyReady = b.ready, drawsBefore = b.drawCount;
     await waitFor(() => different(still, artPixels()));
+    await waitFor(() => different(star, symbol(1183, 271)) && different(attribute, symbol(1178, 132)));
+    check(star[3] === 255 && attribute[3] === 255, '镜碎的等级星和属性分别受光，缩放不改变图标位置');
     check(sheet && !sheet.destroyed && b.ready === bodyReady && b.drawCount === drawsBefore, '普通印色时卡面可以独立流动，复用同一张膜与就绪周期');
     b.setData({ animateLight: false });
     await b.ready;

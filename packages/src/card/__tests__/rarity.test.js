@@ -3,6 +3,7 @@ import path from 'node:path';
 import test from 'node:test';
 import skia from 'skia-canvas';
 import { RushDuelCard, YugiohCard } from '../../../index.ts';
+import { setRarity } from '../rarity.ts';
 import { makeFilm } from '../rarity-light.ts';
 import { collectResources } from '../resources.ts';
 
@@ -85,6 +86,63 @@ test('rarity follows the visible symbols, frame, pendulum opening, and Rush Duel
   await rd.ready;
   assert.equal(alpha(rd, 418, 1400), 0, 'ATK lettering is kept clear');
   assert.ok(alpha(rd, 188, 1390) > 0, 'level badge overlaps the stats background');
+});
+
+test('PSER and GSER share neutral highlights across stars and the attribute without tinting its lettering', async t => {
+  const card = create(t, YugiohCard, { attribute: 'light', renderScale: 0.27 });
+  for (const rarity of ['pser', 'gser']) {
+    card.setData({ rarity });
+    await card.ready;
+    const surface = setRarity(card);
+    const pixels = (x, y, size) => plate(card).context.getImageData(x, y, size, size).data;
+    const mean = (x, y, channel) => {
+      const data = pixels(x - 32, y - 32, 64);
+      let total = 0;
+      for (let k = channel; k < data.length; k += 4) total += data[k];
+      return total / (64 * 64);
+    };
+    const still = pixels(1163, 96, 128);
+    surface.paint(0.955, 0);
+    // 首尾两颗星的高光跨过循环起点，按卡面位置从左往右传播。
+    assert.ok(mean(559, 291, 2) > mean(1203, 291, 2) + 40);
+    const dim = mean(1227, 160, 1);
+    surface.paint(0.2, 0);
+    assert.ok(mean(1203, 291, 2) > mean(559, 291, 2) + 40);
+    assert.ok(mean(1227, 160, 1) > dim + 10);
+    assert.ok(pixels(1227, 150, 1).every(channel => channel >= 250));
+    // 比较同一光位下的区域平均色，给两种底膜的色差留出余量。
+    const matchesHighlight = (x, y, rgb) => rgb.every((value, channel) => Math.abs(mean(x, y, channel) - value) < 5);
+    assert.ok(matchesHighlight(1203, 291, [225, 171, 120]), `${rarity} star`);
+    assert.ok(matchesHighlight(1227, 160, [196, 177, 162]), `${rarity} attribute`);
+    surface.paint(1, 0);
+    assert.deepEqual(pixels(1163, 96, 128), still);
+  }
+});
+
+test('icon light follows visible rank stars and leaves gaps, Rush Duel labels and numbers on the normal film', async t => {
+  const card = create(t, YugiohCard, { rarity: 'gser', attribute: 'light' });
+  await card.ready;
+  assert.equal(alpha(card, 559, 291), 255);
+  assert.equal(alpha(card, 605, 291), 0);
+  card.setData({ monsterFrame: 'xyz', rank: 2, attribute: '' });
+  await card.ready;
+  assert.equal(alpha(card, 191, 291), 255);
+  assert.equal(alpha(card, 559, 291), 0);
+  assert.equal(alpha(card, 1227, 160), 0);
+  card.setData({ rank: 13 });
+  await card.ready;
+  assert.equal(alpha(card, 145, 291), 255);
+  assert.equal(alpha(card, 1249, 291), 255);
+  card.setData({ rank: 0 });
+  await card.ready;
+  assert.equal(alpha(card, 145, 291), 0);
+
+  const rush = create(t, RushDuelCard, { rarity: 'pser', attribute: 'light' });
+  await rush.ready;
+  assert.equal(alpha(rush, 1209, 150), 255);
+  assert.equal(alpha(rush, 142, 1354), 255);
+  assert.ok(alpha(rush, 150, 1250) < 255, 'LEVEL');
+  assert.ok(alpha(rush, 177, 1353) < 255, 'level number');
 });
 
 test('gold follows all four raised corners, the recessed text opening and pendulum dividers', async t => {

@@ -5,15 +5,22 @@ export const ocgRarities = ['dt', 'ur', 'gr', 'hr', 'ser', 'gser', 'pser'] as co
 export const rushRarities = ['sr', 'rr', 'pser'] as const;
 export type Rarity = typeof ocgRarities[number] | typeof rushRarities[number];
 
-const gain = 0.85;
-const front = 0.387;
+export const gain = 0.85;
+export const front = 0.387;
 const tau = 2 * Math.PI;
-const clamp = (x: number) => Math.min(1, Math.max(0, x));
-const cycle = (x: number) => x - Math.floor(x + .5);
+export const clamp = (x: number) => Math.min(1, Math.max(0, x));
+export const cycle = (x: number) => x - Math.floor(x + .5);
 // 归一化距离超过 4 后光强低于 1/65536。
 const profile = new Float32Array(16385);
 for (let i = 0; i < profile.length; i++) profile[i] = 2 ** -((i / 4096) ** 2);
 const spot = (x: number, width: number) => profile[Math.min(16384, Math.floor(Math.abs(cycle(x)) * 4096 / width + .5))];
+// 图标在同一张强度表中按 1/1024 采样。
+export const iconProfile = (x: number) => profile[4 * Math.min(4096, Math.floor(Math.abs(x) * 1024 + .5))];
+
+export function lightLane(u: number, v: number) {
+  return .525 * u + .32 * v + .06 + .012 * (v - .56) ** 2;
+}
+
 export function smooth(a: number, b: number, x: number) {
   const t = clamp((x - a) / (b - a));
   return t * t * (3 - 2 * t);
@@ -59,7 +66,7 @@ function illuminateRim(table: Uint8ClampedArray, offset: number, mode: Rarity, p
   }
 }
 
-export function makeFilm(mode: Rarity, width: number, height: number) {
+export function makeFilm(mode: Rarity, width: number, height: number, extraEntries = 0) {
   const full = mode === 'pser', dots = mode === 'dt';
   const secret = full || mode === 'ser' || mode === 'gser';
   const gold = mode === 'gr' || mode === 'gser';
@@ -69,7 +76,10 @@ export function makeFilm(mode: Rarity, width: number, height: number) {
   const rows = Math.ceil((height + 1) / pitchY);
   const count = secret || dots ? facet.length : mode === 'rr' ? 9 : mode === 'hr' ? 2 : 1;
   const stride = count + (gold || full ? shades : 0);
-  const table = new Uint8ClampedArray(cols * rows * stride * 4);
+  // 图标的独立高光放在表尾，仍由同一次 CPU 或 WebGL 查色合成。
+  const columns = cols * stride;
+  const extraOffset = columns * rows;
+  const table = new Uint8ClampedArray(columns * (rows + Math.ceil(extraEntries / columns)) * 4);
   const cells = Array.from({ length: cols * rows }, (_, i) => {
     const x = i % cols - 1, y = Math.floor(i / cols);
     const u = (x + .5) * pitchX / width, v = (y + .5) * pitchY / height;
@@ -82,7 +92,7 @@ export function makeFilm(mode: Rarity, width: number, height: number) {
     return {
       u, v, a, b, c, block, vertical, horizontal,
       rimHue: 7.1 * u + 10.4 * v + .11 * cosine(tau * (2.8 * u + 3.4 * v)) + .18 * c + .13 * block,
-      lane: .525 * u + .32 * v + .06 + .012 * (v - .56) ** 2,
+      lane: lightLane(u, v),
       across: .42 + 1.13 * u + .33 * v - 1.42 * vy + hue,
       down: .08 + .37 * u + 1.22 * v + 1.54 * vx + hue,
       glint: .76 + 1.12 * u + .57 * v + hue + .42 * (a - .5),
@@ -216,5 +226,5 @@ export function makeFilm(mode: Rarity, width: number, height: number) {
     }
   }
 
-  return { index, illuminate, table, columns: cols * stride };
+  return { index, illuminate, table, columns, extraOffset };
 }
