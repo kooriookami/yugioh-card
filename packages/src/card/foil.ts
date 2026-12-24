@@ -127,10 +127,10 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
       const band = env - 1.74 - angle;
       const focus = Math.max(0, cosine(band));
       const narrow = eighth(focus);
-      const low = Math.max(0, cosine(env - 3.92 - angle)) ** 3;
       let lum, hue, amp;
       if (plain) {
         // 连续的银箔或金箔反光。
+        const low = Math.max(0, cosine(env - 3.92 - angle)) ** 3;
         lum = 173 + 41 * high + 44 * narrow - 67 * low + 44 * (shine - 0.32)
           + 28 * cosine(phase * 2.35 - 2 * angle) + 86 * edge + 9 * rise + 9 * grain + 6 * fine;
         hue = 3.72 + 3.25 * shine * shine;
@@ -146,7 +146,9 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
         amp = 3 + colored * (20 + 34 * t) * (0.8 + 0.4 * spec) + 35 * eighth(chip);
         const speckle = 16 * (d - 0.5) + 19 * fine + 9 * grain + 19 * (chip - 0.5)
           + (16 * spec + 24 * bright);
-        lum = 217 + 12 * high + 18 * narrow - 36 * low + 13 * (shine - 0.5)
+        // 碎光的正面光只提亮笔画，保留切面和边缘自身的明暗。
+        const highlight = Math.max(0, 12 * high + 18 * narrow + 13 * (shine - 0.5));
+        lum = 217 + highlight
           + 1.13 * speckle + 10 * glint - 0.34 * amp + edge * 39 + 4 * rise;
         if (red || gold) {
           amp *= red ? 0.22 : 0.45;

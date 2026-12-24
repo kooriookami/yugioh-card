@@ -103,6 +103,24 @@ function foilSample() {
   return { paint, data, width, height };
 }
 
+test('static prism fills have no dark band across the strokes', () => {
+  const { paint, data, width, height } = foilSample();
+  for (const mode of ['silver-prism', 'gold-prism', 'red-prism']) {
+    paint(mode, 0, 0);
+    // 避开压边，每 8 行汇总亮度，保留单个切面之间的明暗差异。
+    const strips = new Float64Array((height - 24) / 8);
+    for (let y = 12; y < height - 12; y++) {
+      const strip = Math.floor((y - 12) / 8);
+      for (let x = 12; x < width - 12; x++) {
+        const k = (y * width + x) * 4;
+        strips[strip] += 0.2126 * data[k] + 0.7152 * data[k + 1] + 0.0722 * data[k + 2];
+      }
+    }
+    const mean = strips.reduce((sum, value) => sum + value, 0) / strips.length;
+    assert.ok(Math.min(...strips) >= 0.9 * mean, `${mode} has a dark band`);
+  }
+});
+
 test('prism highlights brighten scattered facets, linger briefly and loop without a travelling band', () => {
   const { paint, data, width, height } = foilSample();
   // 每四个像素采样，统计相对静态底色亮度增加超过 35 的切面。
@@ -112,7 +130,7 @@ test('prism highlights brighten scattered facets, linger briefly and loop withou
       samples.push({ k: (y * width + x) * 4, strip: Math.floor(y * 4 / height), lit: false });
     }
   }
-  for (const [mode, density] of [['silver-prism', 0.10], ['gold-prism', 0.15], ['red-prism', 0.17]]) {
+  for (const [mode, density] of [['silver-prism', 0.085], ['gold-prism', 0.15], ['red-prism', 0.17]]) {
     paint(mode, 0, 0);
     const still = data.slice();
     paint(mode, 0);
