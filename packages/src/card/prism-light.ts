@@ -1,3 +1,5 @@
+import { spot } from './rarity-math.ts';
+
 // 各色箔面的光晕增量、彩光增量和高光目标值，按 RGB 排列。合成后再限制到 8 位色道。
 const reflections = {
   'silver-prism': { glow: [12, 11, 16], tint: [105, 97, 116], peak: [270, 268, 268] },
@@ -10,6 +12,7 @@ type Prism = keyof typeof reflections;
 interface Sample {
   x: number;
   y: number;
+  lane: number;
   fine: number;
   coarse: number;
   chip: number;
@@ -23,6 +26,7 @@ interface Flash {
 }
 
 interface Facet {
+  lane: number;
   flashes: Flash[];
   hue: number;
   weight: number;
@@ -41,7 +45,7 @@ const profile = (t: number) => {
 // 每块切面只算一次亮度、光晕和三个色道。取当前时刻与峰值的最短周期距离，保证循环接缝连续。
 function updateLights(facets: Facet[], lights: Float32Array, progress: number) {
   for (let i = 0; i < facets.length; i++) {
-    const { flashes, hue, weight } = facets[i];
+    const { flashes, hue, weight, lane } = facets[i];
     let peak = 0, glow = 0, tint = 0;
     for (const flash of flashes) {
       const delta = progress - flash.time;
@@ -57,9 +61,15 @@ function updateLights(facets: Facet[], lights: Float32Array, progress: number) {
       glow = Math.max(glow, profile(offset / 1.68) * flash.power);
     }
     const k = i * 5;
-    lights[k] = peak * weight;
-    lights[k + 1] = glow;
-    if (!glow) continue;
+    if (!glow) {
+      lights[k] = lights[k + 1] = 0;
+      continue;
+    }
+    // 主光只调制已亮起的闪点，保留每个切面的闪烁时序和未受光笔画的底色。
+    const d = lane - progress;
+    const incoming = .82 + .57 * spot(d, .128) + .22 * spot(d - .008, .043) + .10 * spot(d + .117, .05);
+    lights[k] = peak * incoming * weight;
+    lights[k + 1] = glow * incoming;
     for (let c = 0; c < 3; c++) {
       lights[k + 2 + c] = clamp(0.15 + 0.85 * Math.cos(tint - c * tau / 3));
     }
@@ -80,7 +90,7 @@ function prepareFacets(pixels: Float32Array, sample: (pixel: number) => Sample) 
   const facets: Facet[] = [];
   const candidates: Flash[][] = [];
   for (let j = 0; j < pixels.length; j += 4) {
-    const { x, y, fine, coarse, chip, coverage } = sample(j / 4);
+    const { x, y, lane, fine, coarse, chip, coverage } = sample(j / 4);
     const ax = (x - 0.082 * y + 1.4 * coarse) / 6.1;
     const ay = (y + 0.054 * x + 0.76 * fine) / 5.2;
     const fx = Math.floor(ax), fy = Math.floor(ay);
@@ -103,7 +113,7 @@ function prepareFacets(pixels: Float32Array, sample: (pixel: number) => Sample) 
       }));
       index = facets.length;
       indices.set(key, index);
-      facets.push({ flashes: [shared[0], solo[0]], hue: random() * tau, weight: random() * 0.55 + 0.60 });
+      facets.push({ lane, flashes: [shared[0], solo[0]], hue: random() * tau, weight: random() * 0.55 + 0.60 });
       candidates.push([...shared.slice(1), ...solo.slice(1)]);
     }
     const u = ax - fx - 0.5, v = ay - fy - 0.5;
@@ -125,23 +135,11 @@ function prepareFacets(pixels: Float32Array, sample: (pixel: number) => Sample) 
 
 /** 从静态箔面逐帧叠加局部高光，保持压边、透明度和未受光的笔画原样。 */
 export function preparePrismLight(data: Uint8ClampedArray, positions: Uint32Array,
-  sample: (pixel: number) => Sample, paintBase: (mode: Prism) => void) {
+  base: Uint8Array, sample: (pixel: number) => Sample) {
   const pixels = new Float32Array(positions.length * 4);
   const facets = prepareFacets(pixels, sample);
   const lights = new Float32Array(facets.length * 5);
-  const base = new Uint8Array(positions.length * 3);
-  let cached: Prism | undefined;
   return (mode: Prism, progress: number, strength: number) => {
-    if (mode !== cached) {
-      paintBase(mode);
-      for (let p = 0; p < positions.length; p++) {
-        const k = positions[p];
-        base[3 * p] = data[k];
-        base[3 * p + 1] = data[k + 1];
-        base[3 * p + 2] = data[k + 2];
-      }
-      cached = mode;
-    }
     updateLights(facets, lights, progress);
     const color = reflections[mode];
     for (let p = 0, j = 0; p < positions.length; p++, j += 4) {

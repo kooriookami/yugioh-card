@@ -66,6 +66,8 @@
 | `rare` | `rarity` |
 | `twentieth` | `show20thAnniversaryMark` |
 
+原来的 `dt` 圆点闪请改用 `dt-dot`。`dt` 不再生效。其他[平行闪膜](../reference/cards/yugioh.md#parallel)可选 `dt-shard`、`dt-square` 或 `npr`。
+
 ### 超速决斗 {#rush}
 
 | 1.x | 2.0 |

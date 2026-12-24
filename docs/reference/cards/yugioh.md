@@ -34,7 +34,7 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `name` | `string` | `''` | 卡名 |
 | `nameColor` | `string` | `''` | 普通印色，空字符串使用卡框默认色 |
 | `nameFinish` | `enum` | `''` | [卡名材质](../index.md#name-finish)。`''`、`silver`、`gold`、`silver-prism`、`gold-prism`、`red-prism` |
-| `animateLight` | `boolean` | `false` | 浏览器实验功能。卡面与卡名的反光共用四秒周期，最高 120 帧/秒 |
+| `animateLight` | `boolean` | `false` | 浏览器实验功能。卡面与卡名的反光共用五秒周期，最高 120 帧/秒 |
 | `nameTextAlign` | `enum` | `'left'` | `left` 左对齐、`center` 居中、`right` 右对齐 |
 | `cardLayout` | `enum` | `'monster'` | `monster` 怪兽、`spell` 魔法、`trap` 陷阱、`pendulum` 灵摆 |
 | `attribute` | `enum` | `'dark'` | 怪兽属性可选 `dark` 暗、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 风、`divine` 神、`''` 隐藏属性 |
@@ -60,10 +60,19 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `password` | `string` | `''` | 卡片密码，字符串保留前导零 |
 | `copyrightLanguage` | `enum` | `''` | `''` 隐藏版权标记、`sc` 简体中文、`jp` 日文、`en` 英文 |
 | `cornerMark` | `enum` | `''` | `''` 无角标、`laser1` 全息纹样 1、`laser2` 全息纹样 2、`laser3` 全息纹样 3、`laser4` 纯色角标 |
-| `rarity` | `enum` | `''` | `''` 默认外观、`dt` DUEL TERMINAL 平行闪、`ur` 金闪稀有、`gr` 黄金稀有、`hr` 全息稀有、`ser` 银碎稀有、`gser` 黄金碎闪、`pser` 镜碎稀有 |
+| `rarity` | `enum` | `''` | `''` 默认外观、`npr` 平爆、`dt-dot` 圆点闪、`dt-shard` 碎片闪、`dt-square` 方块闪、`ur` 金闪稀有、`gr` 黄金稀有、`hr` 全息稀有、`ser` 银碎稀有、`gser` 黄金碎闪、`pser` 镜碎稀有 |
 | `show20thAnniversaryMark` | `boolean` | `false` | 显示 20 周年标记 |
 | `roundCorners` | `boolean` | `true` | 使用圆角 |
 | `renderScale` | `number` | `1` | 卡片原始尺寸的倍率 |
+
+### 平行闪膜 {#parallel}
+
+`npr` 在普通卡面上铺一层横竖交叉的点阵闪膜。三种 DUEL TERMINAL 闪膜分别使用错列圆点、大小不一的多边形碎片和空心方块。四种闪膜都保留原卡框，星星和属性只随膜面反光。`animateLight` 控制流光，卡名材质由 `nameFinish` 单独决定。
+
+```js
+card.setData({ rarity: 'npr', animateLight: true });
+await card.ready;
+```
 
 ### 日文效果正文 {#jp-effect-text}
 

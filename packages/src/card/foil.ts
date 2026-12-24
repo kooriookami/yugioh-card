@@ -1,8 +1,11 @@
 import { cosine, noise, sine } from './foil-math.ts';
 import { preparePrismLight } from './prism-light.ts';
+import { cycle, front, lightLane, smooth, spot } from './rarity-math.ts';
 
 export const foilFinishes = ['silver', 'gold', 'silver-prism', 'gold-prism', 'red-prism'] as const;
 export type Foil = typeof foilFinishes[number];
+// 三种正面卡片共用 1394 × 2031 设计稿，卡名纹理以卡名栏左上角为原点。
+export const foilOrigin = { x: 70, y: 78 } as const;
 
 const tau = Math.PI * 2;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
@@ -67,7 +70,7 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
   const bevel = Math.max(1, Math.round(scale * 0.86));
   const under = Math.round(0.57 * scale) * width;
   const positions = new Uint32Array(count);
-  const stride = 12;
+  const stride = 13;
   const fields = new Float32Array(count * stride);
   for (let i = 0, p = 0; i < alpha.length; i++) {
     const lip = rim[i], shadow = rim[i - under] || 0;
@@ -107,9 +110,10 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
     fields[j + 9] = noise(Math.floor(x * 1.5), Math.floor(y * 1.5), 807) - 0.5;
     fields[j + 10] = chip;
     fields[j + 11] = a / opacity;
+    fields[j + 12] = lightLane((x + foilOrigin.x) / 1394, (y + foilOrigin.y) / 2031) - front;
   }
 
-  function paintBase(mode: Foil, angle = 0) {
+  function paintBase(mode: Foil) {
     const plain = mode === 'silver' || mode === 'gold';
     const gold = mode === 'gold' || mode === 'gold-prism';
     const red = mode === 'red-prism';
@@ -120,24 +124,31 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
       const edge = nx * 0.36 + ny * 0.84;
       const rise = Math.min(1, Math.abs(nx) + Math.abs(ny));
       const phase = fields[j];
-      const reflection = cosine(phase - angle);
-      const shine = (1 + reflection) * 0.5;
-      const env = fields[j + 1] - 0.43 * reflection;
-      const high = sine(env * 0.97 - 0.65 - angle);
-      const band = env - 1.74 - angle;
-      const focus = Math.max(0, cosine(band));
-      const narrow = eighth(focus);
+      const reflection = cosine(phase);
       let lum, hue, amp;
       if (plain) {
-        // 连续的银箔或金箔反光。
-        const low = Math.max(0, cosine(env - 3.92 - angle)) ** 3;
-        lum = 173 + 41 * high + 44 * narrow - 67 * low + 44 * (shine - 0.32)
-          + 28 * cosine(phase * 2.35 - 2 * angle) + 86 * edge + 9 * rise + 9 * grain + 6 * fine;
-        hue = 3.72 + 3.25 * shine * shine;
-        amp = gold ? 0 : 6.5 + 5 * (1 - shine);
+        // 固定正面光下的金属色和明暗，播放时也保留这层底色。
+        const d = fields[j + 12];
+        const sweep = spot(d - .008, .056);
+        const pin = spot(d - .007 + .003 * sine(fields[j + 1]), .0135);
+        const face = fields[j + 1] - .26 * reflection;
+        const roll = sine(face * .97 - .65);
+        const edgeLine = eighth(Math.max(0, cosine(face - 1.74)));
+        lum = 157 + 30 * roll + 38 * edgeLine + 8 * cosine(phase * 2.35) + 7 * reflection
+          + 37 * spot(d, .152) + 45 * sweep + 64 * pin + 25 * spot(d + .117, .049)
+          + 13 * spot(d - .44, .079) - 29 * spot(d - .111, .054)
+          + 86 * edge + 9 * rise + 9 * grain + 6 * fine;
+        // 提亮暗部和中间调，越接近镜面高光，增量越小。
+        lum += 18 * ramp((250 - lum) / 82);
+        hue = 3.72 + 3.25 * sweep * sweep;
+        amp = gold ? 0 : 6.5 + 5 * (1 - sweep);
       } else {
         const t = fields[j + 4], colored = fields[j + 5], d = fields[j + 7], chip = fields[j + 10];
         // 碎光固定使用正面光下的金属底色和切面纹理。
+        const shine = (1 + reflection) * 0.5;
+        const env = fields[j + 1] - 0.43 * reflection;
+        const high = sine(env * 0.97 - 0.65);
+        const narrow = eighth(Math.max(0, cosine(env - 1.74)));
         const spec = cosine(t * tau + phase * 0.33);
         const glint = cosine(d * tau + phase * 1.19);
         const bright = spec > 0 ? eighth(spec) * spec : 0;
@@ -176,18 +187,72 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
     }
   }
 
+  function prepareSweep(base: Uint8Array) {
+    // 银箔和金箔共用光路。只在首次播放时计算每个笔画像素的光位、亮线偏移和反射强度。
+    const surface = new Float32Array(positions.length * 3);
+    for (let i = 0, j = 0; i < surface.length; i += 3, j += stride) {
+      const edge = .36 * fields[j + 2] + .84 * fields[j + 3];
+      surface[i] = fields[j + 12];
+      surface[i + 1] = .003 * sine(fields[j + 1]) - .007;
+      surface[i + 2] = fields[j + 11] * Math.max(.45, Math.min(1.08, 1 + .45 * edge));
+    }
+    return (mode: 'silver' | 'gold', progress: number, strength: number) => {
+      for (let p = 0, i = 0; p < positions.length; p++, i += 3) {
+        const d = cycle(surface[i] - progress);
+        const broad = spot(d, .152) * (1 - smooth(.115, .205, Math.abs(d)));
+        const sweep = spot(d - .008, .056);
+        const pin = spot(d + surface[i + 1], .0135);
+        const echo = spot(d + .117, .049);
+        const extra = cycle(d - .44);
+        const back = spot(extra, .079) * (1 - smooth(.04, .092, Math.abs(extra)));
+        const light = .12 * broad + .535 * sweep + .32 * pin + .22 * echo + .115 * back;
+        const glint = Math.fround(Math.min(.97, surface[i + 2] * light)) * strength;
+
+        // 只提亮各色道剩余的亮度空间。金箔在窄亮线处接近白色，宽光带保留暖色。
+        const k = positions[p], r = base[i], g = base[i + 1], b = base[i + 2];
+        if (mode === 'gold') {
+          data[k] = r + (255 - r) * Math.min(1, glint * 1.22);
+          data[k + 1] = g + (255 - g) * (.84 + .13 * pin) * glint;
+          data[k + 2] = b + (255 - b) * (.15 + .34 * glint + .35 * pin) * glint;
+        } else {
+          data[k] = r + (255 - r) * .98 * glint;
+          data[k + 1] = g + (255 - g) * .99 * glint;
+          data[k + 2] = b + (255 - b) * glint;
+        }
+      }
+    };
+  }
+
+  let base: Uint8Array | undefined, cachedMode: Foil | undefined;
+  let paintSweep: ReturnType<typeof prepareSweep> | undefined;
   let sparkle: ReturnType<typeof preparePrismLight> | undefined;
   return function illuminate(mode: Foil, progress: number, strength = 1) {
-    if (mode === 'silver' || mode === 'gold') return paintBase(mode, progress * tau);
     if (!strength) return paintBase(mode);
-    sparkle ??= preparePrismLight(data, positions, p => {
+    // 五种箔面共用一份笔画 RGB 缓存，换色时原位更新。每帧都从静态底色开始。
+    base ??= new Uint8Array(positions.length * 3);
+    if (mode !== cachedMode) {
+      paintBase(mode);
+      for (let p = 0; p < positions.length; p++) {
+        const k = positions[p];
+        base[3 * p] = data[k];
+        base[3 * p + 1] = data[k + 1];
+        base[3 * p + 2] = data[k + 2];
+      }
+      cachedMode = mode;
+    }
+    if (mode === 'silver' || mode === 'gold') {
+      paintSweep ??= prepareSweep(base);
+      return paintSweep(mode, progress, strength);
+    }
+    sparkle ??= preparePrismLight(data, positions, base, p => {
       const i = positions[p] / 4, j = p * stride;
       return {
         x: left + ((i % width) + 0.5) / scale,
         y: top + (Math.floor(i / width) + 0.5) / scale,
+        lane: fields[j + 12],
         fine: fields[j + 4], coarse: fields[j + 7], chip: fields[j + 10], coverage: fields[j + 11],
       };
-    }, paintBase);
+    });
     sparkle(mode, progress, strength);
   };
 }

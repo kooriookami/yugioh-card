@@ -6,7 +6,8 @@ export const cardPlaygroundLabels = {
     rarity: '卡面罕贵度',
     rarities: {
       ur: '金闪 · UR', ser: '银碎 · SER', pser: '镜碎 · PSER', gr: '黄金 · GR', gser: '黄金碎闪 · GSER',
-      hr: '全息 · HR', dt: '平行闪 · DT', sr: '面闪 · SR', rr: '超速 · RR',
+      hr: '全息 · HR', npr: '平爆 · NPR', sr: '面闪 · SR', rr: '超速 · RR',
+      'dt-dot': '圆点闪 · DT', 'dt-shard': '碎片闪 · DT', 'dt-square': '方块闪 · DT',
     },
     finish: '卡名材质',
     finishes: {
@@ -47,7 +48,8 @@ export const cardPlaygroundLabels = {
     rarity: 'Card rarity',
     rarities: {
       ur: 'Ultra Rare · UR', ser: 'Secret Rare · SER', pser: 'Prismatic Secret · PSER', gr: 'Gold Rare · GR',
-      gser: 'Gold Secret · GSER', hr: 'Holographic · HR', dt: 'Parallel · DT', sr: 'Super Rare · SR', rr: 'Rush Rare · RR',
+      gser: 'Gold Secret · GSER', hr: 'Holographic · HR', npr: 'Normal Parallel · NPR', sr: 'Super Rare · SR', rr: 'Rush Rare · RR',
+      'dt-dot': 'Dots · DT', 'dt-shard': 'Shards · DT', 'dt-square': 'Squares · DT',
     },
     finish: 'Name finish',
     finishes: {
@@ -88,7 +90,8 @@ export const cardPlaygroundLabels = {
     rarity: 'レアリティ',
     rarities: {
       ur: 'ウルトラ · UR', ser: 'シークレット · SER', pser: 'プリシク · PSER', gr: 'ゴールド · GR',
-      gser: 'ゴールドシークレット · GSER', hr: 'ホログラフィック · HR', dt: 'パラレル · DT', sr: 'スーパー · SR', rr: 'ラッシュ · RR',
+      gser: 'ゴールドシークレット · GSER', hr: 'ホログラフィック · HR', npr: 'ノーマルパラレル · NPR', sr: 'スーパー · SR', rr: 'ラッシュ · RR',
+      'dt-dot': 'ドット · DT', 'dt-shard': '破片 · DT', 'dt-square': 'スクエア · DT',
     },
     finish: 'カード名の加工',
     finishes: {

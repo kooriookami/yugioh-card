@@ -1,7 +1,8 @@
 import { noise } from './foil-math.ts';
-import { clamp, cycle, front, gain, iconProfile as bell, lightLane, smooth } from './rarity-light.ts';
+import { clamp, cycle, front, gain, iconProfile as bell, lightAxis, lightLane, smooth } from './rarity-math.ts';
+import type { Rarity } from './rarity-light.ts';
 
-// 属性和星星共用中性白光，主光和次级反射各保留一部分切面的彩色分光。
+// 镜碎、黄金碎的属性和星星共用中性白光，主光和次级反射各保留一部分切面的彩色分光。
 const neutral = { metal: [1, .97, .835], film: .49, dispersion: .62, facetTint: .53 } as const;
 
 export interface IconRegion {
@@ -14,15 +15,20 @@ export interface IconRegion {
   image?: Uint8ClampedArray;
 }
 
-interface Surface {
+export interface SymbolSurface {
+  mode: Rarity;
   width: number;
   height: number;
-  icons: Uint8ClampedArray;
-  ground: Uint8ClampedArray;
   map: Uint32Array;
   coverage: Uint8ClampedArray;
+  tone: Uint8ClampedArray | null;
   table: Uint8ClampedArray;
   extraOffset: number;
+}
+
+interface Surface extends SymbolSurface {
+  icons: Uint8ClampedArray;
+  ground: Uint8ClampedArray;
 }
 
 const tau = 2 * Math.PI;
@@ -71,6 +77,13 @@ function reflectionCell(x: number, y: number, attribute: boolean) {
 
 function prepareRegion(box: IconRegion, order: number, start: number, surface: Surface) {
   const { width: w, height: h, icons, ground, map, coverage, table } = surface;
+  const { mode } = surface;
+  const golden = mode === 'gr', fine = mode === 'ser';
+  const plain = mode === 'ur' || golden || mode === 'hr';
+  const strength = golden || fine ? .76 : mode === 'hr' ? .62 : plain ? .65 : 1;
+  const dispersion = golden ? .025 : plain ? .40 : 1;
+  const metalTone = golden ? [1, .80, .26] : neutral.metal;
+  const highlightTint = golden ? [1, .90, .42] : [1, 1, 1];
   const rushAttribute = box.kind === 'rush-attribute', rushStar = box.kind === 'rush-star';
   const attribute = box.kind === 'attribute' || rushAttribute;
   const cx = box.x + box.width / 2;
@@ -78,15 +91,17 @@ function prepareRegion(box: IconRegion, order: number, start: number, surface: S
   const cy = box.y + (rushStar ? box.height * (141 / 245) : box.height / 2);
   const radius = rushStar ? box.width * .4 : rushAttribute ? box.width * .46 : box.width / 2 - 2;
   const mid = lightLane(cx / w, cy / h) - front;
-  const center = mid + (attribute ? .022 : 0);
+  const center = mid - .006;
+  const axis = lightAxis(w, h);
+  const span = radius * axis.rate + .017;
   const neighbors = [-3 * w, -2 * w - 2, -2 * w + 2, -3, 3, 2 * w - 2, 2 * w + 2, 3 * w];
   const size = box.width * box.height;
   const source = new Uint32Array(size);
   const base = new Uint8ClampedArray(size * 4);
   // 初始化时缓存每个像素的相位和反射系数。帧循环只遍历有覆盖的像素，不创建逐像素对象。
   const field = () => new Float32Array(size);
-  const ray = field(), echo = field(), second = field(), beam = field(), orbit = field();
-  const hit = field(), glint = field(), hue = field(), tint = field(), flake = field(), fleckTint = field();
+  const ray = field(), echo = field(), beam = field();
+  const hit = field(), hue = field(), tint = field(), flake = field(), fleckTint = field();
   const keep = field(), response = field(), intensity = field(), shine = field(), wet = field();
   const ring = field(), crown = field(), cheek = field(), edge = field(), tip = field();
   const warm = field(), facet = field(), scatter = field(), ghost = field(), colour = field();
@@ -127,29 +142,26 @@ function prepareRegion(box: IconRegion, order: number, start: number, surface: S
       const rim = bell((r - (attribute ? .969 : .953)) / (attribute ? .022 : .023));
       const shoulder = bell((r - (attribute ? .812 : .871)) / (attribute ? .027 : .037));
       const lip = .84 * rim + .33 * band + .47 * shoulder;
-      const film = clamp(neutral.film * (1 - .63 * star) - .08 * lip);
+      const film = clamp((fine ? .84 : plain ? .55 : neutral.film) * (1 - (fine ? .24 : .63) * star) - .08 * lip);
       keep[p] = alpha * clamp(1 - film + letter * (film - .018));
       response[p] = alpha * (1 - .96 * letter) * (1 - .52 * smooth(0, .45, guard)) * smooth(.05, .825, alpha);
 
       // 在光线方向和垂直方向上投影，球面弯曲光带，五角星斜面错开峰值。
-      const along = .837 * u + .547 * v, across = .837 * v - .547 * u;
+      const along = axis.x * u + axis.y * v, across = axis.x * v - axis.y * u;
       const depth = Math.sqrt(Math.max(0, 1 - r * r));
       const bend = along * (.86 + .20 * r * r) + .115 * across * across + .038 * (1 - depth);
       const glow = bell((across + .22) / (attribute ? .59 : .68));
       const cell = reflectionCell(x, y, attribute);
       const grain = noise(x, y, 505) - .5;
-      ray[p] = center + (attribute ? .084 : .060) * bend * (1 - .38 * star) + offset * star + .005 * (cell.a - .5);
+      ray[p] = center + span * bend * (1 - .38 * star) + offset * star + .005 * (cell.a - .5);
       echo[p] = ray[p] + .139 + .022 * across - .044 * offset;
-      second[p] = ray[p] + .492 - .018 * across;
-      beam[p] = center + .053 * along + .058 * across - .043 * depth;
-      orbit[p] = Math.atan2(u, -v) / tau + .078 + .014 * noise(order, 13, 150);
-      hit[p] = mid + (cell.a - .5) * .38 + .057 * along + .023 * across;
-      glint[p] = mid + .46 + .28 * (cell.b - .5) + .049 * bend;
+      beam[p] = center + .047 * along + .009 * across - .041 * depth;
+      hit[p] = mid + (cell.a - .5) * .29 + .045 * along + .014 * across;
       hue[p] = .44 + along * .44 + .30 * across + .28 * cell.a + .24 * cell.b + .085 * order + .01 * grain;
       tint[p] = .56 + .13 * across + .035 * order + .07 * grain;
-      flake[p] = cell.flake;
+      flake[p] = plain ? 0 : cell.flake;
       fleckTint[p] = .92 + .13 * lip;
-      intensity[p] = gain * response[p] * (1 + .11 * grain) * (attribute ? .87 : .93);
+      intensity[p] = strength * gain * response[p] * (1 + .11 * grain) * (attribute ? .87 : .93);
       wet[p] = .52 + .38 * glow - .21 * clamp((r - .76) / .25);
       shine[p] = .245 + .38 * lip + .43 * crest + .56 * face.edge + star * (.52 + .35 * cut) + .17 * glow;
       ring[p] = lip + .16 * band;
@@ -167,36 +179,35 @@ function prepareRegion(box: IconRegion, order: number, start: number, surface: S
   }
 
   function illuminate(progress: number) {
-    const wave = progress - mid;
-    const slow = spot(wave, .169), quiet = spot(.51 - wave, .22);
+    const wave = cycle(progress - mid);
+    const slow = spot(wave, .169);
+    const exposure = 1 - smooth(.05, .22, Math.abs(wave));
     for (let p = 0; p < count; p++) {
       // 主光单向扫过球面，星尖、边缘与细切面按各自的朝向受光。
       const a = cycle(ray[p] - progress);
       const big = bell(a / .052), line = bell(a / .0124), pin = bell(a / .0048);
-      const bounce = spot(echo[p] - progress, .018), back = spot(second[p] - progress, .028);
+      const bounce = spot(echo[p] - progress, .018);
       const split = bell((a - .020) / .012) + .72 * bell((a + .019) / .009);
-      const angle = orbit[p] - wave;
-      const arc = spot(angle, .056) + .64 * spot(angle - .49, .029);
-      const flare = spot(angle, .019) + .82 * spot(angle - .49, .014);
-      const lip = (.067 + .27 * big + .13 * back + 1.24 * arc) * ring[p];
-      const rim = (.18 + 1.12 * arc + 1.49 * flare) * crown[p];
-      const flecks = flake[p] * (.045 + .18 * slow + .125 * big + 1.30 * spot(hit[p] - progress, .034)
-        + 1.07 * spot(glint[p] - progress, .026));
-      const bevel = (.105 + .19 * slow + .08 * quiet) * warm[p];
-      const sheen = (.128 * big + .52 * line + .63 * pin + .27 * bounce + .33 * back) * wet[p];
-      const side = spot(beam[p] - progress, .009) + .66 * spot(beam[p] - progress + .485, .007);
+      // 球面光带扫到外圈时与圆环相交，形成局部弧光。
+      const lip = (.067 + .27 * big + 1.24 * line) * ring[p];
+      const rim = (.18 + 1.12 * line + 1.49 * pin) * crown[p];
+      const flecks = flake[p] * (.045 + .18 * slow + .125 * big + 1.30 * spot(hit[p] - progress, .034));
+      const bevel = (.105 + .19 * slow) * warm[p];
+      const sheen = (.128 * big + .52 * line + .63 * pin + .27 * bounce) * wet[p];
+      const side = spot(beam[p] - progress, .009);
       const fringe = bell((a - .019) / .012) + .59 * bell((a + .023) / .009);
-      const core = (.57 * line + .42 * bell(a / .0044) + .24 * bounce + .15 * back) * (attribute ? .86 : .66)
+      const core = (.57 * line + .42 * bell(a / .0044) + .24 * bounce) * (attribute ? .86 : .66)
         + .93 * side * cheek[p];
       const highlight = (.10 + .71 * shine[p]) * sheen + .37 * lip + .31 * bevel + flecks * scatter[p]
-        + .85 * tip[p] * (big + back) + .56 * rim + core * (attribute ? .36 : .18) + facet[p] * (line + .66 * back);
-      const polish = bevel + .057 * big + .07 * bounce + .058 * back + .24 * lip + .26 * edge[p] * (line + back);
-      const prism = (.12 * big + .34 * split + .052 * back + .033 * quiet) * (.30 + .61 * shine[p])
+        + .85 * tip[p] * big + .56 * rim + core * (attribute ? .36 : .18) + facet[p] * line;
+      const polish = bevel + .057 * big + .07 * bounce + .24 * lip + .26 * edge[p] * line;
+      const prism = (.12 * big + .34 * split) * (.30 + .61 * shine[p])
         + fleckTint[p] * flecks + .14 * lip + .17 * rim + core * .14;
       const spectrumIndex = tone(hue[p] + .15 * big - wave + .15 * line + .07 * split);
       const facetIndex = tone(tint[p] + a * 5);
       const flash = response[p] * (.15 * rim + .165 * core + .115 * tip[p] * line);
-      const saturation = Math.min(.41, .62 * gain * response[p] * (prism + .29 * fringe) * neutral.dispersion) * colour[p];
+      const saturation = Math.min(.41, .62 * gain * response[p] * (prism + .29 * fringe) * neutral.dispersion)
+        * colour[p] * dispersion * exposure;
       // 先还原原膜层覆盖后的颜色，再混入图标底色、金属高光和分色反射。
       const src = source[p], dest = 4 * (start + p);
       const opacity = Math.floor(table[src + 3] * base[4 * p + 3] / 255 + .5);
@@ -204,15 +215,15 @@ function prepareRegion(box: IconRegion, order: number, start: number, surface: S
         const pigment = base[4 * p + c];
         const coated = Math.floor((pigment * (255 - opacity) + table[src + c] * opacity) / 255 + .5);
         const background = coated + (pigment - coated) * keep[p];
-        const metal = neutral.metal[c], facetColour = spectrum[facetIndex + c];
+        const metal = metalTone[c], facetColour = spectrum[facetIndex + c];
         const dye = .68 * spectrum[spectrumIndex + c] + .32 * facetColour;
         const primary = (.16 + .84 * dye) * neutral.dispersion + (1 - neutral.dispersion) * metal;
         const secondary = neutral.facetTint * facetColour + (1 - neutral.facetTint) * metal;
         const shape = highlight * (.66 + .34 * metal) + polish * metal
           + .76 * prism * primary + ghost[p] * fringe * secondary;
         const light = intensity[p] * shape;
-        const gleam = clamp(1.09 * light / (1 + .76 * light) + flash);
-        const reflected = background + (255 - background) * gleam;
+        const gleam = exposure * clamp(1.09 * light / (1 + .76 * light) + flash);
+        const reflected = background + (255 - background) * gleam * highlightTint[c];
         table[dest + c] = reflected * (1 - saturation * (1 - dye) * (1 - .87 * gleam));
       }
     }

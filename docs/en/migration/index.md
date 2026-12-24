@@ -66,6 +66,8 @@ Remove `gradient`, `gradientColor1` and `gradientColor2`. For 2.0 beta data, als
 | `rare` | `rarity` |
 | `twentieth` | `show20thAnniversaryMark` |
 
+Replace `dt` with `dt-dot` to keep the dot pattern. `dt` is no longer supported. The other [parallel films](../reference/cards/yugioh.md#parallel) are `dt-shard`, `dt-square` and `npr`.
+
 ### Rush Duel {#rush}
 
 | 1.x | 2.0 |

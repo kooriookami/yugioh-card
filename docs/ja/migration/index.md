@@ -66,6 +66,8 @@ Yugioh Card 2.0 ではカードデータのフィールドを変更しました�
 | `rare` | `rarity` |
 | `twentieth` | `show20thAnniversaryMark` |
 
+ドット柄を引き継ぐには `dt` を `dt-dot` に変更してください。`dt` は使用できません。ほかの[パラレル加工](../reference/cards/yugioh.md#parallel)には `dt-shard`、`dt-square`、`npr` があります。
+
 ### ラッシュデュエル {#rush}
 
 | 1.x | 2.0 |

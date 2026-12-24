@@ -34,7 +34,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `name` | `string` | `''` | カード名 |
 | `nameColor` | `string` | `''` | 通常印刷の色。空文字列で枠に応じた既定色を使用 |
 | `nameFinish` | `enum` | `''` | [カード名の加工](../index.md#name-finish)。`''`、`silver`、`gold`、`silver-prism`、`gold-prism`、`red-prism` |
-| `animateLight` | `boolean` | `false` | ブラウザ向け実験機能。カード表面とカード名の光を 4 秒周期、最大 120 fps で動かす |
+| `animateLight` | `boolean` | `false` | ブラウザ向け実験機能。カード表面とカード名の光を 5 秒周期、最大 120 fps で動かす |
 | `nameTextAlign` | `enum` | `'left'` | `left` 左揃え、`center` 中央揃え、`right` 右揃え |
 | `cardLayout` | `enum` | `'monster'` | `monster` モンスター、`spell` 魔法、`trap` 罠、`pendulum` ペンデュラム |
 | `attribute` | `enum` | `'dark'` | モンスターの属性は `dark` 闇、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 風、`divine` 神、`''` 属性を非表示 |
@@ -60,10 +60,19 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `password` | `string` | `''` | カードのパスワード。先頭のゼロを保つ文字列 |
 | `copyrightLanguage` | `enum` | `''` | `''` 著作権表記を非表示、`sc` 簡体字中国語、`jp` 日本語、`en` 英語 |
 | `cornerMark` | `enum` | `''` | `''` マークなし、`laser1` ホログラム柄1、`laser2` ホログラム柄2、`laser3` ホログラム柄3、`laser4` 単色マーク |
-| `rarity` | `enum` | `''` | `''` 標準の仕上げ、`dt` デュエルターミナルのパラレル仕様、`ur` ウルトラレア、`gr` ゴールドレア、`hr` ホログラフィックレア、`ser` シークレットレア、`gser` ゴールドシークレットレア、`pser` プリズマティックシークレットレア |
+| `rarity` | `enum` | `''` | `''` 標準の仕上げ、`npr` ノーマルパラレル、`dt-dot` DT ドット、`dt-shard` DT 破片、`dt-square` DT スクエア、`ur` ウルトラレア、`gr` ゴールドレア、`hr` ホログラフィックレア、`ser` シークレットレア、`gser` ゴールドシークレットレア、`pser` プリズマティックシークレットレア |
 | `show20thAnniversaryMark` | `boolean` | `false` | 20周年マークを表示 |
 | `roundCorners` | `boolean` | `true` | 角を丸める |
 | `renderScale` | `number` | `1` | カードの基準サイズに対する倍率 |
+
+### パラレル加工 {#parallel}
+
+`npr` は通常のカードに、縦横に光るドットのフィルムを一枚重ねます。デュエルターミナルの柄は、交互に並ぶドット、不規則な破片、中空の正方形の3種類です。いずれも元の枠を保ち、星と属性にはフィルムの反射だけがかかります。光の動きは `animateLight`、カード名の加工は `nameFinish` で個別に指定します。
+
+```js
+card.setData({ rarity: 'npr', animateLight: true });
+await card.ready;
+```
 
 ### 日本語の効果テキスト {#jp-effect-text}
 

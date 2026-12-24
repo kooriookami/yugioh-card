@@ -150,6 +150,7 @@ import 'element-plus/es/components/switch/style/css';
 import 'element-plus/theme-chalk/dark/css-vars.css';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, triggerRef } from 'vue';
 import * as CardConstructors from 'yugioh-card';
+import { ocgRarities, rushRarities } from 'yugioh-card/src/card/rarity-light';
 import JsonEditorVue from 'json-editor-vue';
 import { cardTypes, findExample } from '../assets/demo/examples.js';
 import { cardPlaygroundLabels } from './card-playground-labels.js';
@@ -192,8 +193,7 @@ let resizeObserver;
 const cardInstance = shallowRef(null);
 const rarityOptions = computed(() => {
   const type = selectedExample.value.type;
-  const modes = type === 'yugioh' ? ['ur', 'ser', 'pser', 'gr', 'gser', 'hr', 'dt']
-    : type === 'rush-duel' ? ['sr', 'rr', 'pser'] : [];
+  const modes = type === 'yugioh' ? ocgRarities : type === 'rush-duel' ? rushRarities : [];
   return modes.map(value => ({ value, label: labels.value.rarities[value] }));
 });
 const finish = computed(() => {

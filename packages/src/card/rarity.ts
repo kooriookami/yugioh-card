@@ -1,11 +1,14 @@
-import type { ILeafer, IUI } from '@leafer-ui/interface';
+import type { IImage, ILeafer, IUI } from '@leafer-ui/interface';
 import { Canvas, ImageManager, LeaferEvent } from 'leafer-unified';
 import type { RushDuelCard } from '../rush-duel-card/index.ts';
 import type { YugiohCard } from '../yugioh-card/index.ts';
 import type { LightLayer } from './light.ts';
 import { sampleFrame } from './rarity-frame.ts';
 import { prepareIconLight, type IconRegion } from './rarity-icons.ts';
-import { makeFilm, ocgRarities, rushRarities, smooth, type Rarity } from './rarity-light.ts';
+import { makeFilm, ocgRarities, rushRarities, type Rarity } from './rarity-light.ts';
+import { area, prepareMarkLight, visibleMarks } from './rarity-marks.ts';
+import { smooth } from './rarity-math.ts';
+import { prepareSquares } from './rarity-squares.ts';
 import { createProjector } from './rarity-webgl.ts';
 
 type Face = YugiohCard | RushDuelCard;
@@ -18,8 +21,7 @@ interface Plate {
 
 const plates = new WeakMap<ILeafer, Plate | null>();
 
-function sample(canvas: Canvas, nodes: (IUI | null)[], width: number, height: number) {
-  canvas.context.clearRect(0, 0, width, height);
+function drawNodes(canvas: Canvas, nodes: (IUI | null)[]) {
   for (const node of nodes) {
     if (!node?.visible) continue;
     // Canvas.draw 会留下最后一个子节点的坐标变换，下一块蒙版必须从卡片原点清空。
@@ -27,6 +29,11 @@ function sample(canvas: Canvas, nodes: (IUI | null)[], width: number, height: nu
     canvas.draw(node, { x: node.x!, y: node.y! });
     canvas.context.restore();
   }
+}
+
+function sample(canvas: Canvas, nodes: (IUI | null)[], width: number, height: number) {
+  canvas.context.clearRect(0, 0, width, height);
+  drawNodes(canvas, nodes);
   return canvas.context.getImageData(0, 0, width, height).data;
 }
 
@@ -51,74 +58,140 @@ function iconRegions(card: Face) {
   return regions;
 }
 
-/** 只从已经加载的图层读取覆盖范围。文字、注音、链接箭头和防伪标在膜面上方单独绘制。 */
+// 单独采样卡图。原图按 artworkNode 的 cover / top 取景，避免替换 Leafer 的缩放预览缓存。
+function sampleImage(card: Face, scratch: Canvas, parallel: boolean) {
+  const { artworkNode: art, cardWidth: w, cardHeight: h } = card;
+  const ctx = scratch.context;
+  if (!parallel && !art?.visible) return;
+  ctx.clearRect(0, 0, w, h);
+  if (parallel) drawNodes(scratch, [card.cardFrameNode]);
+  if (art?.visible) {
+    const source = ImageManager.get({ url: card.data.artwork });
+    ctx.save();
+    try {
+      const scale = Math.max(art.width! / source.width, art.height! / source.height);
+      if (parallel) {
+        // 平爆与底框在同一张画布采样，裁掉 cover 超出卡图的部分。浮雕需要保留边界外的邻近像素。
+        ctx.beginPath();
+        ctx.rect(art.x!, art.y!, art.width!, art.height!);
+        ctx.clip();
+      }
+      ctx.drawImage(source.view, art.x! + (art.width! - source.width * scale) / 2, art.y!, source.width * scale, source.height * scale);
+    } finally {
+      ctx.restore();
+      ImageManager.recycle(source);
+    }
+  }
+  if (parallel && 'rankNode' in card) {
+    drawNodes(scratch, [card.attributeNode, card.levelNode, card.rankNode, card.artworkMaskNode, card.linkArrowsNode]);
+    if (card.spellTrapLabelNode?.visible && card.data.spellTrapIcon) drawNodes(scratch, [card.spellTrapLabelNode.children[1]]);
+  }
+  try {
+    return ctx.getImageData(0, 0, w, h).data;
+  } catch (error) {
+    if (!(error instanceof Error && error.name === 'SecurityError')) throw error;
+    // 跨域图片不可读时只保留表膜。后面不再从这张临时画布读取其他蒙版。
+  }
+}
+
+// 区分卡面底纸、文字栏与图框，金属框在合成时单独取样。
+function paperOpacity(mode: Rarity, rush: boolean) {
+  if (rush || mode === 'dt-dot') return { body: .73, text: .31 };
+  switch (mode) {
+    case 'gr': return { body: .66, text: 0 };
+    case 'gser': return { body: .58, text: 0 };
+    case 'hr': return { body: .78, text: 0 };
+    case 'pser': return { body: .81, text: .49 };
+    default: return { body: .82, text: .43 };
+  }
+}
+
+/** 只从已经加载的图层读取覆盖范围。文字、注音和防伪标保留原色。 */
 function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
   const { cardWidth: w, cardHeight: h, artworkNode: art, data } = card;
   const rush = !('rankNode' in card);
   const pendulum = data.cardLayout === 'pendulum';
   const gold = mode === 'gr' || mode === 'gser';
-  const metal = gold || mode === 'pser';
+  const prism = mode === 'pser', hr = mode === 'hr', parallel = mode === 'npr';
+  const dt = mode.startsWith('dt-');
+  const metal = gold || prism || hr;
   const edgeWidth = rush ? 44 : 47;
-  const full = mode === 'pser' || mode === 'dt' || mode === 'hr';
-  const regions = mode === 'pser' || mode === 'gser' ? iconRegions(card) : [];
-  const film = makeFilm(mode, w, h, regions.reduce((sum, box) => sum + box.width * box.height, 0));
-  let lightIcons: ReturnType<typeof prepareIconLight> | undefined;
-  const map = new Uint32Array(w * h);
+  const synchro = !rush && (pendulum ? card.data.pendulumFrame === 'synchro-pendulum'
+    : data.cardLayout === 'monster' && card.data.monsterFrame === 'synchro');
+  const goldBody = mode === 'gser' || (mode === 'gr' && !synchro);
+  const full = prism || dt || hr || goldBody;
+  const opacity = paperOpacity(mode, rush);
+  const reflect = rush ? prism : !dt && !parallel;
+  const regions = reflect ? iconRegions(card) : [];
+  const marks = !rush && reflect ? visibleMarks(card) : [];
+  const iconEntries = regions.reduce((sum, box) => sum + area(box), 0);
+  const entries = marks.reduce((sum, box) => sum + area(box), iconEntries);
+  const map = new Uint32Array(mode === 'dt-square' ? 0 : w * h);
+  const film = mode === 'dt-square' ? null : makeFilm(mode, w, h, entries, rush, map);
   const coverage = new Uint8ClampedArray(w * h);
-  const tone = mode === 'hr' ? new Uint8ClampedArray(w * h) : null;
-  const buffer = canvas.context.createImageData(w, h);
-  const pixels = new Uint32Array(buffer.data.buffer);
-  const colours = new Uint32Array(film.table.buffer);
+  const tone = hr ? new Uint8ClampedArray(w * h) : null;
+  let detail: Uint8ClampedArray | undefined;
+  let lightIcons: ReturnType<typeof prepareIconLight> | undefined;
+  let lightMarks: ReturnType<typeof prepareMarkLight> | undefined;
 
-  // 单独采样卡图，避免将跨域图片的读取限制传递给输出画布。
   const scratch = new Canvas({ width: w, height: h, pixelRatio: 1, contextSettings: { willReadFrequently: true } });
   try {
-    const mask = sample(scratch, [card.artworkMaskNode], w, h);
+    const label = !rush && card.spellTrapLabelNode?.visible && card.data.spellTrapIcon ? card.spellTrapLabelNode : null;
+    const letters = label ? sample(scratch, [label.children[0], label.children[2]], w, 360) : null;
+    const arrows = !rush && card.linkArrowsNode?.visible ? sample(scratch, [card.linkArrowsNode], w, h) : null;
+    const mask = parallel ? null : sample(scratch, [card.artworkMaskNode], w, h);
     const stats = rush ? sample(scratch, [card.maximumAtkNode, card.battleStatsNode], w, h) : null;
     const symbols = [card.attributeNode, card.levelNode, rush ? null : card.rankNode];
-    const icons = sample(scratch, symbols, w, rush ? h : 340);
-    const frame = metal && !rush ? sampleFrame(scratch, card.artworkMaskNode!, card.cardFrameNode!, pendulum, gold) : null;
-    const left = art!.x!, top = art!.y!, right = left + art!.width!, bottom = top + art!.height!;
-    let image: Uint8ClampedArray | undefined;
-    if (art?.visible) {
-      // 原图按与 artworkNode 相同的 cover / top 取景。绘制节点本身会替换缩放预览中的 Leafer 图案缓存。
-      const source = ImageManager.get({ url: data.artwork });
-      try {
-        const scale = Math.max(art.width! / source.width, art.height! / source.height);
-        scratch.context.clearRect(0, 0, w, h);
-        scratch.context.drawImage(source.view, left + (art.width! - source.width * scale) / 2, top, source.width * scale, source.height * scale);
-        image = scratch.context.getImageData(0, 0, w, h).data;
-      } catch (error) {
-        if (!(error instanceof Error && error.name === 'SecurityError')) throw error;
-      } finally {
-        ImageManager.recycle(source);
-      }
+    const icons = parallel ? null : sample(scratch, symbols, w, rush ? h : 340);
+    const frame = metal && !rush ? sampleFrame(scratch, card.artworkMaskNode!, card.cardFrameNode!, pendulum, gold || prism) : null;
+    const ground = !regions.length || rush ? icons : sample(scratch, [card.cardFrameNode, ...symbols, card.artworkMaskNode], w, 340);
+    const level = regions.find(box => box.kind === 'rush-star');
+    if (level) {
+      scratch.context.clearRect(0, 0, level.width, level.height);
+      scratch.context.save();
+      scratch.draw(card.levelNode!.children[0], { x: 0, y: 0 });
+      scratch.context.restore();
+      level.image = scratch.context.getImageData(0, 0, level.width, level.height).data;
     }
+    const ink = marks.length ? arrows ?? (label ? sample(scratch, [label.children[1]], w, 360) : mask) : null;
+    const left = art!.x!, top = art!.y!, right = left + art!.width!, bottom = top + art!.height!;
+    const image = sampleImage(card, scratch, parallel);
+    if (parallel || hr) detail = image;
     const lightness = (i: number) => (image![i] * .2126 + image![i + 1] * .7152 + image![i + 2] * .0722) / 255;
     for (let y = 0, p = 0; y < h; y++) {
       for (let x = 0; x < w; x++, p++) {
         const k = p * 4;
         const dx = Math.min(x, w - 1 - x), dy = Math.min(y, h - 1 - y);
         if (data.roundCorners && dx < 24 && dy < 24 && (23.5 - dx) ** 2 + (23.5 - dy) ** 2 > 24 ** 2) continue;
+        const lettering = letters && k < letters.length ? letters[k + 3] : 0;
+        if (parallel) {
+          coverage[p] = 255 - lettering;
+          map[p] = film!.index(x + .5, y + .5, false, 0);
+          continue;
+        }
         const edge = dx < 48 || dy < 48;
         const inBox = x >= left && x < right && y >= top && y < bottom;
         const artRim = pendulum
           ? dx >= 81 && y >= 352 && (y < 364 || dx < 95 && y < 1508)
           : !inBox && x >= left - 22 && x < right + 22 && y >= top - 22 && y < bottom + 22;
         const outer = metal && (dx < edgeWidth || dy < edgeWidth);
-        const trim = frame ? frame[k + 3] : 0;
+        const onEffect = !pendulum && prism && y >= 1490 && !!frame?.[k + 3];
+        const trim = frame && !onEffect ? frame[k + 3] : 0;
+        const arrow = arrows ? arrows[k + 3] : 0;
         if (outer || trim) {
           // 外边使用金属底。内框用原图的明暗保留压纹，银色图框透出下方的斜面。
           const level = outer ? 0 : (frame![k] + 2 * frame![k + 1] + frame![k + 2]) / 4;
           const mid = pendulum ? 76 : y >= 1500 ? 110 : 92;
           const relief = outer ? 0 : (level - mid) / 190;
-          coverage[p] = outer ? 255 : trim * (gold ? 1 : .68);
-          map[p] = film.index(x + .5, y + .5, true, relief);
+          coverage[p] = outer ? 255 : trim * (gold ? 1 : hr ? .94 : .83) * (1 - arrow / 255);
+          map[p] = film!.index(x + .5, y + .5, true, relief);
           continue;
         }
-        const text = rush ? y > 1445 : (dx > 84 && y > 1510 && y < 1929) || (pendulum && y >= 1250 && y < 1500);
-        const icon = k < icons.length ? icons[k + 3] / 255 : 0;
-        const artAlpha = inBox ? (1 - mask[k + 3] / 255) * (1 - icon) : 0;
+        const text = rush ? y > 1445 : mode === 'dt-dot'
+          ? (dx > 84 && y > 1510 && y < 1929) || (pendulum && y >= 1250 && y < 1500)
+          : (dx > 93 && y > 1516 && y < 1912) || (pendulum && y >= 1277 && y < 1506);
+        const icon = icons && k < icons.length ? icons[k + 3] / 255 : 0;
+        const artAlpha = inBox ? (1 - mask![k + 3] / 255) * (1 - icon) * (1 - arrow / 255) : 0;
         if (!full && !icon && !artAlpha) continue;
         let open = 1, slope = 0;
         if (artAlpha && image) {
@@ -127,7 +200,10 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
           const armour = smooth(.14, .72, l) * (1 - smooth(.035, .22, warm / 255));
           open = (.54 + .46 * smooth(.02, .21, l)) * (1 - .79 * armour);
           if (tone) {
-            tone[p] = 1 + 254 * (smooth(.075, .99, l) + .08 * armour);
+            tone[p] = 1 + 254 * smooth(.012, .986, l);
+            // 复用原画 alpha 通道保存浮雕的高度差，RGB 用于还原受光处的原色。
+            const relief = 2 * l - lightness(k - 8 * w) - lightness(k - 8);
+            image[k + 3] = 128 + Math.min(125, Math.max(-125, relief * 173));
           } else if (mode === 'rr') {
             const relief = .74 * (lightness(k + 12) - lightness(k - 12))
               + .58 * (lightness(k + 12 * w) - lightness(k - 12 * w));
@@ -135,45 +211,51 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
             open = 1;
           }
         }
-        const paper = text ? .31 : edge || artRim ? 1 : .73;
-        const weight = full ? paper * (1 - artAlpha - icon) + icon * .83 + artAlpha * open
+        const paper = onEffect ? 1 : text ? opacity.text : edge || artRim ? 1 : opacity.body;
+        const weight = full ? paper * (1 - artAlpha - icon) + icon * .83 + artAlpha * open * (mode === 'gr' ? .96 : 1)
           : artAlpha * open + icon * .8;
-        const exposed = stats ? 255 - stats[k + 3] * (1 - icon) : 255;
+        const exposed = stats ? 255 - stats[k + 3] * (1 - icon) : 255 - lettering;
         coverage[p] = tone?.[p] ? artAlpha * 255 : weight * exposed;
-        map[p] = film.index(x + .5, y + .5, false, slope);
+        if (film && mode !== 'dt-shard') map[p] = film.index(x + .5, y + .5, false, slope);
       }
     }
-    if (regions.length) {
-      // 依照实际层序保留星星下沿的图框投影。超速决斗的等级标覆盖卡图，只取图标自身的不透明部分。
-      const ground = rush ? icons : sample(scratch, [card.cardFrameNode, ...symbols, card.artworkMaskNode], w, 340);
-      const level = regions.find(box => box.kind === 'rush-star');
-      if (level) {
-        scratch.context.clearRect(0, 0, level.width, level.height);
-        scratch.draw(card.levelNode!.children[0], { x: 0, y: 0 });
-        level.image = scratch.context.getImageData(0, 0, level.width, level.height).data;
-      }
-      lightIcons = prepareIconLight(regions, {
-        width: w, height: h, icons, ground, map, coverage, table: film.table, extraOffset: film.extraOffset,
-      });
+    if (!film) return prepareSquares(canvas, w, h, coverage);
+    const surface = { mode, width: w, height: h, map, coverage, tone, table: film.table, extraOffset: film.extraOffset };
+    if (regions.length && icons && ground) {
+      lightIcons = prepareIconLight(regions, { ...surface, icons, ground });
     }
+    if (ink) lightMarks = prepareMarkLight(marks, ink, { ...surface, extraOffset: film.extraOffset + iconEntries });
   } finally {
     scratch.destroy();
   }
 
+  const buffer = canvas.context.createImageData(w, h);
+  const pixels = new Uint32Array(buffer.data.buffer);
+  const { table, columns } = film;
+  const colours = new Uint32Array(table.buffer);
   function paintPixels() {
     const rgba = buffer.data;
     for (let i = 0; i < pixels.length; i++) {
       if (!coverage[i]) continue;
       const k = i * 4, j = map[i];
-      if (tone && tone[i]) {
-        const value = tone[i] / 255;
-        rgba[k] = 9 + value * film.table[j * 4 + 4];
-        rgba[k + 1] = 23 + value * film.table[j * 4 + 5];
-        rgba[k + 2] = 39 + value * film.table[j * 4 + 6];
+      if (tone && tone[i] && detail) {
+        const q = j * 4, y = tone[i] / 255, roll = 4 * y * (1 - y);
+        const relief = (detail[k + 3] - 128) * .21;
+        const vivid = table[q + 11] / 255, shine = table[q + 7] / 255;
+        const light = relief * (.35 + shine) + shine * (8 + 16 * y);
+        for (let c = 0; c < 3; c++) {
+          const band = table[q + 8 + c] * roll;
+          const plate = table[q + 4 + c] * y + band;
+          rgba[k + c] = 16 + 3 * c + plate * (1 - vivid) + (detail[k + c] * .96 + band * .29) * vivid + light;
+        }
         rgba[k + 3] = coverage[i];
       } else {
         pixels[i] = colours[j];
         rgba[k + 3] = rgba[k + 3] * coverage[i] / 255;
+        if (parallel && detail && rgba[k + 3] > 1) {
+          const light = (.55 + .43 * detail[k + 1] / 255) / 255;
+          for (let c = k; c < k + 3; c++) rgba[c] += (255 - rgba[c]) * detail[c] * light;
+        }
       }
     }
     canvas.context.putImageData(buffer, 0, 0);
@@ -184,7 +266,8 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
     paint(progress: number, moving: boolean) {
       film.illuminate(progress);
       lightIcons?.(progress);
-      if (moving && projector === undefined) projector = createProjector(w, h, map, coverage, tone, film.table, film.columns);
+      lightMarks?.(progress);
+      if (moving && projector === undefined) projector = createProjector(w, h, map, coverage, tone, detail, table, columns);
       if (!moving || !projector?.draw(canvas.context)) paintPixels();
       canvas.paint();
     },
@@ -233,7 +316,14 @@ export function setRarity(card: Face) {
   }
   const keys = [mode, data.artwork, data.cardLayout, card.artworkMaskNode!.url, card.cardFrameNode!.url, card.attributeNode!.url,
     card.levelNode!.visible, data.level, ocg && card.rankNode!.visible, ocg && card.data.rank, !ocg && card.data.maximumAtk, data.roundCorners];
-  if (previous && previous.keys.every((key, i) => key === keys[i])) return previous;
+  if (ocg && card.linkArrowsNode?.visible) {
+    for (const arrow of card.linkArrowsNode.children) keys.push((arrow as IImage).url);
+  }
+  if (ocg && card.spellTrapLabelNode?.visible) {
+    const icon = card.spellTrapLabelNode.children[1];
+    keys.push(card.data.spellTrapIcon, card.data.language, card.data.textStylePreset, icon.x, icon.y);
+  }
+  if (previous && previous.keys.length === keys.length && previous.keys.every((key, i) => key === keys[i])) return previous;
   if (previous === undefined) leafer.on(LeaferEvent.END, () => {
     plates.get(leafer)?.destroy();
     plates.delete(leafer);

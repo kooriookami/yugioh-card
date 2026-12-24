@@ -10,7 +10,7 @@
 
 | 要改的内容 | 对外字段 | 进入渲染器的位置 |
 | --- | --- | --- |
-| 名称、颜色、对齐、材质 | `name`、`nameColor`、`nameTextAlign`、`nameFinish`、`animateLight` | `drawName` 传入名称样式，`setCardName` 根据母字排版生成[材质层](name-finish.md)。卡面 `rarity` 只与卡名共用光照时钟，不参与排版 |
+| 名称、颜色、对齐、材质 | `name`、`nameColor`、`nameTextAlign`、`nameFinish`、`animateLight` | `drawName` 传入名称样式，`setCardName` 根据母字排版生成[材质层](name-finish.md)。卡面 `rarity` 与卡名共用光照时钟和入射光方向，不参与排版 |
 | 文本框与排版 | `cardText`、`cardTextAlign`、`compressCardTextSegments` | `drawCardText` 传入 `text`、`textAlign` 和 `compressSegments`。选择有无类型行或魔陷的起点，再扣除实际占用高度 |
 | 灵摆区 | `pendulumEffect`、`pendulumScale` | `drawPendulumEffect` 与 `drawPendulumScale` 分开。效果栏不接收主正文的指定段列表 |
 | 文字大小和描边 | `bodyTextFontSizeScale`、`bodyTextStrokeWidth` | 主正文和灵摆效果共用倍率。描边还传给种族类型行，对应注音也有 `rtStrokeWidth` |

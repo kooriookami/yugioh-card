@@ -34,7 +34,7 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `name` | `string` | `''` | Card name |
 | `nameColor` | `string` | `''` | Ink color. An empty string uses the frame default |
 | `nameFinish` | `enum` | `''` | [Name finish](../index.md#name-finish). `''`, `silver`, `gold`, `silver-prism`, `gold-prism`, `red-prism` |
-| `animateLight` | `boolean` | `false` | Experimental browser animation for both the surface and name. Four seconds per cycle, up to 120 fps |
+| `animateLight` | `boolean` | `false` | Experimental browser animation for both the surface and name. Five seconds per cycle, up to 120 fps |
 | `nameTextAlign` | `enum` | `'left'` | `left` Left, `center` Centered, `right` Right |
 | `cardLayout` | `enum` | `'monster'` | `monster` Monster, `spell` Spell, `trap` Trap, `pendulum` Pendulum |
 | `attribute` | `enum` | `'dark'` | Monster Attributes include `dark` DARK, `light` LIGHT, `earth` EARTH, `water` WATER, `fire` FIRE, `wind` WIND, `divine` DIVINE, `''` Hide the Attribute |
@@ -60,10 +60,19 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `password` | `string` | `''` | Card password. A string preserves leading zeros |
 | `copyrightLanguage` | `enum` | `''` | `''` Hide the copyright mark, `sc` Simplified Chinese, `jp` Japanese, `en` English |
 | `cornerMark` | `enum` | `''` | `''` No mark, `laser1` Hologram pattern 1, `laser2` Hologram pattern 2, `laser3` Hologram pattern 3, `laser4` Solid-color mark |
-| `rarity` | `enum` | `''` | `''` Default finish, `dt` Duel Terminal Parallel, `ur` Ultra Rare, `gr` Gold Rare, `hr` Holographic Rare, `ser` Secret Rare, `gser` Gold Secret Rare, `pser` Prismatic Secret Rare |
+| `rarity` | `enum` | `''` | `''` Default finish, `npr` Normal Parallel, `dt-dot` DT Dots, `dt-shard` DT Shards, `dt-square` DT Squares, `ur` Ultra Rare, `gr` Gold Rare, `hr` Holographic Rare, `ser` Secret Rare, `gser` Gold Secret Rare, `pser` Prismatic Secret Rare |
 | `show20thAnniversaryMark` | `boolean` | `false` | Show the 20th anniversary mark |
 | `roundCorners` | `boolean` | `true` | Round the corners |
 | `renderScale` | `number` | `1` | Scale relative to native dimensions |
+
+### Parallel films {#parallel}
+
+`npr` adds a single film with intersecting rows and columns of reflective dots to a standard card. The three Duel Terminal patterns use staggered dots, irregular shards or hollow squares. All four keep the original frame. Stars and attributes reflect the film only. Use `animateLight` for motion and set `nameFinish` separately to style the name.
+
+```js
+card.setData({ rarity: 'npr', animateLight: true });
+await card.ready;
+```
 
 ### Japanese effect text {#jp-effect-text}
 

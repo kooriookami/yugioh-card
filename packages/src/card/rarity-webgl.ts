@@ -13,18 +13,33 @@ precision highp int;
 uniform highp usampler2D facets;
 uniform highp sampler2D coverage;
 uniform highp sampler2D tone;
+uniform highp sampler2D detail;
 uniform highp sampler2D palette;
 uniform bool hologram;
+uniform bool parallelFilm;
 out vec4 outputColor;
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   p.y = textureSize(facets, 0).y - 1 - p.y;
   float opacity = texelFetch(coverage, p, 0).r;
   float lightness = hologram ? texelFetch(tone, p, 0).r : 0.0;
-  int i = int(texelFetch(facets, p, 0).r) + (lightness > 0.0 ? 1 : 0);
+  int i = int(texelFetch(facets, p, 0).r);
   int w = textureSize(palette, 0).x;
-  vec4 color = texelFetch(palette, ivec2(i % w, i / w), 0);
-  if (lightness > 0.0) color = vec4(vec3(9., 23., 39.) / 255. + lightness * color.rgb, 1.);
+  ivec2 cell = ivec2(i % w, i / w);
+  vec4 color = texelFetch(palette, cell, 0);
+  if (lightness > 0.0) {
+    vec4 art = texelFetch(detail, p, 0);
+    vec4 base = texelFetch(palette, cell + ivec2(1, 0), 0);
+    vec4 spectrum = texelFetch(palette, cell + ivec2(2, 0), 0);
+    vec3 band = spectrum.rgb * (4. * lightness * (1. - lightness));
+    float relief = (art.a - 128. / 255.) * .21;
+    float light = relief * (.35 + base.a) + base.a * (8. + 16. * lightness) / 255.;
+    vec3 plate = mix(base.rgb * lightness + band, art.rgb * .96 + band * .29, spectrum.a);
+    color = vec4(clamp(vec3(16., 19., 22.) / 255. + plate + light, 0., 1.), 1.);
+  } else if (parallelFilm && color.a > 1. / 255.) {
+    vec3 ground = texelFetch(detail, p, 0).rgb;
+    color.rgb = mix(color.rgb, vec3(1.), ground * (.55 + .43 * ground.g));
+  }
   color.a *= opacity;
   outputColor = vec4(color.rgb * color.a, color.a);
 }`;
@@ -50,20 +65,25 @@ function setup(width: number, height: number) {
   gl.useProgram(program);
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   gl.disable(gl.DITHER);
-  ['facets', 'coverage', 'tone', 'palette'].forEach((name, i) => gl.uniform1i(gl.getUniformLocation(program, name), i));
-  return { view, gl, hologram: gl.getUniformLocation(program, 'hologram'), limit: gl.getParameter(gl.MAX_TEXTURE_SIZE) };
+  ['facets', 'coverage', 'tone', 'detail', 'palette'].forEach((name, i) => gl.uniform1i(gl.getUniformLocation(program, name), i));
+  return {
+    view, gl, limit: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+    hologram: gl.getUniformLocation(program, 'hologram'),
+    parallelFilm: gl.getUniformLocation(program, 'parallelFilm'),
+  };
 }
 
 // 同一页的多张卡共用一个离屏上下文。单次调用同步复制到各自的 Leafer 画布。
 let shared: ReturnType<typeof setup> | undefined;
 
 export function createProjector(width: number, height: number, map: Uint32Array, coverage: Uint8ClampedArray,
-  tone: Uint8ClampedArray | null, table: Uint8ClampedArray, columns: number) {
+  tone: Uint8ClampedArray | null, detail: Uint8ClampedArray | undefined, table: Uint8ClampedArray, columns: number) {
   if (shared === undefined) shared = setup(width, height);
   if (!shared) return null;
-  const { view, gl, hologram, limit } = shared;
+  const { view, gl, hologram, parallelFilm, limit } = shared;
   if (view.width !== width || view.height !== height || columns > limit || gl.isContextLost()) return null;
   const rows = table.length / (4 * columns);
+  if (rows > limit) return null;
   const textures: WebGLTexture[] = [];
   function bind(i: number) {
     gl.activeTexture(gl.TEXTURE0 + i);
@@ -73,7 +93,7 @@ export function createProjector(width: number, height: number, map: Uint32Array,
     for (const texture of textures) gl.deleteTexture(texture);
     textures.length = 0;
   }
-  for (const [i, data] of [map, coverage, tone, table].entries()) {
+  for (const [i, data] of [map, coverage, tone, detail ?? null, table].entries()) {
     const texture = gl.createTexture();
     if (!texture) {
       destroy();
@@ -83,8 +103,9 @@ export function createProjector(width: number, height: number, map: Uint32Array,
     bind(i);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    if (i === 3) gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, columns, rows);
+    if (i === 4) gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, columns, rows);
     else if (i === 0) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32UI, width, height, 0, gl.RED_INTEGER, gl.UNSIGNED_INT, map);
+    else if (i === 3) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, data ? width : 1, data ? height : 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
     else gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, data ? width : 1, data ? height : 1, 0, gl.RED, gl.UNSIGNED_BYTE, data);
   }
   if (gl.getError() !== gl.NO_ERROR) {
@@ -96,7 +117,8 @@ export function createProjector(width: number, height: number, map: Uint32Array,
     draw(context: ICanvasContext2D) {
       if (gl.isContextLost()) return false;
       for (let i = 0; i < textures.length; i++) bind(i);
-      gl.uniform1i(hologram, tone ? 1 : 0);
+      gl.uniform1i(hologram, tone && detail ? 1 : 0);
+      gl.uniform1i(parallelFilm, detail && !tone ? 1 : 0);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, columns, rows, gl.RGBA, gl.UNSIGNED_BYTE, table);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       context.save();

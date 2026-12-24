@@ -46,6 +46,7 @@ import { ElButton } from 'element-plus';
 import 'element-plus/es/components/button/style/css';
 import { createApp, h, ref } from 'vue';
 import { FieldCenterCard, YugiohCard } from '/packages/index.ts';
+import { setRarity } from '/packages/src/card/rarity.ts';
 import { CompressText } from '/packages/src/compress-text/compress-text.ts';
 import { Leafer } from 'leafer-unified';
 const report = document.querySelector('#report');
@@ -202,6 +203,27 @@ async function start() {
     await b.ready;
     check([102, 1290].every(x => alphaAt(x, 1526) === 255 && alphaAt(x, 1902) === 255 && !alphaAt(x, 1540)),
       '黄金碎闪覆盖效果框四角的凸起，内凹处仍显示原始纸面');
+    // 合成到深色底上再比较，避免低透明度像素转换为非预乘颜色时放大舍入差。
+    const composite = () => {
+      const layer = b.leafer.children.find(node => node.tag === 'Canvas');
+      probe.globalCompositeOperation = 'copy';
+      probe.fillStyle = '#222';
+      probe.fillRect(0, 0, 240, 150);
+      probe.globalCompositeOperation = 'source-over';
+      probe.drawImage(layer.canvas.view, 406, 652, 240, 150, 0, 0, 240, 150);
+      return probe.getImageData(0, 0, 240, 150).data;
+    };
+    for (const rarity of ['npr', 'dt-dot', 'dt-shard', 'dt-square', 'hr']) {
+      b.setData({ rarity });
+      await b.ready;
+      const film = setRarity(b);
+      film.paint(.04, 0);
+      const reference = composite();
+      film.paint(.04, 1);
+      check(composite().every((v, i) => Math.abs(v - reference[i]) <= 3), `${rarity} 同一光位的静态和播放颜色一致`);
+      film.paint(.54, 1);
+      check(different(reference, composite()) && alphaAt(0, 0) === 0, `${rarity} 光位改变像素并保留圆角`);
+    }
     b.setData({ rarity: '' });
     await b.ready;
     const old = a.ready, draws = a.drawCount;

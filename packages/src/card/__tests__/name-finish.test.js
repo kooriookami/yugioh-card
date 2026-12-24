@@ -28,7 +28,7 @@ const geometry = title => title.flatItemList.map(({ ruby, rt }) => ({
 const layer = title => title.group.children.find(child => child.tag === 'Canvas');
 
 test('only an explicit foil finish selects a material, independently of rarity and name color', () => {
-  for (const rarity of ['', 'sr', 'dt', 'hr', 'ur', 'gr', 'rr', 'ser', 'pser', 'gser']) {
+  for (const rarity of ['', 'sr', 'npr', 'dt-dot', 'dt-shard', 'dt-square', 'hr', 'ur', 'gr', 'rr', 'ser', 'pser', 'gser']) {
     assert.equal(resolveNameFinish({ rarity }), '');
     assert.equal(resolveNameFinish({ rarity, nameFinish: '', nameColor: '#123' }), '');
     assert.equal(resolveNameFinish({ rarity, nameFinish: 'silver-prism', nameColor: '#123' }), 'silver-prism');
@@ -72,34 +72,36 @@ test('clearing the finish restores the custom color or the current frame color r
   assert.equal(layer(card.nameNode), undefined);
 });
 
+const cycleSeconds = 5;
+const cycleMs = cycleSeconds * 1000;
+
 test('the shared light advances uniformly through consecutive cycles', () => {
-  for (const elapsed of [0, 4000, 8000]) {
-    assert.deepEqual([0, 1000, 2000, 3000].map(ms => lightProgress(elapsed + ms)), [0, 0.25, 0.5, 0.75]);
+  for (const elapsed of [0, cycleMs, 2 * cycleMs]) {
+    assert.deepEqual([0, 1250, 2500, 3750].map(ms => lightProgress(elapsed + ms)), [0, 0.25, 0.5, 0.75]);
   }
 });
 
-test('light follows browser frames up to 120 fps without changing the four-second period', () => {
+test('light follows browser frames up to 120 fps without changing the five-second period', () => {
   for (const hz of [30, 60, 75, 90, 120, 144, 165, 240]) {
     let paints = 0, last = 0;
-    for (let i = 1; i <= 4 * hz; i++) {
+    for (let i = 1; i <= cycleSeconds * hz; i++) {
       const now = Math.round(i * 10000 / hz) / 10;
       if (lightFrame(now) === lightFrame(last)) continue;
       paints++;
       last = now;
-      if (i % hz === 0) assert.equal(lightProgress(now), (i / hz % 4) / 4);
+      if (i % hz === 0) assert.equal(lightProgress(now), (i / hz % cycleSeconds) / cycleSeconds);
     }
-    assert.equal(paints, 4 * Math.min(120, hz), `${hz} Hz`);
-    assert.equal(last, 4000);
+    assert.equal(paints, cycleSeconds * Math.min(120, hz), `${hz} Hz`);
+    assert.equal(last, cycleMs);
   }
 });
 
-function foilSample() {
-  const width = 220, height = 120;
+function foilSample(left = 40, top = 4, width = 220, height = 120) {
   const data = new Uint8ClampedArray(width * height * 4);
   for (let y = 8; y < height - 8; y++) {
     for (let x = 8; x < width - 8; x++) data[(y * width + x) * 4 + 3] = 255;
   }
-  const paint = prepareFoil({ data, width, height }, 1, 40, 4, false);
+  const paint = prepareFoil({ data, width, height }, 1, left, top, false);
   return { paint, data, width, height };
 }
 
@@ -136,7 +138,7 @@ test('prism highlights brighten scattered facets, linger briefly and loop withou
     paint(mode, 0);
     const front = data.slice();
     let litSamples = 0, flashes = 0;
-    const frames = 80;
+    const frames = cycleMs / 50;
     for (let frame = 0; frame <= frames; frame++) {
       paint(mode, frame / frames);
       const strips = [0, 0, 0, 0];
@@ -156,9 +158,9 @@ test('prism highlights brighten scattered facets, linger briefly and loop withou
       assert.ok(strips.every(count => count > 0), `${mode} must sparkle across all four strips`);
     }
     const fraction = litSamples / (frames * samples.length);
-    const duration = litSamples / flashes * (4000 / frames);
+    const duration = litSamples / flashes * (cycleMs / frames);
     assert.ok(Math.abs(fraction - density) < 0.025, `${mode} lit fraction: ${fraction}`);
-    assert.ok(duration > 340 && duration < 425, `${mode} average flash: ${duration} ms`);
+    assert.ok(duration > 425 && duration < 530, `${mode} average flash: ${duration} ms`);
     assert.deepEqual(data, front);
     paint(mode, 0, 0.5);
     assert.ok(data.every((value, i) => Math.abs(value - (still[i] + front[i]) / 2) <= 1));
@@ -169,7 +171,7 @@ test('prism highlights brighten scattered facets, linger briefly and loop withou
 
 test('switching finishes and seeking within a loop never accumulates highlights or changes the pattern', () => {
   const { paint, data } = foilSample();
-  for (const mode of ['red-prism', 'gold', 'red-prism', 'silver-prism', 'gold-prism', 'silver', 'silver-prism']) {
+  for (const mode of ['red-prism', 'gold', 'red-prism', 'silver-prism', 'gold-prism', 'silver', 'gold', 'silver', 'silver-prism']) {
     const fresh = foilSample();
     paint(mode, 0.37);
     fresh.paint(mode, 0.37);
@@ -179,40 +181,62 @@ test('switching finishes and seeking within a loop never accumulates highlights 
   }
 });
 
-test('the reflected band on plain silver and gold travels in one direction across the loop boundary', () => {
-  const { paint, data, width } = foilSample();
-  // 在一个光带间距内按行累加亮度。用圆周均值跟踪主高光，避免单个切面的闪烁影响方向。
-  const bandAngle = () => {
-    let cos = 0, sin = 0;
-    for (let y = 0; y < 97; y++) {
-      let brightness = 0;
-      for (let x = 12; x < width - 12; x++) {
-        const i = ((y + 12) * width + x) * 4;
-        brightness += data[i] + data[i + 1] + data[i + 2];
-      }
-      const angle = 2 * Math.PI * y / 97;
-      cos += brightness * Math.cos(angle);
-      sin += brightness * Math.sin(angle);
-    }
-    return Math.atan2(sin, cos);
-  };
+test('silver and gold sweeps only add light to the static finish and leave the outline and shadow intact', () => {
+  // 将笔画放在循环起点的主光下，区分静态正面光和进度为零的全强度高光。
+  const { paint, data } = foilSample(705, 18, 56, 60);
   for (const mode of ['silver', 'gold']) {
     paint(mode, 0, 0);
     const still = data.slice();
     paint(mode, 0);
-    const front = data.slice();
-    assert.deepEqual(front, still);
-    let previous = bandAngle();
-    for (let time = 250; time <= 4250; time += 250) {
-      paint(mode, lightProgress(time));
-      const next = bandAngle();
-      const advance = (next - previous + 2 * Math.PI) % (2 * Math.PI);
-      assert.ok(advance > 0 && advance < Math.PI / 2, `${mode} at ${time} ms`);
-      previous = next;
+    const lit = data.slice();
+    paint(mode, 0, 0.5);
+    assert.ok(data.some((v, i) => still[i] < v && v < lit[i]));
+    for (let ms = 0; ms <= cycleMs; ms += 50) {
+      paint(mode, ms / cycleMs);
+      // 样片只有实心笔画完全不透明。压边、投影和所有像素的 alpha 都应保持原值。
+      assert.ok(data.every((v, i) => {
+        const stroke = still[i - i % 4 + 3] === 255;
+        return stroke && i % 4 !== 3 ? v >= still[i] : v === still[i];
+      }), `${mode} at ${ms} ms`);
     }
-    // 直接比较材质函数在周期两端的像素，绕过时钟的取模。
-    paint(mode, 1);
-    assert.deepEqual(data, front);
+    assert.deepEqual(data, lit);
+    paint(mode, 0.3);
+    assert.deepEqual(data, still);
+    paint(mode, 0);
+    paint(mode, 0, 0);
+    assert.deepEqual(data, still);
+  }
+});
+
+test('silver and gold highlights cross the title from upper left to lower right through the loop boundary', () => {
+  // 在不同卡面位置放同样的笔画，取中心 6 × 6 像素的峰值时刻，避开压边。
+  const peakTime = (mode, x, y) => {
+    const { paint, data, width } = foilSample(x - 70 - 14, y - 78 - 14, 28, 28);
+    let maximum = 0, peak = 0;
+    for (let time = 0; time < cycleMs; time += 20) {
+      paint(mode, lightProgress(time));
+      let sum = 0;
+      for (let row = 11; row < 17; row++) {
+        for (let col = 11; col < 17; col++) {
+          const i = (row * width + col) * 4;
+          sum += data[i] + data[i + 1] + data[i + 2];
+        }
+      }
+      if (sum > maximum) {
+        maximum = sum;
+        peak = time;
+      }
+    }
+    return peak;
+  };
+  for (const mode of ['silver', 'gold']) {
+    // 主光扫到右端时已跨入下一轮。下移 82 个设计单位约晚 65 毫秒受光。
+    const times = [150, 520, 800, 1120].map(x => peakTime(mode, x, 112));
+    for (const [i, expected] of [3740, 4440, 4960, 560].entries()) {
+      assert.ok(Math.abs(times[i] - expected) <= 100, `${mode} peak ${i} at ${times[i]} ms`);
+    }
+    const delay = peakTime(mode, 520, 194) - times[1];
+    assert.ok(Math.abs(delay - 65) <= 30, `${mode} vertical delay ${delay} ms`);
   }
 });
 

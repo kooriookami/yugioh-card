@@ -1,31 +1,15 @@
 import { cosine, noise } from './foil-math.ts';
+import { hologram } from './rarity-hologram.ts';
+import { clamp, cycle, front, gain, lightLane, palette, smooth, spot, type Film } from './rarity-math.ts';
+import { parallel } from './rarity-parallel.ts';
+import { shards } from './rarity-shards.ts';
 
 /** 镭射膜的固定切面与入射光。距离以卡面设计坐标表示，时间以一次单向循环表示。 */
-export const ocgRarities = ['dt', 'ur', 'gr', 'hr', 'ser', 'gser', 'pser'] as const;
+export const ocgRarities = ['ur', 'ser', 'pser', 'gr', 'gser', 'hr', 'npr', 'dt-dot', 'dt-shard', 'dt-square'] as const;
 export const rushRarities = ['sr', 'rr', 'pser'] as const;
 export type Rarity = typeof ocgRarities[number] | typeof rushRarities[number];
 
-export const gain = 0.85;
-export const front = 0.387;
 const tau = 2 * Math.PI;
-export const clamp = (x: number) => Math.min(1, Math.max(0, x));
-export const cycle = (x: number) => x - Math.floor(x + .5);
-// 归一化距离超过 4 后光强低于 1/65536。
-const profile = new Float32Array(16385);
-for (let i = 0; i < profile.length; i++) profile[i] = 2 ** -((i / 4096) ** 2);
-const spot = (x: number, width: number) => profile[Math.min(16384, Math.floor(Math.abs(cycle(x)) * 4096 / width + .5))];
-// 图标在同一张强度表中按 1/1024 采样。
-export const iconProfile = (x: number) => profile[4 * Math.min(4096, Math.floor(Math.abs(x) * 1024 + .5))];
-
-export function lightLane(u: number, v: number) {
-  return .525 * u + .32 * v + .06 + .012 * (v - .56) ** 2;
-}
-
-export function smooth(a: number, b: number, x: number) {
-  const t = clamp((x - a) / (b - a));
-  return t * t * (3 - 2 * t);
-}
-
 function spectrum(t: number) {
   const c = .5 + .5 * cosine(tau * t);
   return .035 + .965 * c * c;
@@ -40,46 +24,53 @@ const shades = 12;
 
 // 金属边始终有底色。纵横切面只改变反射色和亮度，背光处也不会露出深蓝卡边。
 function illuminateRim(table: Uint8ClampedArray, offset: number, mode: Rarity, phase: number,
-  hue: number, cut: number, shine: number) {
+  hue: number, cut: number, shine: number, rush: boolean) {
   const silver = mode === 'pser';
-  const angle = hue + phase;
+  const angle = hue + 2 * phase;
   const shineLine = spot(angle + .36, .085);
   const r = spectrum(angle), g = spectrum(angle - 1 / 3), b = spectrum(angle + 1 / 3);
-  const flash = spot(phase + .39 * (cut - .5), .053);
+  const flash = spot(phase + .23 * (cut - .5), .053);
   for (let j = 0; j < shades; j++) {
     const k = offset + j * 4;
     const face = j / (shades - 1) - .5;
     if (mode === 'gr') {
-      const value = .5 + shine + .5 * face;
-      const base = clamp(1.18 * value), hot = .62 * smooth(.68, 1, value);
+      const value = .56 + 1.23 * shine + .58 * face;
+      const base = clamp(1.22 * value), hot = .81 * smooth(.64, 1, value);
       table[k] = 255 * ((.36 + .78 * base) * (1 - hot) + hot);
-      table[k + 1] = 255 * ((.17 + .68 * base) * (1 - hot) + .99 * hot);
+      table[k + 1] = 255 * ((.22 + .722 * base) * (1 - hot) + .99 * hot);
       table[k + 2] = 255 * ((.023 + .107 * base) * (1 - hot) + .79 * hot);
     } else {
       const light = 118 * shine + gain * (34 * (cut - .5) + 36 * shineLine + 54 * flash) + 115 * face;
-      const tint = gain * (silver ? 1 : .75) * (42 + 24 * cut + 65 * flash) * (1 - .6 * Math.abs(face));
-      table[k] = (silver ? 177 : 219) + .92 * light + tint * (r - .41);
-      table[k + 1] = (silver ? 185 : 158) + light + tint * (g - .41);
-      table[k + 2] = (silver ? 196 : 56) + (silver ? .86 : 1.32) * light + tint * (b - .41);
+      const tint = gain * (1 - .6 * Math.abs(face)) * (rush
+        ? 42 + 24 * cut + 65 * flash
+        : (silver ? 1.4 : .51) * (61 + 32 * cut + 80 * flash));
+      table[k] = (rush ? 177 : silver ? 163 : 225) + .92 * light + tint * (r - .41);
+      table[k + 1] = (rush ? 185 : silver ? 170 : 169) + light + tint * (g - .41);
+      table[k + 2] = (rush ? 196 : silver ? 184 : 53) + (silver ? .86 : 1.32) * light + tint * (b - .41);
     }
     table[k + 3] = 255;
   }
 }
 
-export function makeFilm(mode: Rarity, width: number, height: number, extraEntries = 0) {
-  const full = mode === 'pser', dots = mode === 'dt';
+export function makeFilm(mode: Exclude<Rarity, 'dt-square'>, width: number, height: number,
+  extraEntries = 0, rush = false, map?: Uint32Array): Film {
+  if (mode === 'hr') return hologram(width, height, extraEntries);
+  if (mode === 'npr') return parallel(width, height);
+  if (mode === 'dt-shard') return shards(width, height, map);
+
+  const full = mode === 'pser', dots = mode === 'dt-dot';
   const secret = full || mode === 'ser' || mode === 'gser';
   const gold = mode === 'gr' || mode === 'gser';
-  const pitchX = dots ? 20.7 : secret ? 11.8 : 8;
-  const pitchY = dots ? 22.2 : secret ? 12.1 : 8;
+  const fine = secret && !rush;
+  const pitchX = dots ? 20.7 : fine ? full ? 10.2 : 8.45 : secret ? 11.8 : 8;
+  const pitchY = dots ? 22.2 : fine ? full ? 10.6 : 10.75 : secret ? 12.1 : 8;
   const cols = Math.ceil((width + 4) / pitchX) + 2;
   const rows = Math.ceil((height + 1) / pitchY);
-  const count = secret || dots ? facet.length : mode === 'rr' ? 9 : mode === 'hr' ? 2 : 1;
+  const count = secret || dots ? facet.length : mode === 'rr' ? 9 : 1;
   const stride = count + (gold || full ? shades : 0);
   // 图标的独立高光放在表尾，仍由同一次 CPU 或 WebGL 查色合成。
   const columns = cols * stride;
-  const extraOffset = columns * rows;
-  const table = new Uint8ClampedArray(columns * (rows + Math.ceil(extraEntries / columns)) * 4);
+  const { table, extraOffset } = palette(columns, columns * rows, extraEntries);
   const cells = Array.from({ length: cols * rows }, (_, i) => {
     const x = i % cols - 1, y = Math.floor(i / cols);
     const u = (x + .5) * pitchX / width, v = (y + .5) * pitchY / height;
@@ -89,13 +80,18 @@ export function makeFilm(mode: Rarity, width: number, height: number, extraEntri
     const vertical = spot(vx - .047, .030) + .79 * spot(vx + .047, .020) + .38 * spot(vx, .098);
     const horizontal = spot(vy - .042, .029) + .80 * spot(vy + .039, .019) + .36 * spot(vy, .086);
     const hue = .072 * (c - .5) + .067 * (block - .5);
+    const lane = lightLane(u, v);
     return {
-      u, v, a, b, c, block, vertical, horizontal,
-      rimHue: 7.1 * u + 10.4 * v + .11 * cosine(tau * (2.8 * u + 3.4 * v)) + .18 * c + .13 * block,
-      lane: lightLane(u, v),
-      across: .42 + 1.13 * u + .33 * v - 1.42 * vy + hue,
-      down: .08 + .37 * u + 1.22 * v + 1.54 * vx + hue,
-      glint: .76 + 1.12 * u + .57 * v + hue + .42 * (a - .5),
+      u, a, b, c, block, vertical, horizontal, lane,
+      groove: fine ? noise(x, 3, 6) : 0,
+      bar: fine ? noise(y, 11, 3) : 0,
+      seam: fine ? noise(x, Math.floor(y / 7), 41) : 0,
+      // 纵横切面和金属边保留各自的色差，动态分光统一取自光斑经过该切面的相位。
+      rimHue: (full ? 7.4 : 10.6) * lane + .067 * cosine(tau * (3.4 * u + 4.2 * v))
+        + (full ? .096 : .17) * c + .09 * block,
+      across: .37 - 1.42 * vy + hue,
+      down: .08 + 1.54 * vx + hue,
+      glint: .75 + hue + .42 * (a - .5),
       mix: smooth(-.45, .45, vertical - horizontal),
       fleck: smooth(.32, .94, b),
       dot: smooth(.45, .62, a * .59 + .41 * block),
@@ -123,10 +119,12 @@ export function makeFilm(mode: Rarity, width: number, height: number, extraEntri
     cell.used = true;
     if (mode === 'rr') return base + Math.round(8 * clamp(.5 + .85 * slope));
     if (!secret && !dots) return base;
-    const dx = qx - col - .5 + (cell.b - .5) * .118;
+    const dx = qx - col - .5 + (cell.b - .5) * (fine ? .092 : .118);
     const dy = qy - row - .5 + (cell.c - .5) * .118;
     const rx = Math.abs(dx + .087 * dy), ry = Math.abs(dy - .066 * dx);
-    const d = dots ? Math.sqrt(rx * rx + ry * ry) * 1.31 : Math.max(rx, ry, .68 * (rx + ry));
+    const d = dots ? Math.sqrt(rx * rx + ry * ry) * 1.31
+      : rush ? Math.max(rx, ry, .68 * (rx + ry))
+        : full ? Math.max(rx, ry * .91, .66 * (rx + ry)) : Math.max(rx * 1.07, ry * .79, .57 * (rx + ry));
     if (d > .377) return base;
     if (d > .339) return base + 1;
     if (d > .292) return base + 2;
@@ -142,7 +140,7 @@ export function makeFilm(mode: Rarity, width: number, height: number, extraEntri
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i];
       if (!cell.used && !cell.rim) continue;
-      const { u, v, a, c, block } = cell;
+      const { u, a, c, block } = cell;
       const phase = cell.lane - t;
       const body = spot(phase, .153), strip = spot(phase - .008, .048);
       const echo = spot(phase + .117, .063), fall = spot(phase + .198, .124);
@@ -150,38 +148,32 @@ export function makeFilm(mode: Rarity, width: number, height: number, extraEntri
       const offset = i * stride * 4;
       if (cell.rim) {
         const shine = gain * (.22 * body + .15 * strip - .11 * fall);
-        illuminateRim(table, offset + count * 4, mode, phase, cell.rimHue, c, shine);
+        illuminateRim(table, offset + count * 4, mode, phase, cell.rimHue, c, shine, rush);
         if (!cell.used) continue;
       }
-      if (mode === 'hr') {
-        // 第一档给卡框镀薄光，第二档的蓝银色乘以各像素的全息底版明度。
-        table[offset] = 223;
-        table[offset + 1] = 239;
-        table[offset + 2] = 255;
-        table[offset + 3] = 255 * gain * (.086 * body + .11 * strip + sheen);
-        const glow = .55 + gain * (.32 * body + .07 * echo + .09 * strip);
-        table[offset + 4] = 255 * glow * (.43 + .32 * body);
-        table[offset + 5] = 255 * glow * (.65 + .25 * body);
-        table[offset + 6] = 255 * glow * (.90 + .08 * body);
-        continue;
-      }
-
-      const hit = spot(phase + .48 * (a - .5) + .18 * (block - .5), .043);
+      const hit = spot(phase + .34 * (a - .5) + .15 * (block - .5), .043);
       const extra = spot(phase + .125 + .27 * (c - .5), .026);
       const grid = full ? Math.min(1.8,
         cell.vertical * (.095 + .905 * spot(phase + .035, .184))
         + cell.horizontal * (.071 + .929 * spot(phase - .026, .172))) : 0;
+      // 碎闪的连续纵纹在相邻行共用相位，镜碎在同一层上再叠正交亮带。
+      const groove = phase + .36 * (cell.groove - .5);
+      const ribs = fine ? (.22 + .78 * cell.seam) * (.96 * spot(groove, .056) + .35 * spot(groove + .24, .038))
+        + .24 * spot(phase - .22 * (cell.bar - .5), .030) : 0;
       const flash = cell.fleck * (.026 + .11 * body + 1.24 * hit + .58 * extra);
       const smoothFoil = .71 * (.40 * body + .27 * strip + .09 * echo);
-      const hue = .34 + 1.24 * u + .43 * v - t + .17 * body;
-      const tint = .18 + 1.13 * u + 1.53 * v - t;
+      const hue = .40 + 2 * phase + .10 * body;
+      const tint = .094 + 3 * phase;
       for (let channel = 0; channel < 3; channel++) {
         const shift = channel === 0 ? 0 : channel === 1 ? -1 / 3 : 1 / 3;
+        const dispersion = 2 * phase + shift;
         pearl[channel] = channel === 0 ? 1 - .17 * u : channel === 1 ? .965 - .015 * u : .89 + .11 * u;
         ray[channel] = spectrum(hue + shift);
-        if (secret || dots) glint[channel] = spectrum(cell.glint - t + shift);
-        if (full) cross[channel] = spectrum(cell.down - t + shift) * cell.mix + spectrum(cell.across - t + shift) * (1 - cell.mix);
-        if (!full && !dots) film[channel] = spectrum(tint + shift) * (.87 - .25 * strip) + pearl[channel] * (.13 + .25 * strip);
+        if (secret || dots) glint[channel] = spectrum(cell.glint + dispersion);
+        if (full) cross[channel] = spectrum(cell.down + dispersion) * cell.mix + spectrum(cell.across + dispersion) * (1 - cell.mix);
+        else if (secret) cross[channel] = .14 + .86 * spectrum(.22 + dispersion + .29 * cell.groove);
+        if (gold) film[channel] = channel === 0 ? 1 : channel === 1 ? .69 + .22 * strip : .15 + .48 * strip + .12 * echo;
+        else if (!full && !dots) film[channel] = spectrum(tint + shift) * (.87 - .25 * strip) + pearl[channel] * (.13 + .25 * strip);
       }
       // 同一切面的反射系数由三个色道共用。一次求出各光源的权重，再混合成透明膜。
       for (let j = 0; j < count; j++) {
@@ -193,19 +185,26 @@ export function makeFilm(mode: Rarity, width: number, height: number, extraEntri
           soft += patch * .27;
           alpha += patch;
         } else if (secret) {
-          lattice = grid * relief[j] * 1.10 * (.80 + .40 * block);
-          const spark = flash * facet[j] * (j === 5 ? 1.15 : .73);
+          lattice = grid * relief[j] * (rush ? 1.10 : 1.12) * (.80 + .40 * block)
+            + (full ? .41 : .84) * ribs * relief[j] * (.6 + .4 * a);
+          const spark = (rush ? 1 : full ? .97 : .84) * flash * facet[j] * (j === 5 ? 1.15 : .73);
           const silk = (.016 + .39 * body + .15 * strip) * grain[j] * (.19 + 1.1 * block) * (full ? 1 : 1.66);
-          const base = .117 * body + silk;
-          white = spark * (.12 + .20 * hit);
+          const base = rush ? .117 * body + silk : .084 * body + silk * .89;
+          white = spark * (rush ? .12 + .20 * hit : .15 + .27 * hit);
           sparkle = spark - white;
           soft += base * .32;
           light += base * .68;
           alpha += .055 + .10 * fall + .048 * (1 - grain[j]) + .71 * base + .86 * (lattice + spark);
           if (mode === 'gser') {
-            rainbow = .42 * smoothFoil;
+            rainbow = .40 * smoothFoil;
             alpha += .36 * smoothFoil;
           }
+        } else if (mode === 'gr') {
+          alpha = .027 + .241 * body + .24 * strip + .12 * echo;
+          rainbow = .07 + .25 * body + .27 * strip;
+          soft = .072 * echo;
+          light = .007;
+          white = .06 * strip;
         } else {
           const amount = mode === 'rr' ? .53 : 1;
           alpha += amount * (.10 * fall + .052 * (1 - body) + .83 * smoothFoil);

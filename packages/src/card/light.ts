@@ -8,7 +8,7 @@ export interface CardLightData {
 /** 各图层共用单向循环进度和启动强度。静态正面光对应 (0, 0)。 */
 export type LightLayer = (progress: number, strength: number) => void;
 
-const cycleMs = 4000;
+const cycleMs = 5000;
 const maxFPS = 120;
 export const lightProgress = (elapsedMs: number) => (elapsedMs % cycleMs) / cycleMs;
 // 按首帧划分时间段，避免在 144 Hz 上每次等待满 8.33 ms 退化成 72 fps。

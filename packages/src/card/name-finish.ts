@@ -3,7 +3,7 @@ import { Canvas } from 'leafer-unified';
 import type { CompressText } from '../compress-text/index.ts';
 import type { CompressTextOptions } from '../compress-text/layout/types.ts';
 import type { CardLightData, LightLayer } from './light.ts';
-import { foilFinishes, prepareFoil, type Foil } from './foil.ts';
+import { foilFinishes, foilOrigin, prepareFoil, type Foil } from './foil.ts';
 
 export type NameFinish = '' | Foil;
 
@@ -47,8 +47,7 @@ function createPlate(title: CompressText, scale: number, pale: boolean): Plate {
       canvas.draw(node, { x: node.x! - x, y: node.y! - y }, { x: node.scaleX!, y: node.scaleY! });
     }
     const pixels = canvas.context.getImageData(0, 0, width * scale, height * scale);
-    // 按设计稿卡名栏左上角 (70, 78) 定位纹理，与裁出的画布大小无关。
-    const illuminate = prepareFoil(pixels, scale, title.x + x - 70, title.y + y - 78, pale);
+    const illuminate = prepareFoil(pixels, scale, title.x + x - foilOrigin.x, title.y + y - foilOrigin.y, pale);
     title.group!.add(canvas, 0);
     let lastMode: Foil | undefined, lastProgress: number, lastStrength: number;
     return {

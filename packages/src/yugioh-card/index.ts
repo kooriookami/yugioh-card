@@ -2,7 +2,7 @@ import type { IGroup, IImage, ILeafer, IRect } from '@leafer-ui/interface';
 import { Group, Image, Rect, Text } from 'leafer-unified';
 import { nameDefaults, setCardName, type NameFinishData } from '../card/name-finish.ts';
 import { setRarity } from '../card/rarity.ts';
-import type { ocgRarities } from '../card/rarity-light.ts';
+import { ocgRarities } from '../card/rarity-light.ts';
 import { Card, type CardOptions } from '../card/index.ts';
 import type { YugiohStyle } from '../card/style-types.ts';
 import { CompressText } from '../compress-text/index.ts';
@@ -339,7 +339,8 @@ export class YugiohCard extends Card<YugiohCardData> {
 
     this.spellTrapLabelNode.set({
       visible: ['spell', 'trap'].includes(this.data.cardLayout),
-      zIndex: 30,
+      // 图标参与膜面反射，左右文字在蒙版中保留原色。
+      zIndex: iconUrl && this.#hasRarity ? 24 : 30,
     });
   }
 
@@ -522,7 +523,7 @@ export class YugiohCard extends Card<YugiohCardData> {
 
     this.linkArrowsNode.set({
       visible: this.data.cardLayout === 'monster' && this.data.monsterFrame === 'link',
-      zIndex: 120,
+      zIndex: this.#hasRarity ? 24 : 120,
     });
   }
 
@@ -776,6 +777,10 @@ export class YugiohCard extends Card<YugiohCardData> {
 
   get baseImage() {
     return `${this.resourcePath}/yugioh/image`;
+  }
+
+  get #hasRarity() {
+    return ocgRarities.some(mode => mode === this.data.rarity);
   }
 
   get #languageStyle() {
