@@ -12,6 +12,7 @@ const profiles = [
   [1, 1, .70, .28], [1, 1, 1, 1],
 ];
 const stride = profiles.length;
+const glintProfile = profiles.map(([line, , facet, speck]) => .98 * facet + .59 * speck + .05 * line);
 
 // 横带、竖带、槽面和散点的相位各不相同，整轮曲线只生成一次。
 const steps = 8192;
@@ -29,10 +30,10 @@ for (let i = 0; i < steps; i++) {
 const sample = (phase: number) => (Math.round(phase * steps) & (steps - 1)) * 6;
 
 // 同一设计坐标始终指向同一刻线。图标与框不会从各自的左上角重排纹理。
-export function parallel(w: number, h: number, material: Material, extraEntries: number, pendulum: boolean): Film {
+export function parallel(w: number, h: number, material: Material, pendulum: boolean): Film {
   const cols = Math.ceil(w / pitchX) + 1, rows = Math.ceil(h / pitchY) + 1;
   const frameStart = cols * rows * stride;
-  const lut = palette(cols * stride, frameStart * (material.frame ? 2 : 1), extraEntries);
+  const lut = palette(cols * stride, frameStart * (material.frame ? 2 : 1));
   const { table } = lut;
   const lines = Array.from({ length: cols }, (_, col) => {
     const u = (col - .12) * pitchX / w, ax = cycle(2.85 * u + .247);
@@ -50,6 +51,7 @@ export function parallel(w: number, h: number, material: Material, extraEntries:
     const bias = .065 * (noise(row, 3, 7) - .5);
     const outside = Math.min(u * w, (1 - u) * w, v * h, (1 - v) * h) < 56;
     const lower = !outside && v * h > (pendulum ? 1250 : 1490);
+    const flake = smooth(.672, .976, c);
     return {
       lane: lightLane(u, v) - front, focus: .49 * (b - .5) + .17 * (groove - .5),
       hue: .52 - .56 * u - .03 * v + (band > across ? .41 * ax : -.49 * ay) + .07 * (tint - .5) + bias * .31,
@@ -57,7 +59,7 @@ export function parallel(w: number, h: number, material: Material, extraEntries:
       dx: .067 * (c - .5), dy: .081 * (a - .5),
       wx: across * (.80 + .26 * b), wy: band * (.84 + .24 * a),
       vertical: .65 + .36 * groove + .29 * a, facet: .32 + .68 * b,
-      fill: .27 + .78 * patch, flake: smooth(.672, .976, c),
+      fill: .27 + .78 * patch, flake, glintWeight: Math.sqrt(flake),
       metal: lower && !pendulum && material.effect ? material.effect : material.frame,
       coat: outside ? .53 : lower ? .32 : .47,
       metalHue: .15 + 1.83 * u + 1.54 * v + .26 * cosine(2 * Math.PI * (1.1 * u + .36 * v)) + .068 * (groove - .5),
@@ -89,12 +91,31 @@ export function parallel(w: number, h: number, material: Material, extraEntries:
   }
 
   const colour = new Float64Array(3), fleck = new Float64Array(3);
+
+  // 在表膜上叠加局部亮光。峰值向白色过渡，保留原色中更亮的分量。
+  function highlight(k: number, alpha: number, intensity: number, peak: number) {
+    const opacity = 1 - 1 / (1 + intensity + .5 * intensity * intensity);
+    const under = alpha * (1 - opacity);
+    const combined = under + opacity;
+    const white = .16 + .84 * Math.min(1, peak) * .73;
+    for (let c = 0; c < 3; c++) {
+      const tint = Math.min(1, white + (1 - white) * 1.5 * (colour[c] + .05));
+      const channel = table[k + c];
+      table[k + c] = (channel * under + Math.max(channel, 255 * tint) * opacity) / combined;
+    }
+    table[k + 3] = 255 * combined;
+  }
+
   function illuminate(progress: number) {
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i];
       if (!cell.used) continue;
       const phase = cell.lane - progress, offset = sample(phase);
       const wx = cell.wx * light[offset], wy = cell.wy * light[offset + 1];
+      // 两道光带同时经过时交点才亮起。碎点沿用各自的光位和切面，不引入新的闪烁时钟。
+      const overlap = wx * wy;
+      const junction = smooth(.003, .24, overlap);
+      const peak = .31 * junction + .45 * smooth(.12, .66, overlap);
       const glint = light[sample(phase + cell.focus) + 4];
       const fill = cell.fill * (light[offset + 2] + .23 * glint);
       const dust = light[offset + 3] + 1.68 * glint;
@@ -121,6 +142,12 @@ export function parallel(w: number, h: number, material: Material, extraEntries:
         table[k + 1] = (base + chroma * colour[1] + spark * fleck[1]) * scale;
         table[k + 2] = (base + chroma * colour[2] + spark * fleck[2]) * scale;
         table[k + 3] = 255 * alpha;
+        if (junction > 0 || (cell.flake > 0 && glintProfile[j] > 0)) {
+          const point = cell.glintWeight * (.19 + .68 * dust + .26 * cross + .32 * glint);
+          const flare = junction * (.105 + .75 * line + .36 * facet + .46 * bead);
+          const intensity = gain * (1.62 * point * glintProfile[j] + 1.12 * flare);
+          highlight(k, alpha, intensity, .58 * point + peak + .17 * profile[3]);
+        }
         if (cell.rim && cell.metal) {
           engrave(table, frameStart * 4 + k, k, cell.metal, phase, cell.cut, cell.metalHue,
             profile[0] * cell.hair, profile[1] * profile[0], speck, cell.coat);

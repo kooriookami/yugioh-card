@@ -6,7 +6,7 @@ import { parallel } from './rarity-parallel.ts';
 import { shards } from './rarity-shards.ts';
 
 /** 镭射膜的固定切面与入射光。距离以卡面设计坐标表示，时间以一次单向循环表示。 */
-export const ocgRarities = ['ur', 'ser', 'pser', 'gr', 'gser', 'hr', 'npr', 'dt-dot', 'dt-shard', 'dt-square'] as const;
+export const ocgRarities = ['sr', 'ur', 'ser', 'pser', 'gr', 'gser', 'hr', 'npr', 'dt-dot', 'dt-shard', 'dt-square'] as const;
 export const rushRarities = ['sr', 'rr', 'pser'] as const;
 export type Rarity = typeof ocgRarities[number] | typeof rushRarities[number];
 
@@ -19,24 +19,48 @@ function spectrum(t: number) {
 // 圆点闪的中心、肩部和外缘分别取样。
 const facet = [0, .36, .76, 1];
 
+// SR 的切面与十字膜的竖槽间距不同。高 24 位存 SR 表项，低 8 位存独立的可见度。
+export function makeRainbowBase(width: number, height: number, strength: number) {
+  const film = makeFilm('sr', width, height);
+  const map = new Uint32Array(width * height);
+  const { table } = film;
+  return {
+    film, map, strength,
+    cover(x: number, y: number, coverage: number) {
+      const alpha = Math.round(coverage);
+      map[y * width + x] = alpha ? (film.index(x + .5, y + .5, false, 0) << 8) | alpha : 0;
+    },
+    // 十字膜在上。底膜只透过表膜未遮住的部分，输出仍是 ImageData 的非预乘颜色。
+    blend(rgba: Uint8ClampedArray, k: number, sample: number) {
+      const j = (sample >>> 8) * 4;
+      const top = rgba[k + 3];
+      const bottom = Math.round(table[j + 3] * (sample & 255) / 255) * strength * (1 - top / 255);
+      if (!bottom) return;
+      const ratio = bottom / (top + bottom);
+      for (let c = 0; c < 3; c++) rgba[k + c] += (table[j + c] - rgba[k + c]) * ratio;
+      rgba[k + 3] = top + bottom;
+    },
+  };
+}
+
 export function makeFilm(mode: Exclude<Rarity, 'dt-square'>, width: number, height: number,
-  extraEntries = 0, { pendulum = false, map }: { pendulum?: boolean; map?: Uint32Array } = {}): Film {
+  { pendulum = false, map }: { pendulum?: boolean; map?: Uint32Array } = {}): Film {
   const material = materialFor(mode);
-  if (material?.film === 'cross') return parallel(width, height, material, extraEntries, pendulum);
+  if (material?.film === 'cross') return parallel(width, height, material, pendulum);
   const frame = material?.frame ? polishedFrame(width, height, material.frame) : null;
-  if (material?.film === 'hologram' && frame) return hologram(width, height, extraEntries, frame);
+  if (material?.film === 'hologram' && frame) return hologram(width, height, frame);
   if (mode === 'dt-shard') return shards(width, height, map);
 
   // 这里只处理平滑反光、超速浮雕与 DT 圆点。碎闪统一由 parallel 计算。
-  const dots = mode === 'dt-dot', gold = material?.film === 'warm';
+  const dots = mode === 'dt-dot';
+  const relief = material?.artworkRelief;
   const pitchX = dots ? 20.7 : 8, pitchY = dots ? 22.2 : 8;
   const cols = Math.ceil((width + 4) / pitchX) + 2;
   const rows = Math.ceil((height + 1) / pitchY);
-  const count = dots ? facet.length : mode === 'rr' ? 9 : 1;
-  // 图标的独立高光放在表尾，仍由同一次 CPU 或 WebGL 查色合成。
+  const count = dots ? facet.length : relief ? 9 : 1;
   const columns = cols * count;
   const frameStart = columns * rows;
-  const { table, extraOffset } = palette(columns, frameStart + (frame?.count ?? 0), extraEntries);
+  const { table } = palette(columns, frameStart + (frame?.count ?? 0));
   const cells = Array.from({ length: cols * rows }, (_, i) => {
     const x = i % cols - 1, y = Math.floor(i / cols);
     const u = (x + .5) * pitchX / width, v = (y + .5) * pitchY / height;
@@ -61,7 +85,7 @@ export function makeFilm(mode: Exclude<Rarity, 'dt-square'>, width: number, heig
     const cell = cells[i];
     const base = i * count;
     cell.used = true;
-    if (mode === 'rr') return base + Math.round(8 * clamp(.5 + .85 * slope));
+    if (relief) return base + Math.round(8 * clamp(.5 + .85 * slope));
     if (!dots) return base;
     const dx = qx - col - .5 + (cell.b - .5) * .118;
     const dy = qy - row - .5 + (cell.c - .5) * .118;
@@ -103,29 +127,23 @@ export function makeFilm(mode: Exclude<Rarity, 'dt-square'>, width: number, heig
         pearl[channel] = channel === 0 ? 1 - .17 * u : channel === 1 ? .965 - .015 * u : .89 + .11 * u;
         ray[channel] = spectrum(hue + shift);
         if (dots) glint[channel] = spectrum(cell.glint + dispersion);
-        else if (gold) film[channel] = channel === 0 ? 1 : channel === 1 ? .69 + .22 * strip : .15 + .48 * strip + .12 * echo;
         else film[channel] = spectrum(tint + shift) * (.87 - .25 * strip) + pearl[channel] * (.13 + .25 * strip);
       }
       // 同一切面的反射系数由三个色道共用。一次求出各光源的权重，再混合成透明膜。
       for (let j = 0; j < count; j++) {
-        let alpha = sheen, soft = sheen * .83, light = sheen * .17;
-        let sparkle = 0, white = 0, rainbow = 0;
+        const light = sheen * .17;
+        let alpha = sheen, soft = sheen * .83;
+        let sparkle = 0, rainbow = 0;
         if (dots) {
           const amount = patch * facet[j];
           sparkle = amount * .73;
           soft += amount * .27;
           alpha += amount;
-        } else if (gold) {
-          alpha = .027 + .241 * body + .24 * strip + .12 * echo;
-          rainbow = .07 + .25 * body + .27 * strip;
-          soft = .072 * echo;
-          light = .007;
-          white = .06 * strip;
         } else {
-          const amount = mode === 'rr' ? .53 : 1;
+          const amount = relief ? .53 : 1;
           alpha += amount * (.10 * fall + .052 * (1 - body) + .83 * smoothFoil);
           rainbow = amount * smoothFoil;
-          if (mode === 'rr') {
+          if (relief) {
             const glaze = (.24 + .74 * body + .18 * strip) * ((j - 4) / 6.8);
             soft += Math.max(0, glaze) * .63;
             alpha += Math.abs(glaze) * .68;
@@ -133,12 +151,12 @@ export function makeFilm(mode: Exclude<Rarity, 'dt-square'>, width: number, heig
         }
         const k = offset + j * 4, scale = 255 / Math.max(.0001, alpha);
         for (let n = 0; n < 3; n++) {
-          table[k + n] = scale * (soft * pearl[n] + light * ray[n] + sparkle * glint[n] + rainbow * film[n] + white);
+          table[k + n] = scale * (soft * pearl[n] + light * ray[n] + sparkle * glint[n] + rainbow * film[n]);
         }
         table[k + 3] = 255 * gain * alpha;
       }
     }
   }
 
-  return { index, illuminate, table, columns, extraOffset };
+  return { index, illuminate, table, columns };
 }

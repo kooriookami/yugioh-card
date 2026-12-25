@@ -1,23 +1,33 @@
 import { cosine, noise } from './foil-math.ts';
 import type { Rarity } from './rarity-light.ts';
-import { clamp, front, gain, lightLane, makeSpectrum, spot } from './rarity-math.ts';
+import { front, gain, lightLane, makeSpectrum, spot } from './rarity-math.ts';
 
-// 纹理与覆盖范围独立选择。共用的十字膜按各卡种的实际版式裁切。
+type Metal = 'gold' | 'silver';
+
+// 纹理与覆盖范围独立选择。共用的膜按各卡种的实际版式裁切。
 export interface Material {
-  frame: 'gold' | 'silver' | null;
-  effect?: 'bronze';
-  film: 'cross' | 'warm' | 'hologram';
+  frame: Metal | null;
+  effect?: Metal;
+  film: 'rainbow' | 'cross' | 'hologram';
   scope: 'whole' | 'body' | 'artwork';
-  iconMetal: 'neutral' | 'warm' | null;
+  rainbowBase?: number;
+  artworkRelief?: boolean;
 }
 
+// 彩虹底膜只随 SR 的可见卡图和图标。扩大十字膜的范围不会扩大底膜。
+const sr: Material = { frame: null, film: 'rainbow', scope: 'artwork' };
+const ser: Material = { ...sr, film: 'cross', rainbowBase: .55 };
+
 const materials: Partial<Record<Rarity, Material>> = {
-  ser: { frame: null, film: 'cross', scope: 'artwork', iconMetal: 'neutral' },
-  pser: { frame: 'silver', effect: 'bronze', film: 'cross', scope: 'body', iconMetal: 'neutral' },
-  gser: { frame: 'gold', film: 'cross', scope: 'body', iconMetal: 'neutral' },
-  gr: { frame: 'gold', film: 'warm', scope: 'body', iconMetal: 'warm' },
-  hr: { frame: 'silver', film: 'hologram', scope: 'body', iconMetal: 'neutral' },
-  npr: { frame: null, film: 'cross', scope: 'whole', iconMetal: null },
+  sr,
+  ur: sr,
+  gr: { ...sr, frame: 'gold' },
+  rr: { ...sr, artworkRelief: true },
+  ser,
+  pser: { ...ser, frame: 'silver', effect: 'gold', scope: 'body' },
+  gser: { ...ser, frame: 'gold', scope: 'body' },
+  hr: { frame: 'silver', film: 'hologram', scope: 'body' },
+  npr: { frame: null, film: 'cross', scope: 'whole' },
 };
 
 export function materialFor(mode: Rarity) {
@@ -67,7 +77,7 @@ function metalCurve(gold: boolean) {
 
 const gold = metalCurve(true), silver = metalCurve(false);
 
-export function polishedFrame(w: number, h: number, colour: NonNullable<Material['frame']>) {
+export function polishedFrame(w: number, h: number, colour: Metal) {
   const fields = colour === 'gold' ? gold : silver;
   return {
     count: steps,
@@ -88,9 +98,9 @@ export function polishedFrame(w: number, h: number, colour: NonNullable<Material
 }
 
 // 一道竖槽的肩部、槽心与碎点按同一亮带分光，再覆上与相邻卡面连续的十字膜。
-export function engrave(table: Uint8ClampedArray, dest: number, source: number, metal: 'gold' | 'silver' | 'bronze',
+export function engrave(table: Uint8ClampedArray, dest: number, source: number, metal: Metal,
   phase: number, focus: number, hue: number, hair: number, core: number, speck: number, coat: number) {
-  const bronze = metal === 'bronze', yellow = metal !== 'silver';
+  const yellow = metal === 'gold';
   const fields = yellow ? gold : silver;
   const k = (Math.round(steps * phase) & mask) * 7;
   const face = fields[k + 3], beam = fields[k + 4], flare = fields[k + 5];
@@ -98,18 +108,16 @@ export function engrave(table: Uint8ClampedArray, dest: number, source: number, 
   const glint = speck * (.40 + .55 * face + 1.66 * streak) + core * streak * .48;
   const shine = gain * (glint * 219 + core * beam * 29 + beam * 8 + flare * (21 + 81 * hair));
   const power = gain * ((.10 + .22 * face + .68 * beam + .82 * flare) * hair + .79 * core * streak + .44 * glint);
-  const temper = bronze ? 1 - clamp(.50 * beam + .25 * flare + .35 * power) : 0;
   const band = (yellow ? .54 : .88) * (.29 + face) * (beam + .89 * flare);
   const mix = coat * table[source + 3] / 255;
   for (let c = 0; c < 3; c++) {
-    const base = fields[k + c] - (c === 0 ? 61 : c === 1 ? 68 : 11) * temper;
-    const wave = tint(hue + 2 * phase - c / 3);
-    const colour = bronze ? (c === 0 ? 1 : c === 1 ? .61 + .33 * wave : .13 + .34 * wave) : wave;
+    const base = fields[k + c];
+    const colour = tint(hue + 2 * phase - c / 3);
     const rainbow = yellow ? (c === 0 ? 45 + 82 * colour : c === 1 ? 28 + 155 * colour : 11 + 132 * colour) : 18 + 165 * colour;
     const added = shine * (yellow && c === 2 ? .85 : 1) + power * rainbow;
     const reflected = (added * .80 + Math.min(1, power) * .22 * base) * (1 - .29 * base / 255);
     const etching = Math.min(.85, hair + speck) * ((yellow ? 23 : 31) + 17 * face) * (1 - colour);
-    const value = base + (wave - .41) * (yellow ? 25 : 66) * band - etching
+    const value = base + (colour - .41) * (yellow ? 25 : 66) * band - etching
       + .43 * power * (colour - .5) * (yellow ? 154 : 214) + reflected;
     table[dest + c] = value + (table[source + c] - value) * mix;
   }

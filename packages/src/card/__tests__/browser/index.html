@@ -182,7 +182,8 @@ async function start() {
     const still = artPixels(), bodyReady = b.ready, drawsBefore = b.drawCount;
     await waitFor(() => different(still, artPixels()));
     await waitFor(() => different(star, symbol(1183, 271)) && different(attribute, symbol(1178, 132)));
-    check(star[3] === 255 && attribute[3] === 255, '镜碎的等级星和属性分别受光，缩放不改变图标位置');
+    const hasFilm = pixels => pixels.some((v, i) => i % 4 === 3 && v > 0 && v < 255);
+    check(hasFilm(star) && hasFilm(attribute), '镜碎的等级星和属性只覆盖半透明闪膜，缩放不改变图标位置');
     check(sheet && !sheet.destroyed && b.ready === bodyReady && b.drawCount === drawsBefore, '普通印色时卡面可以独立流动，复用同一张膜与就绪周期');
     b.setData({ animateLight: false });
     await b.ready;
@@ -220,7 +221,7 @@ async function start() {
       probe.drawImage(layer.canvas.view, 406, 652, 120, 50, 120, 100, 120, 50);
       return probe.getImageData(0, 0, 240, 150).data;
     };
-    for (const rarity of ['gser', 'pser', 'ser', 'gr', 'npr', 'dt-dot', 'dt-shard', 'dt-square', 'hr']) {
+    for (const rarity of ['gser', 'pser', 'ser', 'sr', 'ur', 'gr', 'npr', 'dt-dot', 'dt-shard', 'dt-square', 'hr']) {
       b.setData({ rarity });
       await b.ready;
       const film = setRarity(b);
@@ -228,6 +229,11 @@ async function start() {
       const reference = composite();
       film.paint(.04, 1);
       check(composite().every((v, i) => Math.abs(v - reference[i]) <= 3), `${rarity} 同一光位的静态和播放颜色一致`);
+      if (['sr', 'ur', 'gr'].includes(rarity)) {
+        check(!alphaAt(445, 128) && !alphaAt(360, 288) && !alphaAt(740, 1790)
+          && alphaAt(559, 291) > 0 && alphaAt(640, 690) > 0 && alphaAt(24, 400) === (rarity === 'gr' ? 255 : 0),
+          `${rarity} 动画中的彩虹膜只覆盖卡图和图标，金属框独立反光`);
+      }
       film.paint(.54, 1);
       check(different(reference, composite()) && alphaAt(0, 0) === 0, `${rarity} 光位改变像素并保留圆角`);
     }

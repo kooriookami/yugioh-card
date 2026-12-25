@@ -1,16 +1,16 @@
 import { noise, cosine } from './foil-math.ts';
-import { lightLane, front, cycle, iconProfile as bell, gain, clamp, makeSpectrum, palette, type Film } from './rarity-math.ts';
+import { lightLane, front, cycle, bell, gain, clamp, makeSpectrum, palette, type Film } from './rarity-math.ts';
 import type { polishedFrame } from './rarity-metal.ts';
 
 const color = makeSpectrum(1.72, 0.024);
 
 // 每个单元的三个相邻色值分别保存表膜、全息底色和光谱。银框单独叠加同一位置的分光。
-export function hologram(w: number, h: number, extra: number, frame: ReturnType<typeof polishedFrame>): Film {
+export function hologram(w: number, h: number, frame: ReturnType<typeof polishedFrame>): Film {
   const step = 5, cols = Math.ceil(w / step), rows = Math.ceil(h / step);
   const n = cols * rows, stride = 3;
   const light = new Float32Array(n), hue = new Float32Array(n);
   const rimBase = stride * n;
-  const lut = palette(cols * stride, rimBase + n, extra);
+  const lut = palette(cols * stride, rimBase + n);
   const silver = new Uint8ClampedArray(frame.count * 4);
   const { table } = lut;
   // 同一单元可能跨越图框边缘，两侧分别更新。

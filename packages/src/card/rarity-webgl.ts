@@ -1,4 +1,5 @@
 import type { ICanvasContext2D } from '@leafer-ui/interface';
+import type { makeRainbowBase } from './rarity-light.ts';
 import type { Film } from './rarity-math.ts';
 
 // 只在动画时加速最后的查色与混合。蒙版、切面和当前光向的颜色表与静态绘制共用。
@@ -16,6 +17,9 @@ uniform highp sampler2D coverage;
 uniform highp sampler2D tone;
 uniform highp sampler2D detail;
 uniform highp sampler2D palette;
+uniform highp usampler2D baseFacets;
+uniform highp sampler2D basePalette;
+uniform float baseStrength;
 uniform int hologramEntries;
 uniform bool embossed;
 uniform bool parallelFilm;
@@ -46,6 +50,16 @@ void main() {
   }
   color.a *= opacity;
   outputColor = vec4(color.rgb * color.a, color.a);
+  if (baseStrength > 0.) {
+    uint packedCell = texelFetch(baseFacets, p, 0).r;
+    if (packedCell != 0u) {
+      int j = int(packedCell >> 8u);
+      int cols = textureSize(basePalette, 0).x;
+      vec4 under = texelFetch(basePalette, ivec2(j % cols, j / cols), 0);
+      float alpha = round(under.a * float(packedCell & 255u)) / 255. * baseStrength * (1. - color.a);
+      outputColor += vec4(under.rgb * alpha, alpha);
+    }
+  }
 }`;
 
 function setup(width: number, height: number) {
@@ -75,6 +89,9 @@ function setup(width: number, height: number) {
     hologramEntries: gl.getUniformLocation(program, 'hologramEntries'),
     embossed: gl.getUniformLocation(program, 'embossed'),
     parallelFilm: gl.getUniformLocation(program, 'parallelFilm'),
+    baseFacets: gl.getUniformLocation(program, 'baseFacets'),
+    basePalette: gl.getUniformLocation(program, 'basePalette'),
+    baseStrength: gl.getUniformLocation(program, 'baseStrength'),
   };
 }
 
@@ -82,14 +99,16 @@ function setup(width: number, height: number) {
 let shared: ReturnType<typeof setup> | undefined;
 
 export function createProjector(width: number, height: number, map: Uint32Array, coverage: Uint8ClampedArray,
-  tone: Uint8ClampedArray | null, detail: Uint8ClampedArray | undefined, film: Film) {
-  const { table, columns, hologramEntries = 0 } = film;
+  tone: Uint8ClampedArray | null, detail: Uint8ClampedArray | undefined, film: Film, base: ReturnType<typeof makeRainbowBase> | null) {
   if (shared === undefined) shared = setup(width, height);
   if (!shared) return null;
-  const { view, gl, hologramEntries: hologramLimit, embossed, parallelFilm, limit } = shared;
-  if (view.width !== width || view.height !== height || columns > limit || gl.isContextLost()) return null;
-  const rows = table.length / (4 * columns);
-  if (rows > limit) return null;
+  const { view, gl, hologramEntries, embossed, parallelFilm, baseFacets, basePalette, baseStrength, limit } = shared;
+  if (view.width !== width || view.height !== height || gl.isContextLost()) return null;
+  const inputs = [map, coverage, tone, detail ?? null, film];
+  if (base) inputs.push(base.map, base.film);
+  const rows = (f: Film) => f.table.length / (4 * f.columns);
+  const fits = (f: Film) => f.columns <= limit && rows(f) <= limit;
+  if (!fits(film) || (base && !fits(base.film))) return null;
   const textures: WebGLTexture[] = [];
   function bind(i: number) {
     gl.activeTexture(gl.TEXTURE0 + i);
@@ -99,7 +118,7 @@ export function createProjector(width: number, height: number, map: Uint32Array,
     for (const texture of textures) gl.deleteTexture(texture);
     textures.length = 0;
   }
-  for (const [i, data] of [map, coverage, tone, detail ?? null, table].entries()) {
+  for (const [i, data] of inputs.entries()) {
     const texture = gl.createTexture();
     if (!texture) {
       destroy();
@@ -109,8 +128,8 @@ export function createProjector(width: number, height: number, map: Uint32Array,
     bind(i);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    if (i === 4) gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, columns, rows);
-    else if (i === 0) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32UI, width, height, 0, gl.RED_INTEGER, gl.UNSIGNED_INT, map);
+    if (data && 'table' in data) gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, data.columns, rows(data));
+    else if (data instanceof Uint32Array) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32UI, width, height, 0, gl.RED_INTEGER, gl.UNSIGNED_INT, data);
     else if (i === 3) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, data ? width : 1, data ? height : 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
     else gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, data ? width : 1, data ? height : 1, 0, gl.RED, gl.UNSIGNED_BYTE, data);
   }
@@ -122,11 +141,17 @@ export function createProjector(width: number, height: number, map: Uint32Array,
     destroy,
     draw(context: ICanvasContext2D) {
       if (gl.isContextLost()) return false;
-      for (let i = 0; i < textures.length; i++) bind(i);
-      gl.uniform1i(hologramLimit, hologramEntries);
+      for (const [i, data] of inputs.entries()) {
+        bind(i);
+        if (data && 'table' in data) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, data.columns, rows(data), gl.RGBA, gl.UNSIGNED_BYTE, data.table);
+      }
+      gl.uniform1i(hologramEntries, film.hologramEntries ?? 0);
       gl.uniform1i(embossed, tone ? 1 : 0);
       gl.uniform1i(parallelFilm, detail && !tone ? 1 : 0);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, columns, rows, gl.RGBA, gl.UNSIGNED_BYTE, table);
+      // 单膜复用已有的同类型采样器，不分配额外纹理。
+      gl.uniform1i(baseFacets, base ? 5 : 0);
+      gl.uniform1i(basePalette, base ? 6 : 4);
+      gl.uniform1f(baseStrength, base?.strength ?? 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       context.save();
       context.globalCompositeOperation = 'copy';

@@ -59,4 +59,4 @@ Import `RushDuelCard` from `yugioh-card`. Pass card fields in the constructor's 
 | `roundCorners` | `boolean` | `true` | Round the corners |
 | `renderScale` | `number` | `1` | Scale relative to native dimensions |
 
-`pser` uses the same cross pattern as [Normal Parallel in Yu-Gi-Oh!](./yugioh.md#parallel) with a silver outer border. The attribute and Level star have separate highlights. Reflections are softer in the text box and leave ATK, DEF and MAXIMUM ATK lettering clear.
+`pser` uses the same cross pattern as [Normal Parallel in Yu-Gi-Oh!](./yugioh.md#parallel) with a silver outer border. On visible artwork, the attribute and the Level badge, the `sr` rainbow film sits beneath the cross pattern at 55% of its usual strength. Reflections are softer in the text box and leave ATK, DEF and MAXIMUM ATK lettering clear.

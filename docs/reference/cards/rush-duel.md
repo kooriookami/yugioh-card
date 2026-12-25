@@ -59,4 +59,4 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `roundCorners` | `boolean` | `true` | 使用圆角 |
 | `renderScale` | `number` | `1` | 卡片原始尺寸的倍率 |
 
-`pser` 与[游戏王的平爆](./yugioh.md#parallel)共用十字闪膜，外沿覆银。属性球与等级星有独立高光，正文区域减弱反光，攻守和极限攻击力文字保持清晰。
+`pser` 与[游戏王的平爆](./yugioh.md#parallel)共用十字闪膜，外沿覆银。可见卡图、属性球和等级标在十字膜下叠加一层彩虹膜，强度为 `sr` 的 55%。正文区域减弱反光，攻守和极限攻击力文字保持清晰。

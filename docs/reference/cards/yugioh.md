@@ -60,18 +60,26 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `password` | `string` | `''` | 卡片密码，字符串保留前导零 |
 | `copyrightLanguage` | `enum` | `''` | `''` 隐藏版权标记、`sc` 简体中文、`jp` 日文、`en` 英文 |
 | `cornerMark` | `enum` | `''` | `''` 无角标、`laser1` 全息纹样 1、`laser2` 全息纹样 2、`laser3` 全息纹样 3、`laser4` 纯色角标 |
-| `rarity` | `enum` | `''` | `''` 默认外观、`npr` 平爆、`dt-dot` 圆点闪、`dt-shard` 碎片闪、`dt-square` 方块闪、`ur` 金闪稀有、`gr` 黄金稀有、`hr` 全息稀有、`ser` 银碎稀有、`gser` 黄金碎闪、`pser` 镜碎稀有 |
+| `rarity` | `enum` | `''` | `''` 默认外观、`npr` 平爆、`dt-dot` 圆点闪、`dt-shard` 碎片闪、`dt-square` 方块闪、`sr` 面闪稀有、`ur` 金闪稀有、`gr` 黄金稀有、`hr` 全息稀有、`ser` 银碎稀有、`gser` 黄金碎闪、`pser` 镜碎稀有 |
 | `show20thAnniversaryMark` | `boolean` | `false` | 显示 20 周年标记 |
 | `roundCorners` | `boolean` | `true` | 使用圆角 |
 | `renderScale` | `number` | `1` | 卡片原始尺寸的倍率 |
 
+### 面闪、金闪与黄金 {#sr-ur}
+
+`sr` 的彩虹膜只覆盖可见卡图、属性球、等级星、阶级星、魔法与陷阱图标、灵摆菱形和点亮的连接箭头。卡名栏、底框、效果正文和刻度数字保留原色。
+
+`ur` 直接复用 `sr` 的卡面，`gr` 在相同的彩虹膜基础上加光滑金框。只切换 `rarity` 会保留原来的卡名材质。模拟常见实卡时，面闪可用 `{ rarity: 'sr', nameFinish: '' }`，金闪可用 `{ rarity: 'ur', nameFinish: 'gold' }`。
+
 ### 平行闪膜 {#parallel}
 
-`npr`、`ser`、`pser` 和 `gser` 共用十字闪膜，横向光带里能看到细竖纹。`npr` 在普通卡面上整卡覆膜，包括效果栏。`ser` 只覆盖卡图和可见图标，保留原有卡框。三种 DUEL TERMINAL 闪膜分别使用错列圆点、大小不一的多边形碎片和空心方块。`npr` 和三种 DT 都保留原卡框，星星和属性只随膜面反光。
+`npr`、`ser`、`pser` 和 `gser` 共用十字闪膜，横向光带里能看到细竖纹。`npr` 在普通卡面上整卡覆盖一层十字膜，包括效果栏。三种 DUEL TERMINAL 闪膜分别使用错列圆点、大小不一的多边形碎片和空心方块。`npr` 和三种 DT 都保留原卡框，星星和属性只随膜面反光。
 
-`pser` 和 `gser` 的效果正文、攻守数值和灵摆刻度数字不覆膜。属性、等级星、阶级星、灵摆菱形、魔陷图标和点亮的连接箭头沿用卡面纹理，并有独立高光。`pser` 的外边和图框为银色，普通效果框为暖金色，灵摆卡的框线统一为银色。`gser` 使用金色碎纹框。
+`ser`、`pser` 和 `gser` 在可见卡图和图标上先铺彩虹膜，再叠加十字碎闪。彩虹膜强度为 `sr` 的 55%，两层膜随同一束光变化。`ser` 只覆盖这些区域，保留原卡框。
 
-`gr` 使用光滑金框，属性球和星星在暖金底色上反射中性白光。`hr` 的外沿和图框与 `pser` 共用银色底材，并叠加全息分光。
+`pser` 和 `gser` 的十字膜还延伸到底框和金属边，效果正文、攻守数值和灵摆刻度数字不覆膜。`gser` 使用金色碎纹框。`pser` 的外边和图框为银色，非灵摆卡的效果框与 `gser` 共用金色碎纹框，灵摆卡的框线统一为银色。
+
+`hr` 的外沿和图框与 `pser` 共用银色底材，并叠加全息分光。
 
 `animateLight` 控制流光，`nameFinish` 单独设置卡名材质。
 

@@ -60,18 +60,26 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `password` | `string` | `''` | Card password. A string preserves leading zeros |
 | `copyrightLanguage` | `enum` | `''` | `''` Hide the copyright mark, `sc` Simplified Chinese, `jp` Japanese, `en` English |
 | `cornerMark` | `enum` | `''` | `''` No mark, `laser1` Hologram pattern 1, `laser2` Hologram pattern 2, `laser3` Hologram pattern 3, `laser4` Solid-color mark |
-| `rarity` | `enum` | `''` | `''` Default finish, `npr` Normal Parallel, `dt-dot` DT Dots, `dt-shard` DT Shards, `dt-square` DT Squares, `ur` Ultra Rare, `gr` Gold Rare, `hr` Holographic Rare, `ser` Secret Rare, `gser` Gold Secret Rare, `pser` Prismatic Secret Rare |
+| `rarity` | `enum` | `''` | `''` Default finish, `npr` Normal Parallel, `dt-dot` DT Dots, `dt-shard` DT Shards, `dt-square` DT Squares, `sr` Super Rare, `ur` Ultra Rare, `gr` Gold Rare, `hr` Holographic Rare, `ser` Secret Rare, `gser` Gold Secret Rare, `pser` Prismatic Secret Rare |
 | `show20thAnniversaryMark` | `boolean` | `false` | Show the 20th anniversary mark |
 | `roundCorners` | `boolean` | `true` | Round the corners |
 | `renderScale` | `number` | `1` | Scale relative to native dimensions |
 
+### Super Rare, Ultra Rare and Gold Rare {#sr-ur}
+
+The rainbow film on `sr` covers only the visible artwork, attribute, Level and Rank stars, Spell/Trap icons, Pendulum diamonds and active Link Arrows. The name panel, card background, effect text and Pendulum Scale numbers keep their original colors.
+
+`ur` uses the same surface as `sr`. `gr` adds smooth gold frames to that finish. Changing `rarity` alone keeps the current name finish. For a typical Super Rare card, use `{ rarity: 'sr', nameFinish: '' }`. For a typical Ultra Rare card, use `{ rarity: 'ur', nameFinish: 'gold' }`.
+
 ### Parallel films {#parallel}
 
-`npr`, `ser`, `pser` and `gser` share a cross pattern with fine vertical lines in the horizontal bands of light. `npr` covers the whole card, including the text box. `ser` applies the film only to the artwork and visible symbols, keeping the original frames. The three Duel Terminal patterns use staggered dots, irregular shards or hollow squares. `npr` and all three DT finishes keep the original frame. Stars and attributes reflect the film only.
+`npr`, `ser`, `pser` and `gser` share a cross pattern with fine vertical lines in the horizontal bands of light. `npr` uses a single layer of this film across the whole card, including the text box. The three Duel Terminal patterns use staggered dots, irregular shards or hollow squares. `npr` and all three DT finishes keep the original frame. Stars and attributes reflect the film only.
 
-`pser` and `gser` leave effect text, battle stats and Pendulum Scale numbers clear. The film continues across attributes, Level and Rank stars, Pendulum diamonds, Spell/Trap icons and active Link Arrows. Each also has its own highlights. `pser` uses a silver border and artwork frame with warm gold text box trim. On Pendulum Cards, all its frames are silver. `gser` uses textured gold frames.
+`ser`, `pser` and `gser` layer the cross pattern over the `sr` rainbow film at 55% of its usual strength on visible artwork and symbols. Both layers follow the same light. `ser` covers only these areas and keeps the original frame.
 
-`gr` uses smooth gold frames. Its attribute and stars have neutral white highlights over a warm gold base. The border and artwork frame of `hr` share the silver base of `pser` and add a holographic spectrum.
+The cross pattern on `pser` and `gser` extends to the background and metal borders, leaving effect text, battle stats and Pendulum Scale numbers clear. `gser` uses textured gold frames. `pser` uses a silver border and artwork frame. Its text box has the same textured gold trim as `gser` on non-Pendulum Cards. On Pendulum Cards, all `pser` frames are silver.
+
+The border and artwork frame of `hr` share the silver base of `pser` and add a holographic spectrum.
 
 Use `animateLight` for motion and set `nameFinish` separately to style the name.
 
