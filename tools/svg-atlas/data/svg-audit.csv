@@ -1,0 +1,445 @@
+﻿编号,名称,系列,相对路径,文字路径数,字体编号,文字或字体编码,匹配方式,保留艺术造型,文件 SHA-256
+1,通常透明框,现代 OCG,frames/modern/normal.svg,0,,,,,55d3044bfc3ace7e79aab7d0b275f68b89b411ad3f6de03479f53eedfa452a7d
+2,效果透明框,现代 OCG,frames/modern/effect.svg,0,,,,,2ca106169e660890d291b824a11968b885608ff6c95d7c9cbfc64d6f18f86883
+3,仪式透明框,现代 OCG,frames/modern/ritual.svg,0,,,,,f7f23dec7abae07d90d83b3e096b9582fd0cb5bbdbfbf722db25ba14f332cc23
+4,融合透明框,现代 OCG,frames/modern/fusion.svg,0,,,,,68ae39b65693fdd1642e246e243904b06c2666b349e73906a5b54c501bc39fca
+5,同调透明框,现代 OCG,frames/modern/synchro.svg,0,,,,,0cfc0d53b45ee4b2839d5e7c481b329b60dc8bb10bfdfd2f7686f6627ad6a2c7
+6,超量透明框,现代 OCG,frames/modern/xyz.svg,0,,,,,8c380749442be697f28cab86759108c686cfb08554b5770f3ecd7755e38d4527
+7,连接透明框,现代 OCG,frames/modern/link.svg,0,,,,,73a27e77d7fd22f77569f8ad04a2a6ed62b2a8e080776d9bb56374f34ca6ac79
+8,衍生物透明框,现代 OCG,frames/modern/token.svg,0,,,,,dc6a6538c882eb1da5c3a9f43957b4f9e542204e31f8f9fb74d12a7a3701d4c2
+9,魔法透明框,现代 OCG,frames/modern/spell.svg,0,,,,,449bb4e5b8cbc513a39155b4d3cbb457b0c3e545601bf0e174c6eaa1821e828c
+10,陷阱透明框,现代 OCG,frames/modern/trap.svg,0,,,,,36434400171348aa15cc72016163563b6d1bbed86a065f774d87b114f03a1db5
+11,通常底纸,现代 OCG,assets/yugioh/image/card-normal.svg,0,,,,,6b87644717c22b0f96ddd481f493a339c0122d87a25ea7a2ca76125e35031601
+12,效果底纸,现代 OCG,assets/yugioh/image/card-effect.svg,0,,,,,c10a2e9be2f718595bbe7c01a8d8b28a219e36adbf5de4d7f528bcdeaf0342b7
+13,仪式底纸,现代 OCG,assets/yugioh/image/card-ritual.svg,0,,,,,6ebe2a82039e6b917b2bec71efb545436dab31ac3bbb8b749ccad0016dc4aa53
+14,融合底纸,现代 OCG,assets/yugioh/image/card-fusion.svg,0,,,,,c569ca0dc2f336c5a5a62b41d6115fd1b0c6b0b390d47c13c4daf626f7089bbc
+15,同调底纸,现代 OCG,assets/yugioh/image/card-synchro.svg,0,,,,,5adeff5740273d68b95827ea4643d0bec722e925ece1340b0cf1db86ab697f5e
+16,超量底纸,现代 OCG,assets/yugioh/image/card-xyz.svg,0,,,,,d0818d5c08aa483934c248bd66ffca817d4ba4e65b7bb9696ccfc19c7ae38999
+17,连接底纸,现代 OCG,assets/yugioh/image/card-link.svg,0,,,,,3f908708065bb97d28768e751c370e6cb9f68fa8408261143b51c4861419c341
+18,衍生物底纸,现代 OCG,assets/yugioh/image/card-token.svg,0,,,,,d72c09bc54da844bf87c29abbc1e6e893c2ab4ccca73e08a12d1d6667fc29966
+19,魔法底纸,现代 OCG,assets/yugioh/image/card-spell.svg,0,,,,,de064b9f47b70edf67efaafa244bc47047a1fb07473b03cc5a8184bb99ff3d11
+20,陷阱底纸,现代 OCG,assets/yugioh/image/card-trap.svg,0,,,,,7ba217bda5b2342606967450cd45712bee5cf0a572d5fde869a6d78d2c394134
+21,现代插画框,现代 OCG,assets/yugioh/image/card-mask.svg,0,,,,,2363b68f6af6a4fc2a9d2720afe0de986198a2e0271487e0814b804dfc9d655c
+22,地属性 · 简中,现代 OCG,assets/yugioh/image/attribute-earth.svg,1,33,地,字体吻合,,282d27dc3c7a10618f9297329b1868a34a46ddac5888607b4cabbc91437e5883
+23,地属性 · 繁中,现代 OCG,extras/attributes/TC/earth.svg,1,33,地,字体吻合,,cb4a859a1ce3099e0563eb00cfbecf0afedd977e3d7845288cc0505170af374e
+24,地属性 · 日文,现代 OCG,assets/yugioh/image/attribute-earth-jp.svg,2,"33,36",地 ｜ ち,字体吻合,,cc7fb4b660071d24d1b35b0d8efeb8e6bb0c51d4c5b054e7b7486df0077ee4a9
+25,地属性 · 韩文,现代 OCG,assets/yugioh/image/attribute-earth-kr.svg,2,"18,33",地 ｜ 땅,光学校正,,dd51e2f388f255ec9a8dbe98feac44e86a108556ed05193da12a9494da1f3dd5
+26,地属性 · 英文,现代 OCG,assets/yugioh/image/attribute-earth-en.svg,2,"33,40",地 ｜ EARTH,字体吻合,,ff936ca1f08ec535f4ef07c730e49655a4fd01bf3386876b5b140b94f7b3caa9
+27,地属性 · 星光体,现代 OCG,assets/yugioh/image/attribute-earth-astral.svg,1,10,地,字体吻合,,71164474b3a1223f9386cf8d1f549a0a5b89289b77a96566d6718259c92dfe18
+28,水属性 · 简中,现代 OCG,assets/yugioh/image/attribute-water.svg,1,33,水,字体吻合,,397b02ac74a2fc224dd703d6969cc10d6dc2c598517b1a9d492fa47a7ff2624f
+29,水属性 · 繁中,现代 OCG,extras/attributes/TC/water.svg,1,33,水,字体吻合,,e245fcfebb4246051e65d013cdc8906f13913d02158144b3674acbe35453153c
+30,水属性 · 日文,现代 OCG,assets/yugioh/image/attribute-water-jp.svg,2,"33,36",水 ｜ みず,字体吻合,,2294bb57ccc486583eb93b039e90a26318a835a75e5832d5f4c24ef9de2878b2
+31,水属性 · 韩文,现代 OCG,assets/yugioh/image/attribute-water-kr.svg,2,"18,33",水 ｜ 물,光学校正,,2b6573b903608f5c870b7074e96e0780a42d5bf80d7763f89bac9905f41aac1e
+32,水属性 · 英文,现代 OCG,assets/yugioh/image/attribute-water-en.svg,2,"33,40",水 ｜ WATER,字体吻合,,f4364b04443f2e7c32b0b796b95d2889d25497bdba37dd072e2ec576205569bd
+33,水属性 · 星光体,现代 OCG,assets/yugioh/image/attribute-water-astral.svg,1,10,水,字体吻合,,e99e5072d369cfe803ba9372b2f5136ba77da30e9be40ae9bb9feff782bb9647
+34,炎属性 · 简中,现代 OCG,assets/yugioh/image/attribute-fire.svg,1,33,炎,字体吻合,,8e3c0e58d398d71589aaf71a2dd82bd1b860d023946dbbbba96387d86349ad51
+35,炎属性 · 繁中,现代 OCG,extras/attributes/TC/fire.svg,1,33,炎,字体吻合,,7b606baecddbe4a64a1384ab3532c2391dc2c1aeea413ba266175325a795a322
+36,炎属性 · 日文,现代 OCG,assets/yugioh/image/attribute-fire-jp.svg,2,"33,36",炎 ｜ ほのお,字体吻合,,9285cbb5b2464bf476e3dd843eef41f3bb5709e18908b5f607f003b8f9b17fd6
+37,炎属性 · 韩文,现代 OCG,assets/yugioh/image/attribute-fire-kr.svg,2,"18,33",炎 ｜ 화염,光学校正,,125015156e02ae5b8a4d8ae90ea7f74c296d1b21cf7b59369fdc85cb6359e037
+38,炎属性 · 英文,现代 OCG,assets/yugioh/image/attribute-fire-en.svg,2,"33,40",炎 ｜ FIRE,字体吻合,,a9fa502584c5e79b4a79a92b93109a972ef9618e12fd76bfa67048e09fa17610
+39,炎属性 · 星光体,现代 OCG,assets/yugioh/image/attribute-fire-astral.svg,1,10,炎,字体吻合,,9e95f9e930d56141c7399222950846f53c968d2fa1e87fce9db91216acf3dde4
+40,风属性 · 简中,现代 OCG,assets/yugioh/image/attribute-wind.svg,1,33,風,字体吻合,,48845184193aeba16d5ea5c0409b57f294229d6c96683f9c7ceb23f37f9b56c8
+41,风属性 · 繁中,现代 OCG,extras/attributes/TC/wind.svg,1,33,風,字体吻合,,50e43a12f70cca920d54fac80a517acf43b9509dddad6164a0cf6c96c2a68bcd
+42,风属性 · 日文,现代 OCG,assets/yugioh/image/attribute-wind-jp.svg,2,"33,36",風 ｜ かぜ,字体吻合,,ce067112409f399b7187d1c9b6d7252170d9595dbfdda214cc253cfdc2dd32ea
+43,风属性 · 韩文,现代 OCG,assets/yugioh/image/attribute-wind-kr.svg,2,"18,33",風 ｜ 바람,光学校正,,d5f49a63dfd46ad6b6ccdd8c90c847bd0dff472e85e376e3593206b71f5d76a7
+44,风属性 · 英文,现代 OCG,assets/yugioh/image/attribute-wind-en.svg,2,"33,40",風 ｜ WIND,字体吻合,,3a377c8865b1a911c6e9d26880d65884a1f7ba0c5eade9510d5aa4fcf4617f70
+45,风属性 · 星光体,现代 OCG,assets/yugioh/image/attribute-wind-astral.svg,1,10,風,字体吻合,,4d224660f6ac6b149a33ec8cf1cf237c370d29bd50665b28f4050b426dfe34c9
+46,光属性 · 简中,现代 OCG,assets/yugioh/image/attribute-light.svg,1,33,光,字体吻合,,4704dd218f7f8ae3f8e8008104b612d83a21673a095683b89fb61de54164b732
+47,光属性 · 繁中,现代 OCG,extras/attributes/TC/light.svg,1,33,光,字体吻合,,b4cd3128ba464ffe60394cb90c99e5cc50b801ee46916e4139b6cfe3f7609da0
+48,光属性 · 日文,现代 OCG,assets/yugioh/image/attribute-light-jp.svg,2,"33,36",光 ｜ ひかり,字体吻合,,3c494262013a169b6109ddb48425f96e81136c59707040b6e3af5e8aad9f5222
+49,光属性 · 韩文,现代 OCG,assets/yugioh/image/attribute-light-kr.svg,2,"18,33",光 ｜ 빛,光学校正,,0fd25fd6c740e83d86cf72fb5005cb8444fe21f271a6b5fc3e6215ef875a89db
+50,光属性 · 英文,现代 OCG,assets/yugioh/image/attribute-light-en.svg,2,"33,40",光 ｜ LIGHT,字体吻合,,07439552220b823e0c5b7088c53455816f0e76803f5c5c66efde77ec3b4435e5
+51,光属性 · 星光体,现代 OCG,assets/yugioh/image/attribute-light-astral.svg,1,10,光,字体吻合,,084e283345c89ec2cc92b71716246b249522789be73f9c2c519ada2c8cc31e28
+52,暗属性 · 简中,现代 OCG,assets/yugioh/image/attribute-dark.svg,1,33,闇,字体吻合,,cd7a2cbfe9519c1398a995dfe23c39121ce847aa29d324547394c21307f5e0c4
+53,暗属性 · 繁中,现代 OCG,extras/attributes/TC/dark.svg,1,33,闇,字体吻合,,9600ba640d3463bc4d4ae927aadb03dfea4bfb646df49743fb630d66539659cb
+54,暗属性 · 日文,现代 OCG,assets/yugioh/image/attribute-dark-jp.svg,2,"33,36",闇 ｜ やみ,字体吻合,,b9686b3807343a54b36fb5e8078be706b2797e264ed069e3349b87d796186922
+55,暗属性 · 韩文,现代 OCG,assets/yugioh/image/attribute-dark-kr.svg,2,"18,33",闇 ｜ 어둠,光学校正,,7723b3185bb6b376be29c5fe6f2340909d84dcacd064ce33c8d4c6d2cae298e5
+56,暗属性 · 英文,现代 OCG,assets/yugioh/image/attribute-dark-en.svg,2,"33,40",闇 ｜ DARK,字体吻合,,2a2ef67864feb121434661e6931babba48166e04eecb8cb1549003e03785f875
+57,暗属性 · 德文,现代 OCG,extras/attributes/DE/dark.svg,8,"33,40",闇 ｜ FINSTERNIS,光学校正,,5eefe290ac63f5315f0238398068e26a33968c6edcfad369bea906c95a2a201c
+58,暗属性 · 星光体,现代 OCG,assets/yugioh/image/attribute-dark-astral.svg,1,10,闇,字体吻合,,9e4ad0a7bf4ef6ffed399ae4c3e6f973a8f650281f529ca128d43ca26420507a
+59,神属性 · 简中,现代 OCG,assets/yugioh/image/attribute-divine.svg,1,33,神,字体吻合,,c326444f290e1b3e75719c191e9140ae152135de668d30ecd088a312452084b1
+60,神属性 · 繁中,现代 OCG,extras/attributes/TC/divine.svg,1,33,神,字体吻合,,4dc5070eb6ccbf3a21bc683fcd2c4d48d5832eaa17001cbb130a8fb098ee87cc
+61,神属性 · 日文,现代 OCG,assets/yugioh/image/attribute-divine-jp.svg,2,"33,36",神 ｜ かみ,字体吻合,,890bbe5c5b9b0666de8545ff859a78002fda931395d889e5099370a8cc898b63
+62,神属性 · 韩文,现代 OCG,assets/yugioh/image/attribute-divine-kr.svg,2,"18,33",神 ｜ 신,光学校正,,d8cb844590d99c153e96b7751a939fc2f763c950d49f18fba243030a755cc65a
+63,神属性 · 英文,现代 OCG,assets/yugioh/image/attribute-divine-en.svg,2,"33,40",神 ｜ DIVINE,字体吻合,,7a613ea8b0028373603f3ee4aa85a02213294f37ec5456480ebd32a912cfbd76
+64,神属性 · 星光体,现代 OCG,assets/yugioh/image/attribute-divine-astral.svg,1,10,神,字体吻合,,c98eb15aa4c3c2401fbd23b4ec2580291d910987bf7fb13c52e60a179841acf9
+65,魔属性 · 简中,现代 OCG,assets/yugioh/image/attribute-spell.svg,1,33,魔,字体吻合,,0f2c6deaf2bd5d853053b98cd627e0731ed97c15edf2d4be3891f26dea19e766
+66,魔属性 · 繁中,现代 OCG,extras/attributes/TC/spell.svg,1,33,魔,字体吻合,,766f7eecd99200530dcf9db639a6c6f93071c43cd986fb753aef0bd8b793b3e7
+67,魔属性 · 日文,现代 OCG,assets/yugioh/image/attribute-spell-jp.svg,2,"33,36",魔 ｜ ま,字体吻合,,abd1b45da4a20fd61b12b0d87d9ec688692157b919ec11e5117db1861cfa4cb5
+68,魔属性 · 韩文,现代 OCG,assets/yugioh/image/attribute-spell-kr.svg,2,"18,33",魔 ｜ 마법,光学校正,,783be31000b0d05c2f1e54e438cd7c7cb0e1883a7c4fae12c362ab9081a396a4
+69,魔属性 · 英文,现代 OCG,assets/yugioh/image/attribute-spell-en.svg,2,"33,40",魔 ｜ SPELL,字体吻合,,612fb38eef0124088e425d2dd04e969632c5d70f2516539fc45b7e4b1a85a61a
+70,魔属性 · 星光体,现代 OCG,assets/yugioh/image/attribute-spell-astral.svg,1,10,魔,字体吻合,,b792bd481d7dbfe5b91a70afa575c7e72f9313ba44e39392f66285129f0fa219
+71,陷属性 · 简中,现代 OCG,assets/yugioh/image/attribute-trap.svg,1,33,罠,字体吻合,,8ce28b40285810b75efc94740d79efa58353c5b300ab588af6a14123925881be
+72,陷属性 · 繁中,现代 OCG,extras/attributes/TC/trap.svg,1,33,罠,字体吻合,,c2730e9e552fbc732ebf06bb596f84b34c4edfafcf356a41c3e1eb5723205e62
+73,陷属性 · 日文,现代 OCG,assets/yugioh/image/attribute-trap-jp.svg,2,"33,36",罠 ｜ トラップ,字体吻合,,fee86bb1a65b0ef6c5ae049f945a42f205aaf30d5e79fe3c10d2d57e9db5d6fd
+74,陷属性 · 韩文,现代 OCG,assets/yugioh/image/attribute-trap-kr.svg,2,"18,33",罠 ｜ 함정,光学校正,,22d53cbc09fb8884a02cbb64260f2b6cc77850dfbd88aa9f7271d17fe9e81e02
+75,陷属性 · 英文,现代 OCG,assets/yugioh/image/attribute-trap-en.svg,2,"33,40",罠 ｜ TRAP,字体吻合,,620f4d935381d808644d2bafd5df97d4dc807cf80decf3b2e3c6072d118dd292
+76,陷属性 · 星光体,现代 OCG,assets/yugioh/image/attribute-trap-astral.svg,1,10,罠,字体吻合,,e260ffba98a5f528233c272eb734cc61ad9a51dd94fdc9edc06dc4b4e8ba8bb0
+77,等级星,现代 OCG,assets/yugioh/image/level.svg,0,,,,,5a13c57634c0dc2611fcf0c75c419e36baac4bf01b1520747ab2727b5331945a
+78,阶级星,现代 OCG,assets/yugioh/image/rank.svg,0,,,,,7dc22d28fb569406982d4029d9fe6be6ec5fbf5d28f0e488b3bb9c79c95e08cd
+79,永续图标,现代 OCG,assets/yugioh/image/icon-continuous.svg,0,,,,,2ed193b8e09926dd80aad01e35d92c6666d465bf92ea35aabbe01b8292d8174a
+80,装备图标,现代 OCG,assets/yugioh/image/icon-equip.svg,0,,,,,4a57c75696e0ca2d7dd142588f71e712cf2382f745e38fd7206b4d6201837fef
+81,场地图标,现代 OCG,assets/yugioh/image/icon-field.svg,0,,,,,3f026e1a68f4f52d76019e44427b6816df53722dc6efeaf2e134ac77ffd953f5
+82,速攻图标,现代 OCG,assets/yugioh/image/icon-quick-play.svg,0,,,,,2b64c784cbbcf1aaccd2f61989c1adb261b952c49b32368633d8402205a8d4a5
+83,仪式图标,现代 OCG,assets/yugioh/image/icon-ritual.svg,0,,,,,a0d2b5ed68c3315b1d4bc4d2b1e50f9a466ee21bf9c6a73da48be38ce82022ce
+84,反击图标,现代 OCG,assets/yugioh/image/icon-counter.svg,0,,,,,0807afd1647b59cf9df167e4504b86ab11b7d7b46950303a5235c6189554ba83
+85,连接箭头 · 上 · 暗,现代 OCG,assets/yugioh/image/arrow-up-off.svg,0,,,,,de64281c013f523a7cb43c462223353b684c3c5e35e76ad6bb47249d97b6a2d9
+86,连接箭头 · 上 · 亮,现代 OCG,assets/yugioh/image/arrow-up-on.svg,0,,,,,ad1ede00d600dffabd790e081af9377b939e91a4517b7b879f24f304969f3876
+87,连接箭头 · 右上 · 暗,现代 OCG,assets/yugioh/image/arrow-right-up-off.svg,0,,,,,e68e84517e631fe3bb2b65f20f5da6a8f2a19949cd5762e7fcecbb3ed071e9e4
+88,连接箭头 · 右上 · 亮,现代 OCG,assets/yugioh/image/arrow-right-up-on.svg,0,,,,,920b57fe2108cb844abdea764a28a4cb440940ba8eea8b93f87d7f0bffa6ed1f
+89,连接箭头 · 右 · 暗,现代 OCG,assets/yugioh/image/arrow-right-off.svg,0,,,,,944a333421490fea4836c078d93246de813082192474eaa3d58a9c81d106059c
+90,连接箭头 · 右 · 亮,现代 OCG,assets/yugioh/image/arrow-right-on.svg,0,,,,,ff90de8aa3a9a22600f5bb2378b0ca84c246f39fa2df032a664ec399c21ef091
+91,连接箭头 · 右下 · 暗,现代 OCG,assets/yugioh/image/arrow-right-down-off.svg,0,,,,,678ce162d556adf2b9a441482d17bebc2a12931e79b28775437b517eec2541aa
+92,连接箭头 · 右下 · 亮,现代 OCG,assets/yugioh/image/arrow-right-down-on.svg,0,,,,,f7733ae28b4383b68c7bc1667764c6c530a7b60940f14242b68a93f851a10bde
+93,连接箭头 · 下 · 暗,现代 OCG,assets/yugioh/image/arrow-down-off.svg,0,,,,,8edc4db48d8bd1b98057d34241c810745e80aeedfd933ad3923c8ec382719024
+94,连接箭头 · 下 · 亮,现代 OCG,assets/yugioh/image/arrow-down-on.svg,0,,,,,6d4d3544ab3a40d71f0dca351c7568353746eda7741523927a5966a347c05dc2
+95,连接箭头 · 左下 · 暗,现代 OCG,assets/yugioh/image/arrow-left-down-off.svg,0,,,,,dd97aaf3d3de33775313461f3acf902af58d4c13f87760888c840b912ab829a6
+96,连接箭头 · 左下 · 亮,现代 OCG,assets/yugioh/image/arrow-left-down-on.svg,0,,,,,7f16d6d8a691db8d65446d98fb797c44bbf59d1787e97c6ce7e11378f6455384
+97,连接箭头 · 左 · 暗,现代 OCG,assets/yugioh/image/arrow-left-off.svg,0,,,,,8ef7f3875982f9a7eb7e72d3aae8d03b86570167a61f4a5b2f05d40754c3a980
+98,连接箭头 · 左 · 亮,现代 OCG,assets/yugioh/image/arrow-left-on.svg,0,,,,,cdeb982d6ac226cb4bd0e734805be40c149e8c327b7a9518d18c23d979120470
+99,连接箭头 · 左上 · 暗,现代 OCG,assets/yugioh/image/arrow-left-up-off.svg,0,,,,,a3337fffdc1c761113a71fa96812f820473b9147089b7de35a0f9f476029879c
+100,连接箭头 · 左上 · 亮,现代 OCG,assets/yugioh/image/arrow-left-up-on.svg,0,,,,,25cca8db28b6dd44eaa39df891420f10f46ac81f51c89f6b2e538b1f30b51017
+101,攻守分隔线,现代 OCG,assets/yugioh/image/atk-def.svg,4,44,ATK/DEF/,光学校正,,4e2713c3cd70ba2886d5ea2b8bb521bc4e0c60c7957c343f683c1473907c7e04
+102,攻守分隔线 · 星光体,现代 OCG,assets/yugioh/image/atk-def-astral.svg,1,30,アタク／デフス／,字体吻合,,78c38642ec32b7e3a43af1fd12c37255e46d98cb99e6e21853e9e4ad177ef0dd
+103,连接分隔线,现代 OCG,assets/yugioh/image/atk-link.svg,7,"44,45",ATK/LINK-,光学校正,,1683a06defd95a9530a2b156fc3776f0b40963b6fa662ea1f3351553f158f389
+104,连接分隔线 · 星光体,现代 OCG,assets/yugioh/image/atk-link-astral.svg,1,30,アタク／リンク／,字体吻合,,2da621f313999dd0c3713f7da20eff3416d42d866affee2963e59d00f0bc2ecd
+105,简中版权行 · 黑,现代 OCG,assets/yugioh/image/copyright-sc-black.svg,2,"24,39","©2020 Studio Dice/SHUEISHA,TV TOKYO,KONAMI",光学校正,,7bc59855adb69a2adb3f33ff408e6ef428bbf3c42d699714d91b3028928936b0
+106,简中版权行 · 白,现代 OCG,assets/yugioh/image/copyright-sc-white.svg,2,"24,39","©2020 Studio Dice/SHUEISHA,TV TOKYO,KONAMI",光学校正,,99cb98b1bd3995ca2ef88b932192bc8426d3b2524fb7820c1435e5a1819056e5
+107,日文版权行 · 黑,现代 OCG,assets/yugioh/image/copyright-jp-black.svg,4,24,©スタジオ・ダイス／集英社・テレビ東京・KONAMI,光学校正,,5a6bd56598bb7c6bfe74fa9cbf0e0fdab9b2802a6e835ca695b1b320fee819ca
+108,日文版权行 · 白,现代 OCG,assets/yugioh/image/copyright-jp-white.svg,4,24,©スタジオ・ダイス／集英社・テレビ東京・KONAMI,光学校正,,15c8813256ede98ae5ffc8ac9af979d7b176ee68657c0a2192da8662064138f4
+109,英文版权行 · 黑,现代 OCG,assets/yugioh/image/copyright-en-black.svg,19,"4,8,41",©1996 KAZUKI TAKAHASHI,近似字体,,dad866600116f978f6a66aee7a32a5cd24d9900afe1a7e0fc768f5de4819e8ba
+110,英文版权行 · 白,现代 OCG,assets/yugioh/image/copyright-en-white.svg,19,"4,8,41",©1996 KAZUKI TAKAHASHI,近似字体,,3cc77f42bfd9a54f0d3f81b115690b3bd2e7d18ae948c691f8477a93ffa9e816
+111,防伪贴 · 1,现代 OCG,assets/yugioh/image/laser1.svg,5,2,YU-GI,光学校正,,0c99f4241eadd514c15c3eb49d5306e6ea8003dfe7c70bf75d76f4217d835e15
+112,防伪贴 · 2,现代 OCG,assets/yugioh/image/laser2.svg,19,2,YU-GI-O ｜ H! YU-,近似字体,,ec1775ce74668a51409c9ad95a24758966a919f530044976e410b2b9ac52bfe4
+113,防伪贴 · 3,现代 OCG,assets/yugioh/image/laser3.svg,19,2,YU-GI-O ｜ H! YU-,近似字体,,958c263d33ece328d1687596139c843297c9f3c25b07178bc6568afd84b73a54
+114,防伪贴 · 4,现代 OCG,assets/yugioh/image/laser4.svg,0,,,,,c5900eb233b051c13db0c5633d8983ef2745f2d6e521f98b652ace5e7fed2998
+115,20 周年印记,现代 OCG,assets/yugioh/image/twentieth.svg,114,"28,49",YU-GI-OH! ｜ OFFICIAL CARD GAME ｜ 20th ｜ ANNIVERSARY,近似字体,,dd6f871bb055e0ba6152790284b24d85e11ec49ad84386b4e80cacbf85bfe34e
+116,OCG 卡背合成,现代 OCG,assets/yugioh/image/card-back.svg,20,"2,27,36,45,47",KONAMI ｜ オフィシャルカードゲーム ｜ TM,近似字体,遊戯王、红色连笔 YU-GI-OH! 和石纹标志,93df440ef9603bfb08d10c1c14dbb5fc1bcb2bb1d06267b4cfd98286bb7311cc
+117,正面出血,现代 OCG,assets/yugioh/image/card-bleed.svg,0,,,,,2ee55d967ac261aad37ec65eb0c57225e1e46f85b3ff654f014ba15d90dfb7d5
+118,卡背出血,现代 OCG,assets/yugioh/image/card-back-bleed.svg,0,,,,,243b133ed36e43f7cd776a68c589e7290d2e6603064e0f2697812f312920a2b5
+119,四周外框,现代 OCG,layers/modern/border.svg,0,,,,,9b7902f4cd45ea6955c4b6cd55010e98fc172c7dd76c19380b8a1e77fed4bdfb
+120,底纸倒角,现代 OCG,layers/modern/paper-bevel.svg,0,,,,,9f63e8d986aeec62bc4dbfa281cfae43b102a353f17ba2e975052936d6689d8d
+121,标题框,现代 OCG,layers/modern/title.svg,0,,,,,fc386d424bdfd1798dd748050830e8007ee85cea9f95474e23ab8139c0580a4d
+122,说明栏边条,现代 OCG,layers/modern/rails.svg,0,,,,,73fa764412e9116ccb55618cc168815dd019ceec5feb7f436a1673295ed0329f
+123,超量星空,现代 OCG,layers/modern/xyz-stars.svg,0,,,,,d46608fadfe97c6328586bc8bbe796580b579ed7fc6a9787fcaf1dc71f1564c6
+124,连接六边网纹,现代 OCG,layers/modern/link-mesh.svg,0,,,,,a3414bef620bdb85e8f72e859afcac5433f47f8065922e72ed9ef356d5722756
+125,地球面,现代 OCG,layers/modern/faces/earth.svg,0,,,,,3303aea05bd00d9ec5d546afc1a3a9757bfd9a13daef96f2fc075bd94ae09334
+126,水球面,现代 OCG,layers/modern/faces/water.svg,0,,,,,2493406f1d67b3b6104d76b133d39f893640cfc5dce704db1c9ca476674b0237
+127,炎球面,现代 OCG,layers/modern/faces/fire.svg,0,,,,,905d3458fe847beef222b565663abf9a55c2aa277c73cdc6ed37037efb45e599
+128,风球面,现代 OCG,layers/modern/faces/wind.svg,0,,,,,2e9c762b3e8742c57185ddbfffac8569b6d0c35a413c2e0a2de7d3eecca8a762
+129,金色球面,现代 OCG,layers/modern/faces/gold.svg,0,,,,,4bf5a986eef089bde4b662540b214ded40d332052a6f053d22ddea9861786eea
+130,暗球面,现代 OCG,layers/modern/faces/dark.svg,0,,,,,80038e297c275f67404d5b6f76487b41e4d223aa0a7da7d4711e5cb2596123f0
+131,魔球面,现代 OCG,layers/modern/faces/spell.svg,0,,,,,b664c0b3d138399f94faa8188b53afd1705145c60a962ddb380355fdb22c505c
+132,陷球面,现代 OCG,layers/modern/faces/trap.svg,0,,,,,0b895232d12ab8db8775f08764c00dbdd3c3775b6430a89e078be0f58c06ad1e
+133,地主字 · 简中,现代 OCG,layers/modern/letters/SC/earth.svg,1,33,地,字体吻合,,1619f611d62028adc7e97a73f3d9db00b5e8900e95b5c80104b38b990d7768ff
+134,地主字 · 繁中,现代 OCG,layers/modern/letters/TC/earth.svg,1,33,地,字体吻合,,69460b27f875037628223b9e8636eb926d8bf70dc17e35b05d506efcbb339bb8
+135,地主字 · 日文,现代 OCG,layers/modern/letters/JP/earth.svg,1,33,地,字体吻合,,194153a59ea615a4eb831c43a854c9774ef57a5064aaf586fec74909c4f387c2
+136,地主字 · 英文,现代 OCG,layers/modern/letters/EN/earth.svg,1,33,地,字体吻合,,79492457f1509e2a5bca8726eea6e407c70ddbf0d580f9f9b1a64ffa2bdda95e
+137,地主字 · 星光体,现代 OCG,layers/modern/letters/ASTRAL/earth.svg,1,10,地,字体吻合,,775044106df95c2b5935c458a6f9fbec7c9b57be304521b95d0f4e98e21cc037
+138,水主字 · 简中,现代 OCG,layers/modern/letters/SC/water.svg,1,33,水,字体吻合,,4b063be4b4341e009b387aac109bc733c3f0fbb9a573a260902abb68cdd17abe
+139,水主字 · 繁中,现代 OCG,layers/modern/letters/TC/water.svg,1,33,水,字体吻合,,eac6c8a4405bad56de8f970d6b956e2be45cd7dc2afdc4970d1202154a35d06f
+140,水主字 · 日文,现代 OCG,layers/modern/letters/JP/water.svg,1,33,水,字体吻合,,ccdd4638df1a1d3590e12ef76a07643bc3e1c1aed3e40f3f75d5af3d95f44c1c
+141,水主字 · 英文,现代 OCG,layers/modern/letters/EN/water.svg,1,33,水,字体吻合,,af9c896d1817eb6defaa7530580c82b2b4b00d2ed9eedd9440ea1713d2ae0cb6
+142,水主字 · 星光体,现代 OCG,layers/modern/letters/ASTRAL/water.svg,1,10,水,字体吻合,,b3fe0e109340bd002b5bbc744e86e304afcacfa3aa6674d31b6544f69bd209aa
+143,炎主字 · 简中,现代 OCG,layers/modern/letters/SC/fire.svg,1,33,炎,字体吻合,,862af77958b0c7cd5496240b4d01fd4a5ae05902c693781fcbe93000c846807c
+144,炎主字 · 繁中,现代 OCG,layers/modern/letters/TC/fire.svg,1,33,炎,字体吻合,,81c3af8f134f353a10651efd04acde49847cbeee2971f56d5b24e8fa35736a1a
+145,炎主字 · 日文,现代 OCG,layers/modern/letters/JP/fire.svg,1,33,炎,字体吻合,,add792621fa89c80825ebcb91c466914791b040cf8755b01527cdc09b6ebbe14
+146,炎主字 · 英文,现代 OCG,layers/modern/letters/EN/fire.svg,1,33,炎,字体吻合,,b75a61eade1e4d005740b2757fdea491c3540633d2381e12005c23f98046793a
+147,炎主字 · 星光体,现代 OCG,layers/modern/letters/ASTRAL/fire.svg,1,10,炎,字体吻合,,ea3e6c728be15f7650e47523dc3e0f05a443fb8c000efe0f8ba98dc477d6c338
+148,风主字 · 简中,现代 OCG,layers/modern/letters/SC/wind.svg,1,33,風,字体吻合,,60452ce015eecda1a964d7e3f9cb72b7e363524dab6f1d64ad2dcac14b5659ae
+149,风主字 · 繁中,现代 OCG,layers/modern/letters/TC/wind.svg,1,33,風,字体吻合,,718807aac94fac338acc820fdd36f7b6a8c54829ceb4bd4a6320f73e8b4f5098
+150,风主字 · 日文,现代 OCG,layers/modern/letters/JP/wind.svg,1,33,風,字体吻合,,6de6edaae52ca45afdc840c322c90348bb7677a3761a73bca70faf2921c400aa
+151,风主字 · 英文,现代 OCG,layers/modern/letters/EN/wind.svg,1,33,風,字体吻合,,daca5a4de31fdb2f95263faae058b2480a8cdde4d56790cdaa63616d827175b2
+152,风主字 · 星光体,现代 OCG,layers/modern/letters/ASTRAL/wind.svg,1,10,風,字体吻合,,cfa2e5b61f0e85185fb5fae858e5f958f7d579436558ddf578060b0c92ae15f9
+153,光主字 · 简中,现代 OCG,layers/modern/letters/SC/light.svg,1,33,光,字体吻合,,7b4221ffadabc6dc254b3df2db93362884299bc25862d374b2bc07955f7ed7a8
+154,光主字 · 繁中,现代 OCG,layers/modern/letters/TC/light.svg,1,33,光,字体吻合,,f4108e630c3f83bc2b2a56777951e608b2265546c0e12d25a026c058204e4970
+155,光主字 · 日文,现代 OCG,layers/modern/letters/JP/light.svg,1,33,光,字体吻合,,e22363215f7107453a766d87a76fefffc6fb9a7f9d00715745e155e44bbc85a0
+156,光主字 · 英文,现代 OCG,layers/modern/letters/EN/light.svg,1,33,光,字体吻合,,f311a5c01f69396141d277f03e263fe90d5a3a3d46f63c065f89a99160a6a09f
+157,光主字 · 星光体,现代 OCG,layers/modern/letters/ASTRAL/light.svg,1,10,光,字体吻合,,6dc55f090f55d338738efae794832c1e33a4074c8da3aed6e5987d100e3b3a44
+158,暗主字 · 简中,现代 OCG,layers/modern/letters/SC/dark.svg,1,33,闇,字体吻合,,9b2b4eaa3e4bc5969b534759fd41c5981dd41b7431a2ac6822b7e2f4fa85068a
+159,暗主字 · 繁中,现代 OCG,layers/modern/letters/TC/dark.svg,1,33,闇,字体吻合,,5ec0705268378f67a3a7bb7a2a198e502ec6a12a79ec8271282e95628d3e931e
+160,暗主字 · 日文,现代 OCG,layers/modern/letters/JP/dark.svg,1,33,闇,字体吻合,,8abf8feaa923fd250da708af781d76d932b897c0c6d40583fee6f7735c9d2c37
+161,暗主字 · 英文,现代 OCG,layers/modern/letters/EN/dark.svg,1,33,闇,字体吻合,,06ea5ee6026c7f04cb4a746336a74dd3fa73925eaea4dca73d605dadd26ea7b5
+162,暗主字 · 德文,现代 OCG,layers/modern/letters/DE/dark.svg,1,33,闇,字体吻合,,286bdd897723f73254efafd020aecc618f4956eece6f10718c27d76e667e1bbf
+163,暗主字 · 星光体,现代 OCG,layers/modern/letters/ASTRAL/dark.svg,1,10,闇,字体吻合,,94b416d3412513ed109214bf48698b5294b4c67d2d9a683a10d59c34fb7ffda6
+164,神主字 · 简中,现代 OCG,layers/modern/letters/SC/divine.svg,1,33,神,字体吻合,,bc409e28d41a2d9b1a224496a50de74c8c48c9b4c6e436d50a74f13dc1ec972b
+165,神主字 · 繁中,现代 OCG,layers/modern/letters/TC/divine.svg,1,33,神,字体吻合,,efff39797d8e863fe30bdf0d315ebdab227259ec9ad14b60f618c1e9b0f4c66e
+166,神主字 · 日文,现代 OCG,layers/modern/letters/JP/divine.svg,1,33,神,字体吻合,,4874a115727e7da27b826ed64cb063f93450cdc34ad54d5a14a7ba91d6b12bb3
+167,神主字 · 英文,现代 OCG,layers/modern/letters/EN/divine.svg,1,33,神,字体吻合,,9f1be6f960d02c2293cf2d9ca4f110e3ca5b18bbaf37c78432c7193a90b9cd6a
+168,神主字 · 星光体,现代 OCG,layers/modern/letters/ASTRAL/divine.svg,1,10,神,字体吻合,,e0c1d0b8175407ff0316d51280b1eb61547f3725ba6d4f1ed56ffc70a481d207
+169,魔主字 · 简中,现代 OCG,layers/modern/letters/SC/spell.svg,1,33,魔,字体吻合,,d59a83aa306c6159b72d5da1397b6283310f93397ea5d384155361ea70e1449a
+170,魔主字 · 繁中,现代 OCG,layers/modern/letters/TC/spell.svg,1,33,魔,字体吻合,,6e5d7948480e11b1d2cb8e229759fdbc0325055ef222cef717b95ca5b5d3297a
+171,魔主字 · 日文,现代 OCG,layers/modern/letters/JP/spell.svg,1,33,魔,字体吻合,,1a84c172aa208c202b75669ccb06bd92e437f1f6c4abf24e0e0b1a78f8845e3c
+172,魔主字 · 英文,现代 OCG,layers/modern/letters/EN/spell.svg,1,33,魔,字体吻合,,58f0cbd2e6c5fe6836fcc929163eee9dc051149c45c8a21cf2ac5bc48610f38f
+173,魔主字 · 星光体,现代 OCG,layers/modern/letters/ASTRAL/spell.svg,1,10,魔,字体吻合,,b6be26d2f3ec2b91812a41f32dd0f3c426ece9f0e50737f20503bb47af7123f0
+174,陷主字 · 简中,现代 OCG,layers/modern/letters/SC/trap.svg,1,33,罠,字体吻合,,dcecf873203dff7381b4980ee20b79aad7e982ffa64ca0026a06256f4faa8bcf
+175,陷主字 · 繁中,现代 OCG,layers/modern/letters/TC/trap.svg,1,33,罠,字体吻合,,53fcc873f03b19d20db308465b855a27ce39d38b8aa61c52f75f24e04579e3de
+176,陷主字 · 日文,现代 OCG,layers/modern/letters/JP/trap.svg,1,33,罠,字体吻合,,04f90d1023257b79a46b6b283e490f50fbbdcdc97fa85196cc2d26db1cacf873
+177,陷主字 · 英文,现代 OCG,layers/modern/letters/EN/trap.svg,1,33,罠,字体吻合,,1d5a40cb29d169eeecec55c21fa2db2642ff9553fa409192164a4fded29deedc
+178,陷主字 · 星光体,现代 OCG,layers/modern/letters/ASTRAL/trap.svg,1,10,罠,字体吻合,,e6ddd2459a909c925908061d140c0600d9c58f77fdf9f74140808dfd7f88a01b
+179,地上标 · 日文,现代 OCG,layers/modern/labels/JP/earth.svg,1,36,ち,字体吻合,,390e5113e8c974676a246492064817ec9304c5da6c981b0619fbc61d3d67654f
+180,地上标 · 韩文,现代 OCG,layers/modern/labels/KR/earth.svg,1,18,땅,光学校正,,1cf88b1a34d8b3f36ceb43d2cea51967769f2d58ed1f653e6a0f7a2d86897e78
+181,地上标 · 英文,现代 OCG,layers/modern/labels/EN/earth.svg,1,40,EARTH,字体吻合,,12873b47bf4aeffd7e4f1f5efb825484cf86c7fa106ff776f1bbbf85767f9937
+182,水上标 · 日文,现代 OCG,layers/modern/labels/JP/water.svg,1,36,みず,字体吻合,,4fdfe1e03955dad04b892ac9cc202ae61c0795b9853d458ddb97f30f0faad4b9
+183,水上标 · 韩文,现代 OCG,layers/modern/labels/KR/water.svg,1,18,물,光学校正,,7da57e91b95cacdc610f4b296ba081489458d8a96f709d75fe033846679594e3
+184,水上标 · 英文,现代 OCG,layers/modern/labels/EN/water.svg,1,40,WATER,字体吻合,,2cac9428bc4b9b78c097286fedc6ebb6f42bf75df56205daccfb494e1e1ef708
+185,炎上标 · 日文,现代 OCG,layers/modern/labels/JP/fire.svg,1,36,ほのお,字体吻合,,61251d18df768a18ec716548b8df313a6a79b411ebb2983e9783b6b6494e210f
+186,炎上标 · 韩文,现代 OCG,layers/modern/labels/KR/fire.svg,1,18,화염,光学校正,,28206f7571c03df448b868bfcee627262855271978207e78d369d09c0a71ac19
+187,炎上标 · 英文,现代 OCG,layers/modern/labels/EN/fire.svg,1,40,FIRE,字体吻合,,e34065489eea8ee8eab5ec4e4a3fd4e86bd6af91ead6c7ce9d5dc963a2ec885e
+188,风上标 · 日文,现代 OCG,layers/modern/labels/JP/wind.svg,1,36,かぜ,字体吻合,,8e6f6ed9a1d8e63888ee5815469004c173e45e654c17d3a9315d271f5d639016
+189,风上标 · 韩文,现代 OCG,layers/modern/labels/KR/wind.svg,1,18,바람,光学校正,,f55b9f6463cc8eefbd1e21a5bc06ce0b33cd1b86b2e24a585e7df8bcc1ef27a5
+190,风上标 · 英文,现代 OCG,layers/modern/labels/EN/wind.svg,1,40,WIND,字体吻合,,7defd2394c9fca769c4634d89590dc83fadf5518d8815f9ea27bd9bc2ba77bac
+191,光上标 · 日文,现代 OCG,layers/modern/labels/JP/light.svg,1,36,ひかり,字体吻合,,0dc13937409085d7d9e3b54050253e13a1646fc0a3d23a10c531acd3196043d7
+192,光上标 · 韩文,现代 OCG,layers/modern/labels/KR/light.svg,1,18,빛,光学校正,,70347264203771f1ec28cb174cecf50ffc0cc541c3b9238a89fffb524f251b99
+193,光上标 · 英文,现代 OCG,layers/modern/labels/EN/light.svg,1,40,LIGHT,字体吻合,,2520d0573ba277528ed1e9d9df969ed1e22606fd1820e9ee77cb731227cfaa04
+194,暗上标 · 日文,现代 OCG,layers/modern/labels/JP/dark.svg,1,36,やみ,字体吻合,,9ee5612de5e442269be15a32519aabf0e2eee71fa2180c61c83b8bdb0b35a684
+195,暗上标 · 韩文,现代 OCG,layers/modern/labels/KR/dark.svg,1,18,어둠,光学校正,,b2584f9bf171083aecc746cf57c448b0039185403157d2c02b87806d85b59385
+196,暗上标 · 英文,现代 OCG,layers/modern/labels/EN/dark.svg,1,40,DARK,字体吻合,,da877cfd098021768fd6a76a881eba2d2d6aa29b7330aa50bc3ae8b8e36a172b
+197,暗上标 · 德文,现代 OCG,layers/modern/labels/DE/dark.svg,7,40,FINSTERNIS,光学校正,,b22a347ecfa30359b986588a249e1f58eaa0dabc1916d5923d4a7b46011e0742
+198,神上标 · 日文,现代 OCG,layers/modern/labels/JP/divine.svg,1,36,かみ,字体吻合,,edfd36be1b24a829e88510cdec09b25da5b459b99583bcc2e5cf62d06645fcf3
+199,神上标 · 韩文,现代 OCG,layers/modern/labels/KR/divine.svg,1,18,신,光学校正,,10ce247e66fcfa0266a2b88efc44dc159a846b21667a9529e4f50e0cc69aa004
+200,神上标 · 英文,现代 OCG,layers/modern/labels/EN/divine.svg,1,40,DIVINE,字体吻合,,d27e4106ce4b5bf65c1610e687fd30f3b3cbe6e5a0007418428635184e2ec1bf
+201,魔上标 · 日文,现代 OCG,layers/modern/labels/JP/spell.svg,1,36,ま,字体吻合,,9a4067ba91d3dc149b7e3d0e428cf8f078107a5dce4951ea155bec1cb5737c2a
+202,魔上标 · 韩文,现代 OCG,layers/modern/labels/KR/spell.svg,1,18,마법,光学校正,,53c069d86f687ecdf6f75234477e2169d7bc7d3ff9e6d3ab0085d4c3b79e7fa0
+203,魔上标 · 英文,现代 OCG,layers/modern/labels/EN/spell.svg,1,40,SPELL,字体吻合,,99c7a3ef795f46190dc625d9d7764f3fbc34d2b69a77ac34e9fe0edad939c6e3
+204,陷上标 · 日文,现代 OCG,layers/modern/labels/JP/trap.svg,1,36,トラップ,字体吻合,,df7cb81a9aa43d3ee39876e7a8602e50ff34dc793f1839193929c3f32fb5bec2
+205,陷上标 · 韩文,现代 OCG,layers/modern/labels/KR/trap.svg,1,18,함정,光学校正,,4860c3bf8bf7e2d9056c193b83af960d229a0dc8103e64e44c9833c259c7aaf0
+206,陷上标 · 英文,现代 OCG,layers/modern/labels/EN/trap.svg,1,40,TRAP,字体吻合,,1fefbb78bb2be1ccb3883efee54869ad3a115f648be09654756031fc885aaf99
+207,等级 · 圆面,现代 OCG,layers/modern/stars/level-disk.svg,0,,,,,ff828e2d74384de83a756d4dbc626ffb03efb59f76f9dd1e17252064c131f6b0
+208,等级 · 金星,现代 OCG,layers/modern/stars/level-star.svg,0,,,,,30928a45072d461e96ee307326edadb0a6e26e980e8ac7ef48b4c487f15f1f08
+209,阶级 · 圆面,现代 OCG,layers/modern/stars/rank-disk.svg,0,,,,,3cdcaad08880967b6f4784a19ef4c49b1629a53200b72c23c2df28695e1e4315
+210,阶级 · 金星,现代 OCG,layers/modern/stars/rank-star.svg,0,,,,,b02f90739d43c7e6fdc6e9b64d7113e60e841c6d893456bab01faeee5eadd5a2
+211,永续 · 石纹底,现代 OCG,layers/modern/marks/continuous-base.svg,0,,,,,a25e78c3cc15df0245ba1f7f4b8e233b77b9e9515ea5930c5a75fa863c673d95
+212,永续 · 银环与符号,现代 OCG,layers/modern/marks/continuous-mark.svg,0,,,,,ab05eaa761678e94ba87a985749ac93149a9d618afa7ec500d895f880457c277
+213,装备 · 石纹底,现代 OCG,layers/modern/marks/equip-base.svg,0,,,,,5e776dc6602eb472ceedd97f04473c30ca4d350b0107cac50193c54c946c7565
+214,装备 · 银环与符号,现代 OCG,layers/modern/marks/equip-mark.svg,0,,,,,7adcab8c69789fe035741b9ef634aa72d69f40d7dfe0ec198de93eed322088ff
+215,场地 · 石纹底,现代 OCG,layers/modern/marks/field-base.svg,0,,,,,ab5391f6c9f29c3e9ebdba8e82d96070e820d9d13e8f396ced6d92e9cc78cee9
+216,场地 · 银环与符号,现代 OCG,layers/modern/marks/field-mark.svg,0,,,,,014c59f9359b2c70b7a09f17af895e11b56650079c929e323267fdd80693bb24
+217,速攻 · 石纹底,现代 OCG,layers/modern/marks/quick-play-base.svg,0,,,,,74d1e2fc057c1d464502b4ad159af34833a85a93749a1dbdc39d0b779f01a19c
+218,速攻 · 银环与符号,现代 OCG,layers/modern/marks/quick-play-mark.svg,0,,,,,6ab1f418e2af871d40321706fa48c55834736a6bff3e5a583c7647cf61969aa5
+219,仪式 · 石纹底,现代 OCG,layers/modern/marks/ritual-base.svg,0,,,,,7c282de12986d7af4554199a369704149f828fb36ec15818b72ca3d25ead6592
+220,仪式 · 银环与符号,现代 OCG,layers/modern/marks/ritual-mark.svg,0,,,,,71e5bd100bf81a16f48cfd35d81caaa43be81872b93631ef2231762ad2cf6ce9
+221,反击 · 石纹底,现代 OCG,layers/modern/marks/counter-base.svg,0,,,,,aba736bd9f11f255d3f03de4a530befc5c401ad2bc71af09d828d593caa7a779
+222,反击 · 银环与符号,现代 OCG,layers/modern/marks/counter-mark.svg,0,,,,,441d5495b4b5ccb79227be2f41bba07fc670756b296ac7b3e2c054455deee154
+223,通常透明框,灵摆,frames/pendulum/normal.svg,0,,,,,76fba458a6b2e3a4195a476caaecc415475032396059a3972526878a1391317b
+224,效果透明框,灵摆,frames/pendulum/effect.svg,0,,,,,fe8f05a53169bee3f13bfef0019a2d879f2c36e4e257780714f7bed688e24090
+225,仪式透明框,灵摆,frames/pendulum/ritual.svg,0,,,,,f76aabfc923fb3b5ed424df16ee2641e32b933a69ac9178c807a474ef424d5b1
+226,融合透明框,灵摆,frames/pendulum/fusion.svg,0,,,,,41cdd81d22e04f02c9fd6304f6f8a832d99e0f92120e22255b75311b783b0eec
+227,同调透明框,灵摆,frames/pendulum/synchro.svg,0,,,,,72a230b9741649a4914305fdfb7f81fa79b335df078a1fd66726eac08cdf34b5
+228,超量透明框,灵摆,frames/pendulum/xyz.svg,0,,,,,294aa629ee94d08441a3afe4b93d6b40ee34375c3e4050139e14a617e041b60c
+229,通常灵摆底纸,灵摆,assets/yugioh/image/card-normal-pendulum.svg,0,,,,,f096bcc0920d0142da6230f8035a5779988fbecde894526c69317f0ea1c49d47
+230,效果灵摆底纸,灵摆,assets/yugioh/image/card-effect-pendulum.svg,0,,,,,7ba1b76351683c0050abca3173dc94fcd4d6a02b5c51d8af3e2cae602f35b582
+231,仪式灵摆底纸,灵摆,assets/yugioh/image/card-ritual-pendulum.svg,0,,,,,c567c12b214c96093ee839977b873edd881a4032e7e012ee2434d24e2a364a2b
+232,融合灵摆底纸,灵摆,assets/yugioh/image/card-fusion-pendulum.svg,0,,,,,1e39930ef83a262e9856c2dec22307953861f7a8e8350926a20d83e6a0085bb7
+233,同调灵摆底纸,灵摆,assets/yugioh/image/card-synchro-pendulum.svg,0,,,,,d2a597ca2f8900f611b85726c2d306dd6f88da8f5aa6701be8fd2aadb6918154
+234,超量灵摆底纸,灵摆,assets/yugioh/image/card-xyz-pendulum.svg,0,,,,,621821de770b610f9d47fff9b0d0e7fa386a85fa78efa34547d928a08fcc392f
+235,灵摆插画框与双刻度,灵摆,assets/yugioh/image/card-mask-pendulum.svg,0,,,,,0758a54db8d45e535786d8c67770f2583f7890aa157d6c7e8555a46c1c9b25c4
+236,蓝刻度宝石,灵摆,layers/pendulum/blue.svg,0,,,,,52bc814a923080feccdfd672fbf5f16b7f22dbdd7d77ad1340f8bb7d652f5a77
+237,红刻度宝石,灵摆,layers/pendulum/red.svg,0,,,,,24e0a4e64ade2d288d1ecfd0d84820ffd1110b124fb7fcfb5176f63307158cce
+238,通常透明框,第 2 期,frames/series2/normal.svg,0,,,,,c535ce8f681bd39a915b41e345bcdf716fcf57f314adc5988fe0ddf625214b2f
+239,效果透明框,第 2 期,frames/series2/effect.svg,0,,,,,f0b896de90691545d68a51bc5f058b1d6a586d03a683e07ed1edb741e73ad032
+240,仪式透明框,第 2 期,frames/series2/ritual.svg,0,,,,,cf9574154f34b8615174c8a0d2791d8900e699fbe6664ee8007028c98016e666
+241,融合透明框,第 2 期,frames/series2/fusion.svg,0,,,,,a45aeafb255f18ba9842ac18cebec14ca2ae4d151f6a96adc0b8f6acd9f8fd3a
+242,天空龙透明框,第 2 期,frames/series2/sky-dragon.svg,0,,,,,14ce24dffd81f959e864b6925339acdee48d4b5ea09fe41533f05f99f3c2ff67
+243,巨神兵透明框,第 2 期,frames/series2/tormentor.svg,0,,,,,84badfd4a4b172d9eadb367761f2ad417edcc75e25aeb63edbd6409274d5e93e
+244,翼神龙透明框,第 2 期,frames/series2/winged-dragon.svg,0,,,,,1e0c82cd51f38530cfea0a7cb072f1cba249a80c38b3fa95a4813c9c728259a0
+245,魔法透明框,第 2 期,frames/series2/spell.svg,0,,,,,f9fa51c60ac3131330dfa44de71774905b27f8d230d3895f1c9f2bb9fe736b20
+246,陷阱透明框,第 2 期,frames/series2/trap.svg,0,,,,,2a107c894409a2b609dc429e1981e530f351771b8f8895faacc6af979fe3505e
+247,通常底纸,第 2 期,assets/yugioh-series-2/image/card-normal.svg,0,,,,,d4ddae6238669bcae37b80c7e6b3b7a83b9f6bff916f286f03415fe46642053e
+248,效果底纸,第 2 期,assets/yugioh-series-2/image/card-effect.svg,0,,,,,e57ec564bfc32554bfb9c2f4ffa0aeb196db0cc45a679faf017c9516bdfa0a4a
+249,仪式底纸,第 2 期,assets/yugioh-series-2/image/card-ritual.svg,0,,,,,7791c4e15cf29b621ae0a9fd2f057f38ccb5f5604c9ad149c5bd098018cbaadc
+250,融合底纸,第 2 期,assets/yugioh-series-2/image/card-fusion.svg,0,,,,,34a51bd243c21d5f03f01645290a1971a830739a690493add46ec93440dff262
+251,天空龙底纸,第 2 期,assets/yugioh-series-2/image/card-sky-dragon.svg,0,,,,,68341b9db5714c35ac9ef94cb47d6583b756a18cd7ca60de24aa007d839f7b0a
+252,巨神兵底纸,第 2 期,assets/yugioh-series-2/image/card-tormentor.svg,0,,,,,d683e7c09afeb311b192d5d4ca5daf8cdba165cdf86538bb4b3d50a309c9758e
+253,翼神龙底纸,第 2 期,assets/yugioh-series-2/image/card-winged-dragon.svg,0,,,,,3b24c324a156e7501189d40c9aaf355e8726e2e66bd8e3771c510966d58e24c4
+254,魔法底纸,第 2 期,assets/yugioh-series-2/image/card-spell.svg,0,,,,,a375a15d1075f8dfc13d4a0281c798af2785a0fc573306f3a1cd86e7920b8023
+255,陷阱底纸,第 2 期,assets/yugioh-series-2/image/card-trap.svg,0,,,,,778e584d97f1d8a1ce2c81cc09360f7a4e1fff1c65f8916ad368a5837108e97b
+256,第 2 期插画框,第 2 期,assets/yugioh-series-2/image/card-mask.svg,0,,,,,0807fb9452448bb671db0e1205aa84d0014c3dc716e63a2ad88a78957ec30efc
+257,地属性 · 日文,第 2 期,assets/yugioh-series-2/image/attribute-earth-jp.svg,2,"33,36",地 ｜ ち,字体吻合,,2672430fd2e51e9194eea5794fd04ec44f0bb04a775339f711224c97344ffa59
+258,水属性 · 日文,第 2 期,assets/yugioh-series-2/image/attribute-water-jp.svg,2,"33,36",水 ｜ みず,字体吻合,,12012568773bae2e32110150fbbd9cc080f30dbb3575a4bb53eff926da0807c3
+259,炎属性 · 日文,第 2 期,assets/yugioh-series-2/image/attribute-fire-jp.svg,2,"33,36",炎 ｜ ほのお,字体吻合,,0ef7c19dde090506c5a959672e240d2851a1c9847cb3c2b86e5431e5b93061df
+260,风属性 · 日文,第 2 期,assets/yugioh-series-2/image/attribute-wind-jp.svg,2,"33,36",風 ｜ かぜ,字体吻合,,0a532b856bebd76a7823d472a167196ff07d21351b3253502fc5869f81e97e6d
+261,光属性 · 日文,第 2 期,assets/yugioh-series-2/image/attribute-light-jp.svg,2,"33,36",光 ｜ ひかり,字体吻合,,d0cf553210926dc6288a4ef5cac2096471b3b0a2f1a0e1fc9e9556dd2f52dbf8
+262,暗属性 · 日文,第 2 期,assets/yugioh-series-2/image/attribute-dark-jp.svg,2,"33,36",闇 ｜ やみ,字体吻合,,82eaa6d95bec234d5382619cdfa86ef71ff4fdd93aaa5f2a32c64a776de000b0
+263,神属性 · 日文,第 2 期,assets/yugioh-series-2/image/attribute-divine-jp.svg,2,"33,36",神 ｜ かみ,字体吻合,,0fecceb535fcd995d79006a4e86bfdde6fcc5e9d606524c0d14816523ba36f3d
+264,魔属性 · 日文,第 2 期,assets/yugioh-series-2/image/attribute-spell-jp.svg,2,"33,36",魔 ｜ ま,字体吻合,,b977643b63cd8763953b9740db442b11de693836d158720b568e11abd366a341
+265,陷属性 · 日文,第 2 期,assets/yugioh-series-2/image/attribute-trap-jp.svg,2,"33,36",罠 ｜ トラップ,字体吻合,,a9da0e2b60df4c5a0c3c04ee9005ed233f5f7af603bfe89ef710bef82b828fc0
+266,第 2 期等级星,第 2 期,assets/yugioh-series-2/image/level.svg,0,,,,,2685964d130d285a9c3569b5e6161a511d45e17eaf9c481b1dfec21b20311503
+267,永续图标,第 2 期,assets/yugioh-series-2/image/icon-continuous.svg,0,,,,,3934cc847bf996f64b8f18d9489acd06023dec46199059472cb69c74256bdfc1
+268,装备图标,第 2 期,assets/yugioh-series-2/image/icon-equip.svg,0,,,,,61125d59968abce089d24eb445837f11ca8429b9ac3da00f37df921ca1a38254
+269,场地图标,第 2 期,assets/yugioh-series-2/image/icon-field.svg,0,,,,,2c1012522659084958c51edd5ba496d682a1fb656507edf123bf0bba52423f2f
+270,速攻图标,第 2 期,assets/yugioh-series-2/image/icon-quick-play.svg,0,,,,,f23814de5baa7838e3cd0c8cca7984f7baf79305b84a7d585d1b93537f7f1849
+271,仪式图标,第 2 期,assets/yugioh-series-2/image/icon-ritual.svg,0,,,,,00eec519d6d813a9c33f682b255ad9d0083e3d330f456e8004408e353a67d62b
+272,反击图标,第 2 期,assets/yugioh-series-2/image/icon-counter.svg,0,,,,,13f0fabc07356285e702c1f7ea111a31f1caf5b86b17fcb976366996603e69fc
+273,日文版权行,第 2 期,assets/yugioh-series-2/image/copyright-jp-black.svg,5,"16,24",©高橋和希 スタジオ・ダイス/集英社,光学校正,,5169f05f010ec59579082a3dc16db653d9408148a19391cc96ab28d41daa801c
+274,防伪贴 · 1,第 2 期,assets/yugioh-series-2/image/laser1.svg,5,2,YU-GI,光学校正,,0c99f4241eadd514c15c3eb49d5306e6ea8003dfe7c70bf75d76f4217d835e15
+275,防伪贴 · 2,第 2 期,assets/yugioh-series-2/image/laser2.svg,19,2,YU-GI-O ｜ H! YU-,近似字体,,ec1775ce74668a51409c9ad95a24758966a919f530044976e410b2b9ac52bfe4
+276,防伪贴 · 3,第 2 期,assets/yugioh-series-2/image/laser3.svg,19,2,YU-GI-O ｜ H! YU-,近似字体,,958c263d33ece328d1687596139c843297c9f3c25b07178bc6568afd84b73a54
+277,防伪贴 · 4,第 2 期,assets/yugioh-series-2/image/laser4.svg,0,,,,,c5900eb233b051c13db0c5633d8983ef2745f2d6e521f98b652ace5e7fed2998
+278,标题框,第 2 期,layers/series2/title.svg,0,,,,,84728357c4c52b68330930680b93137dcdd405e7f49096d83af1450595d35507
+279,说明栏边条,第 2 期,layers/series2/rails.svg,0,,,,,deab2b4d13df0430c1de1cbb400f0d4af1ccf1b4ba8befea8ba788b2f3b95850
+280,魔陷宽边条,第 2 期,layers/series2/rails-full.svg,0,,,,,5da0581cb468a410ae15efe646f82ca5b51d65b511cb38831b362cef2f116b32
+281,攻守框,第 2 期,layers/series2/stats.svg,0,,,,,61318651504a6ed0f688284373ad89d3b6b8e6cae812d34caeb734936867fa6e
+282,地主字,第 2 期,layers/series2/letters/earth.svg,1,33,地,字体吻合,,1098fd06e86e2ecee34b7a2ff096ed2681d4d10201f6819d3d7dc8bba02e9b61
+283,水主字,第 2 期,layers/series2/letters/water.svg,1,33,水,字体吻合,,b76ebfc6f460160794b1cacfbc87e8f630fae1cf3443b23f1680f6a12b75a9d1
+284,炎主字,第 2 期,layers/series2/letters/fire.svg,1,33,炎,字体吻合,,7a59799bb8bd96ac900333328e3593d0bc7b512b332accc169fa948ea91f5a98
+285,风主字,第 2 期,layers/series2/letters/wind.svg,1,33,風,字体吻合,,fc326a6017d5aca5d976c13f9ef6a033d82d41a7bc10e2f401844173dfdad93d
+286,光主字,第 2 期,layers/series2/letters/light.svg,1,33,光,字体吻合,,0849be27b1fac3b90b7f43ee2cf6940d80f2def05195232eb2fbea39f7a3dbc5
+287,暗主字,第 2 期,layers/series2/letters/dark.svg,1,33,闇,字体吻合,,7561fe869ba6fe871cde4aba642772df073971f14c855ab3741afbcdb9daf3b3
+288,神主字,第 2 期,layers/series2/letters/divine.svg,1,33,神,字体吻合,,bf709e3e15084fdb431121b495469d9072dbba4e770cd3d57b4142afaf73d04e
+289,魔主字,第 2 期,layers/series2/letters/spell.svg,1,33,魔,字体吻合,,90cc4c6ab05042001134ede5f5267247b48fd9d31601653a3565dbb3690d19fc
+290,陷主字,第 2 期,layers/series2/letters/trap.svg,1,33,罠,字体吻合,,d6d9f92113fe1de36af2acd1130e84b472e160113864df94647dca8c8d4a29bb
+291,地上标,第 2 期,layers/series2/labels/earth.svg,1,36,ち,字体吻合,,d1ecb27b0f11ee223a9008aeadd0a060abb1551b0b33a02bd5640d613e1637cf
+292,水上标,第 2 期,layers/series2/labels/water.svg,1,36,みず,字体吻合,,1b10ccca63f80391201113c189fcf2abc7c896685314b66f71ff455ec15bbd28
+293,炎上标,第 2 期,layers/series2/labels/fire.svg,1,36,ほのお,字体吻合,,b11a53a7f52cd06a6d2d340aff0dd9b91d9e9ddc9c46aa17d042e013f7bd8b0d
+294,风上标,第 2 期,layers/series2/labels/wind.svg,1,36,かぜ,字体吻合,,8acb2f1c16b215499aada775535afdbde4f521482e0fcc85070d8358aea8d826
+295,光上标,第 2 期,layers/series2/labels/light.svg,1,36,ひかり,字体吻合,,240aab8ac1609070cd3c29113e27e577672837c8b62c2e8e275d5a29f0514dbd
+296,暗上标,第 2 期,layers/series2/labels/dark.svg,1,36,やみ,字体吻合,,0e8e372a915ca2001ad73cbb6254106db3cd3e6bffd4358521af08725422b108
+297,神上标,第 2 期,layers/series2/labels/divine.svg,1,36,かみ,字体吻合,,93c3380bf47e24f19be363b97b7052f8e7ddb77ebe3e6dee84bb63d55df0d065
+298,魔上标,第 2 期,layers/series2/labels/spell.svg,1,36,ま,字体吻合,,2bd3d78a1adea4aff51194a35c3f8949190c52650c24835a00dd4ac3a621bc07
+299,陷上标,第 2 期,layers/series2/labels/trap.svg,1,36,トラップ,字体吻合,,f56865070313960a7805f7b9757f670d342ef1261603c49f7ed712819c9494a4
+300,通常透明框,Rush Duel,frames/rush/normal.svg,0,,,,RUSH DUEL 专用切角连体字标,b958652bc55f21b77041e87f2a18e95293430df5259d5590b0d41d864f0aaa7d
+301,效果透明框,Rush Duel,frames/rush/effect.svg,0,,,,RUSH DUEL 专用切角连体字标,3d6d50d7eb30625e8325aff297167e1bc555f67c8aa84d2422aec18d678e2382
+302,仪式透明框,Rush Duel,frames/rush/ritual.svg,0,,,,RUSH DUEL 专用切角连体字标,1e09d7025b4d67f06d68b3f9285ba1054c3e82b372662f2811dff8f907d11df6
+303,融合透明框,Rush Duel,frames/rush/fusion.svg,0,,,,RUSH DUEL 专用切角连体字标,273f091678b3ac71bc3aa16b1918263885f22785b80a35a94eebf8199c96e65b
+304,魔法透明框,Rush Duel,frames/rush/spell.svg,0,,,,RUSH DUEL 专用切角连体字标,e5a51e1dbf754dd07fc919e9d54834c96b41dd8ab1b260e1bb202c53d493512c
+305,陷阱透明框,Rush Duel,frames/rush/trap.svg,0,,,,RUSH DUEL 专用切角连体字标,5c135c75bca7c281e1ff3a6d72787db3eb8a50d2d758be6dd1de00053043d253
+306,通常底纸,Rush Duel,assets/rush-duel/image/card-normal.svg,0,,,,RUSH DUEL 专用切角连体字标,79062a7bc2ed02c8aba442ccd2ef4dd6e5772d323c9991de1b5edc5ee3016a59
+307,效果底纸,Rush Duel,assets/rush-duel/image/card-effect.svg,0,,,,RUSH DUEL 专用切角连体字标,cfd9711cb9061de4ce9472d712080f0a448adc525e491fe0f5e2a5fe8c80a902
+308,仪式底纸,Rush Duel,assets/rush-duel/image/card-ritual.svg,0,,,,RUSH DUEL 专用切角连体字标,e76ecca01f4582960259d02b97c5fb4c670e85df83659904ba97124bda09891c
+309,融合底纸,Rush Duel,assets/rush-duel/image/card-fusion.svg,0,,,,RUSH DUEL 专用切角连体字标,e6c88c4aa5350ec4249a93eafdcb83e39cc21661f7daa66fc16feb0bb9c6e487
+310,魔法底纸,Rush Duel,assets/rush-duel/image/card-spell.svg,0,,,,RUSH DUEL 专用切角连体字标,ba4541fc7b3f50d1d9de85780d4544e458f773ac8915950da95bbb15424bcec2
+311,陷阱底纸,Rush Duel,assets/rush-duel/image/card-trap.svg,0,,,,RUSH DUEL 专用切角连体字标,c9024570591fe731bfa4a8a28b030f64bc22a284dc599deff65da2a21c936c77
+312,通常插画框,Rush Duel,assets/rush-duel/image/card-mask-normal.svg,0,,,,,f97b9430ab0f6b8f39d3651ede6314acd245793999d49f9eeca6d6e5b2391b93
+313,效果插画框,Rush Duel,assets/rush-duel/image/card-mask-effect.svg,0,,,,,25910f829cbb7abeaa064b917ed237373f9b99784f5d99a8c31c4aaef2d633f4
+314,仪式插画框,Rush Duel,assets/rush-duel/image/card-mask-ritual.svg,0,,,,,42e0d2ede4367641b0761fff8dc13c0556ff22761bb52b83ed7c8a110e46af79
+315,融合插画框,Rush Duel,assets/rush-duel/image/card-mask-fusion.svg,0,,,,,c1da95b47bf4a2969fbb9f52942f8090e600e3fcb1f7c0e2d974e70f93e9a720
+316,魔法插画框,Rush Duel,assets/rush-duel/image/card-mask-spell.svg,0,,,,,692d26fb6655a8d027c6c67260977214afa5445a6b8199a5d219bc72cb614b3a
+317,陷阱插画框,Rush Duel,assets/rush-duel/image/card-mask-trap.svg,0,,,,,f8141e09ed31f119d648107e7ff44e6caabf3f2c181ad2addb7579d0a173caec
+318,地属性 · 简中,Rush Duel,assets/rush-duel/image/attribute-earth.svg,1,3,地,字体吻合,,02e0c9e8a3f6f30a34eb2237a499219d252e1c257dd25a438b7692768ee27211
+319,地属性 · 日文,Rush Duel,assets/rush-duel/image/attribute-earth-jp.svg,3,"3,36",地 ｜ ち,字体吻合,,e0d6e0b5ed7bb86cb46f3229c59b09b76414f801216e2fa0393ab5fcf3e36746
+320,水属性 · 简中,Rush Duel,assets/rush-duel/image/attribute-water.svg,1,3,水,字体吻合,,6b6306231df3c77a000ab8089720df9e4535b08cffb1b3396e12c72bdf84649f
+321,水属性 · 日文,Rush Duel,assets/rush-duel/image/attribute-water-jp.svg,3,"3,36",水 ｜ みず,字体吻合,,c29c5bb27e9132c401bc38c3e66ac534462abd02af011227f0733c6b601084cf
+322,炎属性 · 简中,Rush Duel,assets/rush-duel/image/attribute-fire.svg,1,3,炎,字体吻合,,14b4261e4e14c9b2da6b175c6e3face62ddf10fd4d2c8064dbded16f20aa6ad8
+323,炎属性 · 日文,Rush Duel,assets/rush-duel/image/attribute-fire-jp.svg,3,"3,36",炎 ｜ ほのお,字体吻合,,6b0e7db3596d2a7ece21c123f47d4a6699353b9e5979d46ad56a23711d4d7e50
+324,风属性 · 简中,Rush Duel,assets/rush-duel/image/attribute-wind.svg,1,3,風,字体吻合,,c8beff24b944f81bd8529432ef5c5828537de6b7d6bc770f85b7f32a694fbd38
+325,风属性 · 日文,Rush Duel,assets/rush-duel/image/attribute-wind-jp.svg,3,"3,36",風 ｜ かぜ,字体吻合,,2dabf4591acaeb314da9e5aeeeea15fdd7f188311fb116ab42e515a56ea92e2e
+326,光属性 · 简中,Rush Duel,assets/rush-duel/image/attribute-light.svg,1,3,光,字体吻合,,bf33097287c197e85b8f8609256556ad6277b517e82e9aa245f290416e556f26
+327,光属性 · 日文,Rush Duel,assets/rush-duel/image/attribute-light-jp.svg,3,"3,36",光 ｜ ひかり,字体吻合,,07d281f577272449322d27fe617e220b561248874232c4b729a3eb68536d25db
+328,暗属性 · 简中,Rush Duel,assets/rush-duel/image/attribute-dark.svg,1,3,闇,字体吻合,,2519f3ea35616ef9fdff031c0b3d952e59a864a28fdfe192b620029924565684
+329,暗属性 · 日文,Rush Duel,assets/rush-duel/image/attribute-dark-jp.svg,3,"3,36",闇 ｜ やみ,字体吻合,,0b6fbfd5734f7bc59257e9a1798d6bf5a3fd88e93a3c32fcbb98cc2c6f99cdc4
+330,神属性 · 简中,Rush Duel,assets/rush-duel/image/attribute-divine.svg,1,3,神,字体吻合,,2cc2eecf5d704cc82884d0c3292d52e3e0c02c6757d097318660c8ae2bf50911
+331,神属性 · 日文,Rush Duel,assets/rush-duel/image/attribute-divine-jp.svg,3,"3,36",神 ｜ かみ,字体吻合,,5b322cb2916f99593da6e90e6bfa02004ed4ff9d7591ba5a3a18787b30798a3c
+332,魔属性 · 简中,Rush Duel,assets/rush-duel/image/attribute-spell.svg,1,3,魔,字体吻合,,a6209ffb495d726e4c727175f7a74ffefd2add6c1d6f7810cf669d6f89e2449a
+333,魔属性 · 日文,Rush Duel,assets/rush-duel/image/attribute-spell-jp.svg,3,"3,36",魔 ｜ ま,字体吻合,,2aec9470dca67a28ecb49838b643f5e825e7d0eb93d8a37c2efaed21d2e1aa35
+334,陷属性 · 简中,Rush Duel,assets/rush-duel/image/attribute-trap.svg,1,3,罠,字体吻合,,e723fe031ea7f5e6b389d7a423b8fe74af2bf1cc2fc038648dec731757f1ab71
+335,陷属性 · 日文,Rush Duel,assets/rush-duel/image/attribute-trap-jp.svg,3,"3,36",罠 ｜ トラップ,字体吻合,,7a16c93a98bccd8edd6ed0aa75dda3a17dd639ba41fca3acae5d01e41eebb819
+336,等级盾牌,Rush Duel,assets/rush-duel/image/level.svg,5,27,LEVEL,光学校正,,2ddeb65203ffb0375a91e9de5cf32610cf9ea41a7d605c5bc3da4e19ccea7477
+337,1 星盾牌,Rush Duel,extras/levels/1.svg,7,27,LEVEL ｜ 1,光学校正,,e26bf656d70a0d85ac3af076d9e88ef714ca91ee07c041678f284602facbd636
+338,2 星盾牌,Rush Duel,extras/levels/2.svg,7,27,LEVEL ｜ 2,光学校正,,d506441f9185322d0249f09fbd8900b7104c2b74e78b063562fe67036846c120
+339,3 星盾牌,Rush Duel,extras/levels/3.svg,7,27,LEVEL ｜ 3,光学校正,,6583414b8e9861b82e471515af097b16dd5da58254b5f468a6df98e3f805d33f
+340,4 星盾牌,Rush Duel,extras/levels/4.svg,7,27,LEVEL ｜ 4,光学校正,,f0e8d4a3cdfd21766956b0f19a888a982d9ed89a3947bfcc9cfaef6892a962b7
+341,5 星盾牌,Rush Duel,extras/levels/5.svg,7,27,LEVEL ｜ 5,光学校正,,2e77d639a7653e5d7420e97fb0eb914f7f4600125a63804d5657321d16cd438a
+342,6 星盾牌,Rush Duel,extras/levels/6.svg,7,27,LEVEL ｜ 6,光学校正,,910d83a57bd2345733bd2213791976a40e369ffa66af2b874a5bf76161b1d383
+343,7 星盾牌,Rush Duel,extras/levels/7.svg,7,27,LEVEL ｜ 7,光学校正,,4eae0d09815b4820b1a2925655a9e433aaae4013ba3709de60667c075201e9cd
+344,8 星盾牌,Rush Duel,extras/levels/8.svg,7,27,LEVEL ｜ 8,光学校正,,80a9023e25d93039c333b97b00ebf2399530f8d15e6413b251325e34af975bb3
+345,9 星盾牌,Rush Duel,extras/levels/9.svg,7,27,LEVEL ｜ 9,光学校正,,39a4552edc27d70e26d5474179f6d44d90e151f075d71856e92d9329b8ae35b5
+346,10 星盾牌,Rush Duel,extras/levels/10.svg,7,27,LEVEL ｜ 10,光学校正,,484240fea19f1dcece35bc14d9c4999bab5c51692edfe31bf014a076a3050353
+347,11 星盾牌,Rush Duel,extras/levels/11.svg,7,27,LEVEL ｜ 11,光学校正,,ca87a40ac0f7c41d7e40001f99c3ca8b90c6c2f5453a0d6b1ad7b5c922e95ec2
+348,12 星盾牌,Rush Duel,extras/levels/12.svg,7,27,LEVEL ｜ 12,光学校正,,73d1b651e98e4b1ac46441816a1ad0d96875cc7ae31d6d95328224e3a0a89853
+349,13 星盾牌,Rush Duel,extras/levels/13.svg,7,27,LEVEL ｜ 13,光学校正,,00cf34cd062872b3653cac2cca5fb40d5794e40ffdef32250305d3d0941bf6d3
+350,永续图标,Rush Duel,assets/rush-duel/image/icon-continuous.svg,0,,,,,e87fecde19ee3c8060d11b258e17e11c67596afd165ddb45ceb67b0b751600a1
+351,装备图标,Rush Duel,assets/rush-duel/image/icon-equip.svg,0,,,,,90db3e6a9d63c840dd98880882f31c1386449984d2163769b982cc89236f630d
+352,场地图标,Rush Duel,assets/rush-duel/image/icon-field.svg,0,,,,,3eed9d7c7320f345568b82725ed15c28c3eb52db7250170bf7b735f98f92dc93
+353,速攻图标,Rush Duel,assets/rush-duel/image/icon-quick-play.svg,0,,,,,ccd7e714ef623e93da1eb381599f06ea340d2442b7eeb2dcdcfa4bf4866c2ada
+354,仪式图标,Rush Duel,assets/rush-duel/image/icon-ritual.svg,0,,,,,1ad57d0d5af34b1e75bd6291160d84b2553bd88fb79d4fec4b4e0a994240db2a
+355,反击图标,Rush Duel,assets/rush-duel/image/icon-counter.svg,0,,,,,0ddafd075f6bf344766ffb0bb8a29473c633c0a7e8b7d3833853351b4c7be69b
+356,攻守铭牌,Rush Duel,assets/rush-duel/image/atk-def.svg,6,"27,45",DEF ｜ ATK,光学校正,,69811effd119dea8f5403e957e729b4a05ee30d513c110ce84400691f9209d7c
+357,极限攻击力铭牌,Rush Duel,assets/rush-duel/image/maximum-atk.svg,20,"2,27,36,45",MAXIMUM ATK,光学校正,,95f3ea9648383f116d1063989afad005e5d23543ca14057b32c044ee8a1cad75
+358,防伪贴 · 1,Rush Duel,assets/rush-duel/image/laser1.svg,5,2,YU-GI,光学校正,,0c99f4241eadd514c15c3eb49d5306e6ea8003dfe7c70bf75d76f4217d835e15
+359,防伪贴 · 2,Rush Duel,assets/rush-duel/image/laser2.svg,19,2,YU-GI-O ｜ H! YU-,近似字体,,ec1775ce74668a51409c9ad95a24758966a919f530044976e410b2b9ac52bfe4
+360,防伪贴 · 3,Rush Duel,assets/rush-duel/image/laser3.svg,19,2,YU-GI-O ｜ H! YU-,近似字体,,958c263d33ece328d1687596139c843297c9f3c25b07178bc6568afd84b73a54
+361,防伪贴 · 4,Rush Duel,assets/rush-duel/image/laser4.svg,0,,,,,c5900eb233b051c13db0c5633d8983ef2745f2d6e521f98b652ace5e7fed2998
+362,LEGEND 徽标,Rush Duel,assets/rush-duel/image/legend.svg,2,44,LEGEND,字体吻合,,81ee5535085a9c587098692374f233311707d1a24e9501e0ab150d91bfe74565
+363,Rush Duel 卡背合成,Rush Duel,assets/rush-duel/image/card-back.svg,24,"2,27,45,47",KONAMI ｜ ® ｜ YU-GI-OH! ｜ ラッシュデュエル,近似字体,遊戯王、RUSH DUEL 连体字标,c5f56957abdb6d506fda416dc5141cf2ee23540188bfdfaaf7ea683a886bb4c7
+364,地球面,Rush Duel,layers/rush/faces/earth.svg,0,,,,,883e99db335729923185fc7ab710a147c16473beaac6347184fe7a31690291a7
+365,水球面,Rush Duel,layers/rush/faces/water.svg,0,,,,,a1c53c5271ef7a9fd821f7895a94d1535267d6a6c0a744984c53858897c483cc
+366,炎球面,Rush Duel,layers/rush/faces/fire.svg,0,,,,,8543d3df6e4378f6b73c1c385891bfa85b512ee4f6b6f3a5c6782406a2190de8
+367,风球面,Rush Duel,layers/rush/faces/wind.svg,0,,,,,cb4ddf5c99e558af8ed0850d5718677225853d341826684c0d55ede5b4fc519e
+368,光球面,Rush Duel,layers/rush/faces/light.svg,0,,,,,3630d3c4be3b3d59276b52352ffa78f4521af3c302d86b75d13f3e6a0ae79fae
+369,暗球面,Rush Duel,layers/rush/faces/dark.svg,0,,,,,a7c16c97bc8f4562797e6fbfd04ed554a6feb19c83a0fccc35d7cfc0c1aea611
+370,神球面,Rush Duel,layers/rush/faces/divine.svg,0,,,,,180365457b3936c9814f902b82167433b2bc5595e36567fe95ab81e76d089b9f
+371,魔球面,Rush Duel,layers/rush/faces/spell.svg,0,,,,,2c796c1d244c6e3aa68ec672c9dbffc3d5e86273f700a3d94efa8e382bbb1126
+372,陷球面,Rush Duel,layers/rush/faces/trap.svg,0,,,,,c0a76da7b40a20f07edfe00f76a14aecf8ad8b04fa1146b999ed6edfea71e013
+373,地主字,Rush Duel,layers/rush/letters/earth.svg,1,3,地,字体吻合,,0e5ab618b2dbf298bfda30c217edc629c035568974a21ffe2bf64df9352bb1d3
+374,水主字,Rush Duel,layers/rush/letters/water.svg,1,3,水,字体吻合,,82c08c51e9f1099e04db938745f06a6ac30fc46f42bb9bf01bfa47422f7f0d75
+375,炎主字,Rush Duel,layers/rush/letters/fire.svg,1,3,炎,字体吻合,,916dd73f6ccf2adba794bc3f03f15b2d84f83ebe0f29277cd4dc5684d6696fe5
+376,风主字,Rush Duel,layers/rush/letters/wind.svg,1,3,風,字体吻合,,d3d301a7463815fa26a5c1cc55937adff25c1897f3dc291c761989631432edf6
+377,光主字,Rush Duel,layers/rush/letters/light.svg,1,3,光,字体吻合,,1ba6d876647197fae18bb508f8cbbffbb299a67a891ac07f06d4ec77d0c19b03
+378,暗主字,Rush Duel,layers/rush/letters/dark.svg,1,3,闇,字体吻合,,127996ab3f4d188499fbc20b65cfb72988453d2833b5d9379acf8453ee327fe5
+379,神主字,Rush Duel,layers/rush/letters/divine.svg,1,3,神,字体吻合,,48607fdd530fc9d45c22cf6244ab5747362d7e4201d8eccc2ee6f38c9a8e8e58
+380,魔主字,Rush Duel,layers/rush/letters/spell.svg,1,3,魔,字体吻合,,270303ca2c6eecd665ea8264653eb4209103fa941fe6e12e85bba62d90037050
+381,陷主字,Rush Duel,layers/rush/letters/trap.svg,1,3,罠,字体吻合,,d881e19facbeae038c27fed3e5dc570460a7e6ac788ace6e6a7ccf7fd20975c2
+382,地上标,Rush Duel,layers/rush/labels/earth.svg,2,36,ち,字体吻合,,4cff56e5c69e5954a29f92fc8c008068705655f8dcf7c31715c5cd38e6ea4c41
+383,水上标,Rush Duel,layers/rush/labels/water.svg,2,36,みず,字体吻合,,426ae0afb8ed01e5eea5a7a1b2d27bd5c933d192004c1da3cac8f0dc72925b1c
+384,炎上标,Rush Duel,layers/rush/labels/fire.svg,2,36,ほのお,字体吻合,,5ea7ad69898c88b02adc6217819672788c0703d088c07c88398b6ad847d4e251
+385,风上标,Rush Duel,layers/rush/labels/wind.svg,2,36,かぜ,字体吻合,,0aa7a9405ba9a5e2361136241313b51cf1236b173f055f77a3a52c31b99278a5
+386,光上标,Rush Duel,layers/rush/labels/light.svg,2,36,ひかり,字体吻合,,6a4a2438bc364484ef208e38d0bc2ca2895a706c38f6b0d6fcce3c3ae7d6b194
+387,暗上标,Rush Duel,layers/rush/labels/dark.svg,2,36,やみ,字体吻合,,ef8dfc3f7eda6ec8950bbd05678929223925298092ee5ed9206ff0c2fa305c7b
+388,神上标,Rush Duel,layers/rush/labels/divine.svg,2,36,かみ,字体吻合,,9eb074395274a925d66b9688379509535cb620e602a8a6f9685e649c61a7c7a4
+389,魔上标,Rush Duel,layers/rush/labels/spell.svg,2,36,ま,字体吻合,,0864b61f2ebc99951e1e950a807236fcf8551c2da76a4b4aea16b27a29920590
+390,陷上标,Rush Duel,layers/rush/labels/trap.svg,2,36,トラップ,字体吻合,,0cd7137eeb6f7cde45a1beb6033eb6b6e2158d538a6289ccce0656361f389c5f
+391,等级数字 1,Rush Duel,layers/rush/levels/1.svg,2,27,1,字体吻合,,538eaa304ca8ca6b371fe0f34d2c5e5362a895024572f86e8e443249cf3b7bb8
+392,等级数字 2,Rush Duel,layers/rush/levels/2.svg,2,27,2,字体吻合,,d69e5a5e433e229396a325d16a33e8ba3f32d97b04441bd46744e19001758a58
+393,等级数字 3,Rush Duel,layers/rush/levels/3.svg,2,27,3,字体吻合,,420e4a31b789755066c351101e5f2b2fb08a9da0fcebf5447526adb453064894
+394,等级数字 4,Rush Duel,layers/rush/levels/4.svg,2,27,4,字体吻合,,b1b914d8533e48029a2c754301235e50f61c603846bb6f227f955dfd9e95daeb
+395,等级数字 5,Rush Duel,layers/rush/levels/5.svg,2,27,5,字体吻合,,4894c2694ab7e37de7f3108c3355540dfa46eb770d0e8c7ed0ac53720d0e32b5
+396,等级数字 6,Rush Duel,layers/rush/levels/6.svg,2,27,6,字体吻合,,e845b96d9324d738ff0bec780dad5e939a2c7d848248d2f1967ffd86f951aac7
+397,等级数字 7,Rush Duel,layers/rush/levels/7.svg,2,27,7,字体吻合,,3079f25fc02ce8062952ebafaa5432dc97ba24aef804839116b6c534a84c2dfe
+398,等级数字 8,Rush Duel,layers/rush/levels/8.svg,2,27,8,字体吻合,,38e7e361ce937250a7cc83f32188cd44076cbbb5e1892bc77222f9029ebe98c3
+399,等级数字 9,Rush Duel,layers/rush/levels/9.svg,2,27,9,字体吻合,,175e3e275fee0ea1f5af85f3691fc027e1d036350194a76329842d69c98ac8ac
+400,等级数字 10,Rush Duel,layers/rush/levels/10.svg,2,27,10,字体吻合,,beb0c400fae196ff1dc239da95ab75842083eb50ceff66d6bc2f06ab2baa1a98
+401,等级数字 11,Rush Duel,layers/rush/levels/11.svg,2,27,11,字体吻合,,be107edc13470acda7fecd3580d9ea9e59b559d8e674306a0a4f8d8e3613de53
+402,等级数字 12,Rush Duel,layers/rush/levels/12.svg,2,27,12,字体吻合,,9bf65a573c0440c11f6c11e27b097ac73a9d0908a26ccbe18030a9da3b750b33
+403,等级数字 13,Rush Duel,layers/rush/levels/13.svg,2,27,13,字体吻合,,65263f5f5d17eb62f21cb5f0ae1bc344b44f1d397e770a89e302c23003840b4a
+404,底部字标,Rush Duel,layers/rush/wordmark.svg,0,,,,RUSH DUEL 专用切角连体字标,8d473b38e83a8f843b4e743fdaba43e8900bb84f6f0a82bd8572e809370d82b8
+405,通常卡背,可组合卡背,assets/yugioh-back/image/card-normal.svg,0,,,,,d2598be54bb78677555d491ef58bfcb3b7c9bfb285a568dcb949debad4b0d2ef
+406,天空龙卡背,可组合卡背,assets/yugioh-back/image/card-sky-dragon.svg,0,,,,,77c5c583b56d5c6c155b1a98822b848e7863927e57e47a17b0b42dd187a49694
+407,巨神兵卡背,可组合卡背,assets/yugioh-back/image/card-tormentor.svg,0,,,,,1b65b68f0a19e97f1ee7968b01fc349ae9684b83ed6844180eec15b181ead044
+408,翼神龙卡背,可组合卡背,assets/yugioh-back/image/card-winged-dragon.svg,0,,,,,838068d9abe87c927d271410e5dc252928edec33604a90bde06ba53883cd428c
+409,KONAMI 字标,可组合卡背,assets/yugioh-back/image/konami.svg,6,"2,27,45",KONAMI,近似字体,,e1b3c4491b4467d675d883d507b2d203f8ed7f8252a6648fcf3cced327026cb5
+410,OCG 徽标,可组合卡背,assets/yugioh-back/image/logo-ocg.svg,14,"36,47",オフィシャルカードゲーム ｜ TM,近似字体,遊戯王、红色连笔 YU-GI-OH! 和石纹标志,4532159fa30df59ac7c16b0b687c2da0b9d2fc88725c202906924598df736cb7
+411,TCG 徽标,可组合卡背,assets/yugioh-back/image/logo-tcg.svg,77,"44,48",TRADING CARD GAME ｜ TM,近似字体,遊戯王与立体哥特式主标,f3ce6ca2d999d18cc5d977d87b06d797c34922185855c936a0bff401417e02c9
+412,Rush Duel 徽标,可组合卡背,assets/yugioh-back/image/logo-rd.svg,17,45,YU-GI-OH! ｜ ラッシュデュエル,近似字体,遊戯王、RUSH DUEL 连体字标,44d01ab2775ce25175037cd52ccb75ccb75f3492695b01222aa7b297bc795299
+413,注册标记,可组合卡背,assets/yugioh-back/image/register.svg,1,47,®,近似字体,,13c4a2a404308fa7b4d6446cffe9ff45ca941fecc49787261450222504910bac
+414,经典场地中心卡 · 简中,场地中心卡,frames/field-center/standard.svg,5,,FIELD CENTER CARD ｜ 额外怪兽区域 ｜ 场地中心卡 ｜ NOT FOR SALE,PSD 原路径,,2519ab7a2a382e57ea2b14eec4e885756e5ae5cc76ab842612c5302b3d04abae
+415,金属灰 · 银灰拉丝,场地中心卡,assets/field-center/image/card-background.svg,0,,,,,431c28566c3dbc0ca7baeabd992ae0d9efbeada6799e9ad45f9fe589521bbcf0
+416,古埃及蓝,场地中心卡,assets/field-center/image/card-background-egypt-blue.svg,0,,,,,a5c440365935bf6d581a7be4b819f3aa28969276d4919894efdf8fefb1a197cd
+417,古埃及紫,场地中心卡,assets/field-center/image/card-background-egypt-purple.svg,0,,,,,8d1238fb0572fbe766a18770285f916413dae3d6fa8133405030d521eaae33b4
+418,古埃及粉,场地中心卡,assets/field-center/image/card-background-egypt-pink.svg,0,,,,,56b51a0e1226fc9f4815ac00c31cdb52068a564e839de6d9a6872f3d5f79e8c2
+419,古埃及红,场地中心卡,assets/field-center/image/card-background-egypt-red.svg,0,,,,,4b9826cbf938e0a73767fe634e66ee673f78e2c0ac0bf3f7f57c98dff335728c
+420,古埃及黄,场地中心卡,assets/field-center/image/card-background-egypt-yellow.svg,0,,,,,e2497d5d480736f0c8c4d3996cfdf27464a43ced3ca79051c3bc5bdc8c67f8d8
+421,古埃及橙,场地中心卡,assets/field-center/image/card-background-egypt-orange.svg,0,,,,,4f9c47759d3d7fc099cc57381288bb241085bac1e88fb26ec766b9152c3dfc7b
+422,古埃及黑,场地中心卡,assets/field-center/image/card-background-egypt-black.svg,0,,,,,849d7d043cc9d82216cfe0d640953c286e6c8379f4b005261a0713dba8a6c851
+423,线条紫,场地中心卡,assets/field-center/image/card-background-line-purple.svg,0,,,,,c3cdba07e3e85816ce9d9686703341ee9be1986cc42be14f4f0b72ee6ecaeeff
+424,线条青柠绿,场地中心卡,assets/field-center/image/card-background-line-lime.svg,0,,,,,3fa9efc4e236a6ac49da11c21cbe3432e97934b8788f3e5bd5e57b77ae4de4ed
+425,线条翡翠绿,场地中心卡,assets/field-center/image/card-background-line-emerald.svg,0,,,,,80db29584ab1152dec83ef8c0c5d662331d674d85b7e658a2b1eea3e77c47c15
+426,线条湖蓝,场地中心卡,assets/field-center/image/card-background-line-lake-blue.svg,0,,,,,f1675f84c1888c7c54264617390905528150dc9530cbc676e51a1cfdc3640e0e
+427,线条宝蓝,场地中心卡,assets/field-center/image/card-background-line-royal-blue.svg,0,,,,,d1a3f8653b6179767ea15139396e8daefce3eae81239f5a6d13e521f7288d81f
+428,线条黄,场地中心卡,assets/field-center/image/card-background-line-yellow.svg,0,,,,,772cf4c7655c9a8972ba663af5ef6c466eb1dd55d7c8bb8db3429086aab865f3
+429,线条红,场地中心卡,assets/field-center/image/card-background-line-red.svg,0,,,,,81087dad394851fa7df0a823f2ab2ad359b6b986c273b0dbf1586c95b627ab53
+430,线条玫红,场地中心卡,assets/field-center/image/card-background-line-fuchsia.svg,0,,,,,4ff19e18061c8554f19640c59c7433324cdb8117c697036fcfda9ee7d1bee2ab
+431,线条西瓜粉,场地中心卡,assets/field-center/image/card-background-line-watermelon.svg,0,,,,,85cdcf37f818bed89c914b9c7a93df0d17ab4fa0536f6b5d0d7f5ff8b5c017bc
+432,线条黑,场地中心卡,assets/field-center/image/card-background-line-black.svg,0,,,,,2ff34c2965063e89b9380aa4a2072dbfdd4a7e55a58ac26b2e34916eecbba2b2
+433,经典金框 · 简中,场地中心卡,assets/field-center/image/card-mask-sc.svg,5,,FIELD CENTER CARD ｜ 额外怪兽区域 ｜ 场地中心卡 ｜ NOT FOR SALE,PSD 原路径,,989e762a3b52c5fc0291212567697477fb332c59a03cf42e817cf878f0dd2d9e
+434,经典金框 · 繁中,场地中心卡,assets/field-center/image/card-mask-tc.svg,5,,FIELD CENTER CARD ｜ 額外怪獸區域 ｜ 場地中心卡 ｜ NOT FOR SALE,PSD 原路径,,df85174b2ab2b9a8841864d9f40608bef35a5e1c2ec6e5872d69a0594e5895c0
+435,经典金框 · 日文,场地中心卡,assets/field-center/image/card-mask-jp.svg,4,,FIELD CENTER CARD ｜ エクストラモンスターゾーン ｜ フィールドセンターカード ｜ NOT FOR SALE,PSD 原路径,,a846dd71901de49f9037f1c7765e826830fc7048a5c7ed162e9071c976d63ab1
+436,经典金框 · 英文,场地中心卡,assets/field-center/image/card-mask-en.svg,3,,FIELD CENTER CARD ｜ EXTRA MONSTER ZONE ｜ NOT FOR SALE,PSD 原路径,,082cb5818e453cf68dd60350aa0791cd3d349123afbae8a0e01ce2cc63dcbb54
+437,经典卡背 · 普通版,场地中心卡,assets/field-center/image/card-back.svg,1,,YU-GI-OH! ｜ OFFICIAL CARD GAME,PSD 原路径,原生矢量标志,a53532ea906451faf6efc0d9d59fcf6be8c0d0add189ccb3bd2722ac922da190
+438,经典卡背 · 20 周年版,场地中心卡,assets/field-center/image/card-back-20th.svg,1,,YU-GI-OH! ｜ OFFICIAL CARD GAME ｜ 20th ｜ ANNIVERSARY,PSD 原路径,原生矢量标志,5b266ef73f5344d77991512e20e10cd61110350fda4e7897161508bc904a3cf3
+439,经典场地区域,场地中心卡,layers/field-center/zones.svg,0,,,,,bdb6399d7d3b05788781942fbd6a483c434478569a0e2230e1ba7669251fdcc1
+440,古埃及碑文 · 纹样,场地中心卡,layers/field-center/inscription.svg,0,,,,,da4261809d9cbbadd74157497759397620cc7ad5ce8011c954203c2fe04e9f84
+441,经典卡背 · 魔法阵,场地中心卡,layers/field-center/medallion.svg,0,,,,,1ad95ca9cdb7a198b74d86fc1e1740c5f3c53cd7eba02acb15d442c3c97cabec
+442,经典卡背标志 · 普通版,场地中心卡,layers/field-center/crest.svg,1,,YU-GI-OH! ｜ OFFICIAL CARD GAME,PSD 原路径,原生矢量标志,28df9100b564009e1e1f2d4fb0cfd244f682b589432a6ab9a7562748271ec50c
+443,经典卡背标志 · 20 周年版,场地中心卡,layers/field-center/crest-20th.svg,1,,YU-GI-OH! ｜ OFFICIAL CARD GAME ｜ 20th ｜ ANNIVERSARY,PSD 原路径,原生矢量标志,542735f2def54d85336f1d988d9f6f3f0cc41ab3cf17aeb2671c1013242ca044
+444,经典卡背金框,场地中心卡,layers/field-center/frame-edge.svg,0,,,,,25dc8ff568f4c300cc0133a7a365a1535e2616b9575050dac6497da3c8aec81d

@@ -1,0 +1,111 @@
+﻿编号,素材,名称,宽,高,Edge 左余量,Edge 上余量,Edge 右余量,Edge 下余量,Skia 左余量,Skia 上余量,Skia 右余量,Skia 下余量,结论
+133,layers/modern/letters/SC/earth.svg,地主字 · 简中,128,128,12,22,12,28,12,22,12,28,四周留白
+134,layers/modern/letters/TC/earth.svg,地主字 · 繁中,128,128,12,22,12,28,12,22,12,28,四周留白
+135,layers/modern/letters/JP/earth.svg,地主字 · 日文,128,128,9,30,17,22,9,30,17,22,四周留白
+136,layers/modern/letters/EN/earth.svg,地主字 · 英文,128,128,9,30,17,22,9,30,17,22,四周留白
+137,layers/modern/letters/ASTRAL/earth.svg,地主字 · 星光体,132,128,1,8,6,7,1,8,7,8,四周留白
+138,layers/modern/letters/SC/water.svg,水主字 · 简中,128,128,10,22,9,21,10,22,9,21,四周留白
+139,layers/modern/letters/TC/water.svg,水主字 · 繁中,128,128,10,22,9,21,10,22,9,21,四周留白
+140,layers/modern/letters/JP/water.svg,水主字 · 日文,128,128,14,30,12,18,14,30,12,18,四周留白
+141,layers/modern/letters/EN/water.svg,水主字 · 英文,128,128,13,30,11,18,13,30,11,18,四周留白
+142,layers/modern/letters/ASTRAL/water.svg,水主字 · 星光体,128,128,14,8,14,7,14,8,14,8,四周留白
+143,layers/modern/letters/SC/fire.svg,炎主字 · 简中,128,128,14,20,14,24,14,20,15,24,四周留白
+144,layers/modern/letters/TC/fire.svg,炎主字 · 繁中,128,128,14,20,14,24,14,20,15,24,四周留白
+145,layers/modern/letters/JP/fire.svg,炎主字 · 日文,128,128,16,29,15,18,16,29,15,18,四周留白
+146,layers/modern/letters/EN/fire.svg,炎主字 · 英文,128,128,16,29,16,18,16,29,16,18,四周留白
+147,layers/modern/letters/ASTRAL/fire.svg,炎主字 · 星光体,128,128,5,16,16,7,5,16,16,7,四周留白
+148,layers/modern/letters/SC/wind.svg,风主字 · 简中,128,128,11,26,13,26,11,26,13,26,四周留白
+149,layers/modern/letters/TC/wind.svg,风主字 · 繁中,128,128,11,26,13,26,11,26,13,26,四周留白
+150,layers/modern/letters/JP/wind.svg,风主字 · 日文,128,128,12,31,13,22,12,31,14,22,四周留白
+151,layers/modern/letters/EN/wind.svg,风主字 · 英文,128,128,12,31,14,23,12,31,15,23,四周留白
+152,layers/modern/letters/ASTRAL/wind.svg,风主字 · 星光体,128,128,14,7,14,7,14,7,14,7,四周留白
+153,layers/modern/letters/SC/light.svg,光主字 · 简中,128,128,14,22,14,26,14,22,14,26,四周留白
+154,layers/modern/letters/TC/light.svg,光主字 · 繁中,128,128,14,22,14,26,14,22,14,26,四周留白
+155,layers/modern/letters/JP/light.svg,光主字 · 日文,128,128,15,28,15,21,15,28,15,21,四周留白
+156,layers/modern/letters/EN/light.svg,光主字 · 英文,128,128,16,29,15,22,16,29,15,22,四周留白
+157,layers/modern/letters/ASTRAL/light.svg,光主字 · 星光体,128,128,15,8,8,8,16,8,9,9,四周留白
+158,layers/modern/letters/SC/dark.svg,暗主字 · 简中,128,128,12,26,20,24,12,26,20,24,四周留白
+159,layers/modern/letters/TC/dark.svg,暗主字 · 繁中,128,128,12,26,20,24,12,26,20,24,四周留白
+160,layers/modern/letters/JP/dark.svg,暗主字 · 日文,128,128,13,32,19,18,13,32,19,18,四周留白
+161,layers/modern/letters/EN/dark.svg,暗主字 · 英文,128,128,14,32,20,19,14,32,20,19,四周留白
+162,layers/modern/letters/DE/dark.svg,暗主字 · 德文,128,128,10,30,19,18,11,30,19,18,四周留白
+163,layers/modern/letters/ASTRAL/dark.svg,暗主字 · 星光体,128,128,9,9,10,21,9,9,11,21,四周留白
+164,layers/modern/letters/SC/divine.svg,神主字 · 简中,128,128,9,23,17,20,9,23,17,20,四周留白
+165,layers/modern/letters/TC/divine.svg,神主字 · 繁中,128,128,9,23,17,20,9,23,17,20,四周留白
+166,layers/modern/letters/JP/divine.svg,神主字 · 日文,128,128,14,31,22,20,14,31,22,20,四周留白
+167,layers/modern/letters/EN/divine.svg,神主字 · 英文,128,128,13,31,22,20,14,31,22,20,四周留白
+168,layers/modern/letters/ASTRAL/divine.svg,神主字 · 星光体,128,128,8,9,9,8,8,9,9,9,四周留白
+169,layers/modern/letters/SC/spell.svg,魔主字 · 简中,128,128,6,21,17,22,6,21,17,22,四周留白
+170,layers/modern/letters/TC/spell.svg,魔主字 · 繁中,128,128,6,21,17,22,6,21,17,22,四周留白
+171,layers/modern/letters/JP/spell.svg,魔主字 · 日文,128,128,7,27,19,19,7,27,19,19,四周留白
+172,layers/modern/letters/EN/spell.svg,魔主字 · 英文,128,128,8,27,19,20,8,27,19,20,四周留白
+173,layers/modern/letters/ASTRAL/spell.svg,魔主字 · 星光体,134,128,9,1,1,12,10,1,1,12,四周留白
+174,layers/modern/letters/SC/trap.svg,陷主字 · 简中,128,128,18,25,17,23,18,25,17,23,四周留白
+175,layers/modern/letters/TC/trap.svg,陷主字 · 繁中,128,128,18,25,17,23,18,25,17,23,四周留白
+176,layers/modern/letters/JP/trap.svg,陷主字 · 日文,128,128,21,32,17,19,21,32,17,19,四周留白
+177,layers/modern/letters/EN/trap.svg,陷主字 · 英文,128,128,22,32,16,19,22,32,16,19,四周留白
+178,layers/modern/letters/ASTRAL/trap.svg,陷主字 · 星光体,144,128,1,2,17,2,1,2,17,4,四周留白
+179,layers/modern/labels/JP/earth.svg,地上标 · 日文,128,128,54,7,54,102,54,7,54,102,四周留白
+180,layers/modern/labels/KR/earth.svg,地上标 · 韩文,128,128,52,4,51,100,52,4,51,100,四周留白
+181,layers/modern/labels/EN/earth.svg,地上标 · 英文,128,128,15,6,16,102,15,6,16,102,四周留白
+182,layers/modern/labels/JP/water.svg,水上标 · 日文,128,128,42,8,40,101,42,8,40,101,四周留白
+183,layers/modern/labels/KR/water.svg,水上标 · 韩文,128,128,53,5,52,101,53,5,52,101,四周留白
+184,layers/modern/labels/EN/water.svg,水上标 · 英文,128,128,13,7,14,101,14,7,14,101,四周留白
+185,layers/modern/labels/JP/fire.svg,炎上标 · 日文,128,128,30,9,30,102,30,9,30,102,四周留白
+186,layers/modern/labels/KR/fire.svg,炎上标 · 韩文,128,128,40,4,40,100,40,4,40,100,四周留白
+187,layers/modern/labels/EN/fire.svg,炎上标 · 英文,128,128,32,6,32,102,32,6,33,102,四周留白
+188,layers/modern/labels/JP/wind.svg,风上标 · 日文,128,128,40,8,42,103,40,8,42,103,四周留白
+189,layers/modern/labels/KR/wind.svg,风上标 · 韩文,128,128,40,4,39,100,40,4,39,100,四周留白
+190,layers/modern/labels/EN/wind.svg,风上标 · 英文,128,128,21,7,24,101,21,7,24,101,四周留白
+191,layers/modern/labels/JP/light.svg,光上标 · 日文,128,128,30,7,32,103,30,7,32,103,四周留白
+192,layers/modern/labels/KR/light.svg,光上标 · 韩文,128,128,53,3,52,101,53,3,52,101,四周留白
+193,layers/modern/labels/EN/light.svg,光上标 · 英文,128,128,19,6,19,102,19,6,19,102,四周留白
+194,layers/modern/labels/JP/dark.svg,暗上标 · 日文,128,128,43,9,40,101,43,9,40,101,四周留白
+195,layers/modern/labels/KR/dark.svg,暗上标 · 韩文,128,128,41,3,39,101,41,3,39,101,四周留白
+196,layers/modern/labels/EN/dark.svg,暗上标 · 英文,128,128,24,5,22,102,24,5,22,102,四周留白
+197,layers/modern/labels/DE/dark.svg,暗上标 · 德文,176,128,8,6,6,104,8,6,6,104,四周留白
+198,layers/modern/labels/JP/divine.svg,神上标 · 日文,128,128,43,10,40,99,43,10,40,99,四周留白
+199,layers/modern/labels/KR/divine.svg,神上标 · 韩文,128,128,53,4,52,101,53,4,52,101,四周留白
+200,layers/modern/labels/EN/divine.svg,神上标 · 英文,128,128,18,11,18,99,18,11,18,99,四周留白
+201,layers/modern/labels/JP/spell.svg,魔上标 · 日文,128,128,54,8,57,103,54,8,57,103,四周留白
+202,layers/modern/labels/KR/spell.svg,魔上标 · 韩文,128,128,40,2,41,102,40,2,41,102,四周留白
+203,layers/modern/labels/EN/spell.svg,魔上标 · 英文,128,128,25,6,23,104,26,6,23,104,四周留白
+204,layers/modern/labels/JP/trap.svg,陷上标 · 日文,128,128,21,8,18,102,21,8,18,102,四周留白
+205,layers/modern/labels/KR/trap.svg,陷上标 · 韩文,128,128,40,5,41,99,40,5,41,99,四周留白
+206,layers/modern/labels/EN/trap.svg,陷上标 · 英文,128,128,23,6,26,103,23,6,26,103,四周留白
+282,layers/series2/letters/earth.svg,地主字,137,137,15,27,16,31,15,27,16,31,四周留白
+283,layers/series2/letters/water.svg,水主字,137,137,16,27,15,28,16,27,15,28,四周留白
+284,layers/series2/letters/fire.svg,炎主字,137,137,19,24,18,28,19,24,18,28,四周留白
+285,layers/series2/letters/wind.svg,风主字,137,137,12,28,18,30,12,28,18,31,四周留白
+286,layers/series2/letters/light.svg,光主字,137,137,17,27,17,28,17,27,17,28,四周留白
+287,layers/series2/letters/dark.svg,暗主字,137,137,12,29,24,26,12,29,24,26,四周留白
+288,layers/series2/letters/divine.svg,神主字,137,137,16,29,24,27,16,29,24,27,四周留白
+289,layers/series2/letters/spell.svg,魔主字,137,137,12,26,19,26,12,26,19,26,四周留白
+290,layers/series2/letters/trap.svg,陷主字,137,137,27,32,17,25,27,32,17,25,四周留白
+291,layers/series2/labels/earth.svg,地上标,137,137,58,3,58,113,58,3,58,113,四周留白
+292,layers/series2/labels/water.svg,水上标,137,137,45,3,43,113,46,3,44,114,四周留白
+293,layers/series2/labels/fire.svg,炎上标,137,137,34,3,30,115,34,3,30,116,四周留白
+294,layers/series2/labels/wind.svg,风上标,137,137,45,3,43,116,45,3,43,116,四周留白
+295,layers/series2/labels/light.svg,光上标,137,137,34,4,34,114,34,4,34,114,四周留白
+296,layers/series2/labels/dark.svg,暗上标,137,137,45,5,44,112,45,6,44,112,四周留白
+297,layers/series2/labels/divine.svg,神上标,137,137,46,4,43,112,47,4,43,113,四周留白
+298,layers/series2/labels/spell.svg,魔上标,137,137,60,6,59,113,60,6,59,113,四周留白
+299,layers/series2/labels/trap.svg,陷上标,137,137,27,6,16,111,27,6,16,111,四周留白
+373,layers/rush/letters/earth.svg,地主字,186,186,41,47,40,46,41,47,40,46,四周留白
+374,layers/rush/letters/water.svg,水主字,186,186,41,45,40,44,41,45,40,44,四周留白
+375,layers/rush/letters/fire.svg,炎主字,186,186,42,45,40,44,42,45,40,44,四周留白
+376,layers/rush/letters/wind.svg,风主字,186,186,41,49,39,44,41,49,39,44,四周留白
+377,layers/rush/letters/light.svg,光主字,186,186,41,45,40,44,41,45,40,44,四周留白
+378,layers/rush/letters/dark.svg,暗主字,186,186,45,51,44,41,45,51,44,41,四周留白
+379,layers/rush/letters/divine.svg,神主字,186,186,41,45,43,44,41,45,43,44,四周留白
+380,layers/rush/letters/spell.svg,魔主字,186,186,41,48,40,41,41,48,40,41,四周留白
+381,layers/rush/letters/trap.svg,陷主字,186,186,42,53,41,41,42,53,41,41,四周留白
+382,layers/rush/labels/earth.svg,地上标,186,186,79,15,83,147,79,15,83,147,四周留白
+383,layers/rush/labels/water.svg,水上标,186,186,66,13,70,146,66,13,70,146,四周留白
+384,layers/rush/labels/fire.svg,炎上标,186,186,56,15,58,147,56,15,58,147,四周留白
+385,layers/rush/labels/wind.svg,风上标,186,186,67,15,68,147,67,15,69,147,四周留白
+386,layers/rush/labels/light.svg,光上标,186,186,54,12,60,148,54,12,60,148,四周留白
+387,layers/rush/labels/dark.svg,暗上标,186,186,67,14,68,146,68,14,69,146,四周留白
+388,layers/rush/labels/divine.svg,神上标,186,186,67,15,69,146,67,15,69,147,四周留白
+389,layers/rush/labels/spell.svg,魔上标,186,186,81,14,82,147,81,14,82,147,四周留白
+390,layers/rush/labels/trap.svg,陷上标,186,186,56,14,53,146,56,14,53,146,四周留白

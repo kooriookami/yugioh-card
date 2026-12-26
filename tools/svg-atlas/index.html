@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f3ec">
+  <link rel="icon" type="image/svg+xml" href="../../docs/public/favicon.svg">
+  <title>游戏王 · 矢量素材图谱</title>
+  <link rel="stylesheet" href="viewer/book.css">
+  <script type="module">
+    if (location.protocol === 'file:') {
+      const bundle = document.createElement('script');
+      bundle.src = '../../output/svg-atlas.js';
+      bundle.onerror = () => { document.getElementById('offlineHelp').hidden = false; };
+      document.head.append(bundle);
+    } else {
+      import('./viewer/main.js');
+    }
+  </script>
+</head>
+<body>
+  <header class="head">
+    <div class="wrap topbar">
+      <a class="brand" href="#gallery"><i aria-hidden="true"></i><span>游戏王<span class="slash"> / </span>矢量素材图谱</span></a>
+      <nav aria-label="图谱导航">
+        <a data-page="gallery" href="#gallery">素材库</a>
+        <a data-page="studio" href="#studio">拼装台</a>
+      </nav>
+      <div class="guide">
+        <a href="#integration" data-page="integration">接入草案</a>
+        <a href="#guide" data-page="guide">使用说明</a>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <p id="offlineHelp" hidden>请在项目根目录运行 <code>pnpm atlas</code> 打开图谱。要直接双击此文件，请先运行 <code>pnpm atlas:offline</code> 生成本地预览。</p>
+    <section id="gallery" aria-label="素材库">
+      <div id="scope" class="tabs" aria-label="范围"></div>
+      <div class="searchbar">
+        <div class="search"><span aria-hidden="true"></span><input type="search" id="query" aria-label="搜索素材" placeholder="搜名称、字样、字体或编号"></div>
+        <select id="family" aria-label="按系列筛选"></select>
+        <select id="category" aria-label="按分类筛选"></select>
+        <select id="usage" aria-label="按接入草案筛选">
+          <option value="">全部用途</option>
+          <option value="runtime">拟接入</option>
+          <option value="reference">仅供参考</option>
+        </select>
+        <button class="lite" id="clear">重置</button>
+        <span id="count" aria-live="polite"></span>
+      </div>
+      <div id="shelf" class="shelf"></div>
+      <div id="pages" class="pages" aria-label="页码"></div>
+    </section>
+
+    <section id="studio" hidden>
+      <div class="title"><div><h1>拼成透明卡框</h1></div>
+        <p>更换框型、语言和部件。插画仅在本机预览，导出的 SVG 保持插画开口透明。</p>
+      </div>
+      <div id="presets" class="presets"></div>
+      <div class="bench">
+        <aside class="panel"><div class="panel-title"><h2>组合设置</h2><button id="resetPlan" class="text-link">还原预设</button></div>
+          <div id="settings" class="formgrid"></div>
+          <div id="artUi" class="upload">
+            <label for="artInput" class="btn plain">选择本机插画</label><input id="artInput" type="file" accept="image/png,image/jpeg,image/webp,image/avif" hidden>
+            <button id="removeArt" class="text-link" hidden>移除</button>
+            <small id="artName">只显示在预览底层</small>
+          </div>
+        </aside>
+        <div class="studio-view"><div class="loupe" id="model"></div></div>
+        <aside class="panel recipe">
+          <div class="kicker" id="planInfo"></div>
+          <h2 id="planTitle"></h2>
+          <p id="planNote"></p>
+          <div class="row"><button id="saveSvg" class="primary">导出 SVG</button><button id="saveJson" class="plain">保存配方</button></div>
+          <div class="panel-title"><h3>图层清单</h3><small id="nLayers"></small></div>
+          <div id="stack"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="manual" class="manual" aria-label="图谱文档" hidden></section>
+  </main>
+  <dialog id="detail" aria-label="素材检查">
+    <div class="detail-top">
+      <div class="trail"><span class="kicker" id="serial"></span><strong id="name"></strong></div>
+      <div class="move-controls">
+        <button class="icon" id="prev" title="上一件（←）" aria-label="上一件">←</button>
+        <button class="icon" id="next" title="下一件（→）" aria-label="下一件">→</button>
+        <button id="close" class="icon close" title="关闭（Esc）" aria-label="关闭">×</button>
+      </div>
+    </div>
+    <div class="detail-core">
+      <div class="panel-left">
+        <div id="inspect" class="loupe"></div>
+        <div class="compare" id="compareBar">
+          <label class="switch"><input type="checkbox" id="compare"><b aria-hidden="true"></b>原图对照</label>
+          <select id="alignMode" aria-label="原图对齐方式" hidden>
+            <option value="art">图案对齐</option>
+            <option value="native">原尺寸居中</option>
+            <option value="layout">整卡坐标</option>
+          </select>
+          <span id="comparisonInfo" aria-live="polite"></span>
+          <label class="text-link" for="originals" tabindex="0" role="button">选择原素材目录</label>
+          <input type="file" id="originals" webkitdirectory multiple hidden>
+        </div>
+      </div>
+      <aside class="details" id="assetDetails"></aside>
+    </div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

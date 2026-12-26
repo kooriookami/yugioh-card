@@ -1,0 +1,1614 @@
+{
+ "ko-trap": {
+  "w": 1394,
+  "h": 2031,
+  "family": "modern",
+  "frame": "trap",
+  "layers": [
+   {
+    "path": "frames/modern/trap.svg",
+    "x": 0,
+    "y": 0,
+    "w": 1394,
+    "h": 2031,
+    "view": [
+     0,
+     0,
+     1394,
+     2031
+    ],
+    "id": 10
+   },
+   {
+    "path": "assets/yugioh/image/attribute-trap-kr.svg",
+    "x": 1166,
+    "y": 95,
+    "w": 128,
+    "h": 128,
+    "view": [
+     0,
+     0,
+     128,
+     128
+    ],
+    "id": 74
+   },
+   {
+    "path": "assets/yugioh/image/icon-counter.svg",
+    "x": 1142,
+    "y": 259,
+    "w": 72,
+    "h": 72,
+    "view": [
+     0,
+     0,
+     72,
+     72
+    ],
+    "id": 84,
+    "key": "kr"
+   },
+   {
+    "path": "assets/yugioh/image/laser2.svg",
+    "x": 1276,
+    "y": 1913,
+    "w": 70,
+    "h": 70,
+    "view": [
+     0,
+     0,
+     72,
+     72
+    ],
+    "id": 112
+   }
+  ],
+  "title": "modern / trap"
+ },
+ "ko-normal": {
+  "w": 1394,
+  "h": 2031,
+  "family": "modern",
+  "frame": "normal",
+  "layers": [
+   {
+    "path": "frames/modern/normal.svg",
+    "x": 0,
+    "y": 0,
+    "w": 1394,
+    "h": 2031,
+    "view": [
+     0,
+     0,
+     1394,
+     2031
+    ],
+    "id": 1
+   },
+   {
+    "path": "assets/yugioh/image/attribute-light-kr.svg",
+    "x": 1166,
+    "y": 95,
+    "w": 128,
+    "h": 128,
+    "view": [
+     0,
+     0,
+     128,
+     128
+    ],
+    "id": 49
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1160,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-1"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1068,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-2"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 976,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-3"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 884,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-4"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 791,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-5"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 699,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-6"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 607,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-7"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 515,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-8"
+   },
+   {
+    "path": "assets/yugioh/image/atk-def.svg",
+    "x": 110,
+    "y": 1845,
+    "w": 1174,
+    "h": 52,
+    "view": [
+     0,
+     0,
+     1174,
+     52
+    ],
+    "id": 101
+   },
+   {
+    "path": "assets/yugioh/image/laser1.svg",
+    "x": 1276,
+    "y": 1913,
+    "w": 70,
+    "h": 70,
+    "view": [
+     0,
+     0,
+     72,
+     72
+    ],
+    "id": 111
+   }
+  ],
+  "title": "modern / normal"
+ },
+ "ko-dark": {
+  "w": 1394,
+  "h": 2031,
+  "family": "modern",
+  "frame": "normal",
+  "layers": [
+   {
+    "path": "frames/modern/normal.svg",
+    "x": 0,
+    "y": 0,
+    "w": 1394,
+    "h": 2031,
+    "view": [
+     0,
+     0,
+     1394,
+     2031
+    ],
+    "id": 1
+   },
+   {
+    "path": "assets/yugioh/image/attribute-dark-kr.svg",
+    "x": 1166,
+    "y": 95,
+    "w": 128,
+    "h": 128,
+    "view": [
+     0,
+     0,
+     128,
+     128
+    ],
+    "id": 55
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1160,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-1"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1068,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-2"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 976,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-3"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 884,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-4"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 791,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-5"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 699,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-6"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 607,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-7"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 515,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-8"
+   },
+   {
+    "path": "assets/yugioh/image/atk-def.svg",
+    "x": 110,
+    "y": 1845,
+    "w": 1174,
+    "h": 52,
+    "view": [
+     0,
+     0,
+     1174,
+     52
+    ],
+    "id": 101
+   },
+   {
+    "path": "assets/yugioh/image/laser1.svg",
+    "x": 1276,
+    "y": 1913,
+    "w": 70,
+    "h": 70,
+    "view": [
+     0,
+     0,
+     72,
+     72
+    ],
+    "id": 111
+   }
+  ],
+  "title": "modern / normal"
+ },
+ "ko-divine": {
+  "w": 1394,
+  "h": 2031,
+  "family": "modern",
+  "frame": "normal",
+  "layers": [
+   {
+    "path": "frames/modern/normal.svg",
+    "x": 0,
+    "y": 0,
+    "w": 1394,
+    "h": 2031,
+    "view": [
+     0,
+     0,
+     1394,
+     2031
+    ],
+    "id": 1
+   },
+   {
+    "path": "assets/yugioh/image/attribute-divine-kr.svg",
+    "x": 1166,
+    "y": 95,
+    "w": 128,
+    "h": 128,
+    "view": [
+     0,
+     0,
+     128,
+     128
+    ],
+    "id": 62
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1160,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-1"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1068,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-2"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 976,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-3"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 884,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-4"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 791,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-5"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 699,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-6"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 607,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-7"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 515,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-8"
+   },
+   {
+    "path": "assets/yugioh/image/atk-def.svg",
+    "x": 110,
+    "y": 1845,
+    "w": 1174,
+    "h": 52,
+    "view": [
+     0,
+     0,
+     1174,
+     52
+    ],
+    "id": 101
+   },
+   {
+    "path": "assets/yugioh/image/laser1.svg",
+    "x": 1276,
+    "y": 1913,
+    "w": 70,
+    "h": 70,
+    "view": [
+     0,
+     0,
+     72,
+     72
+    ],
+    "id": 111
+   }
+  ],
+  "title": "modern / normal"
+ },
+ "ko-earth": {
+  "w": 1394,
+  "h": 2031,
+  "family": "modern",
+  "frame": "normal",
+  "layers": [
+   {
+    "path": "frames/modern/normal.svg",
+    "x": 0,
+    "y": 0,
+    "w": 1394,
+    "h": 2031,
+    "view": [
+     0,
+     0,
+     1394,
+     2031
+    ],
+    "id": 1
+   },
+   {
+    "path": "assets/yugioh/image/attribute-earth-kr.svg",
+    "x": 1166,
+    "y": 95,
+    "w": 128,
+    "h": 128,
+    "view": [
+     0,
+     0,
+     128,
+     128
+    ],
+    "id": 25
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1160,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-1"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1068,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-2"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 976,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-3"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 884,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-4"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 791,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-5"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 699,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-6"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 607,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-7"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 515,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-8"
+   },
+   {
+    "path": "assets/yugioh/image/atk-def.svg",
+    "x": 110,
+    "y": 1845,
+    "w": 1174,
+    "h": 52,
+    "view": [
+     0,
+     0,
+     1174,
+     52
+    ],
+    "id": 101
+   },
+   {
+    "path": "assets/yugioh/image/laser1.svg",
+    "x": 1276,
+    "y": 1913,
+    "w": 70,
+    "h": 70,
+    "view": [
+     0,
+     0,
+     72,
+     72
+    ],
+    "id": 111
+   }
+  ],
+  "title": "modern / normal"
+ },
+ "ko-fire": {
+  "w": 1394,
+  "h": 2031,
+  "family": "modern",
+  "frame": "normal",
+  "layers": [
+   {
+    "path": "frames/modern/normal.svg",
+    "x": 0,
+    "y": 0,
+    "w": 1394,
+    "h": 2031,
+    "view": [
+     0,
+     0,
+     1394,
+     2031
+    ],
+    "id": 1
+   },
+   {
+    "path": "assets/yugioh/image/attribute-fire-kr.svg",
+    "x": 1166,
+    "y": 95,
+    "w": 128,
+    "h": 128,
+    "view": [
+     0,
+     0,
+     128,
+     128
+    ],
+    "id": 37
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1160,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-1"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1068,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-2"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 976,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-3"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 884,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-4"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 791,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-5"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 699,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-6"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 607,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-7"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 515,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-8"
+   },
+   {
+    "path": "assets/yugioh/image/atk-def.svg",
+    "x": 110,
+    "y": 1845,
+    "w": 1174,
+    "h": 52,
+    "view": [
+     0,
+     0,
+     1174,
+     52
+    ],
+    "id": 101
+   },
+   {
+    "path": "assets/yugioh/image/laser1.svg",
+    "x": 1276,
+    "y": 1913,
+    "w": 70,
+    "h": 70,
+    "view": [
+     0,
+     0,
+     72,
+     72
+    ],
+    "id": 111
+   }
+  ],
+  "title": "modern / normal"
+ },
+ "ko-light": {
+  "w": 1394,
+  "h": 2031,
+  "family": "modern",
+  "frame": "normal",
+  "layers": [
+   {
+    "path": "frames/modern/normal.svg",
+    "x": 0,
+    "y": 0,
+    "w": 1394,
+    "h": 2031,
+    "view": [
+     0,
+     0,
+     1394,
+     2031
+    ],
+    "id": 1
+   },
+   {
+    "path": "assets/yugioh/image/attribute-light-kr.svg",
+    "x": 1166,
+    "y": 95,
+    "w": 128,
+    "h": 128,
+    "view": [
+     0,
+     0,
+     128,
+     128
+    ],
+    "id": 49
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1160,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-1"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1068,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-2"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 976,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-3"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 884,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-4"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 791,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-5"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 699,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-6"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 607,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-7"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 515,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-8"
+   },
+   {
+    "path": "assets/yugioh/image/atk-def.svg",
+    "x": 110,
+    "y": 1845,
+    "w": 1174,
+    "h": 52,
+    "view": [
+     0,
+     0,
+     1174,
+     52
+    ],
+    "id": 101
+   },
+   {
+    "path": "assets/yugioh/image/laser1.svg",
+    "x": 1276,
+    "y": 1913,
+    "w": 70,
+    "h": 70,
+    "view": [
+     0,
+     0,
+     72,
+     72
+    ],
+    "id": 111
+   }
+  ],
+  "title": "modern / normal"
+ },
+ "ko-spell": {
+  "w": 1394,
+  "h": 2031,
+  "family": "modern",
+  "frame": "spell",
+  "layers": [
+   {
+    "path": "frames/modern/spell.svg",
+    "x": 0,
+    "y": 0,
+    "w": 1394,
+    "h": 2031,
+    "view": [
+     0,
+     0,
+     1394,
+     2031
+    ],
+    "id": 9
+   },
+   {
+    "path": "assets/yugioh/image/attribute-spell-kr.svg",
+    "x": 1166,
+    "y": 95,
+    "w": 128,
+    "h": 128,
+    "view": [
+     0,
+     0,
+     128,
+     128
+    ],
+    "id": 68
+   },
+   {
+    "path": "assets/yugioh/image/icon-field.svg",
+    "x": 1142,
+    "y": 259,
+    "w": 72,
+    "h": 72,
+    "view": [
+     0,
+     0,
+     72,
+     72
+    ],
+    "id": 81,
+    "key": "kr"
+   },
+   {
+    "path": "assets/yugioh/image/laser2.svg",
+    "x": 1276,
+    "y": 1913,
+    "w": 70,
+    "h": 70,
+    "view": [
+     0,
+     0,
+     72,
+     72
+    ],
+    "id": 112
+   }
+  ],
+  "title": "modern / spell"
+ },
+ "ko-water": {
+  "w": 1394,
+  "h": 2031,
+  "family": "modern",
+  "frame": "normal",
+  "layers": [
+   {
+    "path": "frames/modern/normal.svg",
+    "x": 0,
+    "y": 0,
+    "w": 1394,
+    "h": 2031,
+    "view": [
+     0,
+     0,
+     1394,
+     2031
+    ],
+    "id": 1
+   },
+   {
+    "path": "assets/yugioh/image/attribute-water-kr.svg",
+    "x": 1166,
+    "y": 95,
+    "w": 128,
+    "h": 128,
+    "view": [
+     0,
+     0,
+     128,
+     128
+    ],
+    "id": 31
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1160,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-1"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1068,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-2"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 976,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-3"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 884,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-4"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 791,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-5"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 699,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-6"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 607,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-7"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 515,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-8"
+   },
+   {
+    "path": "assets/yugioh/image/atk-def.svg",
+    "x": 110,
+    "y": 1845,
+    "w": 1174,
+    "h": 52,
+    "view": [
+     0,
+     0,
+     1174,
+     52
+    ],
+    "id": 101
+   },
+   {
+    "path": "assets/yugioh/image/laser1.svg",
+    "x": 1276,
+    "y": 1913,
+    "w": 70,
+    "h": 70,
+    "view": [
+     0,
+     0,
+     72,
+     72
+    ],
+    "id": 111
+   }
+  ],
+  "title": "modern / normal"
+ },
+ "ko-wind": {
+  "w": 1394,
+  "h": 2031,
+  "family": "modern",
+  "frame": "normal",
+  "layers": [
+   {
+    "path": "frames/modern/normal.svg",
+    "x": 0,
+    "y": 0,
+    "w": 1394,
+    "h": 2031,
+    "view": [
+     0,
+     0,
+     1394,
+     2031
+    ],
+    "id": 1
+   },
+   {
+    "path": "assets/yugioh/image/attribute-wind-kr.svg",
+    "x": 1166,
+    "y": 95,
+    "w": 128,
+    "h": 128,
+    "view": [
+     0,
+     0,
+     128,
+     128
+    ],
+    "id": 43
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1160,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-1"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 1068,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-2"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 976,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-3"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 884,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-4"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 791,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-5"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 699,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-6"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 607,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-7"
+   },
+   {
+    "path": "assets/yugioh/image/level.svg",
+    "x": 515,
+    "y": 247,
+    "w": 88,
+    "h": 88,
+    "view": [
+     0,
+     0,
+     88,
+     88
+    ],
+    "id": 77,
+    "key": "level-8"
+   },
+   {
+    "path": "assets/yugioh/image/atk-def.svg",
+    "x": 110,
+    "y": 1845,
+    "w": 1174,
+    "h": 52,
+    "view": [
+     0,
+     0,
+     1174,
+     52
+    ],
+    "id": 101
+   },
+   {
+    "path": "assets/yugioh/image/laser1.svg",
+    "x": 1276,
+    "y": 1913,
+    "w": 70,
+    "h": 70,
+    "view": [
+     0,
+     0,
+     72,
+     72
+    ],
+    "id": 111
+   }
+  ],
+  "title": "modern / normal"
+ }
+}

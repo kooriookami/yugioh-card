@@ -1,0 +1,1191 @@
+{
+ "canvas": [
+  1488,
+  2079
+ ],
+ "shapes": {
+  "bc/63": {
+   "name": "中心图",
+   "bounds": [
+    -1536,
+    -1242,
+    3026,
+    3322
+   ],
+   "subpaths": 1,
+   "sha256": "016847a379d8eebbf3bbf6fbf65b9eb07cdf5b05dd9e750df781a89aaac2babb"
+  },
+  "bc/85": {
+   "name": "矩形 1",
+   "bounds": [
+    -4,
+    -2,
+    1490,
+    2085
+   ],
+   "subpaths": 1,
+   "sha256": "9108174e73882a3cad44f2244cc915763ee02c5a240c719cb53800769d2cea89"
+  },
+  "bc/86": {
+   "name": "颜色填充 7",
+   "bounds": [
+    -1536,
+    -1242,
+    3026,
+    3322
+   ],
+   "subpaths": 120,
+   "sha256": "a93e916b8294eabef7450f7b5e1657b99e75098de12ed1c20c5a0de141bfc12b"
+  },
+  "bc/125": {
+   "name": "颜色填充 9",
+   "bounds": [
+    234,
+    531,
+    1254,
+    1551
+   ],
+   "subpaths": 2,
+   "sha256": "e3d1f11fe3de386fc4714108309e8f0775580727d9670b2a434b8e930297059a"
+  },
+  "bc/126": {
+   "name": "形状 1",
+   "bounds": [
+    262,
+    566,
+    1218,
+    1515
+   ],
+   "subpaths": 105,
+   "sha256": "8eda67579a04dc4b42b047cdfb246a1c25efa4055157455c0677fdafa0fb6613"
+  },
+  "bc/127": {
+   "name": "椭圆 1",
+   "bounds": [
+    230,
+    527,
+    1258,
+    1555
+   ],
+   "subpaths": 4,
+   "sha256": "e05c36ac8fadf23e5b43b90a28b6e163f5188af713d3211e4c2deee32f3d5d9d"
+  },
+  "sub-130/1": {
+   "name": "颜色填充 5",
+   "bounds": [
+    295,
+    8,
+    805,
+    641
+   ],
+   "subpaths": 1,
+   "sha256": "8c3ea78c7af7587559e36e00659a32a83865d62c201d8340c4148d35536faa01"
+  },
+  "sub-130/4": {
+   "name": "颜色填充 5",
+   "bounds": [
+    6,
+    8,
+    517,
+    641
+   ],
+   "subpaths": 1,
+   "sha256": "2456cb3d7e64d2da0e3b6b8f5ea1c3a133b13db22fb44af7be33917078bc7f65"
+  },
+  "sub-130/7": {
+   "name": "颜色填充 5 拷贝",
+   "bounds": [
+    216,
+    31,
+    599,
+    587
+   ],
+   "subpaths": 1,
+   "sha256": "b2ae306dbb93954db906276f559471a53dbc3d2a5f7504674f2be751aaaa22e2"
+  },
+  "bc/131": {
+   "name": "2",
+   "bounds": [
+    402,
+    971,
+    1091,
+    1124
+   ],
+   "subpaths": 31,
+   "sha256": "a35cde1d20affcf8b33f516c86143ea1876dcfd288cb059fe14680f28ceb32c2"
+  },
+  "bc/137": {
+   "name": "基础",
+   "bounds": [
+    70,
+    70,
+    1417,
+    2009
+   ],
+   "subpaths": 2,
+   "sha256": "76402ef2ad03b0e432504aba1248058bb6d27fad9f386c99c21a6c5a98078d51"
+  },
+  "fc/69": {
+   "name": "基础",
+   "bounds": [
+    70,
+    70,
+    1417,
+    2009
+   ],
+   "subpaths": 2,
+   "sha256": "76402ef2ad03b0e432504aba1248058bb6d27fad9f386c99c21a6c5a98078d51"
+  },
+  "fc/70": {
+   "name": "箭头",
+   "bounds": [
+    64,
+    548,
+    1424,
+    1531
+   ],
+   "subpaths": 4,
+   "sha256": "200e17e3a6a380838d901482d45fdcb6ed4b16d42b8a306582cfc0bfa7c3ca3b"
+  },
+  "fc/71": {
+   "name": "NOT FOR SALE",
+   "bounds": [
+    605,
+    1974,
+    883,
+    2005
+   ],
+   "subpaths": 14,
+   "sha256": "c7a4a4738ffbff87951e479c29c8695701a0befe8cf7908e3b54db5ae89dfe54"
+  },
+  "fc/78": {
+   "name": "颜色填充 2",
+   "bounds": [
+    236,
+    1676,
+    1252,
+    1789
+   ],
+   "subpaths": 1,
+   "sha256": "bb8c6b626d9d55c927cafcd639f09ed1c1c853df62eae5ea3f8ab4de07276dd4"
+  },
+  "fc/79": {
+   "name": "颜色填充 2 拷贝",
+   "bounds": [
+    228,
+    1668,
+    1261,
+    1796
+   ],
+   "subpaths": 2,
+   "sha256": "5126cf6d45eaefa0e7ae70c72df4a9ca3d57f2603454d43ec919694e0d4499ef"
+  },
+  "fc/80": {
+   "name": "FIELD CENTER CARD",
+   "bounds": [
+    248,
+    1688,
+    1241,
+    1777
+   ],
+   "subpaths": 20,
+   "sha256": "7c62a661ad3d1a4c43ccd419f5ce7209f80309d9b8b8b120bf60878725d268d8"
+  },
+  "fc/86": {
+   "name": "矩形 1",
+   "bounds": [
+    555,
+    1394,
+    930,
+    1651
+   ],
+   "subpaths": 25,
+   "sha256": "5efc1167beaf9ae6edaab80458418e1f4abfd81eb2c6fd6cf879976210565aad"
+  },
+  "fc/87": {
+   "name": "颜色填充 3",
+   "bounds": [
+    560,
+    1399,
+    925,
+    1645
+   ],
+   "subpaths": 12,
+   "sha256": "23738d26b40b240ef8877fbc3af06e05a40197a5d4186413655766981dcbe33f"
+  },
+  "fc/90": {
+   "name": "额外怪兽区域",
+   "bounds": [
+    65,
+    651,
+    1422,
+    1430
+   ],
+   "subpaths": 42,
+   "sha256": "f8ad535138cfd22a41498dac1584875adc058014bbac8f2307e3992883ec14dc"
+  },
+  "fc/92": {
+   "name": "额外怪兽区域JP",
+   "bounds": [
+    65,
+    647,
+    1423,
+    1430
+   ],
+   "subpaths": 40,
+   "sha256": "6d0159bd9c3a2622c80364179e54e2b5851ab6e6edf68d910ed478cceef00215"
+  },
+  "fc/93": {
+   "name": "场地中心卡JP",
+   "bounds": [
+    408,
+    1823,
+    1080,
+    1877
+   ],
+   "subpaths": 19,
+   "sha256": "0d48c83b649c601903190dc5c5d58cd74d9a53e86abb46d504f0a259d18fd767"
+  },
+  "fc/99": {
+   "name": "额外怪兽区域",
+   "bounds": [
+    58,
+    835,
+    126,
+    1262
+   ],
+   "subpaths": 25,
+   "sha256": "75d5357ae89c0b25dd6005e1127509f6e21b372ad1af5772e2030fe172dbd5c1"
+  },
+  "fc/100": {
+   "name": "额外怪兽区域",
+   "bounds": [
+    1361,
+    835,
+    1429,
+    1262
+   ],
+   "subpaths": 25,
+   "sha256": "7b1074aff3d17e23260cf95973b8ab1f168a043595bb5987964f8c2d1d2094a2"
+  },
+  "fc/101": {
+   "name": "场地中心卡SC",
+   "bounds": [
+    548,
+    1817,
+    939,
+    1888
+   ],
+   "subpaths": 12,
+   "sha256": "ba764abdcf7e4f2eaabe03c6c624304f7a8491dac299155cb48ec7a67aa6ff76"
+  },
+  "fc/95": {
+   "name": "額外怪獸區域",
+   "bounds": [
+    54,
+    835,
+    122,
+    1262
+   ],
+   "subpaths": 39,
+   "sha256": "ee572f7406301c05e0b3c6c5ea6f196bd8f3ce041b7f10eaa25d1a68c8b55871"
+  },
+  "fc/96": {
+   "name": "額外怪獸區域",
+   "bounds": [
+    1365,
+    835,
+    1434,
+    1262
+   ],
+   "subpaths": 39,
+   "sha256": "45bdde320c61fbd82ab391fdf111cfeaff01978f0e4f721cfef81a8bb30b330d"
+  },
+  "fc/97": {
+   "name": "场地中心卡TC",
+   "bounds": [
+    549,
+    1819,
+    938,
+    1889
+   ],
+   "subpaths": 15,
+   "sha256": "cc7f8ce9ca474d7fa8b5e9367ccc286f78deede8d9278fae023b7ec45f497505"
+  },
+  "fc/25": {
+   "name": "颜色填充 7",
+   "bounds": [
+    -1536,
+    -1242,
+    3026,
+    3322
+   ],
+   "subpaths": 120,
+   "sha256": "a93e916b8294eabef7450f7b5e1657b99e75098de12ed1c20c5a0de141bfc12b"
+  },
+  "fc/4": {
+   "name": "矩形 1",
+   "bounds": [
+    -4,
+    -2,
+    1490,
+    2085
+   ],
+   "subpaths": 1,
+   "sha256": "9108174e73882a3cad44f2244cc915763ee02c5a240c719cb53800769d2cea89"
+  },
+  "fc/5": {
+   "name": "颜色填充 7 拷贝 7",
+   "bounds": [
+    -1536,
+    -1242,
+    3026,
+    3322
+   ],
+   "subpaths": 120,
+   "sha256": "a93e916b8294eabef7450f7b5e1657b99e75098de12ed1c20c5a0de141bfc12b"
+  },
+  "fc/8": {
+   "name": "矩形 1",
+   "bounds": [
+    -4,
+    -2,
+    1490,
+    2085
+   ],
+   "subpaths": 1,
+   "sha256": "9108174e73882a3cad44f2244cc915763ee02c5a240c719cb53800769d2cea89"
+  },
+  "fc/9": {
+   "name": "颜色填充 7 拷贝 6",
+   "bounds": [
+    -1536,
+    -1242,
+    3026,
+    3322
+   ],
+   "subpaths": 120,
+   "sha256": "a93e916b8294eabef7450f7b5e1657b99e75098de12ed1c20c5a0de141bfc12b"
+  },
+  "fc/12": {
+   "name": "矩形 1",
+   "bounds": [
+    -4,
+    -2,
+    1490,
+    2085
+   ],
+   "subpaths": 1,
+   "sha256": "9108174e73882a3cad44f2244cc915763ee02c5a240c719cb53800769d2cea89"
+  },
+  "fc/13": {
+   "name": "颜色填充 7 拷贝 5",
+   "bounds": [
+    -1536,
+    -1242,
+    3026,
+    3322
+   ],
+   "subpaths": 120,
+   "sha256": "a93e916b8294eabef7450f7b5e1657b99e75098de12ed1c20c5a0de141bfc12b"
+  },
+  "fc/16": {
+   "name": "矩形 1",
+   "bounds": [
+    -4,
+    -2,
+    1490,
+    2085
+   ],
+   "subpaths": 1,
+   "sha256": "9108174e73882a3cad44f2244cc915763ee02c5a240c719cb53800769d2cea89"
+  },
+  "fc/17": {
+   "name": "颜色填充 7 拷贝 4",
+   "bounds": [
+    -1536,
+    -1242,
+    3026,
+    3322
+   ],
+   "subpaths": 120,
+   "sha256": "a93e916b8294eabef7450f7b5e1657b99e75098de12ed1c20c5a0de141bfc12b"
+  },
+  "fc/20": {
+   "name": "矩形 1",
+   "bounds": [
+    -4,
+    -2,
+    1490,
+    2085
+   ],
+   "subpaths": 1,
+   "sha256": "9108174e73882a3cad44f2244cc915763ee02c5a240c719cb53800769d2cea89"
+  },
+  "fc/21": {
+   "name": "颜色填充 7 拷贝 3",
+   "bounds": [
+    -1536,
+    -1242,
+    3026,
+    3322
+   ],
+   "subpaths": 120,
+   "sha256": "a93e916b8294eabef7450f7b5e1657b99e75098de12ed1c20c5a0de141bfc12b"
+  },
+  "fc/24": {
+   "name": "矩形 1",
+   "bounds": [
+    -4,
+    -2,
+    1490,
+    2085
+   ],
+   "subpaths": 1,
+   "sha256": "9108174e73882a3cad44f2244cc915763ee02c5a240c719cb53800769d2cea89"
+  },
+  "fc/28": {
+   "name": "矩形 1",
+   "bounds": [
+    -4,
+    -2,
+    1490,
+    2085
+   ],
+   "subpaths": 1,
+   "sha256": "9108174e73882a3cad44f2244cc915763ee02c5a240c719cb53800769d2cea89"
+  },
+  "fc/29": {
+   "name": "颜色填充 7 拷贝",
+   "bounds": [
+    -1536,
+    -1242,
+    3026,
+    3322
+   ],
+   "subpaths": 120,
+   "sha256": "a93e916b8294eabef7450f7b5e1657b99e75098de12ed1c20c5a0de141bfc12b"
+  },
+  "fc/31": {
+   "name": "颜色填充 7 拷贝 2",
+   "bounds": [
+    -1536,
+    -1242,
+    3026,
+    3322
+   ],
+   "subpaths": 120,
+   "sha256": "a93e916b8294eabef7450f7b5e1657b99e75098de12ed1c20c5a0de141bfc12b"
+  },
+  "fc/34": {
+   "name": "矩形 2",
+   "bounds": [
+    -1,
+    -1,
+    1490,
+    2081
+   ],
+   "subpaths": 1,
+   "sha256": "fe3ca78f2deada41dbe5a83776be9fb4ff5763602858004db2f7cc6526c0d523"
+  },
+  "fc/35": {
+   "name": "矩形 3",
+   "bounds": [
+    -6,
+    -113,
+    1459,
+    2213
+   ],
+   "subpaths": 12,
+   "sha256": "424bca9ca2893c68cc3de553daac1e7c3d584d20df6028c4a1ba82b261127173"
+  },
+  "fc/37": {
+   "name": "矩形 2",
+   "bounds": [
+    -1,
+    -1,
+    1490,
+    2081
+   ],
+   "subpaths": 1,
+   "sha256": "fe3ca78f2deada41dbe5a83776be9fb4ff5763602858004db2f7cc6526c0d523"
+  },
+  "fc/38": {
+   "name": "矩形 3",
+   "bounds": [
+    -6,
+    -113,
+    1459,
+    2213
+   ],
+   "subpaths": 12,
+   "sha256": "424bca9ca2893c68cc3de553daac1e7c3d584d20df6028c4a1ba82b261127173"
+  },
+  "fc/40": {
+   "name": "矩形 2",
+   "bounds": [
+    -1,
+    -1,
+    1490,
+    2081
+   ],
+   "subpaths": 1,
+   "sha256": "fe3ca78f2deada41dbe5a83776be9fb4ff5763602858004db2f7cc6526c0d523"
+  },
+  "fc/41": {
+   "name": "矩形 3",
+   "bounds": [
+    -6,
+    -113,
+    1459,
+    2213
+   ],
+   "subpaths": 12,
+   "sha256": "424bca9ca2893c68cc3de553daac1e7c3d584d20df6028c4a1ba82b261127173"
+  },
+  "fc/43": {
+   "name": "矩形 2",
+   "bounds": [
+    -1,
+    -1,
+    1490,
+    2081
+   ],
+   "subpaths": 1,
+   "sha256": "fe3ca78f2deada41dbe5a83776be9fb4ff5763602858004db2f7cc6526c0d523"
+  },
+  "fc/44": {
+   "name": "矩形 3",
+   "bounds": [
+    -6,
+    -113,
+    1459,
+    2213
+   ],
+   "subpaths": 12,
+   "sha256": "424bca9ca2893c68cc3de553daac1e7c3d584d20df6028c4a1ba82b261127173"
+  },
+  "fc/46": {
+   "name": "矩形 2",
+   "bounds": [
+    -1,
+    -1,
+    1490,
+    2081
+   ],
+   "subpaths": 1,
+   "sha256": "fe3ca78f2deada41dbe5a83776be9fb4ff5763602858004db2f7cc6526c0d523"
+  },
+  "fc/47": {
+   "name": "矩形 3",
+   "bounds": [
+    -6,
+    -113,
+    1459,
+    2213
+   ],
+   "subpaths": 12,
+   "sha256": "424bca9ca2893c68cc3de553daac1e7c3d584d20df6028c4a1ba82b261127173"
+  },
+  "fc/49": {
+   "name": "矩形 2",
+   "bounds": [
+    -1,
+    -1,
+    1490,
+    2081
+   ],
+   "subpaths": 1,
+   "sha256": "fe3ca78f2deada41dbe5a83776be9fb4ff5763602858004db2f7cc6526c0d523"
+  },
+  "fc/50": {
+   "name": "矩形 3",
+   "bounds": [
+    -6,
+    -113,
+    1459,
+    2213
+   ],
+   "subpaths": 12,
+   "sha256": "424bca9ca2893c68cc3de553daac1e7c3d584d20df6028c4a1ba82b261127173"
+  },
+  "fc/52": {
+   "name": "矩形 2",
+   "bounds": [
+    -1,
+    -1,
+    1490,
+    2081
+   ],
+   "subpaths": 1,
+   "sha256": "fe3ca78f2deada41dbe5a83776be9fb4ff5763602858004db2f7cc6526c0d523"
+  },
+  "fc/53": {
+   "name": "矩形 3",
+   "bounds": [
+    -6,
+    -113,
+    1459,
+    2213
+   ],
+   "subpaths": 12,
+   "sha256": "424bca9ca2893c68cc3de553daac1e7c3d584d20df6028c4a1ba82b261127173"
+  },
+  "fc/55": {
+   "name": "矩形 2",
+   "bounds": [
+    -1,
+    -1,
+    1490,
+    2081
+   ],
+   "subpaths": 1,
+   "sha256": "fe3ca78f2deada41dbe5a83776be9fb4ff5763602858004db2f7cc6526c0d523"
+  },
+  "fc/56": {
+   "name": "矩形 3",
+   "bounds": [
+    -6,
+    -113,
+    1459,
+    2213
+   ],
+   "subpaths": 12,
+   "sha256": "424bca9ca2893c68cc3de553daac1e7c3d584d20df6028c4a1ba82b261127173"
+  },
+  "fc/58": {
+   "name": "矩形 2",
+   "bounds": [
+    -1,
+    -1,
+    1490,
+    2081
+   ],
+   "subpaths": 1,
+   "sha256": "fe3ca78f2deada41dbe5a83776be9fb4ff5763602858004db2f7cc6526c0d523"
+  },
+  "fc/59": {
+   "name": "矩形 3",
+   "bounds": [
+    -6,
+    -113,
+    1459,
+    2213
+   ],
+   "subpaths": 12,
+   "sha256": "424bca9ca2893c68cc3de553daac1e7c3d584d20df6028c4a1ba82b261127173"
+  },
+  "fc/61": {
+   "name": "矩形 2",
+   "bounds": [
+    -1,
+    -1,
+    1490,
+    2081
+   ],
+   "subpaths": 1,
+   "sha256": "fe3ca78f2deada41dbe5a83776be9fb4ff5763602858004db2f7cc6526c0d523"
+  },
+  "fc/62": {
+   "name": "矩形 3",
+   "bounds": [
+    -6,
+    -113,
+    1459,
+    2213
+   ],
+   "subpaths": 12,
+   "sha256": "424bca9ca2893c68cc3de553daac1e7c3d584d20df6028c4a1ba82b261127173"
+  },
+  "sub-133/1": {
+   "name": "颜色填充 5",
+   "bounds": [
+    295,
+    8,
+    805,
+    641
+   ],
+   "subpaths": 1,
+   "sha256": "8c3ea78c7af7587559e36e00659a32a83865d62c201d8340c4148d35536faa01"
+  },
+  "sub-133/4": {
+   "name": "颜色填充 5",
+   "bounds": [
+    6,
+    8,
+    517,
+    641
+   ],
+   "subpaths": 1,
+   "sha256": "2456cb3d7e64d2da0e3b6b8f5ea1c3a133b13db22fb44af7be33917078bc7f65"
+  },
+  "sub-133/7": {
+   "name": "颜色填充 5 拷贝",
+   "bounds": [
+    216,
+    31,
+    599,
+    587
+   ],
+   "subpaths": 1,
+   "sha256": "b2ae306dbb93954db906276f559471a53dbc3d2a5f7504674f2be751aaaa22e2"
+  },
+  "bc/134": {
+   "name": "ANNIVERSARY",
+   "bounds": [
+    493,
+    799,
+    996,
+    1286
+   ],
+   "subpaths": 53,
+   "sha256": "1596f4d2b6d691de0ff993b671e26e9f1ba974ac9c803c2afbcbf642189703be"
+  },
+  "bc/135": {
+   "name": "多边形 1 拷贝 2",
+   "bounds": [
+    398,
+    892,
+    1121,
+    1165
+   ],
+   "subpaths": 26,
+   "sha256": "9ff410c4bec61c4a5d20f47979a19751b81feaff4a6862b926a11158ffb06951"
+  }
+ },
+ "assets": [
+  {
+   "id": 414,
+   "path": "frames/field-center/standard.svg",
+   "source": "经典卡 PSD · 图层 2, 69, 70, 71, 78, 79, 80, 86, 87, 99, 100, 101",
+   "shapes": [
+    "fc/69",
+    "fc/70",
+    "fc/71",
+    "fc/78",
+    "fc/79",
+    "fc/80",
+    "fc/86",
+    "fc/87",
+    "fc/99",
+    "fc/100",
+    "fc/101"
+   ],
+   "technique": "形状与拟合",
+   "note": "银灰拉丝配简中，按 PSD 开口保留透明插画区。拼装台可换语言和底纹。"
+  },
+  {
+   "id": 415,
+   "path": "assets/field-center/image/card-background.svg",
+   "source": "经典卡 PSD · 图层 2",
+   "shapes": [],
+   "technique": "位图拟合",
+   "note": "由 PSD 拉丝位图分列采样，每条保留 12 段明暗采样点。"
+  },
+  {
+   "id": 416,
+   "path": "assets/field-center/image/card-background-egypt-blue.svg",
+   "source": "经典卡 PSD · 图层 4, 5, 6",
+   "shapes": [
+    "fc/4",
+    "fc/5"
+   ],
+   "technique": "形状与拟合",
+   "note": "渐变及放射线取自原始形状，碑文按智能对象中的透明度描摹，发光用 SVG 近似。"
+  },
+  {
+   "id": 417,
+   "path": "assets/field-center/image/card-background-egypt-purple.svg",
+   "source": "经典卡 PSD · 图层 8, 9, 10",
+   "shapes": [
+    "fc/8",
+    "fc/9"
+   ],
+   "technique": "形状与拟合",
+   "note": "渐变及放射线取自原始形状，碑文按智能对象中的透明度描摹，发光用 SVG 近似。"
+  },
+  {
+   "id": 418,
+   "path": "assets/field-center/image/card-background-egypt-pink.svg",
+   "source": "经典卡 PSD · 图层 12, 13, 14",
+   "shapes": [
+    "fc/12",
+    "fc/13"
+   ],
+   "technique": "形状与拟合",
+   "note": "渐变及放射线取自原始形状，碑文按智能对象中的透明度描摹，发光用 SVG 近似。"
+  },
+  {
+   "id": 419,
+   "path": "assets/field-center/image/card-background-egypt-red.svg",
+   "source": "经典卡 PSD · 图层 16, 17, 18",
+   "shapes": [
+    "fc/16",
+    "fc/17"
+   ],
+   "technique": "形状与拟合",
+   "note": "渐变及放射线取自原始形状，碑文按智能对象中的透明度描摹，发光用 SVG 近似。"
+  },
+  {
+   "id": 420,
+   "path": "assets/field-center/image/card-background-egypt-yellow.svg",
+   "source": "经典卡 PSD · 图层 20, 21, 22",
+   "shapes": [
+    "fc/20",
+    "fc/21"
+   ],
+   "technique": "形状与拟合",
+   "note": "渐变及放射线取自原始形状，碑文按智能对象中的透明度描摹，发光用 SVG 近似。"
+  },
+  {
+   "id": 421,
+   "path": "assets/field-center/image/card-background-egypt-orange.svg",
+   "source": "经典卡 PSD · 图层 24, 25, 26",
+   "shapes": [
+    "fc/24",
+    "fc/25"
+   ],
+   "technique": "形状与拟合",
+   "note": "渐变及放射线取自原始形状，碑文按智能对象中的透明度描摹，发光用 SVG 近似。"
+  },
+  {
+   "id": 422,
+   "path": "assets/field-center/image/card-background-egypt-black.svg",
+   "source": "经典卡 PSD · 图层 28, 29, 30, 31, 32",
+   "shapes": [
+    "fc/28",
+    "fc/29",
+    "fc/31"
+   ],
+   "technique": "形状与拟合",
+   "note": "渐变及放射线取自原始形状，碑文按智能对象中的透明度描摹，发光用 SVG 近似。"
+  },
+  {
+   "id": 423,
+   "path": "assets/field-center/image/card-background-line-purple.svg",
+   "source": "经典卡 PSD · 图层 34, 35",
+   "shapes": [
+    "fc/34",
+    "fc/35"
+   ],
+   "technique": "PSD 形状",
+   "note": "直接取 PSD 的两层矩形路径和渐变色标，叠加色按通道计算。"
+  },
+  {
+   "id": 424,
+   "path": "assets/field-center/image/card-background-line-lime.svg",
+   "source": "经典卡 PSD · 图层 37, 38",
+   "shapes": [
+    "fc/37",
+    "fc/38"
+   ],
+   "technique": "PSD 形状",
+   "note": "直接取 PSD 的两层矩形路径和渐变色标，叠加色按通道计算。"
+  },
+  {
+   "id": 425,
+   "path": "assets/field-center/image/card-background-line-emerald.svg",
+   "source": "经典卡 PSD · 图层 40, 41",
+   "shapes": [
+    "fc/40",
+    "fc/41"
+   ],
+   "technique": "PSD 形状",
+   "note": "直接取 PSD 的两层矩形路径和渐变色标，叠加色按通道计算。"
+  },
+  {
+   "id": 426,
+   "path": "assets/field-center/image/card-background-line-lake-blue.svg",
+   "source": "经典卡 PSD · 图层 43, 44",
+   "shapes": [
+    "fc/43",
+    "fc/44"
+   ],
+   "technique": "PSD 形状",
+   "note": "直接取 PSD 的两层矩形路径和渐变色标，叠加色按通道计算。"
+  },
+  {
+   "id": 427,
+   "path": "assets/field-center/image/card-background-line-royal-blue.svg",
+   "source": "经典卡 PSD · 图层 46, 47",
+   "shapes": [
+    "fc/46",
+    "fc/47"
+   ],
+   "technique": "PSD 形状",
+   "note": "直接取 PSD 的两层矩形路径和渐变色标，叠加色按通道计算。"
+  },
+  {
+   "id": 428,
+   "path": "assets/field-center/image/card-background-line-yellow.svg",
+   "source": "经典卡 PSD · 图层 49, 50",
+   "shapes": [
+    "fc/49",
+    "fc/50"
+   ],
+   "technique": "PSD 形状",
+   "note": "直接取 PSD 的两层矩形路径和渐变色标，叠加色按通道计算。"
+  },
+  {
+   "id": 429,
+   "path": "assets/field-center/image/card-background-line-red.svg",
+   "source": "经典卡 PSD · 图层 52, 53",
+   "shapes": [
+    "fc/52",
+    "fc/53"
+   ],
+   "technique": "PSD 形状",
+   "note": "直接取 PSD 的两层矩形路径和渐变色标，叠加色按通道计算。"
+  },
+  {
+   "id": 430,
+   "path": "assets/field-center/image/card-background-line-fuchsia.svg",
+   "source": "经典卡 PSD · 图层 55, 56",
+   "shapes": [
+    "fc/55",
+    "fc/56"
+   ],
+   "technique": "PSD 形状",
+   "note": "直接取 PSD 的两层矩形路径和渐变色标，叠加色按通道计算。"
+  },
+  {
+   "id": 431,
+   "path": "assets/field-center/image/card-background-line-watermelon.svg",
+   "source": "经典卡 PSD · 图层 58, 59",
+   "shapes": [
+    "fc/58",
+    "fc/59"
+   ],
+   "technique": "PSD 形状",
+   "note": "直接取 PSD 的两层矩形路径和渐变色标，叠加色按通道计算。"
+  },
+  {
+   "id": 432,
+   "path": "assets/field-center/image/card-background-line-black.svg",
+   "source": "经典卡 PSD · 图层 61, 62",
+   "shapes": [
+    "fc/61",
+    "fc/62"
+   ],
+   "technique": "PSD 形状",
+   "note": "直接取 PSD 的两层矩形路径和渐变色标，叠加色按通道计算。"
+  },
+  {
+   "id": 433,
+   "path": "assets/field-center/image/card-mask-sc.svg",
+   "source": "经典卡 PSD · 图层 69, 70, 71, 78, 79, 80, 86, 87, 99, 100, 101",
+   "shapes": [
+    "fc/69",
+    "fc/70",
+    "fc/71",
+    "fc/78",
+    "fc/79",
+    "fc/80",
+    "fc/86",
+    "fc/87",
+    "fc/99",
+    "fc/100",
+    "fc/101"
+   ],
+   "technique": "PSD 形状",
+   "note": "四种文字沿用经典正面的 PSD 形状路径，保留原字距和方向。底层、插图与金框可分别替换。"
+  },
+  {
+   "id": 434,
+   "path": "assets/field-center/image/card-mask-tc.svg",
+   "source": "经典卡 PSD · 图层 69, 70, 71, 78, 79, 80, 86, 87, 95, 96, 97",
+   "shapes": [
+    "fc/69",
+    "fc/70",
+    "fc/71",
+    "fc/78",
+    "fc/79",
+    "fc/80",
+    "fc/86",
+    "fc/87",
+    "fc/95",
+    "fc/96",
+    "fc/97"
+   ],
+   "technique": "PSD 形状",
+   "note": "四种文字沿用经典正面的 PSD 形状路径，保留原字距和方向。底层、插图与金框可分别替换。"
+  },
+  {
+   "id": 435,
+   "path": "assets/field-center/image/card-mask-jp.svg",
+   "source": "经典卡 PSD · 图层 69, 70, 71, 78, 79, 80, 86, 87, 92, 93",
+   "shapes": [
+    "fc/69",
+    "fc/70",
+    "fc/71",
+    "fc/78",
+    "fc/79",
+    "fc/80",
+    "fc/86",
+    "fc/87",
+    "fc/92",
+    "fc/93"
+   ],
+   "technique": "PSD 形状",
+   "note": "四种文字沿用经典正面的 PSD 形状路径，保留原字距和方向。底层、插图与金框可分别替换。"
+  },
+  {
+   "id": 436,
+   "path": "assets/field-center/image/card-mask-en.svg",
+   "source": "经典卡 PSD · 图层 69, 70, 71, 78, 79, 80, 86, 87, 90",
+   "shapes": [
+    "fc/69",
+    "fc/70",
+    "fc/71",
+    "fc/78",
+    "fc/79",
+    "fc/80",
+    "fc/86",
+    "fc/87",
+    "fc/90"
+   ],
+   "technique": "PSD 形状",
+   "note": "四种文字沿用经典正面的 PSD 形状路径，保留原字距和方向。底层、插图与金框可分别替换。 对应项目原有的英文图。"
+  },
+  {
+   "id": 437,
+   "path": "assets/field-center/image/card-back.svg",
+   "source": "经典卡背 PSD · 图层 2, 63, 85, 86, 87, 125, 126, 127, 130, 131, 137 · 旋纹取自 405 号底纸",
+   "shapes": [
+    "bc/63",
+    "bc/85",
+    "bc/86",
+    "bc/125",
+    "bc/126",
+    "bc/127",
+    "sub-130/1",
+    "sub-130/4",
+    "sub-130/7",
+    "bc/131",
+    "bc/137"
+   ],
+   "technique": "形状与拟合",
+   "note": "银灰拉丝外圈、古埃及橙中心。沿用 PSD 的标志与小卡轮廓。旋纹取自 405 号卡背，按原智能对象定位和调色。红框和白边独立绘制。",
+   "spiralSource": 405
+  },
+  {
+   "id": 438,
+   "path": "assets/field-center/image/card-back-20th.svg",
+   "source": "经典卡背 PSD · 图层 2, 63, 85, 86, 87, 125, 126, 127, 133, 134, 135, 137 · 旋纹取自 405 号底纸",
+   "shapes": [
+    "bc/63",
+    "bc/85",
+    "bc/86",
+    "bc/125",
+    "bc/126",
+    "bc/127",
+    "sub-133/1",
+    "sub-133/4",
+    "sub-133/7",
+    "bc/134",
+    "bc/135",
+    "bc/137"
+   ],
+   "technique": "形状与拟合",
+   "note": "银灰拉丝外圈、古埃及橙中心。沿用 PSD 的标志、星芒与小卡轮廓。旋纹取自 405 号卡背，按原智能对象定位和调色。红框和白边独立绘制。",
+   "spiralSource": 405
+  },
+  {
+   "id": 439,
+   "path": "layers/field-center/zones.svg",
+   "source": "经典卡 PSD · 图层 86, 87",
+   "shapes": [
+    "fc/86",
+    "fc/87"
+   ],
+   "technique": "PSD 形状",
+   "note": "沿用 PSD 可见的小号区域，按 5、3、5 格排列。"
+  },
+  {
+   "id": 440,
+   "path": "layers/field-center/inscription.svg",
+   "source": "经典卡 PSD · 图层 25, 26",
+   "shapes": [
+    "fc/25"
+   ],
+   "technique": "形状与拟合",
+   "note": "古埃及橙的放射线和碑文分层示意。背景成品按各自色稿合成。"
+  },
+  {
+   "id": 441,
+   "path": "layers/field-center/medallion.svg",
+   "source": "经典卡背 PSD · 图层 125, 126, 127",
+   "shapes": [
+    "bc/125",
+    "bc/126",
+    "bc/127"
+   ],
+   "technique": "PSD 形状",
+   "note": "魔法阵沿用 PSD 的三层轮廓。内外金环分别沿切线渐变，暗底和铭文的高光按半径平滑过渡。"
+  },
+  {
+   "id": 442,
+   "path": "layers/field-center/crest.svg",
+   "source": "经典卡背 PSD · 图层 130, 131 · 旋纹取自 405 号底纸",
+   "shapes": [
+    "sub-130/1",
+    "sub-130/4",
+    "sub-130/7",
+    "bc/131"
+   ],
+   "technique": "形状与拟合",
+   "note": "沿用 PSD 的标志与小卡轮廓。旋纹取自 405 号卡背，按原智能对象定位和调色。红框和白边独立绘制。",
+   "spiralSource": 405
+  },
+  {
+   "id": 443,
+   "path": "layers/field-center/crest-20th.svg",
+   "source": "经典卡背 PSD · 图层 133, 134, 135 · 旋纹取自 405 号底纸",
+   "shapes": [
+    "sub-133/1",
+    "sub-133/4",
+    "sub-133/7",
+    "bc/134",
+    "bc/135"
+   ],
+   "technique": "形状与拟合",
+   "note": "沿用 PSD 的标志、星芒与小卡轮廓。旋纹取自 405 号卡背，按原智能对象定位和调色。红框和白边独立绘制。",
+   "spiralSource": 405
+  },
+  {
+   "id": 444,
+   "path": "layers/field-center/frame-edge.svg",
+   "source": "经典卡背 PSD · 图层 137",
+   "shapes": [
+    "bc/137"
+   ],
+   "technique": "PSD 形状",
+   "note": "卡背独立金框，与经典正面共用轮廓。"
+  }
+ ],
+ "front": "fc",
+ "back": "bc",
+ "smartObjects": [
+  "sub-130",
+  "sub-133"
+ ],
+ "backTexture": {
+  "source": 405,
+  "sourceSize": [
+   1394,
+   2031
+  ],
+  "psbLayer": [
+   130,
+   133
+  ],
+  "localSize": [
+   393,
+   564
+  ],
+  "colorLayers": 12,
+  "feather": 3.65,
+  "swirlSoftening": 0.385,
+  "target": "小卡局部坐标，插图和轮廓分别处理"
+ }
+}

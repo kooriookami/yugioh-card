@@ -40,3 +40,4 @@ Currently there are 5 types of cards: 🚀🚀🚀🚀🚀
 [Documentation](https://kooriookami.github.io/yugioh-card/en/) · [Playground](https://kooriookami.github.io/yugioh-card/en/playground/)
 
 After cloning the repository and running `pnpm install`, use `pnpm test:pages` to open the local browser tests and previews.
+Run `pnpm atlas` to browse the [SVG atlas](tools/svg-atlas/README.md), compare assets with the originals, and review the [integration proposal](tools/svg-atlas/INTEGRATION.md).

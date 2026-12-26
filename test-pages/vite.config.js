@@ -3,6 +3,7 @@ import { defineConfig, mergeConfig } from 'vite';
 import { cardTestFixtures } from '../packages/src/card/__tests__/browser/server.mjs';
 import { jpSpacingTestFixtures } from '../packages/src/compress-text/__tests__/browser/jp-spacing-server.mjs';
 import { layoutTestFixtures } from '../tools/perf/browser-server.mjs';
+import { atlasGuide } from '../tools/svg-atlas/kit/guide.mjs';
 import projectConfig from '../vite.config.js';
 
 export default defineConfig(environment => mergeConfig(projectConfig(environment), {
@@ -20,6 +21,7 @@ export default defineConfig(environment => mergeConfig(projectConfig(environment
     cardTestFixtures(),
     jpSpacingTestFixtures(),
     layoutTestFixtures(),
+    atlasGuide(),
     {
       name: 'test-page-entry',
       configureServer(server) {

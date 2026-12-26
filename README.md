@@ -40,3 +40,4 @@
 [项目文档](https://kooriookami.github.io/yugioh-card/) · [在线演示](https://kooriookami.github.io/yugioh-card/playground/)
 
 克隆仓库并运行 `pnpm install` 后，可用 `pnpm test:pages` 在本地打开浏览器测试和预览页面。
+运行 `pnpm atlas` 可单独打开[矢量素材图谱](tools/svg-atlas/README.md)，对照原图并查看 [SVG 接入草案](tools/svg-atlas/INTEGRATION.md)。

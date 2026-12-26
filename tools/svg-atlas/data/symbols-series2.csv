@@ -1,0 +1,17 @@
+﻿二期卡号,图标,二期成品编号,默认成品编号,样本来源,原始宽,原始高,局部定位方式,匹配模板宽 px,归一化相关系数,二期成品宽 px,默认成品宽 px,二期文件
+CA-10,永续图标,267,79,https://ocg-card.com/list/ca/,1400,2061,沿用校正矩阵，局部搜索,87,0.959,88,72,assets/yugioh-series-2/image/icon-continuous.svg
+LN-31,永续图标,267,79,https://ocg-card.com/list/ln/,1390,2040,沿用校正矩阵，局部搜索,86,0.951,88,72,assets/yugioh-series-2/image/icon-continuous.svg
+LN-38,永续图标,267,79,https://ocg-card.com/list/ln/,1392,2040,沿用校正矩阵，局部搜索,87,0.946,88,72,assets/yugioh-series-2/image/icon-continuous.svg
+CA-04,装备图标,268,80,https://ocg-card.com/list/ca/,1392,2040,沿用校正矩阵，局部搜索,87,0.956,88,72,assets/yugioh-series-2/image/icon-equip.svg
+MR-03,装备图标,268,80,https://ocg-card.com/list/mr/,1392,2032,沿用校正矩阵，局部搜索,87,0.95,88,72,assets/yugioh-series-2/image/icon-equip.svg
+MR-04,装备图标,268,80,https://ocg-card.com/list/mr/,1400,2040,沿用校正矩阵，局部搜索,87,0.955,88,72,assets/yugioh-series-2/image/icon-equip.svg
+LN-47,场地图标,269,81,https://ocg-card.com/list/ln/,1400,2049,沿用校正矩阵，局部搜索,87,0.892,88,72,assets/yugioh-series-2/image/icon-field.svg
+MR-37,场地图标,269,81,https://ocg-card.com/list/mr/,1400,2036,沿用校正矩阵，局部搜索,87,0.923,88,72,assets/yugioh-series-2/image/icon-field.svg
+MR-42,速攻图标,270,82,https://ocg-card.com/list/mr/,1392,2032,沿用校正矩阵，局部搜索,88,0.945,88,72,assets/yugioh-series-2/image/icon-quick-play.svg
+PS-11,仪式图标,271,83,https://ocg-card.com/list/ps/,1400,2040,全图宽高归一，局部搜索,88,0.927,88,72,assets/yugioh-series-2/image/icon-ritual.svg
+PS-12,仪式图标,271,83,https://ocg-card.com/list/ps/,1400,2046,全图宽高归一，局部搜索,86,0.934,88,72,assets/yugioh-series-2/image/icon-ritual.svg
+PS-15,仪式图标,271,83,https://ocg-card.com/list/ps/,1400,2040,全图宽高归一，局部搜索,87,0.943,88,72,assets/yugioh-series-2/image/icon-ritual.svg
+SM-15,仪式图标,271,83,https://ocg-card.com/list/sm/,1392,2026,全图宽高归一，局部搜索,87,0.935,88,72,assets/yugioh-series-2/image/icon-ritual.svg
+PH-40,反击图标,272,84,https://ocg-card.com/list/ph/,1400,2040,全图宽高归一，局部搜索,88,0.94,88,72,assets/yugioh-series-2/image/icon-counter.svg
+PH-43,反击图标,272,84,https://ocg-card.com/list/ph/,1408,2040,全图宽高归一，局部搜索,87,0.942,88,72,assets/yugioh-series-2/image/icon-counter.svg
+TB-21,反击图标,272,84,https://ocg-card.com/list/tb/,1400,2040,全图宽高归一，局部搜索,86,0.944,88,72,assets/yugioh-series-2/image/icon-counter.svg

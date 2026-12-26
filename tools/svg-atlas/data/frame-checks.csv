@@ -1,0 +1,65 @@
+﻿整框号,系列,名称,引擎,底纸号,罩层号,插画 x,插画 y,宽,高,插画中心 alpha,插画外 alpha<254 像素,分层与整框平均差,最大通道差,差值大于 15 像素数,文件
+1,现代 OCG,通常透明框,edge,11,21,170,375,1054,1054,0,0,0.02408,3,0,frames/modern/normal.svg
+1,现代 OCG,通常透明框,skia,11,21,170,375,1054,1054,0,0,0.00741,2,0,frames/modern/normal.svg
+2,现代 OCG,效果透明框,edge,12,21,170,375,1054,1054,0,0,0.02502,2,0,frames/modern/effect.svg
+2,现代 OCG,效果透明框,skia,12,21,170,375,1054,1054,0,0,0.00715,2,0,frames/modern/effect.svg
+3,现代 OCG,仪式透明框,edge,13,21,170,375,1054,1054,0,0,0.02459,2,0,frames/modern/ritual.svg
+3,现代 OCG,仪式透明框,skia,13,21,170,375,1054,1054,0,0,0.00698,2,0,frames/modern/ritual.svg
+4,现代 OCG,融合透明框,edge,14,21,170,375,1054,1054,0,0,0.02494,3,0,frames/modern/fusion.svg
+4,现代 OCG,融合透明框,skia,14,21,170,375,1054,1054,0,0,0.00661,2,0,frames/modern/fusion.svg
+5,现代 OCG,同调透明框,edge,15,21,170,375,1054,1054,0,0,0.01672,3,0,frames/modern/synchro.svg
+5,现代 OCG,同调透明框,skia,15,21,170,375,1054,1054,0,0,0.00501,2,0,frames/modern/synchro.svg
+6,现代 OCG,超量透明框,edge,16,21,170,375,1054,1054,0,0,0.03254,3,0,frames/modern/xyz.svg
+6,现代 OCG,超量透明框,skia,16,21,170,375,1054,1054,0,0,0.0053,2,0,frames/modern/xyz.svg
+7,现代 OCG,连接透明框,edge,17,21,170,375,1054,1054,0,0,0.06549,3,0,frames/modern/link.svg
+7,现代 OCG,连接透明框,skia,17,21,170,375,1054,1054,0,0,0.00642,2,0,frames/modern/link.svg
+8,现代 OCG,衍生物透明框,edge,18,21,170,375,1054,1054,0,0,0.02485,2,0,frames/modern/token.svg
+8,现代 OCG,衍生物透明框,skia,18,21,170,375,1054,1054,0,0,0.00631,2,0,frames/modern/token.svg
+9,现代 OCG,魔法透明框,edge,19,21,170,375,1054,1054,0,0,0.02699,2,0,frames/modern/spell.svg
+9,现代 OCG,魔法透明框,skia,19,21,170,375,1054,1054,0,0,0.00637,2,0,frames/modern/spell.svg
+10,现代 OCG,陷阱透明框,edge,20,21,170,375,1054,1054,0,0,0.02577,3,0,frames/modern/trap.svg
+10,现代 OCG,陷阱透明框,skia,20,21,170,375,1054,1054,0,0,0.00595,2,0,frames/modern/trap.svg
+223,灵摆,通常透明框,edge,229,235,94,364,1206,1206,0,0,0.01208,3,0,frames/pendulum/normal.svg
+223,灵摆,通常透明框,skia,229,235,94,364,1206,1206,0,0,0.0223,4,0,frames/pendulum/normal.svg
+224,灵摆,效果透明框,edge,230,235,94,364,1206,1206,0,0,0.01199,3,0,frames/pendulum/effect.svg
+224,灵摆,效果透明框,skia,230,235,94,364,1206,1206,0,0,0.02215,4,0,frames/pendulum/effect.svg
+225,灵摆,仪式透明框,edge,231,235,94,364,1206,1206,0,0,0.01201,3,0,frames/pendulum/ritual.svg
+225,灵摆,仪式透明框,skia,231,235,94,364,1206,1206,0,0,0.02221,4,0,frames/pendulum/ritual.svg
+226,灵摆,融合透明框,edge,232,235,94,364,1206,1206,0,0,0.01199,3,0,frames/pendulum/fusion.svg
+226,灵摆,融合透明框,skia,232,235,94,364,1206,1206,0,0,0.02213,4,0,frames/pendulum/fusion.svg
+227,灵摆,同调透明框,edge,233,235,94,364,1206,1206,0,0,0.0124,3,0,frames/pendulum/synchro.svg
+227,灵摆,同调透明框,skia,233,235,94,364,1206,1206,0,0,0.02186,4,0,frames/pendulum/synchro.svg
+228,灵摆,超量透明框,edge,234,235,94,364,1206,1206,0,0,0.01174,3,0,frames/pendulum/xyz.svg
+228,灵摆,超量透明框,skia,234,235,94,364,1206,1206,0,0,0.02297,4,0,frames/pendulum/xyz.svg
+238,第 2 期,通常透明框,edge,247,256,202,468,990,1100,0,0,0.0199,5,0,frames/series2/normal.svg
+238,第 2 期,通常透明框,skia,247,256,202,468,990,1100,0,0,0.03842,7,0,frames/series2/normal.svg
+239,第 2 期,效果透明框,edge,248,256,202,468,990,1100,0,0,0.02039,4,0,frames/series2/effect.svg
+239,第 2 期,效果透明框,skia,248,256,202,468,990,1100,0,0,0.03572,7,0,frames/series2/effect.svg
+240,第 2 期,仪式透明框,edge,249,256,202,468,990,1100,0,0,0.02,6,0,frames/series2/ritual.svg
+240,第 2 期,仪式透明框,skia,249,256,202,468,990,1100,0,0,0.03663,8,0,frames/series2/ritual.svg
+241,第 2 期,融合透明框,edge,250,256,202,468,990,1100,0,0,0.01931,6,0,frames/series2/fusion.svg
+241,第 2 期,融合透明框,skia,250,256,202,468,990,1100,0,0,0.04011,8,0,frames/series2/fusion.svg
+242,第 2 期,天空龙透明框,edge,251,256,202,468,990,1100,0,0,0.02111,5,0,frames/series2/sky-dragon.svg
+242,第 2 期,天空龙透明框,skia,251,256,202,468,990,1100,0,0,0.03212,7,0,frames/series2/sky-dragon.svg
+243,第 2 期,巨神兵透明框,edge,252,256,202,468,990,1100,0,0,0.02078,5,0,frames/series2/tormentor.svg
+243,第 2 期,巨神兵透明框,skia,252,256,202,468,990,1100,0,0,0.03149,7,0,frames/series2/tormentor.svg
+244,第 2 期,翼神龙透明框,edge,253,256,202,468,990,1100,0,0,0.02004,5,0,frames/series2/winged-dragon.svg
+244,第 2 期,翼神龙透明框,skia,253,256,202,468,990,1100,0,0,0.03856,7,0,frames/series2/winged-dragon.svg
+245,第 2 期,魔法透明框,edge,254,256,202,468,990,1100,0,0,0.02206,5,0,frames/series2/spell.svg
+245,第 2 期,魔法透明框,skia,254,256,202,468,990,1100,0,0,0.02591,5,0,frames/series2/spell.svg
+246,第 2 期,陷阱透明框,edge,255,256,202,468,990,1100,0,0,0.02027,5,0,frames/series2/trap.svg
+246,第 2 期,陷阱透明框,skia,255,256,202,468,990,1100,0,0,0.03544,7,0,frames/series2/trap.svg
+300,Rush Duel,通常透明框,edge,306,312,70,200,1254,1260,0,0,0.00348,5,0,frames/rush/normal.svg
+300,Rush Duel,通常透明框,skia,306,312,70,200,1254,1260,0,0,0.00084,3,0,frames/rush/normal.svg
+301,Rush Duel,效果透明框,edge,307,313,70,200,1254,1260,0,0,0.00346,5,0,frames/rush/effect.svg
+301,Rush Duel,效果透明框,skia,307,313,70,200,1254,1260,0,0,0.0009,2,0,frames/rush/effect.svg
+302,Rush Duel,仪式透明框,edge,308,314,70,200,1254,1260,0,0,0.00354,5,0,frames/rush/ritual.svg
+302,Rush Duel,仪式透明框,skia,308,314,70,200,1254,1260,0,0,0.00091,2,0,frames/rush/ritual.svg
+303,Rush Duel,融合透明框,edge,309,315,70,200,1254,1260,0,0,0.00282,5,0,frames/rush/fusion.svg
+303,Rush Duel,融合透明框,skia,309,315,70,200,1254,1260,0,0,0.00091,2,0,frames/rush/fusion.svg
+304,Rush Duel,魔法透明框,edge,310,316,70,200,1254,1260,0,0,0.00351,5,0,frames/rush/spell.svg
+304,Rush Duel,魔法透明框,skia,310,316,70,200,1254,1260,0,0,0.00111,2,0,frames/rush/spell.svg
+305,Rush Duel,陷阱透明框,edge,311,317,70,200,1254,1260,0,0,0.00452,5,0,frames/rush/trap.svg
+305,Rush Duel,陷阱透明框,skia,311,317,70,200,1254,1260,0,0,0.00094,2,0,frames/rush/trap.svg
+414,场地中心卡,经典场地中心卡 · 简中,edge,415,433,90,86,1308,1907,0,0,0,0,0,frames/field-center/standard.svg
+414,场地中心卡,经典场地中心卡 · 简中,skia,415,433,90,86,1308,1907,0,0,0,0,0,frames/field-center/standard.svg

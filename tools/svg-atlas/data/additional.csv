@@ -1,0 +1,252 @@
+﻿索引,分类,系列,名称,x,y,宽,高,viewBox,路径
+1,整框,现代 OCG,通常透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/modern/normal.svg
+2,整框,现代 OCG,效果透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/modern/effect.svg
+3,整框,现代 OCG,仪式透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/modern/ritual.svg
+4,整框,现代 OCG,融合透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/modern/fusion.svg
+5,整框,现代 OCG,同调透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/modern/synchro.svg
+6,整框,现代 OCG,超量透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/modern/xyz.svg
+7,整框,现代 OCG,连接透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/modern/link.svg
+8,整框,现代 OCG,衍生物透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/modern/token.svg
+9,整框,现代 OCG,魔法透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/modern/spell.svg
+10,整框,现代 OCG,陷阱透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/modern/trap.svg
+23,属性球,现代 OCG,地属性 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",extras/attributes/TC/earth.svg
+29,属性球,现代 OCG,水属性 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",extras/attributes/TC/water.svg
+35,属性球,现代 OCG,炎属性 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",extras/attributes/TC/fire.svg
+41,属性球,现代 OCG,风属性 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",extras/attributes/TC/wind.svg
+47,属性球,现代 OCG,光属性 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",extras/attributes/TC/light.svg
+53,属性球,现代 OCG,暗属性 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",extras/attributes/TC/dark.svg
+57,属性球,现代 OCG,暗属性 · 德文,1142,95,176,128,"-24.0, 0.0, 176.0, 128.0",extras/attributes/DE/dark.svg
+60,属性球,现代 OCG,神属性 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",extras/attributes/TC/divine.svg
+66,属性球,现代 OCG,魔属性 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",extras/attributes/TC/spell.svg
+72,属性球,现代 OCG,陷属性 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",extras/attributes/TC/trap.svg
+119,分层部件,现代 OCG,四周外框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",layers/modern/border.svg
+120,分层部件,现代 OCG,底纸倒角,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",layers/modern/paper-bevel.svg
+121,分层部件,现代 OCG,标题框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",layers/modern/title.svg
+122,分层部件,现代 OCG,说明栏边条,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",layers/modern/rails.svg
+123,分层部件,现代 OCG,超量星空,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",layers/modern/xyz-stars.svg
+124,分层部件,现代 OCG,连接六边网纹,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",layers/modern/link-mesh.svg
+125,分层部件,现代 OCG,地球面,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/faces/earth.svg
+126,分层部件,现代 OCG,水球面,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/faces/water.svg
+127,分层部件,现代 OCG,炎球面,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/faces/fire.svg
+128,分层部件,现代 OCG,风球面,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/faces/wind.svg
+129,分层部件,现代 OCG,金色球面,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/faces/gold.svg
+130,分层部件,现代 OCG,暗球面,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/faces/dark.svg
+131,分层部件,现代 OCG,魔球面,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/faces/spell.svg
+132,分层部件,现代 OCG,陷球面,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/faces/trap.svg
+133,分层部件,现代 OCG,地主字 · 简中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/SC/earth.svg
+134,分层部件,现代 OCG,地主字 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/TC/earth.svg
+135,分层部件,现代 OCG,地主字 · 日文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/JP/earth.svg
+136,分层部件,现代 OCG,地主字 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/EN/earth.svg
+137,分层部件,现代 OCG,地主字 · 星光体,1164,95,132,128,"0.0, 0.0, 132.0, 128.0",layers/modern/letters/ASTRAL/earth.svg
+138,分层部件,现代 OCG,水主字 · 简中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/SC/water.svg
+139,分层部件,现代 OCG,水主字 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/TC/water.svg
+140,分层部件,现代 OCG,水主字 · 日文,1166,94,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/JP/water.svg
+141,分层部件,现代 OCG,水主字 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/EN/water.svg
+142,分层部件,现代 OCG,水主字 · 星光体,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/ASTRAL/water.svg
+143,分层部件,现代 OCG,炎主字 · 简中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/SC/fire.svg
+144,分层部件,现代 OCG,炎主字 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/TC/fire.svg
+145,分层部件,现代 OCG,炎主字 · 日文,1167,94,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/JP/fire.svg
+146,分层部件,现代 OCG,炎主字 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/EN/fire.svg
+147,分层部件,现代 OCG,炎主字 · 星光体,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/ASTRAL/fire.svg
+148,分层部件,现代 OCG,风主字 · 简中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/SC/wind.svg
+149,分层部件,现代 OCG,风主字 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/TC/wind.svg
+150,分层部件,现代 OCG,风主字 · 日文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/JP/wind.svg
+151,分层部件,现代 OCG,风主字 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/EN/wind.svg
+152,分层部件,现代 OCG,风主字 · 星光体,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/ASTRAL/wind.svg
+153,分层部件,现代 OCG,光主字 · 简中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/SC/light.svg
+154,分层部件,现代 OCG,光主字 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/TC/light.svg
+155,分层部件,现代 OCG,光主字 · 日文,1167,96,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/JP/light.svg
+156,分层部件,现代 OCG,光主字 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/EN/light.svg
+157,分层部件,现代 OCG,光主字 · 星光体,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/ASTRAL/light.svg
+158,分层部件,现代 OCG,暗主字 · 简中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/SC/dark.svg
+159,分层部件,现代 OCG,暗主字 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/TC/dark.svg
+160,分层部件,现代 OCG,暗主字 · 日文,1166,94,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/JP/dark.svg
+161,分层部件,现代 OCG,暗主字 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/EN/dark.svg
+162,分层部件,现代 OCG,暗主字 · 德文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/DE/dark.svg
+163,分层部件,现代 OCG,暗主字 · 星光体,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/ASTRAL/dark.svg
+164,分层部件,现代 OCG,神主字 · 简中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/SC/divine.svg
+165,分层部件,现代 OCG,神主字 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/TC/divine.svg
+166,分层部件,现代 OCG,神主字 · 日文,1169,94,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/JP/divine.svg
+167,分层部件,现代 OCG,神主字 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/EN/divine.svg
+168,分层部件,现代 OCG,神主字 · 星光体,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/ASTRAL/divine.svg
+169,分层部件,现代 OCG,魔主字 · 简中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/SC/spell.svg
+170,分层部件,现代 OCG,魔主字 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/TC/spell.svg
+171,分层部件,现代 OCG,魔主字 · 日文,1166,96,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/JP/spell.svg
+172,分层部件,现代 OCG,魔主字 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/EN/spell.svg
+173,分层部件,现代 OCG,魔主字 · 星光体,1163,95,134,128,"0.0, 0.0, 134.0, 128.0",layers/modern/letters/ASTRAL/spell.svg
+174,分层部件,现代 OCG,陷主字 · 简中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/SC/trap.svg
+175,分层部件,现代 OCG,陷主字 · 繁中,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/TC/trap.svg
+176,分层部件,现代 OCG,陷主字 · 日文,1169,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/JP/trap.svg
+177,分层部件,现代 OCG,陷主字 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/letters/EN/trap.svg
+178,分层部件,现代 OCG,陷主字 · 星光体,1158,95,144,128,"0.0, 0.0, 144.0, 128.0",layers/modern/letters/ASTRAL/trap.svg
+179,分层部件,现代 OCG,地上标 · 日文,1165,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/JP/earth.svg
+180,分层部件,现代 OCG,地上标 · 韩文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/KR/earth.svg
+181,分层部件,现代 OCG,地上标 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/EN/earth.svg
+182,分层部件,现代 OCG,水上标 · 日文,1166,94,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/JP/water.svg
+183,分层部件,现代 OCG,水上标 · 韩文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/KR/water.svg
+184,分层部件,现代 OCG,水上标 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/EN/water.svg
+185,分层部件,现代 OCG,炎上标 · 日文,1167,94,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/JP/fire.svg
+186,分层部件,现代 OCG,炎上标 · 韩文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/KR/fire.svg
+187,分层部件,现代 OCG,炎上标 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/EN/fire.svg
+188,分层部件,现代 OCG,风上标 · 日文,1167,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/JP/wind.svg
+189,分层部件,现代 OCG,风上标 · 韩文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/KR/wind.svg
+190,分层部件,现代 OCG,风上标 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/EN/wind.svg
+191,分层部件,现代 OCG,光上标 · 日文,1167,96,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/JP/light.svg
+192,分层部件,现代 OCG,光上标 · 韩文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/KR/light.svg
+193,分层部件,现代 OCG,光上标 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/EN/light.svg
+194,分层部件,现代 OCG,暗上标 · 日文,1166,94,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/JP/dark.svg
+195,分层部件,现代 OCG,暗上标 · 韩文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/KR/dark.svg
+196,分层部件,现代 OCG,暗上标 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/EN/dark.svg
+197,分层部件,现代 OCG,暗上标 · 德文,1142,95,176,128,"-24.0, 0.0, 176.0, 128.0",layers/modern/labels/DE/dark.svg
+198,分层部件,现代 OCG,神上标 · 日文,1168,93,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/JP/divine.svg
+199,分层部件,现代 OCG,神上标 · 韩文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/KR/divine.svg
+200,分层部件,现代 OCG,神上标 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/EN/divine.svg
+201,分层部件,现代 OCG,魔上标 · 日文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/JP/spell.svg
+202,分层部件,现代 OCG,魔上标 · 韩文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/KR/spell.svg
+203,分层部件,现代 OCG,魔上标 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/EN/spell.svg
+204,分层部件,现代 OCG,陷上标 · 日文,1169,94,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/JP/trap.svg
+205,分层部件,现代 OCG,陷上标 · 韩文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/KR/trap.svg
+206,分层部件,现代 OCG,陷上标 · 英文,1166,95,128,128,"0.0, 0.0, 128.0, 128.0",layers/modern/labels/EN/trap.svg
+207,分层部件,现代 OCG,等级 · 圆面,1160,247,88,88,"0.0, 0.0, 88.0, 88.0",layers/modern/stars/level-disk.svg
+208,分层部件,现代 OCG,等级 · 金星,1160,247,88,88,"0.0, 0.0, 88.0, 88.0",layers/modern/stars/level-star.svg
+209,分层部件,现代 OCG,阶级 · 圆面,146,247,88,88,"0.0, 0.0, 88.0, 88.0",layers/modern/stars/rank-disk.svg
+210,分层部件,现代 OCG,阶级 · 金星,146,247,88,88,"0.0, 0.0, 88.0, 88.0",layers/modern/stars/rank-star.svg
+211,分层部件,现代 OCG,永续 · 石纹底,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/continuous-base.svg
+212,分层部件,现代 OCG,永续 · 银环与符号,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/continuous-mark.svg
+213,分层部件,现代 OCG,装备 · 石纹底,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/equip-base.svg
+214,分层部件,现代 OCG,装备 · 银环与符号,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/equip-mark.svg
+215,分层部件,现代 OCG,场地 · 石纹底,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/field-base.svg
+216,分层部件,现代 OCG,场地 · 银环与符号,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/field-mark.svg
+217,分层部件,现代 OCG,速攻 · 石纹底,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/quick-play-base.svg
+218,分层部件,现代 OCG,速攻 · 银环与符号,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/quick-play-mark.svg
+219,分层部件,现代 OCG,仪式 · 石纹底,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/ritual-base.svg
+220,分层部件,现代 OCG,仪式 · 银环与符号,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/ritual-mark.svg
+221,分层部件,现代 OCG,反击 · 石纹底,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/counter-base.svg
+222,分层部件,现代 OCG,反击 · 银环与符号,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/counter-mark.svg
+223,整框,灵摆,通常透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/pendulum/normal.svg
+224,整框,灵摆,效果透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/pendulum/effect.svg
+225,整框,灵摆,仪式透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/pendulum/ritual.svg
+226,整框,灵摆,融合透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/pendulum/fusion.svg
+227,整框,灵摆,同调透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/pendulum/synchro.svg
+228,整框,灵摆,超量透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/pendulum/xyz.svg
+236,分层部件,灵摆,蓝刻度宝石,99,1320,90,70,"0.0, 0.0, 90.0, 70.0",layers/pendulum/blue.svg
+237,分层部件,灵摆,红刻度宝石,1205,1320,90,70,"0.0, 0.0, 90.0, 70.0",layers/pendulum/red.svg
+238,整框,第 2 期,通常透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/series2/normal.svg
+239,整框,第 2 期,效果透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/series2/effect.svg
+240,整框,第 2 期,仪式透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/series2/ritual.svg
+241,整框,第 2 期,融合透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/series2/fusion.svg
+242,整框,第 2 期,天空龙透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/series2/sky-dragon.svg
+243,整框,第 2 期,巨神兵透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/series2/tormentor.svg
+244,整框,第 2 期,翼神龙透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/series2/winged-dragon.svg
+245,整框,第 2 期,魔法透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/series2/spell.svg
+246,整框,第 2 期,陷阱透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/series2/trap.svg
+278,分层部件,第 2 期,标题框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",layers/series2/title.svg
+279,分层部件,第 2 期,说明栏边条,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",layers/series2/rails.svg
+280,分层部件,第 2 期,魔陷宽边条,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",layers/series2/rails-full.svg
+281,分层部件,第 2 期,攻守框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",layers/series2/stats.svg
+282,分层部件,第 2 期,地主字,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/letters/earth.svg
+283,分层部件,第 2 期,水主字,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/letters/water.svg
+284,分层部件,第 2 期,炎主字,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/letters/fire.svg
+285,分层部件,第 2 期,风主字,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/letters/wind.svg
+286,分层部件,第 2 期,光主字,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/letters/light.svg
+287,分层部件,第 2 期,暗主字,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/letters/dark.svg
+288,分层部件,第 2 期,神主字,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/letters/divine.svg
+289,分层部件,第 2 期,魔主字,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/letters/spell.svg
+290,分层部件,第 2 期,陷主字,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/letters/trap.svg
+291,分层部件,第 2 期,地上标,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/labels/earth.svg
+292,分层部件,第 2 期,水上标,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/labels/water.svg
+293,分层部件,第 2 期,炎上标,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/labels/fire.svg
+294,分层部件,第 2 期,风上标,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/labels/wind.svg
+295,分层部件,第 2 期,光上标,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/labels/light.svg
+296,分层部件,第 2 期,暗上标,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/labels/dark.svg
+297,分层部件,第 2 期,神上标,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/labels/divine.svg
+298,分层部件,第 2 期,魔上标,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/labels/spell.svg
+299,分层部件,第 2 期,陷上标,1121,128,137,137,"0.0, 0.0, 137.0, 137.0",layers/series2/labels/trap.svg
+300,整框,Rush Duel,通常透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/rush/normal.svg
+301,整框,Rush Duel,效果透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/rush/effect.svg
+302,整框,Rush Duel,仪式透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/rush/ritual.svg
+303,整框,Rush Duel,融合透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/rush/fusion.svg
+304,整框,Rush Duel,魔法透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/rush/spell.svg
+305,整框,Rush Duel,陷阱透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/rush/trap.svg
+337,等级与阶级,Rush Duel,1 星盾牌,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",extras/levels/1.svg
+338,等级与阶级,Rush Duel,2 星盾牌,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",extras/levels/2.svg
+339,等级与阶级,Rush Duel,3 星盾牌,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",extras/levels/3.svg
+340,等级与阶级,Rush Duel,4 星盾牌,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",extras/levels/4.svg
+341,等级与阶级,Rush Duel,5 星盾牌,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",extras/levels/5.svg
+342,等级与阶级,Rush Duel,6 星盾牌,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",extras/levels/6.svg
+343,等级与阶级,Rush Duel,7 星盾牌,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",extras/levels/7.svg
+344,等级与阶级,Rush Duel,8 星盾牌,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",extras/levels/8.svg
+345,等级与阶级,Rush Duel,9 星盾牌,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",extras/levels/9.svg
+346,等级与阶级,Rush Duel,10 星盾牌,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",extras/levels/10.svg
+347,等级与阶级,Rush Duel,11 星盾牌,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",extras/levels/11.svg
+348,等级与阶级,Rush Duel,12 星盾牌,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",extras/levels/12.svg
+349,等级与阶级,Rush Duel,13 星盾牌,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",extras/levels/13.svg
+364,分层部件,Rush Duel,地球面,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/faces/earth.svg
+365,分层部件,Rush Duel,水球面,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/faces/water.svg
+366,分层部件,Rush Duel,炎球面,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/faces/fire.svg
+367,分层部件,Rush Duel,风球面,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/faces/wind.svg
+368,分层部件,Rush Duel,光球面,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/faces/light.svg
+369,分层部件,Rush Duel,暗球面,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/faces/dark.svg
+370,分层部件,Rush Duel,神球面,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/faces/divine.svg
+371,分层部件,Rush Duel,魔球面,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/faces/spell.svg
+372,分层部件,Rush Duel,陷球面,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/faces/trap.svg
+373,分层部件,Rush Duel,地主字,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/letters/earth.svg
+374,分层部件,Rush Duel,水主字,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/letters/water.svg
+375,分层部件,Rush Duel,炎主字,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/letters/fire.svg
+376,分层部件,Rush Duel,风主字,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/letters/wind.svg
+377,分层部件,Rush Duel,光主字,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/letters/light.svg
+378,分层部件,Rush Duel,暗主字,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/letters/dark.svg
+379,分层部件,Rush Duel,神主字,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/letters/divine.svg
+380,分层部件,Rush Duel,魔主字,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/letters/spell.svg
+381,分层部件,Rush Duel,陷主字,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/letters/trap.svg
+382,分层部件,Rush Duel,地上标,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/labels/earth.svg
+383,分层部件,Rush Duel,水上标,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/labels/water.svg
+384,分层部件,Rush Duel,炎上标,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/labels/fire.svg
+385,分层部件,Rush Duel,风上标,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/labels/wind.svg
+386,分层部件,Rush Duel,光上标,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/labels/light.svg
+387,分层部件,Rush Duel,暗上标,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/labels/dark.svg
+388,分层部件,Rush Duel,神上标,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/labels/divine.svg
+389,分层部件,Rush Duel,魔上标,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/labels/spell.svg
+390,分层部件,Rush Duel,陷上标,1138,69,186,186,"0.0, 0.0, 186.0, 186.0",layers/rush/labels/trap.svg
+391,分层部件,Rush Duel,等级数字 1,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/1.svg
+392,分层部件,Rush Duel,等级数字 2,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/2.svg
+393,分层部件,Rush Duel,等级数字 3,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/3.svg
+394,分层部件,Rush Duel,等级数字 4,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/4.svg
+395,分层部件,Rush Duel,等级数字 5,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/5.svg
+396,分层部件,Rush Duel,等级数字 6,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/6.svg
+397,分层部件,Rush Duel,等级数字 7,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/7.svg
+398,分层部件,Rush Duel,等级数字 8,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/8.svg
+399,分层部件,Rush Duel,等级数字 9,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/9.svg
+400,分层部件,Rush Duel,等级数字 10,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/10.svg
+401,分层部件,Rush Duel,等级数字 11,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/11.svg
+402,分层部件,Rush Duel,等级数字 12,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/12.svg
+403,分层部件,Rush Duel,等级数字 13,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/13.svg
+404,分层部件,Rush Duel,底部字标,541,1937,312,38,"0.0, 0.0, 312.0, 38.0",layers/rush/wordmark.svg
+414,整框,场地中心卡,经典场地中心卡 · 简中,0,0,1488,2079,"0, 0, 1488, 2079",frames/field-center/standard.svg
+416,底纸,场地中心卡,古埃及蓝,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-egypt-blue.svg
+417,底纸,场地中心卡,古埃及紫,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-egypt-purple.svg
+418,底纸,场地中心卡,古埃及粉,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-egypt-pink.svg
+419,底纸,场地中心卡,古埃及红,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-egypt-red.svg
+420,底纸,场地中心卡,古埃及黄,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-egypt-yellow.svg
+421,底纸,场地中心卡,古埃及橙,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-egypt-orange.svg
+422,底纸,场地中心卡,古埃及黑,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-egypt-black.svg
+423,底纸,场地中心卡,线条紫,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-line-purple.svg
+424,底纸,场地中心卡,线条青柠绿,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-line-lime.svg
+425,底纸,场地中心卡,线条翡翠绿,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-line-emerald.svg
+426,底纸,场地中心卡,线条湖蓝,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-line-lake-blue.svg
+427,底纸,场地中心卡,线条宝蓝,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-line-royal-blue.svg
+428,底纸,场地中心卡,线条黄,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-line-yellow.svg
+429,底纸,场地中心卡,线条红,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-line-red.svg
+430,底纸,场地中心卡,线条玫红,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-line-fuchsia.svg
+431,底纸,场地中心卡,线条西瓜粉,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-line-watermelon.svg
+432,底纸,场地中心卡,线条黑,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-line-black.svg
+433,插画框,场地中心卡,经典金框 · 简中,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-mask-sc.svg
+434,插画框,场地中心卡,经典金框 · 繁中,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-mask-tc.svg
+435,插画框,场地中心卡,经典金框 · 日文,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-mask-jp.svg
+438,卡背,场地中心卡,经典卡背 · 20 周年版,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-back-20th.svg
+439,分层部件,场地中心卡,经典场地区域,0,0,1488,2079,"0, 0, 1488, 2079",layers/field-center/zones.svg
+440,分层部件,场地中心卡,古埃及碑文 · 纹样,0,0,1488,2079,"0, 0, 1488, 2079",layers/field-center/inscription.svg
+441,分层部件,场地中心卡,经典卡背 · 魔法阵,0,0,1488,2079,"0, 0, 1488, 2079",layers/field-center/medallion.svg
+442,分层部件,场地中心卡,经典卡背标志 · 普通版,0,0,1488,2079,"0, 0, 1488, 2079",layers/field-center/crest.svg
+443,分层部件,场地中心卡,经典卡背标志 · 20 周年版,0,0,1488,2079,"0, 0, 1488, 2079",layers/field-center/crest-20th.svg
+444,分层部件,场地中心卡,经典卡背金框,0,0,1488,2079,"0, 0, 1488, 2079",layers/field-center/frame-edge.svg

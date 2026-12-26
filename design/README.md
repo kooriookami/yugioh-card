@@ -49,6 +49,7 @@
 
 ## 维护与验证
 
+- [矢量素材图谱](../tools/svg-atlas/README.md)用于在本机对照原图、检查落版和拼装样例。用 `pnpm atlas` 打开，`pnpm atlas:check` 核对资源与配方。图谱独立于当前渲染库和发布包。
 - 设计文档只说明当前实现、设计依据和验证方法。按 [AGENTS.md](../AGENTS.md) 在代码变更时同步改写受影响的内容，核对源码入口、公式、示例和测试。版本变化见 [CHANGELOG.md](../CHANGELOG.md)，对外用法和迁移说明在[三语文档站](../docs/)维护。
 - 修改日文字体或排版参数后，按[字体维护与复测](jp-font-sidebearings.md#字体维护与复测)核对字形度量、样卡断点和注音位置。
 - 源码回归用 `pnpm test`，修改库后用 `pnpm build:lib`。浏览器资源时序按[受控验证步骤](card-ready.md#12-回归测试与浏览器验证)检查。修改文档后执行 `pnpm build` 和 `pnpm preview`。`design/` 由仓库直接展示，站点构建只覆盖 `docs/`，设计文档的相对链接需另行检查。

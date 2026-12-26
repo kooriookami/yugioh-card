@@ -1,0 +1,7 @@
+﻿扫描键,卡号,处理,宽,高,外环 x,外环 y,半径,圆周支持率,主字 Δx,主字 Δy,主字匹配度,注音 Δx,注音 Δy,注音匹配度,原 PNG 相关性,未调整 SVG 相关性,移动主字 SVG 相关性,来源页,扫描
+DP16-JP001,DP16-JP001,较早版式单列,1400,2071,1229.61,162.22,62.72,0.87,-2.041,0.787,0.899,-2.067,-0.192,0.865,0.8615,0.7448,0.1809,https://ocg-card.com/list/dp16/,https://ocg-card.com/img/card/ocg/dp16-jp001.jpg
+DP24-JP000,DP24-JP000,同版对照,1400,2055,1229.75,159.7,62.35,0.99,3.144,-0.78,0.853,2.312,-2.6,0.677,0.0276,0.5477,0.9453,https://ocg-card.com/list/dp24/,https://ocg-card.com/img/card/ocg/dp24-jp000.jpg
+IMPH-JPS01,IMPH-JPS01,同版对照,1400,2014,1230.91,159.26,62.9,0.95,3.905,-0.721,0.858,2.98,-2.351,0.841,-0.0106,0.4522,0.8948,https://ocg-card.com/list/imph/,https://ocg-card.com/img/card/ocg/imph-jps01.jpg
+IMPH-JPS01b,IMPH-JPS01,同版对照,1400,2022,1228.95,160.77,62.36,0.9,2.881,0.089,0.741,2.006,-1.37,0.617,0.0839,0.5168,0.7402,https://ocg-card.com/list/imph/,https://ocg-card.com/img/card/ocg/imph-jps01b.jpg
+IMPH-JPS02,IMPH-JPS02,同版对照,1399,2044,1231.22,158.57,62.78,0.98,4.036,-1.779,0.9,3.34,-3.095,0.773,-0.0687,0.336,0.8585,https://ocg-card.com/list/imph/,https://ocg-card.com/img/card/ocg/imph-jps02.jpg
+IMPH-JPS02b,IMPH-JPS02,同版对照,1400,2018,1229.4,159.42,62.14,0.96,3.274,-0.946,0.812,2.428,-2.24,0.597,0.0195,0.4353,0.8157,https://ocg-card.com/list/imph/,https://ocg-card.com/img/card/ocg/imph-jps02b.jpg
