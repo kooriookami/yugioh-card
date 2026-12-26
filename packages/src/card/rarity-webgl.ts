@@ -1,6 +1,6 @@
 import type { ICanvasContext2D } from '@leafer-ui/interface';
 import type { makeRainbowBase } from './rarity-light.ts';
-import type { Film } from './rarity-math.ts';
+import type { LightTable } from './rarity-math.ts';
 
 // 只在动画时加速最后的查色与混合。蒙版、切面和当前光向的颜色表与静态绘制共用。
 const vertex = `#version 300 es
@@ -23,14 +23,26 @@ uniform float baseStrength;
 uniform int hologramEntries;
 uniform bool embossed;
 uniform bool parallelFilm;
+uniform bool dualReflection;
 out vec4 outputColor;
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   p.y = textureSize(facets, 0).y - 1 - p.y;
   float opacity = texelFetch(coverage, p, 0).r;
   float lightness = embossed ? texelFetch(tone, p, 0).r : 0.0;
-  int i = int(texelFetch(facets, p, 0).r);
+  uint pairIndex = texelFetch(facets, p, 0).r;
   int w = textureSize(palette, 0).x;
+  if (dualReflection) {
+    int a = int(pairIndex & 65535u), b = int(pairIndex >> 16u);
+    vec4 paper = texelFetch(detail, p, 0);
+    vec3 light = texelFetch(palette, ivec2(a % w, a / w), 0).rgb * (2. * lightness)
+               + texelFetch(palette, ivec2(b % w, b / w), 0).rgb * (4. * paper.a);
+    float ink = 1. - .18 * max(light.r, max(light.g, light.b));
+    vec3 reflected = paper.rgb * ink + light * (231. / 255. - .31 * paper.rgb);
+    outputColor = vec4(clamp(reflected, 0., 1.) * opacity, opacity);
+    return;
+  }
+  int i = int(pairIndex);
   ivec2 cell = ivec2(i % w, i / w);
   vec4 color = texelFetch(palette, cell, 0);
   if (lightness > 0.0 && i >= hologramEntries) {
@@ -89,6 +101,7 @@ function setup(width: number, height: number) {
     hologramEntries: gl.getUniformLocation(program, 'hologramEntries'),
     embossed: gl.getUniformLocation(program, 'embossed'),
     parallelFilm: gl.getUniformLocation(program, 'parallelFilm'),
+    dualReflection: gl.getUniformLocation(program, 'dualReflection'),
     baseFacets: gl.getUniformLocation(program, 'baseFacets'),
     basePalette: gl.getUniformLocation(program, 'basePalette'),
     baseStrength: gl.getUniformLocation(program, 'baseStrength'),
@@ -99,15 +112,15 @@ function setup(width: number, height: number) {
 let shared: ReturnType<typeof setup> | undefined;
 
 export function createProjector(width: number, height: number, map: Uint32Array, coverage: Uint8ClampedArray,
-  tone: Uint8ClampedArray | null, detail: Uint8ClampedArray | undefined, film: Film, base: ReturnType<typeof makeRainbowBase> | null) {
+  tone: Uint8ClampedArray | null, detail: Uint8ClampedArray | undefined, film: LightTable, base: ReturnType<typeof makeRainbowBase> | null) {
   if (shared === undefined) shared = setup(width, height);
   if (!shared) return null;
-  const { view, gl, hologramEntries, embossed, parallelFilm, baseFacets, basePalette, baseStrength, limit } = shared;
+  const { view, gl, hologramEntries, embossed, parallelFilm, dualReflection, baseFacets, basePalette, baseStrength, limit } = shared;
   if (view.width !== width || view.height !== height || gl.isContextLost()) return null;
   const inputs = [map, coverage, tone, detail ?? null, film];
   if (base) inputs.push(base.map, base.film);
-  const rows = (f: Film) => f.table.length / (4 * f.columns);
-  const fits = (f: Film) => f.columns <= limit && rows(f) <= limit;
+  const rows = (f: LightTable) => f.table.length / (4 * f.columns);
+  const fits = (f: LightTable) => f.columns <= limit && rows(f) <= limit;
   if (!fits(film) || (base && !fits(base.film))) return null;
   const textures: WebGLTexture[] = [];
   function bind(i: number) {
@@ -148,6 +161,7 @@ export function createProjector(width: number, height: number, map: Uint32Array,
       gl.uniform1i(hologramEntries, film.hologramEntries ?? 0);
       gl.uniform1i(embossed, tone ? 1 : 0);
       gl.uniform1i(parallelFilm, detail && !tone ? 1 : 0);
+      gl.uniform1i(dualReflection, film.dualReflection ? 1 : 0);
       // 单膜复用已有的同类型采样器，不分配额外纹理。
       gl.uniform1i(baseFacets, base ? 5 : 0);
       gl.uniform1i(basePalette, base ? 6 : 4);

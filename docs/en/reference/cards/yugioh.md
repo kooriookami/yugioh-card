@@ -60,7 +60,7 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `password` | `string` | `''` | Card password. A string preserves leading zeros |
 | `copyrightLanguage` | `enum` | `''` | `''` Hide the copyright mark, `sc` Simplified Chinese, `jp` Japanese, `en` English |
 | `cornerMark` | `enum` | `''` | `''` No mark, `laser1` Hologram pattern 1, `laser2` Hologram pattern 2, `laser3` Hologram pattern 3, `laser4` Solid-color mark |
-| `rarity` | `enum` | `''` | `''` Default finish, `npr` Normal Parallel, `dt-dot` DT Dots, `dt-shard` DT Shards, `dt-square` DT Squares, `sr` Super Rare, `ur` Ultra Rare, `gr` Gold Rare, `hr` Holographic Rare, `ser` Secret Rare, `gser` Gold Secret Rare, `pser` Prismatic Secret Rare |
+| `rarity` | `enum` | `''` | `''` Default finish, `npr` Normal Parallel, `dt-dot` DT Dots, `dt-shard` DT Shards, `dt-square` DT Squares, `sr` Super Rare, `ur` Ultra Rare, `utr` Ultimate Rare, `cr` Collector’s Rare, `gr` Gold Rare, `hr` Holographic Rare, `ser` Secret Rare, `gser` Gold Secret Rare, `pser` Prismatic Secret Rare |
 | `show20thAnniversaryMark` | `boolean` | `false` | Show the 20th anniversary mark |
 | `roundCorners` | `boolean` | `true` | Round the corners |
 | `renderScale` | `number` | `1` | Scale relative to native dimensions |
@@ -69,11 +69,21 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 
 The rainbow film on `sr` covers only the visible artwork, attribute, Level and Rank stars, Spell/Trap icons, Pendulum diamonds and active Link Arrows. The name panel, card background, effect text and Pendulum Scale numbers keep their original colors.
 
-`ur` uses the same surface as `sr`. `gr` adds smooth gold frames to that finish. Changing `rarity` alone keeps the current name finish. For a typical Super Rare card, use `{ rarity: 'sr', nameFinish: '' }`. For a typical Ultra Rare card, use `{ rarity: 'ur', nameFinish: 'gold' }`.
+`ur` uses the same surface as `sr`. `gr` adds smooth gold frames to that finish. Updating only `rarity` with `setData()` keeps the current name finish. Selecting a rarity in the Playground applies the [recommended name finish](../index.md#rarity-pairings).
+
+### Ultimate Rare and Collector’s Rare {#relief}
+
+`utr` simulates the Series 13 Japanese Ultimate Rare finish. The card has a grainy embossed frame and glossy outer and artwork borders. The subject has a varnished sheen over a background of fine curved grooves. A band of light rotates across concentric rings on the attribute icon and Level or Rank stars.
+
+`cr` simulates the Japanese LIMIT OVER COLLECTION finish. A film of reflective shards covers the colored frame and icons. Fine parallel grooves run across each smaller facet of the outer border. In the artwork background, the grooves change direction from shard to shard.
+
+Both finishes estimate the subject’s outline from the artwork, so results vary by image. Reflections follow the contours of Spell/Trap icons. The adjacent text and ruby keep their original colors. Set the name finish separately with `nameFinish`.
 
 ### Parallel films {#parallel}
 
-`npr`, `ser`, `pser` and `gser` share a cross pattern with fine vertical lines in the horizontal bands of light. `npr` uses a single layer of this film across the whole card, including the text box. The three Duel Terminal patterns use staggered dots, irregular shards or hollow squares. `npr` and all three DT finishes keep the original frame. Stars and attributes reflect the film only.
+`npr`, `ser`, `pser` and `gser` share a cross pattern with fine vertical lines in the horizontal bands of light. The three Duel Terminal patterns use staggered dots, irregular shards or hollow squares.
+
+`npr` and all three DT finishes keep the original frame and cover the whole card with a single film. Reflections extend across names in plain ink, Spell/Trap labels and effect text. Stars and attributes reflect the film only. Foil names and the security mark sit above the film.
 
 `ser`, `pser` and `gser` layer the cross pattern over the `sr` rainbow film at 55% of its usual strength on visible artwork and symbols. Both layers follow the same light. `ser` covers only these areas and keeps the original frame.
 

@@ -59,4 +59,6 @@ Import `RushDuelCard` from `yugioh-card`. Pass card fields in the constructor's 
 | `roundCorners` | `boolean` | `true` | Round the corners |
 | `renderScale` | `number` | `1` | Scale relative to native dimensions |
 
+Selecting a rarity in the Playground applies the [recommended Rush Duel name finish](../index.md#rush-pairings). You can then adjust `nameFinish` independently.
+
 `pser` uses the same cross pattern as [Normal Parallel in Yu-Gi-Oh!](./yugioh.md#parallel) with a silver outer border. On visible artwork, the attribute and the Level badge, the `sr` rainbow film sits beneath the cross pattern at 55% of its usual strength. Reflections are softer in the text box and leave ATK, DEF and MAXIMUM ATK lettering clear.

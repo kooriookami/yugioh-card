@@ -66,11 +66,11 @@
                 :placeholder="labels.rarity"
                 :options="rarityOptions"
                 :aria-label="labels.rarity"
-                clearable
+                :clearable="finish.rarity !== 'n'"
                 value-on-clear=""
                 :teleported="false"
                 :disabled="!!jsonError"
-                @change="patchData({ rarity: $event })"
+                @change="patchData(rarityPatch($event))"
               />
               <ElSelect
                 class="finish-picker"
@@ -78,17 +78,17 @@
                 :placeholder="labels.finish"
                 :options="finishOptions"
                 :aria-label="labels.finish"
-                clearable
-                value-on-clear=""
+                :empty-values="[null, undefined]"
+                :clearable="!!finish.nameFinish"
                 :teleported="false"
                 :disabled="!!jsonError"
-                @change="patchData({ nameFinish: $event })"
+                @change="patchData({ nameFinish: $event ?? '' })"
               />
               <label class="light-control">
                 <ElSwitch
                   :model-value="finish.animateLight"
                   :aria-label="labels.animate"
-                  :disabled="!!jsonError || (!finish.nameFinish && !finish.rarity)"
+                  :disabled="!!jsonError || !finish.canAnimate"
                   @change="patchData({ animateLight: $event })"
                 />
                 <span>{{ labels.animate }}</span>
@@ -177,10 +177,10 @@ import 'element-plus/es/components/switch/style/css';
 import 'element-plus/theme-chalk/dark/css-vars.css';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, triggerRef } from 'vue';
 import * as CardConstructors from 'yugioh-card';
-import { ocgRarities, rushRarities } from 'yugioh-card/src/card/rarity-light';
 import JsonEditorVue from 'json-editor-vue';
 import { cardTypes, findExample } from '../assets/demo/examples.js';
 import { cardPlaygroundLabels } from './card-playground-labels.js';
+import { rarityChoices, rarityPatch, selectedRarity } from './card-playground-rarity.js';
 
 const props = defineProps({
   locale: { type: String, default: 'zh-CN' },
@@ -218,17 +218,17 @@ const previewScale = computed(() => {
 
 let resizeObserver;
 const cardInstance = shallowRef(null);
-const rarityOptions = computed(() => {
-  const type = selectedExample.value.type;
-  const modes = type === 'yugioh' ? ocgRarities : type === 'rush-duel' ? rushRarities : [];
-  return modes.map(value => ({ value, label: labels.value.rarities[value] }));
-});
+const rarityOptions = computed(() => rarityChoices(selectedExample.value.type)
+  .map(value => ({ value, label: labels.value.rarities[value] })));
 const finish = computed(() => {
   const data = cardInstance.value?.data;
   if (!data || !Object.hasOwn(data, 'nameFinish')) return null;
+  const nameFinish = CardConstructors.resolveNameFinish(data);
+  const rarity = selectedRarity(selectedExample.value.type, data.rarity, nameFinish);
   return {
-    rarity: rarityOptions.value.some(option => option.value === data.rarity) ? data.rarity : '',
-    nameFinish: CardConstructors.resolveNameFinish(data),
+    rarity,
+    nameFinish,
+    canAnimate: !!nameFinish || (!!rarity && rarity !== 'n'),
     animateLight: data.animateLight,
   };
 });

@@ -39,13 +39,17 @@ export function makeSpectrum(power: number, minimum = 0) {
   return (phase: number) => values[Math.floor(phase * values.length + .5) & (values.length - 1)];
 }
 
-export interface Film {
+export interface LightTable {
   table: Uint8ClampedArray;
   columns: number;
+  illuminate(progress: number): void;
+  dualReflection?: boolean;
   // 全息卡图占据表头，每个采样点使用三个相邻表项。金属框只取一项。
   hologramEntries?: number;
+}
+
+export interface Film extends LightTable {
   index(x: number, y: number, rim: boolean, slope: number): number;
-  illuminate(progress: number): void;
 }
 
 // CPU 的线性查色表同时是一张 WebGL 纹理。末行补齐。

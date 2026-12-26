@@ -6,7 +6,7 @@ import { parallel } from './rarity-parallel.ts';
 import { shards } from './rarity-shards.ts';
 
 /** 镭射膜的固定切面与入射光。距离以卡面设计坐标表示，时间以一次单向循环表示。 */
-export const ocgRarities = ['sr', 'ur', 'ser', 'pser', 'gr', 'gser', 'hr', 'npr', 'dt-dot', 'dt-shard', 'dt-square'] as const;
+export const ocgRarities = ['sr', 'ur', 'utr', 'cr', 'ser', 'pser', 'gr', 'gser', 'hr', 'npr', 'dt-dot', 'dt-shard', 'dt-square'] as const;
 export const rushRarities = ['sr', 'rr', 'pser'] as const;
 export type Rarity = typeof ocgRarities[number] | typeof rushRarities[number];
 
@@ -43,7 +43,7 @@ export function makeRainbowBase(width: number, height: number, strength: number)
   };
 }
 
-export function makeFilm(mode: Exclude<Rarity, 'dt-square'>, width: number, height: number,
+export function makeFilm(mode: Exclude<Rarity, 'dt-square' | 'utr' | 'cr'>, width: number, height: number,
   { pendulum = false, map }: { pendulum?: boolean; map?: Uint32Array } = {}): Film {
   const material = materialFor(mode);
   if (material?.film === 'cross') return parallel(width, height, material, pendulum);

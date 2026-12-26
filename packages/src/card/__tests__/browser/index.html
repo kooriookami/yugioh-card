@@ -146,7 +146,8 @@ async function start() {
     window.readyTest.coldFontFiles = Object.keys(counts).filter(file => file.endsWith('.woff2'));
     check(counts['yugioh/font/font-list.json'] === 1 && counts['yugioh/font/ygo-en-italic.woff2'] === 1 && window.readyTest.coldFontFiles.every(file => counts[file] === 1), '并发卡片共用真实字体请求');
     check(!counts['yugioh/font/ygo-kr.woff2'] && !counts['yugioh/font/ygo-jp.woff2'] && !counts['yugioh/font/ygo-sc.woff2'], '英文首屏只请求当前卡片使用的字体');
-    const namePixels = () => document.querySelector('#b canvas').getContext('2d').getImageData(20, 18, 210, 32).data;
+    // 星星顶边在 (291 - 44) × 0.2 = 49.4，预览第 49 行已有星星的抗锯齿像素。
+    const namePixels = () => document.querySelector('#b canvas').getContext('2d').getImageData(20, 18, 210, 31).data;
     // 整卡缩至 0.2 倍时，浏览器全量绘制与局部重绘的色道舍入可能相差 1。
     const different = (left, right) => left.some((value, index) => Math.abs(value - right[index]) > 1);
     const staticName = namePixels(), surface = plate(), group = b.nameNode.group;
@@ -221,7 +222,7 @@ async function start() {
       probe.drawImage(layer.canvas.view, 406, 652, 120, 50, 120, 100, 120, 50);
       return probe.getImageData(0, 0, 240, 150).data;
     };
-    for (const rarity of ['gser', 'pser', 'ser', 'sr', 'ur', 'gr', 'npr', 'dt-dot', 'dt-shard', 'dt-square', 'hr']) {
+    for (const rarity of ['gser', 'pser', 'ser', 'sr', 'ur', 'utr', 'cr', 'gr', 'npr', 'dt-dot', 'dt-shard', 'dt-square', 'hr']) {
       b.setData({ rarity });
       await b.ready;
       const film = setRarity(b);
@@ -233,6 +234,10 @@ async function start() {
         check(!alphaAt(445, 128) && !alphaAt(360, 288) && !alphaAt(740, 1790)
           && alphaAt(559, 291) > 0 && alphaAt(640, 690) > 0 && alphaAt(24, 400) === (rarity === 'gr' ? 255 : 0),
           `${rarity} 动画中的彩虹膜只覆盖卡图和图标，金属框独立反光`);
+      }
+      if (rarity === 'utr' || rarity === 'cr') {
+        check(!alphaAt(740, 1790) && alphaAt(24, 400) > 0 && alphaAt(559, 291) > 0 && alphaAt(640, 690) > 0,
+          `${rarity} 外沿、星星和插画随光位反光，正文纸面保持原色`);
       }
       film.paint(.54, 1);
       check(different(reference, composite()) && alphaAt(0, 0) === 0, `${rarity} 光位改变像素并保留圆角`);
@@ -320,6 +325,14 @@ async function start() {
     check(a.spellTrapLabelNode.visible && a.nameNode.rubyList.length > 0, '切换语言、注音和魔陷布局后等待最终画面');
     const afterSwitch = await (await fetch(`${controlOrigin}/ready-test/counts`)).json();
     check(afterSwitch['yugioh/font/ygo-jp.woff2'] === 1 && b.leafer.imageReady, '切换到日文时按需加载，英文卡片保持可用');
+    a.setData({ rarity: 'npr' });
+    await a.ready;
+    const coating = a.leafer.children.find(node => node.tag === 'Canvas');
+    const labelArea = coating.context.getImageData(786, 232, 364, 100).data;
+    check(coating.zIndex > a.spellTrapLabelNode.zIndex && labelArea.every((value, i) => i % 4 !== 3 || value > 0),
+      '平爆表膜连续覆盖带图标的日文魔法卡标签与注音');
+    a.setData({ rarity: '' });
+    await a.ready;
     for (const [label, data, family, part] of [
       ['正文大小写', { text: 'WWWWWWiiiiii', fontFamily: 'READY-Body' }, 'ready-body', 'ruby'],
       ['注音大小写', { text: '[A(WWWWWWiiiiii)]', fontFamily: 'serif', rtFontFamily: 'READY-Ruby' }, 'ready-ruby', 'rt'],

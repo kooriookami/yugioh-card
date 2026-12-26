@@ -28,7 +28,7 @@ const geometry = title => title.flatItemList.map(({ ruby, rt }) => ({
 const layer = title => title.group.children.find(child => child.tag === 'Canvas');
 
 test('only an explicit foil finish selects a material, independently of rarity and name color', () => {
-  for (const rarity of ['', 'sr', 'npr', 'dt-dot', 'dt-shard', 'dt-square', 'hr', 'ur', 'gr', 'rr', 'ser', 'pser', 'gser']) {
+  for (const rarity of ['', 'sr', 'npr', 'dt-dot', 'dt-shard', 'dt-square', 'hr', 'ur', 'utr', 'cr', 'gr', 'rr', 'ser', 'pser', 'gser']) {
     assert.equal(resolveNameFinish({ rarity }), '');
     assert.equal(resolveNameFinish({ rarity, nameFinish: '', nameColor: '#123' }), '');
     assert.equal(resolveNameFinish({ rarity, nameFinish: 'silver-prism', nameColor: '#123' }), 'silver-prism');

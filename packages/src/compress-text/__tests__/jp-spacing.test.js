@@ -606,7 +606,7 @@ test('OCG separates Japanese title and optical effect spacing while Series 2 use
       assert.equal(text.rubyList.some(ruby => ruby.bodyRun), modern);
       close(text.rubyList[0].normalWidth, advance * text.fontSize);
     }
-    assert.equal(card.spellTrapLabelNode.children[2].rubyList.some(ruby => ruby.bodyRun), modern);
+    assert.equal(card.spellTrapLabelNode.children.at(-1).rubyList.some(ruby => ruby.bodyRun), modern);
     assert.match((await card.leafer.export('png', { screenshot: true })).data, /^data:image\/png;base64,/);
     if (modern) {
       card.setData({ language: 'en', name: 'Normal English', cardText: 'Normal English' });

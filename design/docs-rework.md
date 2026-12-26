@@ -18,7 +18,7 @@
 
 ## 一份数据怎样进入三个视图
 
-[examples.js](../src/assets/demo/examples.js) 中 `cardTypes[type]` 是库导出的构造器名，`cardExamples` 每项提供 `id`、`type` 和 `data`。`findExample` 对未知 ID 回退到第一项。排查卡种错误时先看 ID 是否拼错。三类正面示例省略 `nameFinish` 和光效字段，默认使用普通印色。编辑器根据实例数据判断是否提供材质控件，材质选择器直接读取实例的 `nameFinish`。清空选择时写回空字符串，切换或重置示例时恢复未选择状态。默认示例满足 `id === type`，缩略图脚本只选择这些条目。
+[examples.js](../src/assets/demo/examples.js) 中 `cardTypes[type]` 是库导出的构造器名，`cardExamples` 每项提供 `id`、`type` 和 `data`。`findExample` 对未知 ID 回退到第一项。排查卡种错误时先看 ID 是否拼错。三类正面示例省略 `nameFinish` 和光效字段，默认使用普通印色。编辑器根据实例数据判断是否提供材质控件。切换或重置示例时恢复示例的卡面和字面。默认示例满足 `id === type`，缩略图脚本只选择这些条目。
 
 | 示例键 | 示例数据 | 参数页与检查重点 |
 | --- | --- | --- |
@@ -45,13 +45,21 @@
 | 选择或重置示例 | `changeCard` 取消旧导出状态、销毁旧画布、重建卡片和编辑器状态 | 不让上一张卡的可选字段残留 |
 | 修改 JSON | `updateJson` 要求顶层是对象，排除 `null` 和数组，再调用 `setData` | 语法错误保留上一次预览。合法对象按补丁合并，删除一个键不会自动恢复默认值 |
 | 选择场地中心卡语言、底纹和背标 | `centerPickers` 从 [fieldCenterBackgrounds](../packages/src/field-center-card/index.ts) 生成外圈和中心选项。`patchData` 将选项写回 JSON，`fieldCenter` 按当前实例的数据刷新 | 正面显示语言，背面显示中心底纹和普通、20 周年标志。切回正面时保留语言和卡图。两面共用外圈选项 |
-| 选择材质或开关流光动画 | `patchData` 写回 JSON 并调用 `updateJson`。用 `resolveNameFinish` 和当前卡种的 `rarityOptions` 分别校验卡名和卡面。选项取自库的 [ocgRarities 与 rushRarities](../packages/src/card/rarity-light.ts)，名称来自[三语标签](../src/components/card-playground-labels.js) | 三类正面卡片可选择[卡名材质](name-finish.md)，现代 OCG 与超速决斗另有卡面选择器。有任意一种有效材质即可开启动画，无效 JSON 时禁用控件 |
+| 选择罕贵度 | [rarityChoices](../src/components/card-playground-rarity.js) 读取库的 [ocgRarities 与 rushRarities](../packages/src/card/rarity-light.ts)。`rarityPatch` 返回卡面与推荐卡名，`patchData` 一次写入 JSON 并调用 `updateJson` | 仅现代 OCG 与超速决斗显示该选择器。清除罕贵度时同时恢复空卡面和普通印色 |
+| 选择卡名材质或开关流光动画 | 单独更新 `nameFinish` 或 `animateLight`，用 `resolveNameFinish` 和 `selectedRarity` 回显实际字面与卡面 | 三类正面卡片都可手动选择卡名材质。任一层有反光即可开启动画，无效 JSON 时禁用控件 |
 | 适应窗口、100%、展开预览 | `ResizeObserver`、`previewScale` 和预览中心定位 | 只改变查看方式，不改 JSON 中的 `renderScale` |
 | 观察加载 | `trackReady` 同时检查实例、Promise 和销毁状态 | 上一轮结果不能关闭新一轮的加载提示 |
 | 导出 PNG | `exportImage` 等待当前 `ready`，再次检查实例和输入，调用 `leafer.export`。用请求身份清理按钮状态 | 等待或编码期间防止重复操作。切换和卸载后忽略旧任务，保留当前实例的真实报错 |
 
+### 罕贵度与卡名的搭配
+
+[常规搭配表](../docs/reference/index.md#rarity-pairings)只在用户操作罕贵度下拉框时应用。手动改卡名、编辑 JSON、载入示例和调用库的 `setData` 都不会重新套用推荐值。卡面和卡名同一次更新，不改变 `nameColor` 或流光开关。
+
+OCG 菜单的 `n` 和 `r` 是快捷选项。两者都写入 `rarity: ''`，分别搭配普通印色和银箔。空卡面配其他字面时不显示快捷选项。选择任一 DT 闪膜或在三种图案之间切换时，统一写入 `nameFinish: ''`，保留卡名文字和 `nameColor`。选定闪膜后可手动设置卡名材质。
+
 ## 修改时要一起核对什么
 
+- **新增罕贵度**。同步[搭配规则](../src/components/card-playground-rarity.js)、[三语标签](../src/components/card-playground-labels.js)和公共 API 的搭配表。运行[搭配测试](../src/components/__tests__/card-playground-rarity.test.js)，在 Playground 核对选择、手动覆盖、清空和切换卡种后的 JSON 与预览。
 - **新增字段**。对照[卡片类型和默认数据](compress-text-refactor.md)、[公共 API](../docs/reference/index.md) 和对应卡种的三语参数页。改变既有字段含义时同步[迁移说明](../docs/migration/index.md)，把转换规则放在调用方能够查到的地方。
 - **更换示例或影响默认卡面**。检查注册表、三语标签和缩略图。更新示例数据后运行 `node --experimental-strip-types tools/docs/generate-thumbnails.mjs`。单改说明文字无需重绘。
 - **新增站点页面**。三个语言目录保持相同的相对路径，更新导航和站内链接。`design/` 供维护者查阅，不参与 VitePress 导航。

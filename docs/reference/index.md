@@ -28,24 +28,24 @@
 
 ## 卡面罕贵度、卡名材质与流光 {#name-finish}
 
-游戏王、第 2 期和超速决斗共用 `NameFinishData`。示例卡默认使用普通印色。在 [Playground](../playground/) 选择箔面后，可开启流光动画观察反射。
+游戏王、第 2 期和超速决斗共用 `NameFinishData`。示例卡默认使用普通印色。可在 [Playground](../playground/) 试用[罕贵度与卡名材质搭配](#rarity-pairings)，开启流光动画观察反射。
 
 | `nameFinish` | 卡名字面 |
 | --- | --- |
 | `''` | 普通印色，沿用 `nameColor` 或卡框默认色 |
-| `silver` | 银箔，适合 R、HR |
-| `gold` | 金箔，适合 UR、UTR |
-| `silver-prism` | 银色碎光，适合 SER、PSER |
-| `gold-prism` | 金色碎光，适合 25 周年字面 |
-| `red-prism` | 红色碎光，适合 20 周年字面 |
+| `silver` | 银箔 |
+| `gold` | 金箔 |
+| `silver-prism` | 银色碎光 |
+| `gold-prism` | 金色碎光 |
+| `red-prism` | 红色碎光 |
 
 `nameFinish` 和卡面罕贵度 `rarity` 分开设置。选择箔面时，材质决定母字颜色并自动加深描边，注音颜色、字距与横压保持原样。清空材质会恢复 `nameColor`。两者都为空时，游戏王和第 2 期按卡框选择黑色或白色，超速决斗使用黑色。
 
 `NameFinish` 包含表中六个值。`resolveNameFinish(data)` 返回实际使用的材质，缺省或无效时返回空字符串。
 
-游戏王和超速决斗可以单独设置 `rarity`。例如，`pser` 让卡面呈现镜碎，`nameFinish: ''` 让卡名保持普通印色。清空 `rarity` 只移除卡面加工。卡面反光强度固定为 85%。镜碎使用银色碎纹外边。游戏王的[卡面加工](./cards/yugioh.md#parallel)中，平爆、银碎、镜碎和黄金碎闪共用十字闪膜，黄金和黄金碎闪共用金框底色。全息与浮雕效果根据平面卡图的明暗模拟。第 2 期仅支持卡名材质。
+游戏王和超速决斗可以单独设置 `rarity`。例如，`pser` 让卡面呈现镜碎，`nameFinish: ''` 让卡名保持普通印色。调用 `setData({ rarity: '' })` 只移除卡面加工。卡面反光强度固定为 85%。镜碎使用银色碎纹外边。游戏王的[卡面加工](./cards/yugioh.md#parallel)中，平爆、银碎、镜碎和黄金碎闪共用十字闪膜，黄金和黄金碎闪共用金框底色。全息与浮雕效果根据平面卡图的明暗模拟。第 2 期仅支持卡名材质。
 
-`animateLight` 是实验选项，默认为 `false`。在浏览器中开启后，主光每五秒向右下方扫过一次。银箔和金箔卡名保留静态底色与笔画内部的阴影，只有高光随卡面光线移动。属性图标、星星等跟随各罕贵度的卡图闪膜反光。银、金、红三种碎光卡名保留静态底色，切面随机闪烁，受光处的闪点更亮。只设置一项材质时，仅该层播放动画。动画跟随浏览器刷新，最高 120 帧/秒，掉帧不改变播放速度。关闭后恢复静态正面光。切换设置后照常等待 `card.ready`，后续动画帧共用同一个就绪周期。
+`animateLight` 是实验选项，默认为 `false`。在浏览器中开启后，主光每五秒向右下方扫过一次。银箔和金箔卡名保留静态底色与笔画内部的阴影，只有高光随卡面光线移动。属性球和星星与卡图共用光位，反光纹样随[卡面加工](./cards/yugioh.md#relief)变化。银、金、红三种碎光卡名保留静态底色，切面随机闪烁，受光处的闪点更亮。只设置一项材质时，仅该层播放动画。动画跟随浏览器刷新，最高 120 帧/秒，掉帧不改变播放速度。关闭后恢复静态正面光。切换设置后照常等待 `card.ready`，后续动画帧共用同一个就绪周期。
 
 ```ts
 import { resolveNameFinish } from 'yugioh-card';
@@ -59,6 +59,48 @@ await card.ready;
 ```
 
 浏览器导出的 PNG 是单帧。需要固定结果时先关闭动画。Node.js 始终按静态正面光渲染。销毁卡片会停止动画。
+
+### 罕贵度与卡名材质搭配 {#rarity-pairings}
+
+在 [Playground](../playground/) 的「卡面罕贵度」中选择一项，编辑器会将推荐的 `rarity` 和 `nameFinish` 一起写入 JSON。之后仍可手动调整卡名材质。清空罕贵度会同时移除卡面加工并恢复普通印色。直接编辑 JSON 或调用 `setData()` 时，两项各自独立。
+
+#### 游戏王 OCG {#ocg-pairings}
+
+下表参考日版实卡。平卡 N 和银字 R 是 Playground 的快捷选项，两者的 `rarity` 都是空字符串。收藏家 CR 用银箔近似实卡卡名的反光。
+
+| 罕贵度 | `rarity` | `nameFinish` | 卡名效果 |
+| --- | --- | --- | --- |
+| N 平卡 | `''` | `''` | 普通印色 |
+| R 银字 | `''` | `silver` | 银箔 |
+| NPR 平爆 | `npr` | `''` | 普通印色 |
+| SR 面闪 | `sr` | `''` | 普通印色 |
+| UR 金闪 | `ur` | `gold` | 金箔 |
+| UTR 立体 | `utr` | `gold` | 金箔 |
+| CR 收藏家 | `cr` | `silver` | 银箔 |
+| SER 银碎 | `ser` | `silver-prism` | 银色碎光 |
+| PSER 镜碎 | `pser` | `silver-prism` | 银色碎光 |
+| HR 全息 | `hr` | `silver-prism` | 银色碎光 |
+| GR 黄金 | `gr` | `gold-prism` | 金色碎光 |
+| GSER 黄金碎闪 | `gser` | `gold-prism` | 金色碎光 |
+
+#### DUEL TERMINAL {#dt-pairings}
+
+在 Playground 选择或切换 `dt-dot` 圆点闪、`dt-shard` 碎片闪或 `dt-square` 方块闪时，卡名都会恢复普通印色（`nameFinish: ''`）。选好闪膜后，可按下表手动设置卡名材质。
+
+| 基础罕贵度 | `nameFinish` | 卡名效果 |
+| --- | --- | --- |
+| DT-N、DT-SR | `''` | 普通印色 |
+| DT-R | `silver` | 银箔 |
+| DT-UR | `gold` | 金箔 |
+| DT-SER | `silver-prism` | 银色碎光 |
+
+#### 超速决斗 {#rush-pairings}
+
+| 罕贵度 | `rarity` | `nameFinish` | 卡名效果 |
+| --- | --- | --- | --- |
+| SR 面闪 | `sr` | `''` | 普通印色 |
+| RR 超速 | `rr` | `gold-prism` | 金色碎光 |
+| PSER 镜碎 | `pser` | `silver-prism` | 银色碎光 |
 
 ## Leafer 导出和销毁 {#export-and-destroy}
 

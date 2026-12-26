@@ -8,7 +8,7 @@ type Metal = 'gold' | 'silver';
 export interface Material {
   frame: Metal | null;
   effect?: Metal;
-  film: 'rainbow' | 'cross' | 'hologram';
+  film: 'rainbow' | 'cross' | 'hologram' | 'relief';
   scope: 'whole' | 'body' | 'artwork';
   rainbowBase?: number;
   artworkRelief?: boolean;
@@ -21,6 +21,8 @@ const ser: Material = { ...sr, film: 'cross', rainbowBase: .55 };
 const materials: Partial<Record<Rarity, Material>> = {
   sr,
   ur: sr,
+  utr: { frame: null, film: 'relief', scope: 'body' },
+  cr: { frame: null, film: 'relief', scope: 'body' },
   gr: { ...sr, frame: 'gold' },
   rr: { ...sr, artworkRelief: true },
   ser,

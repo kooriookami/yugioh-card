@@ -171,7 +171,7 @@ test('OCG only trims line-edge punctuation in Japanese, including after language
 
     card.setData({ cardLayout: 'trap' });
     await card.ready;
-    const [rightBracket, , leftLabel] = card.spellTrapLabelNode.children;
+    const [rightBracket, leftLabel] = card.spellTrapLabelNode.children;
     const inset = japanese ? bearing(leftLabel.fontFamily, '【', 'start', leftLabel.fontSize) : 0;
     close(firstGlyphX(leftLabel.rubyList[0]), -inset);
     assert.equal(card.style.spellTrapLabel.right, right);
@@ -220,7 +220,9 @@ test('spell and trap labels trim the outer bracket while keeping space around th
         card.setData({ cardLayout, spellTrapIcon });
         await card.ready;
         const rush = Card === RushDuelCard;
-        const [first, icon, last] = card.spellTrapLabelNode.children;
+        const labels = card.spellTrapLabelNode.children;
+        const first = labels[0], last = labels.at(-1);
+        const icon = card.spellTrapIconNode ?? labels[1];
         const [left, right] = rush ? [first, last] : [last, first];
         const margins = card.style.spellTrapLabel.icon;
         const iconWidth = rush ? 60 : Card === YugiohSeries2Card ? 88 : 72;

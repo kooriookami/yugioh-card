@@ -86,7 +86,7 @@ function pattern(w: number, h: number) {
 }
 
 // 一次性把多边形切边、边缘高光和内部渐变写进主索引，动画不再扫描三角形。
-export function shards(w: number, h: number, indices: Uint32Array = new Uint32Array(w * h)): Film {
+export function shardPattern(w: number, h: number, indices: Uint32Array) {
   const faces: Facet[] = [];
   const step = 23,
     cols = Math.ceil(w / step),
@@ -163,6 +163,11 @@ export function shards(w: number, h: number, indices: Uint32Array = new Uint32Ar
       }
     }
   }
+  return { cells, faces, lutStart, stride };
+}
+
+export function shards(w: number, h: number, indices: Uint32Array = new Uint32Array(w * h)): Film {
+  const { cells, faces, lutStart, stride } = shardPattern(w, h, indices);
   const lut = palette(256, lutStart + stride * faces.length);
   const { table } = lut;
   function illuminate(t: number) {

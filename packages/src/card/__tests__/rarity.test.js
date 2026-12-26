@@ -19,6 +19,13 @@ const create = (t, Card, data) => {
 };
 const plate = card => card.leafer.children.find(node => node.tag === 'Canvas');
 const alpha = (card, x, y) => plate(card).context.getImageData(x, y, 1, 1).data[3];
+// 只选实际合成画布上原本全黑的笔画，避开随底色改变的抗锯齿边缘。
+const black = (rgba, i) => !rgba[i] && !rgba[i + 1] && !rgba[i + 2] && rgba[i + 3] === 255;
+const blackStrokes = rgba => {
+  const offsets = [];
+  for (let i = 0; i < rgba.length; i += 4) if (black(rgba, i)) offsets.push(i);
+  return offsets;
+};
 const capture = async card => {
   await card.ready;
   const result = await card.leafer.export('png', { screenshot: true, pixelRatio: 0.25, blob: true });
@@ -27,7 +34,7 @@ const capture = async card => {
 };
 
 test('distinct surface materials render different Skia exports without overlay assets or implicit foil titles', async t => {
-  const ocg = ['ur', 'ser', 'gr', 'gser', 'hr', 'npr', 'dt-dot', 'dt-shard', 'dt-square', 'pser'];
+  const ocg = ['ur', 'utr', 'cr', 'ser', 'gr', 'gser', 'hr', 'npr', 'dt-dot', 'dt-shard', 'dt-square', 'pser'];
   for (const [Card, modes] of [[YugiohCard, ocg], [RushDuelCard, ['rr', 'sr', 'pser']]]) {
     const card = create(t, Card, { nameColor: '#215313' });
     const plain = await capture(card);
@@ -89,6 +96,40 @@ test('OCG SR and UR share the same foil and light cycle without choosing a name 
   assert.equal(plate(sr), sheet);
 });
 
+test('UTR and CR reverse the texture contrast of the rim and stock and repeat at the same light position', async t => {
+  const card = create(t, YugiohCard, { attribute: 'light' });
+  // 比较等宽的外沿和底框区域内相邻像素的色差，避开图框和投影。
+  const contrast = pixels => {
+    let total = 0;
+    for (let i = 4; i < pixels.length; i++) {
+      if (i % (32 * 4) >= 4) total += Math.abs(pixels[i] - pixels[i - 4]);
+    }
+    return total;
+  };
+  for (const rarity of ['utr', 'cr']) {
+    card.setData({ rarity });
+    await card.ready;
+    const light = setRarity(card);
+    const sample = (x, y, w, h) => plate(card).context.getImageData(x, y, w, h).data;
+    const frame = () => ({
+      rim: sample(7, 630, 32, 240), stock: sample(88, 650, 32, 240),
+      star: sample(540, 270, 40, 40), attribute: sample(1200, 128, 42, 44),
+      art: sample(180, 400, 132, 126), trim: sample(660, 1510, 42, 6),
+    });
+    const still = frame();
+    const rough = rarity === 'utr' ? still.stock : still.rim;
+    const smooth = rarity === 'utr' ? still.rim : still.stock;
+    assert.ok(contrast(rough) > 2 * contrast(smooth), rarity);
+    light.paint(.53, 0);
+    const later = frame();
+    for (const key of Object.keys(still)) assert.notDeepEqual(later[key], still[key], `${rarity} ${key}`);
+    assert.equal(alpha(card, 700, 1740), 0);
+    assert.equal(alpha(card, 1100, 1870), 0);
+    light.paint(1, 0);
+    assert.deepEqual(frame(), still, rarity);
+  }
+});
+
 test('rarity follows the visible symbols, frame, pendulum opening, and Rush Duel stat strip', async t => {
   const card = create(t, YugiohCard, { rarity: 'ser' });
   await card.ready;
@@ -121,6 +162,11 @@ test('rarity follows the visible symbols, frame, pendulum opening, and Rush Duel
   await rd.ready;
   assert.equal(alpha(rd, 418, 1400), 0, 'ATK lettering is kept clear');
   assert.ok(alpha(rd, 188, 1390) > 0, 'level badge overlaps the stats background');
+  for (const rarity of ['utr', 'cr']) {
+    rd.setData({ rarity });
+    await rd.ready;
+    assert.equal(plate(rd), undefined, rarity);
+  }
 });
 
 test('Rush Duel foil respects the notched frame, transparency and removable plates', async t => {
@@ -485,14 +531,24 @@ test('a moving prismatic sheet repeats exactly and keeps its facet positions', (
 });
 
 test('NPR and all three DT patterns are repeatable films with no metal frame or separate symbol highlights', async t => {
-  const card = create(t, YugiohCard, { attribute: 'light', nameColor: '#114477', rarity: 'dt' });
+  const card = create(t, YugiohCard, {
+    attribute: 'light', nameColor: '#114477', cardText: '正文', cornerMark: 'laser1', rarity: 'dt',
+  });
   await card.ready;
   assert.equal(plate(card), undefined, 'the unsuffixed DT value is unsupported');
+  const text = () => card.leafer.canvas.context.getImageData(111, 1528, 98, 55).data;
+  const ink = blackStrokes(text());
+  assert.ok(ink.length > 0);
   const area = (x, y, width = 55, height = width) => plate(card).context.getImageData(x, y, width, height).data;
   for (const rarity of ['npr', 'dt-dot', 'dt-shard', 'dt-square']) {
-    card.setData({ rarity });
+    card.setData({ rarity, nameFinish: '' });
     await card.ready;
     const surface = setRarity(card);
+    const layer = plate(card);
+    assert.ok(card.nameNode.zIndex < layer.zIndex && card.cardTextNode.zIndex < layer.zIndex, rarity);
+    assert.ok(layer.zIndex < card.cornerMarkNode.zIndex, rarity);
+    const printed = text();
+    assert.ok(ink.some(i => !black(printed, i)), `${rarity} reflects over the printed text`);
     const still = area(390, 560, 410, 313);
     for (const [x, y] of [[0, 500], [1170, 264], [1198, 130]]) {
       const data = area(x, y, 40);
@@ -505,6 +561,10 @@ test('NPR and all three DT patterns are repeatable films with no metal frame or 
     surface.paint(1, 0);
     assert.deepEqual(area(390, 560, 410, 313), still, rarity);
     assert.equal(alpha(card, 0, 0), 0);
+    card.setData({ nameFinish: 'gold' });
+    await card.ready;
+    assert.equal(plate(card), layer);
+    assert.ok(card.nameNode.zIndex > layer.zIndex, rarity);
   }
 });
 
@@ -548,7 +608,7 @@ test('rainbow foil stops at the Pendulum artwork and picks out only the scale di
 
 test('foil follows both off-centre Pendulum gem tips without covering adjacent scale paper', async t => {
   const card = create(t, YugiohCard, { cardLayout: 'pendulum', pendulumScale: 8 });
-  for (const rarity of ['pser', 'hr', 'sr']) {
+  for (const rarity of ['pser', 'hr', 'sr', 'utr', 'cr']) {
     card.setData({ rarity });
     await card.ready;
     for (const phase of [.36, .94]) {
@@ -565,19 +625,22 @@ test('foil follows both off-centre Pendulum gem tips without covering adjacent s
   }
 });
 
-test('rainbow film follows visible artwork, including transparent cutouts, independently of symbols', async t => {
+test('rainbow and relief films follow visible artwork, including transparent cutouts, independently of symbols', async t => {
   // 用透明四角的星星图片作为卡图，分别取样透明区和中心。
   const cutout = path.join(resourcePath, 'yugioh/image/level.svg');
-  const card = create(t, YugiohCard, { rarity: 'gr', artwork: cutout });
-  await card.ready;
-  setRarity(card).paint(.06, 0);
-  assert.equal(alpha(card, 230, 435), 0);
-  assert.ok(alpha(card, 689, 872) > 0);
-  card.setData({ artwork: '' });
-  await card.ready;
-  assert.equal(alpha(card, 689, 872), 0);
-  assert.ok(alpha(card, 559, 291) > 0);
-  assert.equal(alpha(card, 24, 400), 255);
+  const card = create(t, YugiohCard, { artwork: cutout });
+  for (const rarity of ['gr', 'utr', 'cr']) {
+    card.setData({ rarity, artwork: cutout });
+    await card.ready;
+    setRarity(card).paint(.06, 0);
+    assert.equal(alpha(card, 230, 435), 0, rarity);
+    assert.ok(alpha(card, 689, 872) > 0, rarity);
+    card.setData({ artwork: '' });
+    await card.ready;
+    assert.equal(alpha(card, 689, 872), 0, rarity);
+    assert.ok(alpha(card, 559, 291) > 0, rarity);
+    assert.equal(alpha(card, 24, 400), 255, rarity);
+  }
 });
 
 test('Link Arrow highlights exclude unpremultiplied shadow pixels and the silver trim', () => {
@@ -595,7 +658,7 @@ test('Link Arrow highlights exclude unpremultiplied shadow pixels and the silver
 test('Link Arrows mask stock, rim and illustration together across foil and artwork changes', async t => {
   const card = create(t, YugiohCard, { monsterFrame: 'link', linkArrows: [1, 7, 8], artwork: '', rarity: 'hr' });
   await card.ready;
-  for (const rarity of ['hr', 'pser', 'gser']) {
+  for (const rarity of ['hr', 'pser', 'gser', 'utr', 'cr']) {
     if (rarity !== 'hr') {
       card.setData({ rarity, artwork });
       await card.ready;
@@ -614,6 +677,45 @@ test('Link Arrows mask stock, rim and illustration together across foil and artw
   await card.ready;
   assert.equal(alpha(card, 158, 363), 0);
   assert.ok(alpha(card, 158, 1440) > 0);
+});
+
+test('UTR and CR preserve the ink of a compressed Japanese spell label above the textured stock', async t => {
+  const card = create(t, YugiohCard, { language: 'jp', cardLayout: 'spell', spellTrapIcon: 'field', artwork: '' });
+  await card.ready;
+  // 只比较图标左侧的标签及注音。
+  const label = context => context.getImageData(786, 232, 364, 100).data;
+  const strokes = blackStrokes(label(card.leafer.canvas.context));
+  assert.ok(strokes.length > 1000);
+  for (const rarity of ['utr', 'cr']) {
+    card.setData({ rarity });
+    await card.ready;
+    const layer = plate(card);
+    assert.ok(card.spellTrapIconNode.zIndex < layer.zIndex && layer.zIndex < card.spellTrapLabelNode.zIndex, rarity);
+    const stock = label(layer.context);
+    const result = label(card.leafer.canvas.context);
+    assert.ok(strokes.every(i => stock[i + 3] > 0), `${rarity} stock continues under the ink`);
+    assert.ok(strokes.every(i => black(result, i)), `${rarity} ink remains intact`);
+  }
+});
+
+test('a spell with no artwork samples only its visible symbols and reuses the film for text-only edits', async t => {
+  const card = create(t, YugiohCard, { language: 'jp', cardLayout: 'spell', spellTrapIcon: 'field', artwork: '' });
+  await card.ready;
+  const context = Object.getPrototypeOf(new skia.Canvas(1, 1).getContext('2d'));
+  const read = t.mock.method(context, 'getImageData');
+  card.setData({ rarity: 'sr' });
+  await card.ready;
+  const layer = plate(card);
+  const sampled = read.mock.calls.reduce((sum, { arguments: [, , width, height] }) => sum + width * height, 0);
+  assert.ok(sampled < card.cardWidth * card.cardHeight * .05, 'no card-sized readback for two small icons');
+  read.mock.resetCalls();
+  card.setData({ level: 2, rank: 4, name: '新しい名前', cardText: '本文' });
+  await card.ready;
+  assert.equal(plate(card), layer);
+  assert.equal(read.mock.callCount(), 0);
+  card.setData({ spellTrapIcon: 'continuous' });
+  await card.ready;
+  assert.ok(layer.destroyed && plate(card) !== layer);
 });
 
 test('hologram stock stays visible through the outer antialiasing of a spell icon', async t => {
@@ -638,7 +740,7 @@ test('GR follows active Link Arrows and spell symbols while leaving the surround
   assert.ok(alpha(card, 1248, 902) > 0);
   card.setData({ cardLayout: 'spell', spellTrapIcon: 'quick-play' });
   await card.ready;
-  const icon = card.spellTrapLabelNode.children[1];
+  const icon = card.spellTrapIconNode;
   const pixels = plate(card).context.getImageData(icon.x, icon.y, 72, 72).data;
   assert.ok(pixels.some((v, i) => i % 4 === 3 && v > 0));
   assert.equal(alpha(card, 695, 288), 0);
@@ -673,7 +775,7 @@ test('UR and SER pick out the visible spell icon, active arrows and colored scal
     }
     assert.ok(count > 30, `reflection missing at ${x},${y}`);
   };
-  const icon = card.spellTrapLabelNode.children[1];
+  const icon = card.spellTrapIconNode;
   shines(Math.floor(icon.x), Math.floor(icon.y), 72, 72, .16);
   const first = plate(card);
   card.setData({ spellTrapIcon: '' });

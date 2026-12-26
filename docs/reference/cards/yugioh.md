@@ -60,7 +60,7 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `password` | `string` | `''` | 卡片密码，字符串保留前导零 |
 | `copyrightLanguage` | `enum` | `''` | `''` 隐藏版权标记、`sc` 简体中文、`jp` 日文、`en` 英文 |
 | `cornerMark` | `enum` | `''` | `''` 无角标、`laser1` 全息纹样 1、`laser2` 全息纹样 2、`laser3` 全息纹样 3、`laser4` 纯色角标 |
-| `rarity` | `enum` | `''` | `''` 默认外观、`npr` 平爆、`dt-dot` 圆点闪、`dt-shard` 碎片闪、`dt-square` 方块闪、`sr` 面闪稀有、`ur` 金闪稀有、`gr` 黄金稀有、`hr` 全息稀有、`ser` 银碎稀有、`gser` 黄金碎闪、`pser` 镜碎稀有 |
+| `rarity` | `enum` | `''` | `''` 默认外观、`npr` 平爆、`dt-dot` 圆点闪、`dt-shard` 碎片闪、`dt-square` 方块闪、`sr` 面闪稀有、`ur` 金闪稀有、`utr` 立体稀有、`cr` 收藏家稀有、`gr` 黄金稀有、`hr` 全息稀有、`ser` 银碎稀有、`gser` 黄金碎闪、`pser` 镜碎稀有 |
 | `show20thAnniversaryMark` | `boolean` | `false` | 显示 20 周年标记 |
 | `roundCorners` | `boolean` | `true` | 使用圆角 |
 | `renderScale` | `number` | `1` | 卡片原始尺寸的倍率 |
@@ -69,11 +69,21 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 
 `sr` 的彩虹膜只覆盖可见卡图、属性球、等级星、阶级星、魔法与陷阱图标、灵摆菱形和点亮的连接箭头。卡名栏、底框、效果正文和刻度数字保留原色。
 
-`ur` 直接复用 `sr` 的卡面，`gr` 在相同的彩虹膜基础上加光滑金框。只切换 `rarity` 会保留原来的卡名材质。模拟常见实卡时，面闪可用 `{ rarity: 'sr', nameFinish: '' }`，金闪可用 `{ rarity: 'ur', nameFinish: 'gold' }`。
+`ur` 直接复用 `sr` 的卡面，`gr` 在相同的彩虹膜基础上加光滑金框。调用 `setData()` 只更新 `rarity` 时，卡名材质保持不变。Playground 选择罕贵度时会自动套用[推荐的卡名材质](../index.md#rarity-pairings)。
+
+### 立体与收藏家 {#relief}
+
+`utr` 模拟日版第 13 期的立体加工。底框带有颗粒压纹，外沿和图框呈现连续高光。卡图主体有光油质感，背景带有弯曲的细刻线。属性球、等级星和阶级星上有同心环纹，亮带随光位转动。
+
+`cr` 模拟日版 LIMIT OVER COLLECTION 的收藏家加工。彩色底框和图标覆盖碎片闪膜，外沿分成更小的晶面，每个晶面内都有平行细刻线。卡图背景的刻线方向随碎片变化。
+
+两种加工都根据卡图自动估计主体范围，分区效果因插画而异。魔法与陷阱图标按自身轮廓反光，旁边的文字和注音保留原色。卡名材质由 `nameFinish` 单独设置。
 
 ### 平行闪膜 {#parallel}
 
-`npr`、`ser`、`pser` 和 `gser` 共用十字闪膜，横向光带里能看到细竖纹。`npr` 在普通卡面上整卡覆盖一层十字膜，包括效果栏。三种 DUEL TERMINAL 闪膜分别使用错列圆点、大小不一的多边形碎片和空心方块。`npr` 和三种 DT 都保留原卡框，星星和属性只随膜面反光。
+`npr`、`ser`、`pser` 和 `gser` 共用十字闪膜，横向光带里能看到细竖纹。三种 DUEL TERMINAL 闪膜分别使用错列圆点、大小不一的多边形碎片和空心方块。
+
+`npr` 和三种 DT 都保留原卡框，用一层闪膜覆盖整张卡。普通印色的卡名、魔法与陷阱文字和效果正文上也能看到这层反光。星星和属性只随膜面反光。箔面卡名与防伪角标位于闪膜上方。
 
 `ser`、`pser` 和 `gser` 在可见卡图和图标上先铺彩虹膜，再叠加十字碎闪。彩虹膜强度为 `sr` 的 55%，两层膜随同一束光变化。`ser` 只覆盖这些区域，保留原卡框。
 

@@ -71,6 +71,7 @@ export class YugiohCard extends Card<YugiohCardData> {
   levelNode: IGroup | null = null;
   rankNode: IGroup | null = null;
   spellTrapLabelNode: IGroup | null = null;
+  spellTrapIconNode: IImage | null = null;
   artworkNode: IRect | null = null;
   artworkMaskNode: IImage | null = null;
   pendulumScaleNode: IGroup | null = null;
@@ -198,6 +199,7 @@ export class YugiohCard extends Card<YugiohCardData> {
       x: 116,
       y: name.top,
       zIndex: 30,
+      foilZIndex: 40,
     });
   }
 
@@ -226,17 +228,15 @@ export class YugiohCard extends Card<YugiohCardData> {
 
   drawSpellTrapLabel() {
     if (!this.spellTrapLabelNode) {
-      this.spellTrapLabelNode = new Group();
-
-      const rightText = new CompressText();
-      const spellTrapIcon = new Image();
-      const leftText = new CompressText();
-
-      this.spellTrapLabelNode.add(rightText);
-      this.spellTrapLabelNode.add(spellTrapIcon);
-      this.spellTrapLabelNode.add(leftText);
-
+      this.spellTrapLabelNode = new Group({ zIndex: 30 });
+      this.spellTrapLabelNode.add(new CompressText());
+      this.spellTrapLabelNode.add(new CompressText());
       this.leafer.add(this.spellTrapLabelNode);
+    }
+    // 图标位于局部膜下，文字由原排版节点直接覆盖膜面，保留缩放和注音。
+    if (!this.spellTrapIconNode) {
+      this.spellTrapIconNode = new Image({ zIndex: 24 });
+      this.leafer.add(this.spellTrapIconNode);
     }
 
     const { spellTrapLabel } = this.style;
@@ -252,7 +252,8 @@ export class YugiohCard extends Card<YugiohCardData> {
     const letterSpacing = spellTrapLabel.letterSpacing || 0;
     const wordSpacing = spellTrapLabel.wordSpacing || 0;
 
-    const [rightText, spellTrapIcon, leftText] = this.spellTrapLabelNode.children as [CompressText, IImage, CompressText];
+    const [rightText, leftText] = this.spellTrapLabelNode.children as [CompressText, CompressText];
+    const spellTrapIcon = this.spellTrapIconNode;
 
     rightText.set({
       text: rightBracket,
@@ -295,11 +296,7 @@ export class YugiohCard extends Card<YugiohCardData> {
     const gap = iconUrl ? leftLabel?.iconGap ?? icon.marginLeft ?? 0 : 0;
     leftText.x = Math.round(spellTrapIcon.x! - gap - leftBounds.width);
 
-    this.spellTrapLabelNode.set({
-      visible: showLabel,
-      // 图标参与膜面反射，左右文字在蒙版中保留原色。
-      zIndex: iconUrl && this.#hasRarity ? 24 : 30,
-    });
+    this.spellTrapLabelNode.visible = showLabel;
   }
 
   drawArtwork() {

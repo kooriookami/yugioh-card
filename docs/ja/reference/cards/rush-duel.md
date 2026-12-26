@@ -59,4 +59,6 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `roundCorners` | `boolean` | `true` | 角を丸める |
 | `renderScale` | `number` | `1` | カードの基準サイズに対する倍率 |
 
+Playground でレアリティを選ぶと、[ラッシュデュエルのおすすめの組み合わせ](../index.md#rush-pairings)が自動的に適用されます。その後、`nameFinish` でカード名の加工だけを変更できます。
+
 `pser` は[遊戯王のノーマルパラレル](./yugioh.md#parallel)と同じ十字模様を使い、外枠は銀色になります。イラストの見えている部分と属性・レベルのアイコンには、十字模様の下に `sr` の55%の強さで虹色の反射を加えます。テキスト欄は反射を抑え、攻撃力・守備力・マキシマム攻撃力の文字には反射がかかりません。
