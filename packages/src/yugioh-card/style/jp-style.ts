@@ -14,9 +14,14 @@ export default inheritProp<YugiohStyle>({
   spellTrapLabel: {
     top: 253,
     fontSize: 80,
-    right: 149,
+    right: 145,
+    // 右括号和图标共用锚点，左段按魔法、陷阱各自的字宽留出图标间距。
+    leftLabel: {
+      spell: { scaleX: 0.98, iconGap: 2 },
+      trap: { scaleX: 0.99, iconGap: 7 },
+    },
     icon: {
-      marginTop: 10,
+      marginTop: 9,
     },
     rtFontSize: 20,
     rtOffsetY: -8,
@@ -31,7 +36,7 @@ export default inheritProp<YugiohStyle>({
     rtOffsetY: -5,
   },
   monsterTypeLine: {
-    top: 1528,
+    top: 1530,
     fontSize: 46,
     sideBearingMode: 'native',
     lineHeight: 1.17,

@@ -1,4 +1,4 @@
-// 仅描述接入草案中的目标相对路径。图谱编号和原图对照状态都不参与选材。
+// 返回运行时资源相对路径。图谱编号和原图对照状态都不参与选材。
 const referenceOnly = new Set([
   'yugioh/image/card-back.svg',
   'yugioh/image/card-bleed.svg',
@@ -7,7 +7,7 @@ const referenceOnly = new Set([
   'field-center/image/card-back-20th.svg',
 ]);
 
-export function proposedPath(path) {
+export function runtimePath(path) {
   const frame = /^frames\/rush\/([\w-]+)\.svg$/.exec(path);
   if (frame) return 'rush-duel/image/card-' + frame[1] + '.svg';
   const back = /^layers\/field-center\/(medallion|crest|crest-20th|frame-edge)\.svg$/.exec(path);

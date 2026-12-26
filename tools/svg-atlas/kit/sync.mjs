@@ -1,14 +1,18 @@
 // 默认只列出变化。显式指定 --write 后才重建衍生成品、更新字节数和文件摘要。
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { sharedIconPlan, sharedIconReader } from './compose.mjs';
+import { runtimePath } from './integration.mjs';
 
 const { values: { write } } = parseArgs({ options: { write: { type: 'boolean' } } });
 const base = realpathSync(new URL('../', import.meta.url));
 const digest = text => createHash('sha256').update(text).digest('hex');
+const runtime = realpathSync(new URL('../../../src/assets/yugioh-card/', import.meta.url));
+const copies = new Map();
+const targets = new Set();
 const originals = new Map();
 const changes = new Map();
 
@@ -61,6 +65,18 @@ for (const asset of assets) {
   const { id, path } = asset;
   const svg = await rebuild(path);
   const current = originals.get(path);
+  const target = runtimePath(path);
+  if (target) {
+    assert.match(target, /^[\w-]+\/image\/[\w-]+\.svg$/);
+    const file = join(runtime, target);
+    assert.ok(!targets.has(target) && realpathSync(dirname(file)) === dirname(file), '运行时路径异常 ' + target);
+    targets.add(target);
+    if (existsSync(file)) {
+      const stat = lstatSync(file);
+      assert.ok(stat.isFile() && stat.nlink === 1 && realpathSync(file) === file, '需要独立文件 ' + target);
+    }
+    if (!existsSync(file) || readFileSync(file, 'utf8') !== svg) copies.set(file, svg);
+  }
   if (current !== svg) {
     assert.ok(dependencies.has(id) && digest(current) === asset.sha256,
       '衍生成品存在独立修改，未写入任何文件。请先确认修改并更新源件或配方 ' + path);
@@ -109,10 +125,12 @@ syncTable('svg-audit', 3, 9);
 
 console.log('源件', sources.size, '衍生成品', dependencies.size, '待更新文件', changes.size);
 for (const path of changes.keys()) console.log(path);
-if (changes.size && write) {
+console.log('运行时 SVG', targets.size, '待同步', copies.size);
+if ((changes.size || copies.size) && write) {
   for (const [path, initial] of originals) assert.ok(read(path) === initial, '检查期间文件已修改 ' + path);
   for (const [path, text] of changes) writeFileSync(join(base, path), text);
+  for (const [file, text] of copies) writeFileSync(file, text, 'utf8');
   console.log('已同步。请执行 pnpm atlas:check 并复核受影响的测量数据。');
-} else if (changes.size) {
+} else if (changes.size || copies.size) {
   console.log('仅预览。确认后加 --write 写入。');
 }

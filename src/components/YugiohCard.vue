@@ -70,7 +70,7 @@
                 value-on-clear=""
                 :teleported="false"
                 :disabled="!!jsonError"
-                @change="changeFinish({ rarity: $event })"
+                @change="patchData({ rarity: $event })"
               />
               <ElSelect
                 class="finish-picker"
@@ -82,16 +82,43 @@
                 value-on-clear=""
                 :teleported="false"
                 :disabled="!!jsonError"
-                @change="changeFinish({ nameFinish: $event })"
+                @change="patchData({ nameFinish: $event })"
               />
               <label class="light-control">
                 <ElSwitch
                   :model-value="finish.animateLight"
                   :aria-label="labels.animate"
                   :disabled="!!jsonError || (!finish.nameFinish && !finish.rarity)"
-                  @change="changeFinish({ animateLight: $event })"
+                  @change="patchData({ animateLight: $event })"
                 />
                 <span>{{ labels.animate }}</span>
+              </label>
+            </div>
+            <div
+              v-if="fieldCenter"
+              class="finish-controls center-controls"
+              role="group"
+              :aria-label="labels.cardTypes['field-center']"
+            >
+              <label v-for="picker in centerPickers" :key="picker.key" class="center-picker">
+                <span>{{ labels.center[picker.key] }}</span>
+                <ElSelect
+                  :model-value="fieldCenter[picker.key]"
+                  :aria-label="labels.center[picker.key]"
+                  :options="picker.options"
+                  :teleported="false"
+                  :disabled="!!jsonError"
+                  @change="patchData({ [picker.key]: $event })"
+                />
+              </label>
+              <label class="light-control">
+                <ElSwitch
+                  :model-value="fieldCenter.renderBackSide"
+                  :aria-label="labels.center.back"
+                  :disabled="!!jsonError"
+                  @change="patchData({ renderBackSide: $event })"
+                />
+                <span>{{ labels.center.back }}</span>
               </label>
             </div>
             <div
@@ -206,6 +233,22 @@ const finish = computed(() => {
   };
 });
 const finishOptions = computed(() => Object.entries(labels.value.finishes).map(([value, label]) => ({ value, label })));
+const fieldCenter = computed(() => {
+  const data = cardInstance.value?.data;
+  return data && selectedExample.value.type === 'field-center' ? { ...data } : null;
+});
+const centerPickers = computed(() => {
+  const { colors, languages, logos } = labels.value.center;
+  const palette = CardConstructors.fieldCenterBackgrounds.map(value => ({ value, label: colors[value] }));
+  const options = map => Object.entries(map).map(([value, label]) => ({ value, label }));
+  return [
+    { key: 'background', options: palette },
+    ...(fieldCenter.value?.renderBackSide ? [
+      { key: 'centerBackground', options: palette.filter(option => option.value !== 'silver') },
+      { key: 'backLogo', options: options(logos) },
+    ] : [{ key: 'language', options: options(languages) }]),
+  ];
+});
 const cardPending = ref(false);
 const cardError = ref('');
 const exporting = ref(false);
@@ -357,7 +400,7 @@ const updateJson = value => {
   }
 };
 
-const changeFinish = patch => {
+const patchData = patch => {
   if (jsonError.value) return;
   updateJson(JSON.stringify({ ...JSON.parse(jsonData.value), ...patch }, null, 2));
 };
@@ -594,6 +637,17 @@ onBeforeUnmount(() => {
 .rarity-picker {
   flex-basis: 145px;
   max-width: 212px;
+}
+
+.center-picker {
+  display: grid;
+  flex: 1 1 134px;
+  min-width: 0;
+  gap: 4px;
+}
+
+.center-controls {
+  align-items: end;
 }
 
 .light-control {

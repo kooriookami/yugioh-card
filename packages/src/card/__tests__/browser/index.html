@@ -98,7 +98,7 @@ const b = new ObservedCard({ ...options, view: 'b', data: { ...options.data, nam
 const plate = () => b.nameNode.group.children.find(node => node.tag === 'Canvas');
 const fallbackPlate = plate();
 class FailedMaskCard extends FieldCenterCard {
-  drawArtworkMask() { super.drawArtworkMask(); this.artworkMaskNode.url = '/ready-resources/missing-mask.png'; }
+  drawArtworkMask() { super.drawArtworkMask(); this.artworkMaskNode.url = '/ready-resources/missing-mask.svg'; }
 }
 const fontProbe = new ObservedCard({ ...options, data: { ...options.data, artwork: '/ready-resources/retry.jpg' } });
 const imageProbe = new FailedMaskCard({ ...options, data: { renderScale: 0.1, artwork: '/ready-resources/photo.jpg' } });
@@ -125,7 +125,7 @@ async function start() {
     try {
       await waitFor(() => fontProbeError && imageProbeError);
       check(fontProbeError.code === 'RESOURCE_FAILED' && fontProbeError.resource.endsWith('/retry.jpg') && fontProbeError.cause && a._readiness.fonts.status !== 'loaded', '字体清单仍在等待时，已知图片失败立即保留资源和原因返回');
-      check(imageProbeError.code === 'RESOURCE_FAILED' && imageProbeError.resource.endsWith('/missing-mask.png') && imageProbeError.cause && imageProbe._readiness.images.records.get('/ready-resources/photo.jpg').status === 'loading', '前面的图片仍在加载时，后面的图片失败立即返回');
+      check(imageProbeError.code === 'RESOURCE_FAILED' && imageProbeError.resource.endsWith('/missing-mask.svg') && imageProbeError.cause && imageProbe._readiness.images.records.get('/ready-resources/photo.jpg').status === 'loading', '前面的图片仍在加载时，后面的图片失败立即返回');
     } finally {
       fontProbe.leafer.destroy(true);
       imageProbe.leafer.destroy(true);
@@ -237,7 +237,21 @@ async function start() {
       film.paint(.54, 1);
       check(different(reference, composite()) && alphaAt(0, 0) === 0, `${rarity} 光位改变像素并保留圆角`);
     }
-    b.setData({ rarity: '' });
+    b.setData({ monsterFrame: 'link', linkArrows: [1, 7, 8], rarity: 'hr' });
+    await b.ready;
+    for (const moving of [0, 1]) {
+      setRarity(b).paint(.06, moving);
+      check(alphaAt(179, 313) > 0 && alphaAt(158, 363) > 0 && !alphaAt(180, 382) && !alphaAt(125, 1459),
+        `连接箭头投影下的底纸与红色内芯反光，银边和暗箭头不透色（${moving ? '动画' : '静态'}）`);
+    }
+    b.setData({ cardLayout: 'pendulum', monsterFrame: 'normal', pendulumScale: 8, rarity: 'pser' });
+    await b.ready;
+    for (const moving of [0, 1]) {
+      setRarity(b).paint(.36, moving);
+      check(alphaAt(162, 1378) > 0 && alphaAt(1231, 1378) > 0 && !alphaAt(144, 1324) && !alphaAt(1249, 1324),
+        `镜碎覆盖两侧刻度的偏心尖角并避开纸面（${moving ? '动画' : '静态'}）`);
+    }
+    b.setData({ cardLayout: 'monster', rarity: '' });
     await b.ready;
     const rush = new RushDuelCard({ ...options, data: {
       language: 'sc', level: 8, rarity: 'pser', artwork: options.data.artwork,

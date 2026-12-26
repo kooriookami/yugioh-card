@@ -90,6 +90,8 @@
 | --- | --- |
 | `cardBack` | `renderBackSide` |
 
+[场地中心卡](../reference/cards/field-center.md)默认使用简中金框、银灰拉丝和普通版背标。英文金框请设 `language: 'en'`。
+
 ## 值和渲染行为 {#behavior}
 
 `arrowList` 改为 `linkArrows` 后，界面按有效且不重复的箭头数量计算 LINK。旧数据中重复的编号会得到不同的 LINK 数值。
@@ -99,6 +101,8 @@
 第 2 期数据中可删除旧的 `rare`。超速决斗的 `password` 可保留在存储数据中。
 
 ## 升级后验证 {#checklist}
+
+请整目录部署对应版本的 SVG 和字体，并刷新静态缓存。
 
 1. 安装 2.0 发布包，并从对应版本更新 `resourcePath` 下的[静态资源](../guide/resources.md)，包括新版 `ygo-jp.woff2`。
 2. 转换现有 JSON，再按[卡片参数](../reference/)核对字段与枚举。枚举按旧卡片类选正确的映射，例如 `type` 在前面版式和卡背中的含义不同。

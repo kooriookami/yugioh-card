@@ -90,6 +90,8 @@ Replace `dt` with `dt-dot` to keep the dot pattern. `dt` is no longer supported.
 | --- | --- |
 | `cardBack` | `renderBackSide` |
 
+The [Field Center Card](../reference/cards/field-center.md) defaults to Simplified Chinese, brushed silver and the regular logo on the back. Set `language: 'en'` for the English frame.
+
 ## Value and rendering changes {#behavior}
 
 Use `linkArrows` in place of `arrowList`. The Link Rating counts unique valid directions. Duplicate positions in older data can produce a different rating in 2.0.
@@ -99,6 +101,8 @@ Use `linkArrows` in place of `arrowList`. The Link Rating counts unique valid di
 Remove `rare` from Series 2 data. You can keep `password` in stored Rush Duel data.
 
 ## Check the upgrade {#checklist}
+
+Deploy the matching SVG and font directories together and refresh cached assets.
 
 1. Install the 2.0 package and update the [static assets](../guide/resources.md) at `resourcePath` to the corresponding version, including the new `ygo-jp.woff2`.
 2. Convert stored JSON and check the fields and enums in the [API reference](../reference/). Choose the mapping for the original class. For example, `type` refers to different options on card fronts and card backs.

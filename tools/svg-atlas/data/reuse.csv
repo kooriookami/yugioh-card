@@ -83,20 +83,20 @@
 82,现代 OCG,速攻图标,分层组合,217 / 218,217 / 218,72,72,72,72,0 0 72 72,每种保留一份默认成品，底座与银环图案可分开维护。,assets/yugioh/image/icon-quick-play.svg,2b64c784cbbcf1aaccd2f61989c1adb261b952c49b32368633d8402205a8d4a5
 83,现代 OCG,仪式图标,分层组合,219 / 220,219 / 220,72,72,72,72,0 0 72 72,每种保留一份默认成品，底座与银环图案可分开维护。,assets/yugioh/image/icon-ritual.svg,a0d2b5ed68c3315b1d4bc4d2b1e50f9a466ee21bf9c6a73da48be38ce82022ce
 84,现代 OCG,反击图标,分层组合,221 / 222,221 / 222,72,72,72,72,0 0 72 72,每种保留一份默认成品，底座与银环图案可分开维护。,assets/yugioh/image/icon-counter.svg,0807afd1647b59cf9df167e4504b86ab11b7d7b46950303a5235c6189554ba83
-85,现代 OCG,连接箭头 · 上 · 暗,独立源件,,85,281,98,282,98,0 0 282 98,保留该源件。未套用其他整件的复用规则。,assets/yugioh/image/arrow-up-off.svg,de64281c013f523a7cb43c462223353b684c3c5e35e76ad6bb47249d97b6a2d9
-86,现代 OCG,连接箭头 · 上 · 亮,独立源件,,86,281,98,282,98,0 0 282 98,保留该源件。未套用其他整件的复用规则。,assets/yugioh/image/arrow-up-on.svg,ad1ede00d600dffabd790e081af9377b939e91a4517b7b879f24f304969f3876
+85,现代 OCG,连接箭头 · 上 · 暗,独立源件,,85,281,98,282,98,0 0 282 98,保留该源件。未套用其他整件的复用规则。,assets/yugioh/image/arrow-up-off.svg,ae4c7d45e7123ca2e420701ca1fb244d11850bf5cec2468a07ac4ccfcf35eba0
+86,现代 OCG,连接箭头 · 上 · 亮,独立源件,,86,281,98,282,98,0 0 282 98,保留该源件。未套用其他整件的复用规则。,assets/yugioh/image/arrow-up-on.svg,62dde5132c47403cec19feb4ec0f58330cebdb2481ea4e7b5f37ce16b2968b3e
 87,现代 OCG,连接箭头 · 右上 · 暗,旋转或镜像,99,99,168,168,168,168,0 0 168 168,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-right-up-off.svg,e68e84517e631fe3bb2b65f20f5da6a8f2a19949cd5762e7fcecbb3ed071e9e4
 88,现代 OCG,连接箭头 · 右上 · 亮,旋转或镜像,100,100,168,168,168,168,0 0 168 168,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-right-up-on.svg,920b57fe2108cb844abdea764a28a4cb440940ba8eea8b93f87d7f0bffa6ed1f
-89,现代 OCG,连接箭头 · 右 · 暗,旋转或镜像,85,85,98,281,98,282,0 0 98 282,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-right-off.svg,944a333421490fea4836c078d93246de813082192474eaa3d58a9c81d106059c
-90,现代 OCG,连接箭头 · 右 · 亮,旋转或镜像,86,86,98,281,98,282,0 0 98 282,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-right-on.svg,ff90de8aa3a9a22600f5bb2378b0ca84c246f39fa2df032a664ec399c21ef091
+89,现代 OCG,连接箭头 · 右 · 暗,旋转或镜像,85,85,98,281,98,282,0 0 98 282,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-right-off.svg,abb44fef7666d6da6b61791745baa611663e50a0205b72d5f9ccf02c4caae16c
+90,现代 OCG,连接箭头 · 右 · 亮,旋转或镜像,86,86,98,281,98,282,0 0 98 282,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-right-on.svg,085640d7a7705944e0562d3dc088c27e9aa8d8166a8690252ca2924f0d566779
 91,现代 OCG,连接箭头 · 右下 · 暗,旋转或镜像,99,99,168,168,168,168,0 0 168 168,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-right-down-off.svg,678ce162d556adf2b9a441482d17bebc2a12931e79b28775437b517eec2541aa
 92,现代 OCG,连接箭头 · 右下 · 亮,旋转或镜像,100,100,168,168,168,168,0 0 168 168,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-right-down-on.svg,f7733ae28b4383b68c7bc1667764c6c530a7b60940f14242b68a93f851a10bde
-93,现代 OCG,连接箭头 · 下 · 暗,旋转或镜像,85,85,281,98,282,98,0 0 282 98,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-down-off.svg,8edc4db48d8bd1b98057d34241c810745e80aeedfd933ad3923c8ec382719024
-94,现代 OCG,连接箭头 · 下 · 亮,旋转或镜像,86,86,281,98,282,98,0 0 282 98,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-down-on.svg,6d4d3544ab3a40d71f0dca351c7568353746eda7741523927a5966a347c05dc2
+93,现代 OCG,连接箭头 · 下 · 暗,旋转或镜像,85,85,281,98,282,98,0 0 282 98,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-down-off.svg,c8bc746df76a68136698aa6bdddc7c8242f117447135249414b328e8914d2b0e
+94,现代 OCG,连接箭头 · 下 · 亮,旋转或镜像,86,86,281,98,282,98,0 0 282 98,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-down-on.svg,6fbb15e5ac9dd7859feff82af3edd4fce05e34aa7585df30931f81b82907e145
 95,现代 OCG,连接箭头 · 左下 · 暗,旋转或镜像,99,99,168,168,168,168,0 0 168 168,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-left-down-off.svg,dd97aaf3d3de33775313461f3acf902af58d4c13f87760888c840b912ab829a6
 96,现代 OCG,连接箭头 · 左下 · 亮,旋转或镜像,100,100,168,168,168,168,0 0 168 168,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-left-down-on.svg,7f16d6d8a691db8d65446d98fb797c44bbf59d1787e97c6ce7e11378f6455384
-97,现代 OCG,连接箭头 · 左 · 暗,旋转或镜像,85,85,100,287,98,282,0 0 98 282,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-left-off.svg,8ef7f3875982f9a7eb7e72d3aae8d03b86570167a61f4a5b2f05d40754c3a980
-98,现代 OCG,连接箭头 · 左 · 亮,旋转或镜像,86,86,100,287,98,282,0 0 98 282,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-left-on.svg,cdeb982d6ac226cb4bd0e734805be40c149e8c327b7a9518d18c23d979120470
+97,现代 OCG,连接箭头 · 左 · 暗,旋转或镜像,85,85,100,287,98,282,0 0 98 282,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-left-off.svg,6d59ae0a5a4757322d8b2264740a986da49405d4d6f7c73a4ed992ae330f0a80
+98,现代 OCG,连接箭头 · 左 · 亮,旋转或镜像,86,86,100,287,98,282,0 0 98 282,保持亮暗状态，分别复用直向或斜向箭头。,assets/yugioh/image/arrow-left-on.svg,c42d4837ae86368c281cd4dd157f74d88a971ae5ce9914b3c1b4bd16d49f6777
 99,现代 OCG,连接箭头 · 左上 · 暗,独立源件,,99,168,168,168,168,0 0 168 168,保留该源件。未套用其他整件的复用规则。,assets/yugioh/image/arrow-left-up-off.svg,a3337fffdc1c761113a71fa96812f820473b9147089b7de35a0f9f476029879c
 100,现代 OCG,连接箭头 · 左上 · 亮,独立源件,,100,168,168,168,168,0 0 168 168,保留该源件。未套用其他整件的复用规则。,assets/yugioh/image/arrow-left-up-on.svg,25cca8db28b6dd44eaa39df891420f10f46ac81f51c89f6b2e538b1f30b51017
 101,现代 OCG,攻守分隔线,独立源件,,101,1174,52,1174,52,0 0 1174 52,保留该源件。未套用其他整件的复用规则。,assets/yugioh/image/atk-def.svg,4e2713c3cd70ba2886d5ea2b8bb521bc4e0c60c7957c343f683c1473907c7e04
@@ -265,12 +265,12 @@
 264,第 2 期,魔属性 · 日文,按参数组合,131 / 171 / 201,131 / 201 / 171,137,137,137,137,0 0 137 137,球面 137 px，主字按 133 px、注音按 135 px 画布等比变换。主字与注音分别参考实卡，按整数落位。,assets/yugioh-series-2/image/attribute-spell-jp.svg,b977643b63cd8763953b9740db442b11de693836d158720b568e11abd366a341
 265,第 2 期,陷属性 · 日文,按参数组合,132 / 176 / 204,132 / 204 / 176,137,137,137,137,0 0 137 137,球面 137 px，主字按 133 px、注音按 135 px 画布等比变换。主字与注音分别参考实卡，按整数落位。,assets/yugioh-series-2/image/attribute-trap-jp.svg,a9da0e2b60df4c5a0c3c04ee9005ed233f5f7af603bfe89ef710bef82b828fc0
 266,第 2 期,第 2 期等级星,按参数组合,77,207 / 208,92,92,92,92,0 0 92 92,复用默认等级星，变换绕中心，预留 92 px。不可直接将 88 px 拉成 92 px。,assets/yugioh-series-2/image/level.svg,2685964d130d285a9c3569b5e6161a511d45e17eaf9c481b1dfec21b20311503
-267,第 2 期,永续图标,同图形独立导出,79,211 / 212,72,72,88,88,0 0 72 72,取默认版母版，单独导出 88 px。当前项目预留 72 px，后续需同步调整占位和括号。,assets/yugioh-series-2/image/icon-continuous.svg,3934cc847bf996f64b8f18d9489acd06023dec46199059472cb69c74256bdfc1
-268,第 2 期,装备图标,同图形独立导出,80,213 / 214,72,72,88,88,0 0 72 72,取默认版母版，单独导出 88 px。当前项目预留 72 px，后续需同步调整占位和括号。MR-03 和 MR-04 等带附注的装备图标保留不同位置。,assets/yugioh-series-2/image/icon-equip.svg,61125d59968abce089d24eb445837f11ca8429b9ac3da00f37df921ca1a38254
-269,第 2 期,场地图标,同图形独立导出,81,215 / 216,72,72,88,88,0 0 72 72,取默认版母版，单独导出 88 px。当前项目预留 72 px，后续需同步调整占位和括号。,assets/yugioh-series-2/image/icon-field.svg,2c1012522659084958c51edd5ba496d682a1fb656507edf123bf0bba52423f2f
-270,第 2 期,速攻图标,同图形独立导出,82,217 / 218,72,72,88,88,0 0 72 72,取默认版母版，单独导出 88 px。当前项目预留 72 px，后续需同步调整占位和括号。,assets/yugioh-series-2/image/icon-quick-play.svg,f23814de5baa7838e3cd0c8cca7984f7baf79305b84a7d585d1b93537f7f1849
-271,第 2 期,仪式图标,同图形独立导出,83,219 / 220,72,72,88,88,0 0 72 72,取默认版母版，单独导出 88 px。当前项目预留 72 px，后续需同步调整占位和括号。,assets/yugioh-series-2/image/icon-ritual.svg,00eec519d6d813a9c33f682b255ad9d0083e3d330f456e8004408e353a67d62b
-272,第 2 期,反击图标,同图形独立导出,84,221 / 222,72,72,88,88,0 0 72 72,取默认版母版，单独导出 88 px。当前项目预留 72 px，后续需同步调整占位和括号。,assets/yugioh-series-2/image/icon-counter.svg,13f0fabc07356285e702c1f7ea111a31f1caf5b86b17fcb976366996603e69fc
+267,第 2 期,永续图标,同图形独立导出,79,211 / 212,72,72,88,88,0 0 72 72,取默认版母版，单独导出 88 px。第 2 期魔陷图标共用同一位置。,assets/yugioh-series-2/image/icon-continuous.svg,3934cc847bf996f64b8f18d9489acd06023dec46199059472cb69c74256bdfc1
+268,第 2 期,装备图标,同图形独立导出,80,213 / 214,72,72,88,88,0 0 72 72,取默认版母版，单独导出 88 px。第 2 期魔陷图标共用同一位置。,assets/yugioh-series-2/image/icon-equip.svg,61125d59968abce089d24eb445837f11ca8429b9ac3da00f37df921ca1a38254
+269,第 2 期,场地图标,同图形独立导出,81,215 / 216,72,72,88,88,0 0 72 72,取默认版母版，单独导出 88 px。第 2 期魔陷图标共用同一位置。,assets/yugioh-series-2/image/icon-field.svg,2c1012522659084958c51edd5ba496d682a1fb656507edf123bf0bba52423f2f
+270,第 2 期,速攻图标,同图形独立导出,82,217 / 218,72,72,88,88,0 0 72 72,取默认版母版，单独导出 88 px。第 2 期魔陷图标共用同一位置。,assets/yugioh-series-2/image/icon-quick-play.svg,f23814de5baa7838e3cd0c8cca7984f7baf79305b84a7d585d1b93537f7f1849
+271,第 2 期,仪式图标,同图形独立导出,83,219 / 220,72,72,88,88,0 0 72 72,取默认版母版，单独导出 88 px。第 2 期魔陷图标共用同一位置。,assets/yugioh-series-2/image/icon-ritual.svg,00eec519d6d813a9c33f682b255ad9d0083e3d330f456e8004408e353a67d62b
+272,第 2 期,反击图标,同图形独立导出,84,221 / 222,72,72,88,88,0 0 72 72,取默认版母版，单独导出 88 px。第 2 期魔陷图标共用同一位置。,assets/yugioh-series-2/image/icon-counter.svg,13f0fabc07356285e702c1f7ea111a31f1caf5b86b17fcb976366996603e69fc
 273,第 2 期,日文版权行,独立源件,,273,512,35,515,35,0 0 515 35,第 2 期版权行的文字和字框单独保留。,assets/yugioh-series-2/image/copyright-jp-black.svg,5169f05f010ec59579082a3dc16db653d9408148a19391cc96ab28d41daa801c
 274,第 2 期,防伪贴 · 1,同图形独立导出,111,111,72,72,70,70,0 0 72 72,三系列同款共用母版，各目录保留独立成品。,assets/yugioh-series-2/image/laser1.svg,0c99f4241eadd514c15c3eb49d5306e6ea8003dfe7c70bf75d76f4217d835e15
 275,第 2 期,防伪贴 · 2,同图形独立导出,112,112,72,72,70,70,0 0 72 72,三系列同款共用母版，各目录保留独立成品。,assets/yugioh-series-2/image/laser2.svg,ec1775ce74668a51409c9ad95a24758966a919f530044976e410b2b9ac52bfe4

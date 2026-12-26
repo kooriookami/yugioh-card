@@ -10,6 +10,7 @@
     "play": "pnpm test:pages --open /play/index.html",
     "atlas": "pnpm test:pages --open /tools/svg-atlas/index.html",
     "atlas:check": "node tools/svg-atlas/kit/verify.mjs src/assets/yugioh-card",
+    "atlas:render": "node --experimental-strip-types tools/svg-atlas/kit/verify-render.mjs",
     "atlas:sync": "node tools/svg-atlas/kit/sync.mjs",
     "atlas:offline": "node tools/svg-atlas/kit/offline.mjs",
     "test:pages": "vite --config test-pages/vite.config.js",

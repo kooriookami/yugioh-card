@@ -21,4 +21,4 @@ card-assets/
 
 Point `resourcePath` to the parent of `yugioh/` and the other card directories. If rendering fails, check the URL or path in the error, then check the directory layout and package version.
 
-The renderer generates rarity effects without extra transparent images. If your site also runs an older version that uses those images, keep a separate copy of its matching assets.
+All five card types use SVG files in their `image/` directories. Replace the entire asset tree including the font manifests. Serve SVG files as `image/svg+xml`. The renderer uses the new filenames without PNG fallback. The six Rush Duel frames include the folded corner. The renderer generates rarity effects. Your artwork can still use PNG or JPEG.

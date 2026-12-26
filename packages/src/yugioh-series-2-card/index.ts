@@ -1,5 +1,6 @@
 import type { IGroup, IImage, ILeafer, IRect } from '@leafer-ui/interface';
 import { Group, Image, Rect } from 'leafer-unified';
+import { setArtwork, setStars } from '../card/frame-layout.ts';
 import { nameDefaults, setCardName, type NameFinishData } from '../card/name-finish.ts';
 import { Card, type CardOptions } from '../card/index.ts';
 import { leaferVisibility } from '../utils/index.ts';
@@ -159,7 +160,7 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
     }
     this.attributeNode.set({
       url: this.attributeUrl,
-      x: 1119,
+      x: 1121,
       y: 128,
       visible: this.showAttribute,
       zIndex: 10,
@@ -167,32 +168,7 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
   }
 
   drawLevel() {
-    if (!this.levelNode) {
-      this.levelNode = new Group();
-      for (let i = 0; i < 12; i++) {
-        const level = new Image();
-        this.levelNode.add(level);
-      }
-      this.leafer.add(this.levelNode);
-    }
-
-    const levelUrl = `${this.baseImage}/level.png`;
-    const levelWidth = 92;
-    const right = this.data.level < 12 ? 172 : 129;
-    this.levelNode.children.forEach((level, index) => {
-      level.set({
-        url: levelUrl,
-        x: this.cardWidth - right - index * (levelWidth + 3),
-        y: 314,
-        around: { type: 'percent', x: 1, y: 0 },
-        visible: index < this.data.level,
-      });
-    });
-
-    this.levelNode.set({
-      visible: this.data.cardLayout === 'monster',
-      zIndex: 10,
-    });
+    this.levelNode = setStars(this.leafer, this.levelNode, this.baseImage, 'series2', this.data.level, this.data.cardLayout === 'monster');
   }
 
   drawSpellTrapLabel() {
@@ -214,8 +190,8 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
     const trimPunctuation = jpStyle.spellTrapLabel.punctuationTrim;
     const { icon } = spellTrapLabel;
 
-    const iconUrl = this.data.spellTrapIcon ? `${this.baseImage}/icon-${this.data.spellTrapIcon}.png` : '';
-    const iconWidth = this.data.spellTrapIcon ? 72 : 0;
+    const showLabel = this.data.cardLayout === 'spell' || this.data.cardLayout === 'trap';
+    const iconUrl = showLabel && this.data.spellTrapIcon ? `${this.baseImage}/icon-${this.data.spellTrapIcon}.svg` : '';
     const leftBracket = '【';
     const rightBracket = '】';
     const letterSpacing = spellTrapLabel.letterSpacing || 0;
@@ -232,11 +208,13 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       y: spellTrapLabel.top,
     });
     const rightBounds = rightText.bounds;
-    rightText.x = this.cardWidth - spellTrapLabel.right - rightBounds.width;
+    const bracketInset = iconUrl ? 0 : 6;
+    rightText.x = Math.round(this.cardWidth - spellTrapLabel.right - bracketInset - rightBounds.width);
 
     spellTrapIcon.set({
       url: iconUrl,
-      x: rightText.x - (this.data.spellTrapIcon ? (icon.marginRight || 0) : 0) - iconWidth,
+      visible: !!iconUrl,
+      x: iconUrl ? 1118 : rightText.x,
       y: spellTrapLabel.top + (icon.marginTop || 0),
     });
 
@@ -247,6 +225,8 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       sideBearingMode: spellTrapLabel.sideBearingMode,
       fontSize: spellTrapLabel.fontSize,
       letterSpacing,
+      // 魔法标签比陷阱多一个汉字。按二期扫描中标签的字面宽度调整，注音跟随整体缩放。
+      scaleX: this.data.textStylePreset ? 1 : this.data.cardLayout === 'trap' ? 1.05 : 0.945,
       scaleY: spellTrapLabel.scaleY || 1,
       rtFontSize: spellTrapLabel.rtFontSize,
       rtOffsetY: spellTrapLabel.rtOffsetY,
@@ -254,10 +234,10 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       y: spellTrapLabel.top,
     });
     const leftBounds = leftText.bounds;
-    leftText.x = spellTrapIcon.x! - (this.data.spellTrapIcon ? (icon.marginLeft || 0) : 0) - leftBounds.width;
+    leftText.x = Math.round(spellTrapIcon.x! - (iconUrl ? (icon.marginLeft || 0) : 0) - leftBounds.width);
 
     this.spellTrapLabelNode.set({
-      visible: ['spell', 'trap'].includes(this.data.cardLayout),
+      visible: showLabel,
       zIndex: 10,
     });
   }
@@ -268,20 +248,7 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       this.leafer.add(this.artworkNode);
     }
 
-    this.artworkNode.set({
-      width: 990,
-      height: 1100,
-      x: 202,
-      y: 468,
-      fill: {
-        type: 'image',
-        url: this.data.artwork,
-        mode: 'cover',
-        align: 'top',
-      },
-      visible: leaferVisibility(this.data.artwork),
-      zIndex: 10,
-    });
+    setArtwork(this.artworkNode, 'series2', this.data.artwork);
   }
 
   drawArtworkMask() {
@@ -290,11 +257,11 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       this.leafer.add(this.artworkMaskNode);
     }
 
-    const artworkMaskUrl = `${this.baseImage}/card-mask.png`;
+    const artworkMaskUrl = `${this.baseImage}/card-mask.svg`;
     this.artworkMaskNode.set({
       url: artworkMaskUrl,
-      x: 143,
-      y: 414,
+      x: 126,
+      y: 397,
       zIndex: 20,
     });
   }
@@ -313,7 +280,7 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       zIndex: 30,
     });
     const bounds = this.cardNumberNode.bounds;
-    this.cardNumberNode.x = this.cardWidth - 170 - bounds.width;
+    this.cardNumberNode.x = Math.round(this.cardWidth - 166 - bounds.width);
   }
 
   drawMonsterTypeLine() {
@@ -339,7 +306,7 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       rtFontSize: monsterTypeLine.rtFontSize,
       rtStrokeWidth: this.data.bodyTextStrokeWidth,
       rtOffsetY: monsterTypeLine.rtOffsetY,
-      width: this.data.cardLayout === 'monster' ? 710 : 1095,
+      width: this.data.cardLayout === 'monster' ? 704 : 1096,
       height: 70,
       x: 149,
       y: monsterTypeLine.top,
@@ -361,6 +328,7 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       monsterTypeHeight = monsterTypeLine.fontSize * monsterTypeLine.lineHeight;
     }
 
+    const top = Math.round(monsterTypeLine.top + monsterTypeHeight);
     this.cardTextNode.set({
       text: this.data.cardText,
       punctuationTrim: jpStyle.cardText.punctuationTrim ? 'both' : undefined,
@@ -376,10 +344,10 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       rtFontSize: cardText.rtFontSize,
       rtStrokeWidth: this.data.bodyTextStrokeWidth,
       rtOffsetY: cardText.rtOffsetY,
-      width: this.data.cardLayout === 'monster' ? 710 : 1095,
-      height: ['spell', 'trap'].includes(this.data.cardLayout) ? 240 : 170,
+      width: this.data.cardLayout === 'monster' ? 704 : 1096,
+      height: 1910 - top,
       x: 149,
-      y: monsterTypeLine.top + monsterTypeHeight,
+      y: top,
       zIndex: 30,
     });
   }
@@ -417,8 +385,8 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       rtFontSize: 22,
       rtOffsetY: -10,
       width: 288,
-      x: 950,
-      y: 1688,
+      x: 956,
+      y: 1694,
     });
 
     let defText: string | number = '';
@@ -439,8 +407,8 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       rtFontSize: 22,
       rtOffsetY: -10,
       width: 288,
-      x: 950,
-      y: 1795,
+      x: 956,
+      y: 1799,
     });
 
     this.battleStatsNode.set({
@@ -474,8 +442,8 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
     const copyrightMarkUrl = this.data.copyrightLanguage ? `${this.baseImage}/copyright-${this.data.copyrightLanguage}-black.svg` : '';
     this.copyrightMarkNode.set({
       url: copyrightMarkUrl,
-      x: this.cardWidth - 161,
-      y: 1940,
+      x: 1242,
+      y: 1942,
       around: { type: 'percent', x: 1, y: 0 },
       visible: leaferVisibility(this.data.copyrightLanguage),
       zIndex: 30,
@@ -488,7 +456,7 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       this.leafer.add(this.cornerMarkNode);
     }
 
-    const cornerMarkUrl = this.data.cornerMark ? `${this.baseImage}/${this.data.cornerMark}.png` : '';
+    const cornerMarkUrl = this.data.cornerMark ? `${this.baseImage}/${this.data.cornerMark}.svg` : '';
     this.cornerMarkNode.set({
       url: cornerMarkUrl,
       x: 1276,
@@ -520,9 +488,9 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
 
   get cardFrameUrl() {
     if (this.data.cardLayout === 'monster') {
-      return `${this.baseImage}/card-${this.data.monsterFrame}.png`;
+      return `${this.baseImage}/card-${this.data.monsterFrame}.svg`;
     } else {
-      return `${this.baseImage}/card-${this.data.cardLayout}.png`;
+      return `${this.baseImage}/card-${this.data.cardLayout}.svg`;
     }
   }
 
@@ -551,9 +519,9 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       if (!this.data.attribute) {
         return '';
       }
-      return `${this.baseImage}/attribute-${this.data.attribute}${suffix}.png`;
+      return `${this.baseImage}/attribute-${this.data.attribute}${suffix}.svg`;
     } else {
-      return `${this.baseImage}/attribute-${this.data.cardLayout}${suffix}.png`;
+      return `${this.baseImage}/attribute-${this.data.cardLayout}${suffix}.svg`;
     }
   }
 

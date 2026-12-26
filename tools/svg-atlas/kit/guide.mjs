@@ -6,6 +6,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const pages = new Map([
   ['README.md', '#guide'],
   ['INTEGRATION.md', '#integration'],
+  ['VALIDATION.md', '#validation'],
   ['data/README.md', '#measurements'],
 ]);
 const localPath = file => relative(root, file).split(sep).join('/');

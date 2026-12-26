@@ -84,7 +84,6 @@ export function createStudio({ $, m, load, save, id, open, tip, num }) {
       }else{
         pieces.push(opts('symbol','魔陷图标',effects,true));
         if(s.symbol)editorial.push('图标按默认文字宽度定位。更换字体时需连同括号重新排版。');
-        if(s2&&s.frame==='spell'&&s.symbol==='equip')pieces.push(check('early','早期附注排法',true));
       }
       if(!rush) pieces.push(opts('copy','版权行',s2?{ '':'无',jp:'日文' }:copy));
       if(s.copy&&!s2&&!rush)pieces.push(opts('copyColour','版权行颜色',{ '':'自动',black:'黑色',white:'白色' }));
@@ -164,10 +163,8 @@ export function createStudio({ $, m, load, save, id, open, tip, num }) {
       if(s.family==='series2'&&({ tormentor:1,'winged-dragon':1,'sky-dragon':1 })[val]){
         s.att='divine';s.count=10;
       }
-      if(val!=='spell')s.early=false;
     }
     if(k==='lang'&&val==='de')s.att='dark';
-    if(k==='symbol'&&val!=='equip')s.early=false;
     controls();
     $('set-'+k)?.focus({ preventScroll:true });
     paint();

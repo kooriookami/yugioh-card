@@ -83,20 +83,20 @@
 82,速攻图标,assets/yugioh/image/icon-quick-play.svg,现代 OCG,魔陷图标,16605,"1156, 262, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,2b64c784cbbcf1aaccd2f61989c1adb261b952c49b32368633d8402205a8d4a5
 83,仪式图标,assets/yugioh/image/icon-ritual.svg,现代 OCG,魔陷图标,17494,"1156, 262, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,a0d2b5ed68c3315b1d4bc4d2b1e50f9a466ee21bf9c6a73da48be38ce82022ce
 84,反击图标,assets/yugioh/image/icon-counter.svg,现代 OCG,魔陷图标,16584,"1156, 262, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,0807afd1647b59cf9df167e4504b86ab11b7d7b46950303a5235c6189554ba83
-85,连接箭头 · 上 · 暗,assets/yugioh/image/arrow-up-off.svg,现代 OCG,连接箭头,2224,"556, 277, 282, 98","19, 24, 244, 74","17, 16, 248, 82",,,de64281c013f523a7cb43c462223353b684c3c5e35e76ad6bb47249d97b6a2d9
-86,连接箭头 · 上 · 亮,assets/yugioh/image/arrow-up-on.svg,现代 OCG,连接箭头,2350,"556, 277, 282, 98","19, 24, 244, 74","17, 16, 248, 82",,,ad1ede00d600dffabd790e081af9377b939e91a4517b7b879f24f304969f3876
+85,连接箭头 · 上 · 暗,assets/yugioh/image/arrow-up-off.svg,现代 OCG,连接箭头,2262,"556, 278, 282, 98","20, 24, 242, 74","17, 16, 248, 82",,,ae4c7d45e7123ca2e420701ca1fb244d11850bf5cec2468a07ac4ccfcf35eba0
+86,连接箭头 · 上 · 亮,assets/yugioh/image/arrow-up-on.svg,现代 OCG,连接箭头,2388,"556, 278, 282, 98","20, 24, 242, 74","17, 16, 248, 82",,,62dde5132c47403cec19feb4ec0f58330cebdb2481ea4e7b5f37ce16b2968b3e
 87,连接箭头 · 右上 · 暗,assets/yugioh/image/arrow-right-up-off.svg,现代 OCG,连接箭头,2227,"1130, 301, 168, 168","22, 23, 123, 123","18, 13, 137, 137",,,e68e84517e631fe3bb2b65f20f5da6a8f2a19949cd5762e7fcecbb3ed071e9e4
 88,连接箭头 · 右上 · 亮,assets/yugioh/image/arrow-right-up-on.svg,现代 OCG,连接箭头,2345,"1130, 301, 168, 168","22, 23, 123, 123","18, 13, 137, 137",,,920b57fe2108cb844abdea764a28a4cb440940ba8eea8b93f87d7f0bffa6ed1f
-89,连接箭头 · 右 · 暗,assets/yugioh/image/arrow-right-off.svg,现代 OCG,连接箭头,2273,"1224, 761, 98, 282","0, 20, 74, 243","0, 17, 82, 248",,,944a333421490fea4836c078d93246de813082192474eaa3d58a9c81d106059c
-90,连接箭头 · 右 · 亮,assets/yugioh/image/arrow-right-on.svg,现代 OCG,连接箭头,2399,"1224, 761, 98, 282","0, 20, 74, 243","0, 17, 82, 248",,,ff90de8aa3a9a22600f5bb2378b0ca84c246f39fa2df032a664ec399c21ef091
+89,连接箭头 · 右 · 暗,assets/yugioh/image/arrow-right-off.svg,现代 OCG,连接箭头,2311,"1223, 761, 98, 282","0, 20, 74, 242","0, 17, 82, 248",,,abb44fef7666d6da6b61791745baa611663e50a0205b72d5f9ccf02c4caae16c
+90,连接箭头 · 右 · 亮,assets/yugioh/image/arrow-right-on.svg,现代 OCG,连接箭头,2437,"1223, 761, 98, 282","0, 20, 74, 242","0, 17, 82, 248",,,085640d7a7705944e0562d3dc088c27e9aa8d8166a8690252ca2924f0d566779
 91,连接箭头 · 右下 · 暗,assets/yugioh/image/arrow-right-down-off.svg,现代 OCG,连接箭头,2232,"1130, 1335, 168, 168","22, 22, 123, 123","18, 18, 137, 137",,,678ce162d556adf2b9a441482d17bebc2a12931e79b28775437b517eec2541aa
 92,连接箭头 · 右下 · 亮,assets/yugioh/image/arrow-right-down-on.svg,现代 OCG,连接箭头,2350,"1130, 1335, 168, 168","22, 22, 123, 123","18, 18, 137, 137",,,f7733ae28b4383b68c7bc1667764c6c530a7b60940f14242b68a93f851a10bde
-93,连接箭头 · 下 · 暗,assets/yugioh/image/arrow-down-off.svg,现代 OCG,连接箭头,2275,"556, 1429, 282, 98","19, 0, 244, 74","17, 0, 248, 82",,,8edc4db48d8bd1b98057d34241c810745e80aeedfd933ad3923c8ec382719024
-94,连接箭头 · 下 · 亮,assets/yugioh/image/arrow-down-on.svg,现代 OCG,连接箭头,2401,"556, 1429, 282, 98","19, 0, 244, 74","17, 0, 248, 82",,,6d4d3544ab3a40d71f0dca351c7568353746eda7741523927a5966a347c05dc2
+93,连接箭头 · 下 · 暗,assets/yugioh/image/arrow-down-off.svg,现代 OCG,连接箭头,2313,"556, 1428, 282, 98","20, 0, 242, 74","17, 0, 248, 82",,,c8bc746df76a68136698aa6bdddc7c8242f117447135249414b328e8914d2b0e
+94,连接箭头 · 下 · 亮,assets/yugioh/image/arrow-down-on.svg,现代 OCG,连接箭头,2439,"556, 1428, 282, 98","20, 0, 242, 74","17, 0, 248, 82",,,6fbb15e5ac9dd7859feff82af3edd4fce05e34aa7585df30931f81b82907e145
 95,连接箭头 · 左下 · 暗,assets/yugioh/image/arrow-left-down-off.svg,现代 OCG,连接箭头,2228,"96, 1335, 168, 168","23, 22, 123, 123","13, 18, 137, 137",,,dd97aaf3d3de33775313461f3acf902af58d4c13f87760888c840b912ab829a6
 96,连接箭头 · 左下 · 亮,assets/yugioh/image/arrow-left-down-on.svg,现代 OCG,连接箭头,2346,"96, 1335, 168, 168","23, 22, 123, 123","13, 18, 137, 137",,,7f16d6d8a691db8d65446d98fb797c44bbf59d1787e97c6ce7e11378f6455384
-97,连接箭头 · 左 · 暗,assets/yugioh/image/arrow-left-off.svg,现代 OCG,连接箭头,2274,"72, 761, 98, 282","24, 19, 74, 244","16, 17, 82, 248",,,8ef7f3875982f9a7eb7e72d3aae8d03b86570167a61f4a5b2f05d40754c3a980
-98,连接箭头 · 左 · 亮,assets/yugioh/image/arrow-left-on.svg,现代 OCG,连接箭头,2400,"72, 761, 98, 282","24, 19, 74, 244","16, 17, 82, 248",,,cdeb982d6ac226cb4bd0e734805be40c149e8c327b7a9518d18c23d979120470
+97,连接箭头 · 左 · 暗,assets/yugioh/image/arrow-left-off.svg,现代 OCG,连接箭头,2312,"73, 761, 98, 282","24, 20, 74, 242","16, 17, 82, 248",,,6d59ae0a5a4757322d8b2264740a986da49405d4d6f7c73a4ed992ae330f0a80
+98,连接箭头 · 左 · 亮,assets/yugioh/image/arrow-left-on.svg,现代 OCG,连接箭头,2438,"73, 761, 98, 282","24, 20, 74, 242","16, 17, 82, 248",,,c42d4837ae86368c281cd4dd157f74d88a971ae5ce9914b3c1b4bd16d49f6777
 99,连接箭头 · 左上 · 暗,assets/yugioh/image/arrow-left-up-off.svg,现代 OCG,连接箭头,2178,"96, 301, 168, 168","23, 23, 123, 123","13, 13, 137, 137",,,a3337fffdc1c761113a71fa96812f820473b9147089b7de35a0f9f476029879c
 100,连接箭头 · 左上 · 亮,assets/yugioh/image/arrow-left-up-on.svg,现代 OCG,连接箭头,2296,"96, 301, 168, 168","23, 23, 123, 123","13, 13, 137, 137",,,25cca8db28b6dd44eaa39df891420f10f46ac81f51c89f6b2e538b1f30b51017
 101,攻守分隔线,assets/yugioh/image/atk-def.svg,现代 OCG,攻守与连接,2185,"110, 1845, 1174, 52","0, 0, 1174, 52","0, 0, 1174, 52",ATK/DEF/,Matrix 粗体,4e2713c3cd70ba2886d5ea2b8bb521bc4e0c60c7957c343f683c1473907c7e04

@@ -6,6 +6,7 @@
 
 | 现象或改动 | 设计说明 | 优先看哪段代码 | 对应回归 |
 | --- | --- | --- | --- |
+| 更换 SVG、校对插画开口和符号坐标 | [图谱接入规则](../tools/svg-atlas/INTEGRATION.md) · [实卡核对](../tools/svg-atlas/VALIDATION.md) | [卡框与取景](../packages/src/card/frame-layout.ts) | [按图谱落版核对](../tools/svg-atlas/kit/verify-render.mjs) |
 | 首次显示用错字体、更新后导出旧图、加载失败后重试 | [卡片就绪、资源依赖与导出](card-ready.md) | [CardReadiness.update 和 draw](../packages/src/card/readiness.ts) | [就绪周期](../packages/src/card/__tests__/readiness.test.js) · [资源](../packages/src/card/__tests__/resources.test.js) |
 | 新增罕贵度、复用材质或统一流光方向与速度 | [罕贵度材质表](name-finish.md#罕贵度材质表) · [材质复用与光效一致性规范](name-finish.md#材质复用与光效一致性规范) | [材质预设](../packages/src/card/rarity-metal.ts) · [光轴](../packages/src/card/rarity-math.ts) · [时钟](../packages/src/card/light.ts) | [光照一致性验收](name-finish.md#光照一致性验收) |
 | 卡名箔面、描边或流光动画 | [卡名材质与光照](name-finish.md) | [setCardName](../packages/src/card/name-finish.ts) · [CardLight](../packages/src/card/light.ts) | [卡名字面](../packages/src/card/__tests__/name-finish.test.js) · [浏览器](../packages/src/card/__tests__/browser/index.html) |
@@ -49,7 +50,7 @@
 
 ## 维护与验证
 
-- [矢量素材图谱](../tools/svg-atlas/README.md)用于在本机对照原图、检查落版和拼装样例。用 `pnpm atlas` 打开，`pnpm atlas:check` 核对资源与配方。图谱独立于当前渲染库和发布包。
+- [矢量素材图谱](../tools/svg-atlas/README.md)维护 SVG 源件和落版数据。用 `pnpm atlas` 打开，更新源件后运行 `pnpm atlas:sync --write` 将运行时清单同步到 [静态资源目录](../src/assets/yugioh-card/)。`pnpm atlas:check` 核对内容与配方，`pnpm atlas:render` 用真实卡片类检查坐标和必需资源。应用只需部署运行时资源。
 - 设计文档只说明当前实现、设计依据和验证方法。按 [AGENTS.md](../AGENTS.md) 在代码变更时同步改写受影响的内容，核对源码入口、公式、示例和测试。版本变化见 [CHANGELOG.md](../CHANGELOG.md)，对外用法和迁移说明在[三语文档站](../docs/)维护。
 - 修改日文字体或排版参数后，按[字体维护与复测](jp-font-sidebearings.md#字体维护与复测)核对字形度量、样卡断点和注音位置。
 - 源码回归用 `pnpm test`，修改库后用 `pnpm build:lib`。浏览器资源时序按[受控验证步骤](card-ready.md#12-回归测试与浏览器验证)检查。修改文档后执行 `pnpm build` 和 `pnpm preview`。`design/` 由仓库直接展示，站点构建只覆盖 `docs/`，设计文档的相对链接需另行检查。

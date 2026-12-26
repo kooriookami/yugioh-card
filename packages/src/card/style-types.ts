@@ -38,7 +38,10 @@ export interface Series2Style extends CardStyle {
 }
 
 export interface YugiohStyle extends CardStyle {
-  spellTrapLabel: SpellTrapLabelStyle & { right: number };
+  spellTrapLabel: SpellTrapLabelStyle & {
+    right: number;
+    leftLabel?: Record<'spell' | 'trap', { scaleX: number; iconGap: number }>;
+  };
   monsterTypeLine: CardStyle['monsterTypeLine'] & { lineHeight: number };
   cardText: CardStyle['cardText'] & {
     top: number;

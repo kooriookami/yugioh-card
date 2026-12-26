@@ -54,7 +54,7 @@ export class YugiohBackCard extends Card<YugiohBackCardData> {
       this.cardBackNode = new Image();
       this.leafer.add(this.cardBackNode);
     }
-    const cardBackUrl = `${this.baseImage}/card-${this.data.backDesign}.png`;
+    const cardBackUrl = `${this.baseImage}/card-${this.data.backDesign}.svg`;
     this.cardBackNode.set({
       url: cardBackUrl,
       cornerRadius: this.data.roundCorners ? 24 : 0,
@@ -67,9 +67,9 @@ export class YugiohBackCard extends Card<YugiohBackCardData> {
       this.konamiLogoNode = new Image();
       this.leafer.add(this.konamiLogoNode);
     }
-    const konamiLogoUrl = `${this.baseImage}/konami.png`;
+    const konamiLogoUrl = `${this.baseImage}/konami.svg`;
     this.konamiLogoNode.set({
-      url: konamiLogoUrl,
+      url: this.data.showKonamiLogo ? konamiLogoUrl : '',
       x: 94,
       y: 95,
       visible: this.data.showKonamiLogo,
@@ -82,9 +82,9 @@ export class YugiohBackCard extends Card<YugiohBackCardData> {
       this.registeredMarkNode = new Image();
       this.leafer.add(this.registeredMarkNode);
     }
-    const registeredMarkUrl = `${this.baseImage}/register.png`;
+    const registeredMarkUrl = `${this.baseImage}/register.svg`;
     this.registeredMarkNode.set({
-      url: registeredMarkUrl,
+      url: this.data.showRegisteredMark ? registeredMarkUrl : '',
       x: 370,
       y: 114,
       visible: this.data.showRegisteredMark,
@@ -97,7 +97,7 @@ export class YugiohBackCard extends Card<YugiohBackCardData> {
       this.gameLogoNode = new Image();
       this.leafer.add(this.gameLogoNode);
     }
-    const gameLogoUrl = this.data.gameLogo ? `${this.baseImage}/logo-${this.data.gameLogo}.png` : '';
+    const gameLogoUrl = this.data.gameLogo ? `${this.baseImage}/logo-${this.data.gameLogo}.svg` : '';
     let x, y;
     if (this.data.gameLogo === 'ocg') {
       x = 878;

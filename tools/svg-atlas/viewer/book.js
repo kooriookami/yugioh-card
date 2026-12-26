@@ -1,8 +1,9 @@
 import guide from '../README.md?atlas-guide';
 import integration from '../INTEGRATION.md?atlas-guide';
+import validation from '../VALIDATION.md?atlas-guide';
 import measurements from '../data/README.md?atlas-guide';
 import { sharedIconReader } from '../kit/compose.mjs';
-import { proposedPath } from '../kit/integration.mjs';
+import { runtimePath } from '../kit/integration.mjs';
 import { Loupe } from './loupe.js';
 import { createStudio } from './studio.js';
 
@@ -13,7 +14,7 @@ export function startOffline(manifest, sources) {
 export function startAtlas(m, load) {
   const $ = key => document.getElementById(key);
   const rows = m.assets.concat(m.additional).sort((a, b) => a.id - b.id);
-  const targets = new Map(rows.map(r => [r.id, proposedPath(r.path)]));
+  const targets = new Map(rows.map(r => [r.id, runtimePath(r.path)]));
   const byId = new Map(rows.map(r => [r.id, r]));
   const id = n => byId.get(Number(n));
   const num = n => String(n).padStart(3,'0');
@@ -49,7 +50,7 @@ export function startAtlas(m, load) {
     $('toast').hidden=false;
     toastTimer=setTimeout(()=>$('toast').hidden=true,3500);
   };
-  const scopes={ all:'全部',assets:'项目对应',frames:'透明框',layers:'分层部件',extras:'补充素材',classic:'中心卡扩展' };
+  const scopes={ all:'全部',assets:'有原图记录',frames:'透明框',layers:'分层部件',extras:'补充素材',classic:'中心卡扩展' };
   let scope='all',page=1,filtered=rows;
   let size=30;
   const drawScope=()=>{
@@ -131,11 +132,10 @@ export function startAtlas(m, load) {
   function table(r) {
     const line=(tag,data,chg=false)=>'<tr><td>'+tag+'</td>'+data.map(x=>'<td class="'+(chg&&x?'changed':'')+'" title="'+(x??'')+'">'+(chg?signed(x):nice(x))+'</td>').join('')+'</tr>';
     return '<table><thead><tr><th>单位 px</th><th>x</th><th>y</th><th>宽</th><th>高</th></tr></thead><tbody>'+
-      (r.old?line('项目',r.old):'')+line('当前',r.new)+(r.delta?line('差值',r.delta,true):'')+'</tbody></table>';
+      (r.old?line('原图',r.old):'')+line('当前',r.new)+(r.delta?line('差值',r.delta,true):'')+'</tbody></table>';
   }
   const label=v=>{
     if (v.slot) return ({ 'level':'等级（含灵摆）','level13':'13 星',rank:'阶级（含灵摆）',rank13:'13 阶',series2:'第 2 期等级',series2full:'第 2 期 12 星' })[v.series]+' · 第 '+v.slot+' 颗';
-    if (v.variant==='jp-early-equip') return '日文 · 早期装备魔法';
     if (v.lang) return ({ jp:'日文',sc:'简中',tc:'繁中',en:'英文',kr:'韩文',astral:'星光体' })[v.lang]+' · '+(v.layout==='shared'?'魔法与陷阱':v.layout==='spell'?'魔法':'陷阱');
     return v.variant;
   };
@@ -144,8 +144,7 @@ export function startAtlas(m, load) {
   const originals=new Map();
   function originalUrl(r) {
     const file=originals.get(r.original);
-    if (file) return URL.createObjectURL(file);
-    return new URL('../../src/assets/yugioh-card/' + r.original, document.baseURI).href;
+    return file ? URL.createObjectURL(file) : null;
   }
   function clearBefore() {
     oldTask++;
@@ -191,7 +190,7 @@ export function startAtlas(m, load) {
     const ticket=oldTask;
     if (!r?.original) return;
     $('alignMode').hidden = !$('compare').checked;
-    if (!$('compare').checked) {info.textContent='开启后拖动分界线对照';return;}
+    if (!$('compare').checked) {info.textContent='选择本地原图后可拖动分界线对照';return;}
     info.textContent='读取本机原图…';
     const url=originalUrl(r);
     try{
@@ -205,7 +204,7 @@ export function startAtlas(m, load) {
       alignOriginal(img);
     }catch{
       if (ticket!==oldTask) return;
-      info.textContent='请选择含五套原图的 yugioh-card 目录';
+      info.textContent='请选择包含该原图的本地素材目录';
       $('compare').checked=false;
       $('alignMode').hidden=true;
       compareWanted=false;
@@ -237,8 +236,8 @@ export function startAtlas(m, load) {
     const download=escape(r.path);
     const target = targets.get(r.id);
     const usage = target
-      ? '<section><h3>接入草案 <small>拟接入</small></h3><div class="mono">' + escape(target) + '</div></section>'
-      : '<section><h3>接入草案 <small>仅供参考</small></h3></section>';
+      ? '<section><h3>资源接入 <small>运行时</small></h3><div class="mono">' + escape(target) + '</div></section>'
+      : '<section><h3>资源接入 <small>仅供参考</small></h3></section>';
     detail.innerHTML=`<div class="group"><span>${r.family}　/　${r.localCategory||r.category}</span></div>
       <div class="mono">${download}</div>${prev}
       <div class="row"><a class="btn primary" href="${download}" download>下载 SVG</a><a class="btn plain" href="${download}" target="_blank">打开原大 ↗</a></div>
@@ -331,7 +330,7 @@ export function startAtlas(m, load) {
       e.preventDefault();$('query').focus();
     }
   });
-  const manuals = { guide, integration, measurements };
+  const manuals = { guide, integration, measurements, validation };
   const fileIds = new Map(rows.map(row => [row.path, row.id]));
   function readManual(key) {
     const article = $('manual');

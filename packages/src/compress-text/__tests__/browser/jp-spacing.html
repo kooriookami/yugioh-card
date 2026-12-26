@@ -120,7 +120,7 @@ try {
   const before = make('日あー');
   const optical = make('フィールド。そ', 'optical');
   const paragraph = make(paragraphs[0].cardText, 'optical', {
-    width: 1172, height: 385, lineHeight: 1.18, rtFontSize: 13, textAlign: 'justify',
+    width: 1172, height: 373, lineHeight: 1.18, rtFontSize: 13, textAlign: 'justify',
     punctuationTrim: 'both', jpParagraph: {},
   });
   const lineEnds = (text, skip = 0) => {
@@ -331,7 +331,7 @@ try {
   cards[0].setData(paragraphs[2]);
   await cards[0].ready;
   const linkBody = cards[0].cardTextNode;
-  check(cards[0].monsterTypeLineNode.y === 1528 && linkBody.y === 1583, '种族行和怪兽正文分别定位');
+  check(cards[0].monsterTypeLineNode.y === 1530 && linkBody.y === 1583 && linkBody.height === 265, '种族行和怪兽正文分别定位');
   check(lineEnds(linkBody, 1) === '43,85,129,172,216' && equal(linkBody.lastSegmentScaleX, 0.82),
     '素材行保留原宽，剩余空间由效果段联合选行和压缩');
   check(linkBody.rubyList.filter(r => r.line === 0 || /^[①②]$/u.test(r.text)).every(r => r.rubyNode.scaleX === 1),
@@ -353,7 +353,7 @@ try {
   cards[0].setData({ ...data, ...paragraphs[3] });
   await cards[0].ready;
   const upper = cards[0].pendulumEffectNode;
-  check(upper.y === 1287 && cards[0].cardTextNode.y === 1583, '灵摆效果和下栏正文使用独立的顶部坐标');
+  check(upper.y === 1287 && upper.height === 218 && cards[0].cardTextNode.y === 1583, '灵摆效果和下栏正文使用独立的顶部坐标');
   check(upper.rubyList.some(ruby => ruby.bodyRun), '切回日文并切换灵摆时正确更新留白');
   check(lineEnds(upper) === '27,54,84,114,121' && equal(upper.bounds.height, 5 * 38 * 1.14),
     '灵摆栏允许在效果编号前放宽字距，五行保持在框内');

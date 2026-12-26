@@ -1,11 +1,11 @@
-// 校验图谱目录。可选参数为项目原素材目录，例如 src/assets/yugioh-card。
+// 校验图谱目录。可选参数为运行时资源目录，例如 src/assets/yugioh-card。
 import { readdir, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { strict as assert } from 'node:assert';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makePlan, compose, presets, placementOf, sharedIconPlan, sharedIconReader } from './compose.mjs';
-import { proposedPath } from './integration.mjs';
+import { runtimePath } from './integration.mjs';
 
 const base = new URL('../', import.meta.url);
 function assetUrl(path) {
@@ -40,10 +40,10 @@ assert.deepEqual((await listSvg()).sort(), [...fileIds.keys()].sort(), '图谱�
 const targets = new Map();
 const counts = {};
 for (const asset of all) {
-  const target = proposedPath(asset.path);
+  const target = runtimePath(asset.path);
   if (!target) continue;
   assert.match(target, /^[\w-]+\/image\/[\w-]+\.svg$/);
-  assert.ok(!targets.has(target), '建议路径重复 ' + target);
+  assert.ok(!targets.has(target), '运行时路径重复 ' + target);
   targets.set(target, asset.path);
   counts[asset.family] = (counts[asset.family] ?? 0) + 1;
 }
@@ -52,7 +52,7 @@ for (const key of ['normal', 'effect', 'ritual', 'fusion', 'spell', 'trap']) {
   assert.equal(targets.get('rush-duel/image/card-' + key + '.svg'), 'frames/rush/' + key + '.svg');
   assert.ok(!targets.has('rush-duel/image/card-mask-' + key + '.svg'));
 }
-console.log('接入草案', targets.size, '条独立目标路径，参考素材', all.length - targets.size, '件');
+console.log('资源接入', targets.size, '条独立目标路径，参考素材', all.length - targets.size, '件');
 const files = new Map();
 for (const { path, bytes, sha256: expected } of all) {
   const data = await readFile(assetUrl(path));
@@ -68,33 +68,21 @@ const samples = {
   ...await readJson('compositions'),
   ...await readJson('extra-plans'),
 };
-assert.equal(Object.keys(samples).length, 42, '整卡实例数不符');
+assert.equal(Object.keys(samples).length, 41, '整卡实例数不符');
 
-const originalRoot = process.argv[2];
-const originals = (await readData('originals.sha256')).trimEnd().split(/\r?\n/);
-assert.equal(originals.length, m.assets.length);
-let changed = 0;
-for (const [i, row] of originals.entries()) {
-  const match = /^([0-9a-f]{64})  (.+)$/.exec(row);
-  assert.ok(match, '原图索引格式错误 ' + row);
-  const [, expected, path] = match;
-  assert.equal(path, m.assets[i].original);
-  assetUrl(path);
-  if (originalRoot) {
-    try {
-      if (sha256(await readFile(join(originalRoot, path))) !== expected) {
-        console.warn('原件有变化', path);
-        changed++;
-      }
-    } catch (error) {
-      console.warn('读取失败', error.code, path);
-      changed++;
-    }
+const runtimeRoot = process.argv[2];
+if (runtimeRoot) {
+  const paths = [];
+  for (const group of new Set([...targets.keys()].map(path => path.split('/')[0]))) {
+    const dir = group + '/image/';
+    for (const file of await readdir(join(runtimeRoot, dir))) paths.push(dir + file);
   }
-}
-if (originalRoot) {
-  if (changed) process.exitCode = 1;
-  console.log('参照目录与清单相符的原文件', originals.length - changed, '/', originals.length);
+  assert.deepEqual(paths.sort(), [...targets.keys()].sort(), '运行时目录与选材清单不一致');
+  for (const [target, path] of targets) {
+    const data = await readFile(join(runtimeRoot, target));
+    assert.equal(sha256(data), sha256(doc(path)), '请执行 pnpm atlas:sync --write 同步 ' + target);
+  }
+  console.log('运行时 SVG 与图谱逐件一致', targets.size);
 }
 
 // 展示顺序随图谱调整，验证按源文件定位，不能按编号推算相邻部件。
@@ -230,6 +218,8 @@ console.log('已核对网格、位置、变体、分层、复用和渲染索引�
 for (const key of ['continuous', 'counter', 'equip', 'field', 'quick-play', 'ritual']) {
   const [a, b, r] = [modern, series2, rush].map(get => byId.get(get('icon-' + key)));
   assert.equal(new Set([a.path, b.path, r.path]).size, 3);
+  assert.equal(b.instances, 0);
+  assert.deepEqual(b.new, [...m.standard.anchors.series2.symbol, 88, 88]);
   for (const row of [b, r]) assert.deepEqual(m.reuse.rules[row.id].refs, [a.id]);
   assert.deepEqual([a.new[2], b.new[2], r.new[2]], [72, 88, 60]);
   assert.deepEqual(a.viewBox, b.viewBox);
@@ -640,12 +630,15 @@ for (const [key, rotation] of Object.entries(rotations)) {
   for (const id of [off, on]) {
     const [x, y, w, h] = byId.get(id).new;
     assert.equal(svgOf(id).match(/<g transform="([^"]+)"/)?.[1] ?? '', rotation);
-    expectPart(id, w === h ? 'M24 24H145L24 145Z' : 'M19.9 97.06 141 24.56 262.1 97.06Z');
+    expectPart(id, w === h ? 'M24 24H145L24 145Z' : 'M19.9 97.5 141 24.56 262.1 97.5" fill="url(#silver)"');
+    if (w !== h) expectPart(id, '<path d="M19.9 97.5H262.1" stroke="#0a0d14"/>');
     expectPart(id, w === h ? 'M36.05 36.05H116.15L36.05 116.15Z' : 'M63.5 85.46 141 39.12 218.5 85.46Z');
     const [left, top, side] = geometry.modernWindow;
     const dx = x + w / 2 - left - side / 2;
     const dy = y + h / 2 - top - side / 2;
-    assert.deepEqual([Math.abs(dx), Math.abs(dy)], w === h ? [517, 517] : w > h ? [0, 576] : [576, 0]);
+    if (w === h) assert.deepEqual([Math.abs(dx), Math.abs(dy)], [517, 517]);
+    else if (w > h) assert.deepEqual([dx, Math.abs(dy) - h / 2], [0, side / 2]);
+    else assert.deepEqual([Math.abs(dx) - w / 2, dy], [side / 2, 0]);
     assert.equal(dx, key.includes('left') ? -Math.abs(dx) : key.includes('right') ? Math.abs(dx) : 0);
     assert.equal(dy, key.includes('up') ? -Math.abs(dy) : key.includes('down') ? Math.abs(dy) : 0);
   }

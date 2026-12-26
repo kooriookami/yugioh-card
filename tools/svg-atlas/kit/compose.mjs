@@ -47,7 +47,7 @@ export function placementOf(manifest, asset, variant) {
       const row = variant?.series === 'series2full' ? series2.stars12 : series2.stars11;
       return centered(row.at(-(variant?.slot ?? 1)), series2.starY);
     }
-    if (category === '魔陷图标') return box(...(variant?.variant === 'jp-early-equip' ? series2.earlyEquip : series2.symbol));
+    if (category === '魔陷图标') return box(...series2.symbol);
   }
   if (group === 'rush-duel') {
     if (category === '属性球') return box(...rush.attributeOrigin);
@@ -154,7 +154,7 @@ export function makePlan(manifest, options) {
   }
   if (!combat && symbol) {
     let tag = lang;
-    if (s2) tag = symbol === 'equip' ? (spec.early ? 'jp-early-equip' : 'jp') : undefined;
+    if (s2) tag = undefined;
     else if (rush && lang === 'jp') tag = 'jp-' + frame;
     put('icon-' + symbol, tag);
   }

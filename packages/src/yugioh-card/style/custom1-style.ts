@@ -17,19 +17,25 @@ export default inheritProp<YugiohStyle>({
     },
   },
   pendulumEffect: {
-    top: 1279,
+    top: 1285,
     fontSize: 38,
     lineHeight: 1.15,
+    rtFontSize: 12,
+    rtOffsetY: -4,
   },
   monsterTypeLine: {
-    top: 1525,
+    top: 1529,
     fontSize: 46,
     lineHeight: 1.15,
+    rtFontSize: 13,
+    rtOffsetY: -4,
   },
   cardText: {
-    top: 1578,
+    top: 1581,
     topWithoutTypeLine: 1535,
     fontSize: 38,
     lineHeight: 1.15,
+    rtFontSize: 12,
+    rtOffsetY: -3,
   },
 });

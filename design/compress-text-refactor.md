@@ -87,10 +87,13 @@
 
 字段按渲染职责命名。`cardText` 可容纳召唤条件、效果或背景文字。`monsterTypeLine` 表达完整的「龙族／灵摆／效果」，`cardLayout` 选择版式，`monsterFrame` 选择底框。`show…` 控制显隐，`animateLight`、`roundCorners` 和 `renderBackSide` 描述绘制行为。`cardNumber` 和 `password` 分别保存印刷编号和密码，后者用字符串保留前导零。
 
+- 卡名按模板与属性球预留宽度横压。现代 OCG 从 `x = 116` 起排，第 2 期从 147 起排，Rush Duel 从 71 起排。可用宽度及遮罩位置见[卡框与取景](../tools/svg-atlas/INTEGRATION.md)。
+- [现代 OCG 的正文](jp-font-sidebearings.md)按实际栏位计算可用高度。默认英文字体在下栏和灵摆上栏预留 8 px 给下伸笔画，怪兽与魔陷分别使用各自的行高。第 2 期正文从 `x = 149` 起排，有攻守栏时宽 704，通栏宽 1096。Rush Duel 的类型行与正文左对齐在 `x = 105`，正文宽 1184，下沿在 `y = 1890`。
+- `custom1`、`custom2` 按各自的字面和注音高度排版。现代框的灵摆上栏容纳 5 行，带类型与攻守栏的下栏容纳 6 行。二期带类型行的正文容纳 3 行。卡面语言切换保留所选预设的高度余量。
 - `bodyTextFontSizeScale` 影响文字测量和换行，`renderScale` 缩放整张卡片。
 - `compressCardTextSegments: [1]` 选择首个显式段，`[]` 表示未指定。段号与自动折出的视觉行号相互独立。
 - `cardTextAlign` 默认值为 `justify`，还可选 `left`、`center`、`right`。
-- `linkArrows` 只接受 1 到 8 的整数方向。去重后的方向集合决定箭头位置和 LINK 数值。
+- `linkArrows` 只接受 1 到 8 的整数方向。去重后的方向集合决定点亮状态和 LINK 数值。[八个落点](../packages/src/card/frame-layout.ts)在亮暗切换时不移动。四支正向箭头的 1 px 底边与插画内框共线，四角箭头镜像排布。
 
 ### 中日英字段对照
 

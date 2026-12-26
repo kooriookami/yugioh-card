@@ -1,5 +1,17 @@
 export const cardPlaygroundLabels = {
   'zh-CN': {
+    center: {
+      background: '外框底纹', centerBackground: '中心底纹', backLogo: '背面标志', language: '金框语言', back: '显示背面',
+      languages: { sc: '简体中文', tc: '繁体中文', jp: '日文', en: '英文' },
+      logos: { normal: '普通版', '20th': '20 周年' },
+      colors: {
+        silver: '银灰拉丝',
+        'egypt-blue': '古埃及蓝', 'egypt-purple': '古埃及紫', 'egypt-pink': '古埃及粉', 'egypt-red': '古埃及红',
+        'egypt-yellow': '古埃及黄', 'egypt-orange': '古埃及橙', 'egypt-black': '古埃及黑',
+        'line-purple': '线条紫', 'line-lime': '线条青柠绿', 'line-emerald': '线条翡翠绿', 'line-lake-blue': '线条湖蓝', 'line-royal-blue': '线条宝蓝',
+        'line-yellow': '线条黄', 'line-red': '线条红', 'line-fuchsia': '线条玫红', 'line-watermelon': '线条西瓜粉', 'line-black': '线条黑',
+      },
+    },
     cardType: '卡片类型',
     reference: '查看参数',
     preview: '卡片预览',
@@ -42,6 +54,18 @@ export const cardPlaygroundLabels = {
     },
   },
   en: {
+    center: {
+      background: 'Outer pattern', centerBackground: 'Center pattern', backLogo: 'Back logo', language: 'Frame language', back: 'Show back',
+      languages: { sc: 'Simplified Chinese', tc: 'Traditional Chinese', jp: 'Japanese', en: 'English' },
+      logos: { normal: 'Standard', '20th': '20th anniversary' },
+      colors: {
+        silver: 'Brushed silver',
+        'egypt-blue': 'Egyptian blue', 'egypt-purple': 'Egyptian purple', 'egypt-pink': 'Egyptian pink', 'egypt-red': 'Egyptian red',
+        'egypt-yellow': 'Egyptian yellow', 'egypt-orange': 'Egyptian orange', 'egypt-black': 'Egyptian black',
+        'line-purple': 'Purple lines', 'line-lime': 'Lime lines', 'line-emerald': 'Emerald lines', 'line-lake-blue': 'Lake blue lines', 'line-royal-blue': 'Royal blue lines',
+        'line-yellow': 'Yellow lines', 'line-red': 'Red lines', 'line-fuchsia': 'Fuchsia lines', 'line-watermelon': 'Watermelon lines', 'line-black': 'Black lines',
+      },
+    },
     cardType: 'Card type',
     reference: 'Card parameters',
     preview: 'Card preview',
@@ -84,6 +108,18 @@ export const cardPlaygroundLabels = {
     },
   },
   ja: {
+    center: {
+      background: '外枠の背景', centerBackground: '中央の背景', backLogo: '裏面のロゴ', language: 'フレームの言語', back: '裏面を表示',
+      languages: { sc: '簡体字中国語', tc: '繁体字中国語', jp: '日本語', en: '英語' },
+      logos: { normal: '通常版', '20th': '20周年' },
+      colors: {
+        silver: 'ヘアラインシルバー',
+        'egypt-blue': '古代エジプト・青', 'egypt-purple': '古代エジプト・紫', 'egypt-pink': '古代エジプト・ピンク', 'egypt-red': '古代エジプト・赤',
+        'egypt-yellow': '古代エジプト・黄', 'egypt-orange': '古代エジプト・オレンジ', 'egypt-black': '古代エジプト・黒',
+        'line-purple': 'ライン・紫', 'line-lime': 'ライン・ライム', 'line-emerald': 'ライン・エメラルド', 'line-lake-blue': 'ライン・湖水色', 'line-royal-blue': 'ライン・ロイヤルブルー',
+        'line-yellow': 'ライン・黄', 'line-red': 'ライン・赤', 'line-fuchsia': 'ライン・フクシア', 'line-watermelon': 'ライン・スイカ色', 'line-black': 'ライン・黒',
+      },
+    },
     cardType: 'カードの種類',
     reference: 'パラメーターを見る',
     preview: 'カードプレビュー',

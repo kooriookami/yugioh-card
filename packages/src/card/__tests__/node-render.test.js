@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { Platform, Resource, useCanvas } from 'leafer-unified';
+import { Canvas, Platform, Resource, useCanvas } from 'leafer-unified';
 import skia from 'skia-canvas';
 import { YugiohCard, RushDuelCard, YugiohBackCard, FieldCenterCard, YugiohSeries2Card } from '../../../index.ts';
+import { collectResources } from '../resources.ts';
 import { getNodeFontResource } from '../../utils/font-loader.ts';
 
 const resourcePath = path.resolve('src/assets/yugioh-card');
@@ -66,6 +67,119 @@ test('all five card classes complete unchanged updates and export real assets', 
   }
 });
 
+test('custom ruby stays inside the pendulum and series 2 text fields at full line count', async t => {
+  const sheet = new Canvas({ width: 1394, height: 2031, pixelRatio: 1 });
+  t.after(() => sheet.destroy());
+
+  // Measure the ink independently. Nominal line boxes exclude the readings above them.
+  function ink(node) {
+    const ctx = sheet.context;
+    ctx.clearRect(0, 0, 1394, 2031);
+    ctx.save();
+    sheet.draw(node, { x: node.x, y: node.y });
+    ctx.restore();
+    const pixels = ctx.getImageData(0, 1200, 1394, 760).data;
+    let first = 1960, last = 0;
+    for (let i = 3; i < pixels.length; i += 4) {
+      if (pixels[i] < 36) continue;
+      const y = 1200 + Math.floor(i / (1394 * 4));
+      first = Math.min(first, y);
+      last = y;
+    }
+    assert.ok(first < last);
+    return { first, last };
+  }
+
+  const line = 'このカード[名(めい)]の[効(こう)][果(か)]は１ターンに１[度(ど)]しか[使(し)][用(よう)]できない。';
+  for (const Card of [YugiohCard, YugiohSeries2Card]) {
+    const modern = Card === YugiohCard;
+    const card = makeCard(t, Card, {
+      language: 'jp', renderScale: 1, monsterTypeLine: 'ドラゴン[族(ぞく)]／[効(こう)][果(か)]',
+      cardText: line.repeat(modern ? 8 : 3),
+      ...(modern ? { cardLayout: 'pendulum', pendulumEffect: line.repeat(8) } : {}),
+    });
+    await card.ready;
+    for (const textStylePreset of ['custom1', 'custom2']) {
+      card.setData({ textStylePreset });
+      await card.ready;
+      const type = ink(card.monsterTypeLineNode);
+      const body = ink(card.cardTextNode);
+      assert.ok(type.first >= (modern ? 1517 : 1676));
+      assert.ok(body.first > type.last);
+      assert.ok(body.last >= (modern ? 1810 : 1870) && body.last < (modern ? 1845 : 1910));
+      if (modern) {
+        const upper = ink(card.pendulumEffectNode);
+        assert.ok(upper.first >= 1277 && upper.last >= 1470 && upper.last < 1505);
+      }
+    }
+  }
+});
+
+test('field center clips artwork to the notched opening and switches only the active SVG layers', async t => {
+  const swatch = new skia.Canvas(20, 24);
+  const paint = swatch.getContext('2d');
+  paint.fillStyle = '#ff00ff';
+  paint.fillRect(0, 0, 20, 24);
+  const artwork = await swatch.toDataURL('png');
+  const card = makeCard(t, FieldCenterCard, { artwork, renderScale: 0.25 });
+  const active = () => [...collectResources(card).images.keys()].map(url => url === artwork ? 'artwork' : path.basename(url)).sort();
+  const capture = async () => {
+    await card.ready;
+    const result = await card.leafer.export('png', { screenshot: true, blob: true });
+    assert.ifError(result.error);
+    const img = await skia.loadImage(result.data);
+    const ctx = new skia.Canvas(img.width, img.height).getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    return (x, y) => [...ctx.getImageData(x, y, 1, 1).data];
+  };
+  const face = await capture();
+  assert.deepEqual(active(), ['artwork', 'card-background.svg', 'card-mask-sc.svg']);
+  const pink = [255, 0, 255, 255];
+  assert.deepEqual(face(187, 56), pink);
+  assert.deepEqual(face(188, 200), pink);
+  assert.notDeepEqual(face(187, 29), pink, 'top notch');
+  assert.notDeepEqual(face(28, 234), pink, 'side lettering');
+
+  card.setData({ renderBackSide: true, background: 'egypt-purple' });
+  const normal = await capture();
+  assert.deepEqual(active(), ['card-background-egypt-orange.svg', 'card-background-egypt-purple.svg', 'crest.svg', 'frame-edge.svg', 'medallion.svg']);
+  card.setData({ backLogo: '20th', centerBackground: 'line-red' });
+  const anniversary = await capture();
+  assert.deepEqual(active(), ['card-background-egypt-purple.svg', 'card-background-line-red.svg', 'crest-20th.svg', 'frame-edge.svg', 'medallion.svg']);
+  assert.deepEqual(normal(187, 29), anniversary(187, 29));
+  assert.notDeepEqual(normal(187, 56), anniversary(187, 56));
+  assert.notDeepEqual(normal(186, 259), anniversary(186, 259));
+
+  for (const language of ['tc', 'jp', 'en']) {
+    card.setData({ renderBackSide: false, language });
+    await card.ready;
+    assert.deepEqual(active(), ['artwork', 'card-background-egypt-purple.svg', `card-mask-${language}.svg`]);
+  }
+  assert.deepEqual((await capture())(188, 200), pink);
+});
+
+test('Series 2 equip spells share the standard spell and trap icon layout', async t => {
+  const card = makeCard(t, YugiohSeries2Card, { cardLayout: 'spell', spellTrapIcon: 'equip' });
+  await card.ready;
+  const [bracket, icon, label] = card.spellTrapLabelNode.children;
+  const checkIcon = () => {
+    assert.equal(icon.visible, true);
+    assert.deepEqual([icon.x, icon.y], [1118, 314]);
+    assert.ok(label.x + label.bounds.width <= icon.x + 0.5);
+    assert.ok(icon.x + icon.width <= bracket.x);
+  };
+  checkIcon();
+  const bracketX = bracket.x;
+  card.setData({ spellTrapIcon: '' });
+  await card.ready;
+  assert.equal(icon.visible, false);
+  assert.equal(bracket.x, bracketX - 6);
+  card.setData({ cardLayout: 'trap', spellTrapIcon: 'continuous' });
+  await card.ready;
+  checkIcon();
+  assert.equal(bracket.x, bracketX);
+});
+
 test('partial updates keep unset fields and accept explicit falsy values', async t => {
   const card = makeCard(t, YugiohCard, { language: 'en', cardText: 'Previous text', atk: 2500, showBattleStats: true });
   await card.ready;
@@ -78,9 +192,29 @@ test('partial updates keep unset fields and accept explicit falsy values', async
   assert.equal(card.cardTextNode.text, '');
 });
 
+test('the four straight Link Arrows share the one-pixel inner frame line in both states', async t => {
+  const card = makeCard(t, YugiohCard, { monsterFrame: 'link', renderScale: 1, artwork: '' });
+  await card.ready;
+  for (const linkArrows of [[], [1, 3, 5, 7]]) {
+    card.setData({ linkArrows });
+    await card.ready;
+    const ctx = card.leafer.canvas.context;
+    const blue = (x, y) => ctx.getImageData(x, y, 1, 1).data[2];
+    // 在底边中点、两端内侧和三角形外分别沿法线穿过 1052 × 1052 的可见开口。
+    for (const [x, y, dx, dy] of [[697, 375, 0, 1], [1223, 902, -1, 0], [697, 1428, 0, -1], [170, 902, 1, 0]]) {
+      for (const offset of [-160, -91, 0, 91, 160]) {
+        const u = x + offset * dy, v = y - offset * dx;
+        assert.ok(blue(u, v) < 40, 'inner frame line');
+        assert.ok(blue(u - dx, v - dy) > 80, 'no second dark line');
+        assert.equal(blue(u + dx, v + dy), 255, 'artwork remains unobstructed');
+      }
+    }
+  }
+});
+
 test('the displayed link rating counts exactly the rendered arrows', async t => {
   const card = makeCard(t, YugiohCard, { cardLayout: 'monster', monsterFrame: 'link', linkArrows: [1, 3, 5] });
-  const arrows = () => card.linkArrowsNode.children.filter(arrow => arrow.url.endsWith('-on.png'));
+  const arrows = () => card.linkArrowsNode.children.filter(arrow => arrow.url.endsWith('-on.svg'));
   await card.ready;
   assert.equal(arrows().length, 3);
   assert.equal(Number(card.battleStatsNode.children[3].text), 3);
@@ -88,7 +222,7 @@ test('the displayed link rating counts exactly the rendered arrows', async t => 
   card.setData({ linkArrows: [1, 1, 9, 2.5, 0, '3'] });
   await card.ready;
   assert.equal(arrows().length, 1);
-  assert.match(arrows()[0].url, /arrow-up-on\.png$/);
+  assert.match(arrows()[0].url, /arrow-up-on\.svg$/);
   assert.equal(Number(card.battleStatsNode.children[3].text), 1);
 });
 
@@ -161,7 +295,7 @@ test('initial draw failures release their font subscription and Leafer without a
 });
 
 test('initial resource tracking failures release acquired image references even after draw succeeds', async t => {
-  const background = `${resourcePath}/field-center/image/card-background.png`;
+  const background = `${resourcePath}/field-center/image/card-background.svg`;
   const previousUse = Resource.get(background)?.use ?? 0;
   const originalError = new Error('Initial resource tracking failed');
   let partial;

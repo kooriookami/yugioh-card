@@ -35,7 +35,7 @@ const readyCard = async (t, data) => {
 };
 const config = {
   fontFamily: 'ygo-jp', sideBearingMode: 'optical', punctuationTrim: 'both', textAlign: 'justify',
-  fontSize: 38, rtFontSize: 13, rtOffsetY: -6, lineHeight: 1.18, width: 1172, height: 385,
+  fontSize: 38, rtFontSize: 13, rtOffsetY: -6, lineHeight: 1.18, width: 1172, height: 373,
   text: field.cardText, jpParagraph: {},
 };
 const make = (t, overrides = {}) => {
@@ -105,7 +105,7 @@ test('INFO-JP057 saves a line in the first list item without squeezing the last 
   const original = placements(text);
   text.set({ height: 9 * text.getLineHeight() });
   assert.deepEqual(rows(text).map(row => row.length), [35, 21, 36, 34, 4, 35, 26, 34, 21]);
-  text.set({ height: 385, jpParagraph: { shrink: 55 } });
+  text.set({ height: 373, jpParagraph: { shrink: 55 } });
   assert.deepEqual(rows(text).slice(2, 4).map(row => row.length), [37, 37]);
   text.set({ jpParagraph: { shrink: 0 } });
   assert.ok(text.lastSegmentScaleX < 0.7);
@@ -155,7 +155,7 @@ test('the material line and circled numbers stay at full scale, adjacent ruby do
   const text = card.cardTextNode;
   assert.equal(rows(text)[0], '恐竜族モンスターを含むモンスター２体');
   assert.deepEqual(ends(text, 1), [43, 85, 129, 172, 216]);
-  close(card.monsterTypeLineNode.y, 1528);
+  close(card.monsterTypeLineNode.y, 1530);
   close(text.y, 1583);
   close(text.getLineHeight(), 38 * 1.16);
   close(text.lastSegmentScaleX, 0.82);
@@ -234,10 +234,16 @@ test('Japanese pendulum effects use their own line height and spacing budget abo
   assert.deepEqual(ends(lower), [33, 70, 107, 144, 179, 215, 245]);
   card.setData({ cardLayout: 'pendulum', textStylePreset: 'custom1' });
   await card.ready;
-  close(upper.y, 1279);
-  close(lower.y, 1578);
+  close(upper.y, 1285);
+  close(lower.y, 1581);
   close(upper.getLineHeight(), 38 * 1.15);
   close(lower.getLineHeight(), 38 * 1.15);
+  card.setData({ textStylePreset: 'custom2' });
+  await card.ready;
+  close(upper.y, 1286);
+  close(lower.y, 1584);
+  close(upper.getLineHeight(), 36 * 1.2);
+  close(lower.getLineHeight(), 36 * 1.2);
   card.setData({ textStylePreset: '' });
   await card.ready;
   assert.deepEqual(ends(upper), expected);

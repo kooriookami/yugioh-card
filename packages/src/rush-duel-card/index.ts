@@ -1,5 +1,6 @@
 import type { IGroup, IImage, ILeafer, IRect } from '@leafer-ui/interface';
 import { Group, Image, Rect, Text } from 'leafer-unified';
+import { artworkBoxes, setArtwork } from '../card/frame-layout.ts';
 import { nameDefaults, setCardName, type NameFinishData } from '../card/name-finish.ts';
 import { setRarity } from '../card/rarity.ts';
 import type { rushRarities } from '../card/rarity-light.ts';
@@ -46,7 +47,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
   levelNode: IGroup | null = null;
   spellTrapLabelNode: IGroup | null = null;
   artworkNode: IRect | null = null;
-  artworkMaskNode: IImage | null = null;
+  artworkPaperNode: IRect | null = null;
   cardNumberNode: CompressText | null = null;
   monsterTypeLineNode: CompressText | null = null;
   cardTextNode: CompressText | null = null;
@@ -98,13 +99,12 @@ export class RushDuelCard extends Card<RushDuelCardData> {
   }
 
   draw() {
+    this.drawArtwork();
     this.drawCardFrame();
     const name = this.drawName();
     this.drawAttribute();
     this.drawLevel();
     this.drawSpellTrapLabel();
-    this.drawArtwork();
-    this.drawArtworkMask();
     this.drawCardNumber();
     this.drawMonsterTypeLine();
     this.drawCardText();
@@ -124,7 +124,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
     this.cardFrameNode.set({
       url: this.cardFrameUrl,
       cornerRadius: this.data.roundCorners ? 24 : 0,
-      zIndex: 0,
+      zIndex: 20,
     });
   }
 
@@ -158,7 +158,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
     this.attributeNode.set({
       url: this.attributeUrl,
       x: 1138,
-      y: 68,
+      y: 69,
       visible: this.showAttribute,
       zIndex: 21,
     });
@@ -177,9 +177,9 @@ export class RushDuelCard extends Card<RushDuelCardData> {
     const levelImage = this.levelNode.children[0];
     const levelText = this.levelNode.children[1];
 
-    const levelUrl = `${this.baseImage}/level.png`;
+    const levelUrl = `${this.baseImage}/level.svg`;
     levelImage.set({
-      url: levelUrl,
+      url: this.data.cardLayout === 'monster' ? levelUrl : '',
       x: 80,
       y: 1216,
     });
@@ -220,11 +220,16 @@ export class RushDuelCard extends Card<RushDuelCardData> {
     const { spellTrapLabel } = this.style;
     const { icon } = spellTrapLabel;
 
-    const iconUrl = this.data.spellTrapIcon ? `${this.baseImage}/icon-${this.data.spellTrapIcon}.png` : '';
-    const iconWidth = this.data.spellTrapIcon ? 60 : 0;
+    const showLabel = this.data.cardLayout === 'spell' || this.data.cardLayout === 'trap';
+    const iconUrl = showLabel && this.data.spellTrapIcon ? `${this.baseImage}/icon-${this.data.spellTrapIcon}.svg` : '';
+    const iconWidth = iconUrl ? 60 : 0;
     const leftBracket = '【';
     const rightBracket = '】';
     const letterSpacing = spellTrapLabel.letterSpacing || 0;
+    const labelX = 105;
+    const marginLeft = icon.marginLeft ?? 0;
+    // 图标在固定位置，日文的「フィールド」和「カウンター」各有独立锚点。
+    const iconX = this.#symbolLeft;
 
     const [leftText, spellTrapIcon, rightText] = this.spellTrapLabelNode.children as [CompressText, IImage, CompressText];
 
@@ -237,14 +242,16 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       letterSpacing,
       rtFontSize: spellTrapLabel.rtFontSize,
       rtOffsetY: spellTrapLabel.rtOffsetY,
-      x: 99,
+      x: labelX,
       y: spellTrapLabel.top,
+      width: iconUrl ? iconX - labelX - marginLeft : 0,
+      height: 60,
     });
-    const leftBounds = leftText.bounds;
 
     spellTrapIcon.set({
       url: iconUrl,
-      x: leftText.x + (this.data.spellTrapIcon ? (icon.marginLeft || 0) : 0) + leftBounds.width,
+      visible: !!iconUrl,
+      x: iconUrl ? iconX : Math.round(labelX + leftText.bounds.width),
       y: spellTrapLabel.top + (icon.marginTop || 0),
     });
 
@@ -255,49 +262,28 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       fontSize: spellTrapLabel.fontSize,
       fontWeight: spellTrapLabel.fontWeight,
       letterSpacing,
-      x: spellTrapIcon.x! + (this.data.spellTrapIcon ? (icon.marginRight || 0) : 0) + iconWidth,
+      x: spellTrapIcon.x! + (iconUrl ? (icon.marginRight || 0) : 0) + iconWidth,
       y: spellTrapLabel.top,
     });
 
     this.spellTrapLabelNode.set({
-      visible: ['spell', 'trap'].includes(this.data.cardLayout),
+      visible: showLabel,
       zIndex: 30,
     });
   }
 
   drawArtwork() {
+    // 右上折角和投影已经包含在整框里。空图及插画的透明区域透出白底。
+    if (!this.artworkPaperNode) {
+      this.artworkPaperNode = new Rect({ ...artworkBoxes.rush, fill: 'white', zIndex: 0 });
+      this.leafer.add(this.artworkPaperNode);
+    }
     if (!this.artworkNode) {
       this.artworkNode = new Rect();
       this.leafer.add(this.artworkNode);
     }
 
-    this.artworkNode.set({
-      width: 1254,
-      height: 1258,
-      x: 70,
-      y: 200,
-      fill: {
-        type: 'image',
-        url: this.data.artwork,
-        mode: 'cover',
-        align: 'top',
-      },
-      visible: leaferVisibility(this.data.artwork),
-      zIndex: 10,
-    });
-  }
-
-  drawArtworkMask() {
-    if (!this.artworkMaskNode) {
-      this.artworkMaskNode = new Image();
-      this.leafer.add(this.artworkMaskNode);
-    }
-    this.artworkMaskNode.set({
-      url: this.artworkMaskUrl,
-      x: 70,
-      y: 197,
-      zIndex: 20,
-    });
+    setArtwork(this.artworkNode, 'rush', this.data.artwork);
   }
 
   drawCardNumber() {
@@ -312,12 +298,12 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       fontSize: 33,
       color: 'white',
       textAlign: 'right',
-      scaleX: 0.9,
-      y: 1914,
+      scaleX: 0.86,
+      y: 1915,
       zIndex: 30,
     });
     const bounds = this.cardNumberNode.bounds;
-    this.cardNumberNode.x = this.cardWidth - 130 - bounds.width;
+    this.cardNumberNode.x = Math.round(this.cardWidth - 134 - bounds.width);
   }
 
   drawMonsterTypeLine() {
@@ -344,7 +330,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       rtOffsetY: monsterTypeLine.rtOffsetY,
       width: 1000,
       height: 80,
-      x: 99,
+      x: 105,
       y: monsterTypeLine.top,
       visible: leaferVisibility(this.data.cardLayout === 'monster' && this.data.monsterTypeLine),
       zIndex: 30,
@@ -373,9 +359,9 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       rtFontSize: cardText.rtFontSize,
       rtStrokeWidth: this.data.bodyTextStrokeWidth,
       rtOffsetY: cardText.rtOffsetY,
-      width: 1196,
-      height: 350,
-      x: 99,
+      width: 1184,
+      height: 1890 - cardText.top,
+      x: 105,
       y: cardText.top,
       zIndex: 30,
     });
@@ -394,11 +380,11 @@ export class RushDuelCard extends Card<RushDuelCardData> {
     const maximumAtkImage = this.maximumAtkNode.children[0];
     const maximumAtkText = this.maximumAtkNode.children[1];
 
-    const maximumAtkUrl = `${this.baseImage}/maximum-atk.png`;
+    const maximumAtkUrl = `${this.baseImage}/maximum-atk.svg`;
     maximumAtkImage.set({
-      url: maximumAtkUrl,
-      x: 191,
-      y: 1253,
+      url: this.data.cardLayout === 'monster' && this.data.maximumAtk ? maximumAtkUrl : '',
+      x: 190,
+      y: 1254,
     });
 
     maximumAtkText.set({
@@ -410,7 +396,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       strokeWidth: 3,
       letterSpacing: -6,
       x: this.cardWidth - 229,
-      y: 1247,
+      y: 1248,
       around: { type: 'percent', x: 1, y: 0 },
     });
 
@@ -438,9 +424,9 @@ export class RushDuelCard extends Card<RushDuelCardData> {
     const atkText = this.battleStatsNode.children[1];
     const defText = this.battleStatsNode.children[2];
 
-    const atkDefUrl = `${this.baseImage}/atk-def.png`;
+    const atkDefUrl = `${this.baseImage}/atk-def.svg`;
     statsLineImage.set({
-      url: atkDefUrl,
+      url: this.data.cardLayout === 'monster' ? atkDefUrl : '',
       x: 186,
       y: 1355,
     });
@@ -483,11 +469,11 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       this.leafer.add(this.legendMarkNode);
     }
 
-    const legendMarkUrl = this.data.showLegendMark ? `${this.baseImage}/legend.png` : '';
+    const legendMarkUrl = this.data.showLegendMark ? `${this.baseImage}/legend.svg` : '';
     this.legendMarkNode.set({
       url: legendMarkUrl,
       x: 84,
-      y: 210,
+      y: 214,
       visible: this.data.showLegendMark,
       zIndex: 30,
     });
@@ -499,7 +485,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       this.leafer.add(this.cornerMarkNode);
     }
 
-    const cornerMarkUrl = this.data.cornerMark ? `${this.baseImage}/${this.data.cornerMark}.png` : '';
+    const cornerMarkUrl = this.data.cornerMark ? `${this.baseImage}/${this.data.cornerMark}.svg` : '';
     this.cornerMarkNode.set({
       url: cornerMarkUrl,
       x: 1276,
@@ -525,9 +511,9 @@ export class RushDuelCard extends Card<RushDuelCardData> {
 
   get cardFrameUrl() {
     if (this.data.cardLayout === 'monster') {
-      return `${this.baseImage}/card-${this.data.monsterFrame}.png`;
+      return `${this.baseImage}/card-${this.data.monsterFrame}.svg`;
     } else {
-      return `${this.baseImage}/card-${this.data.cardLayout}.png`;
+      return `${this.baseImage}/card-${this.data.cardLayout}.svg`;
     }
   }
 
@@ -547,10 +533,19 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       if (!this.data.attribute) {
         return '';
       }
-      return `${this.baseImage}/attribute-${this.data.attribute}${suffix}.png`;
+      return `${this.baseImage}/attribute-${this.data.attribute}${suffix}.svg`;
     } else {
-      return `${this.baseImage}/attribute-${this.data.cardLayout}${suffix}.png`;
+      return `${this.baseImage}/attribute-${this.data.cardLayout}${suffix}.svg`;
     }
+  }
+
+  get #symbolLeft() {
+    const { language, cardLayout, spellTrapIcon } = this.data;
+    if (language === 'sc') return 389;
+    const trap = cardLayout === 'trap';
+    if (spellTrapIcon === 'field') return trap ? 567 : 604;
+    if (spellTrapIcon === 'counter') return trap ? 573 : 621;
+    return trap ? 446 : 486;
   }
 
   get spellTrapName() {
@@ -595,13 +590,5 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       }
     }
     return name;
-  }
-
-  get artworkMaskUrl() {
-    if (this.data.cardLayout === 'monster') {
-      return `${this.baseImage}/card-mask-${this.data.monsterFrame}.png`;
-    } else {
-      return `${this.baseImage}/card-mask-${this.data.cardLayout}.png`;
-    }
   }
 }

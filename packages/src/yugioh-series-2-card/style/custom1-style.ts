@@ -10,20 +10,24 @@ export default inheritProp<Series2Style>({
   spellTrapLabel: {
     top: 308,
     fontSize: 76,
-    right: 174,
+    right: 167,
     icon: {
-      marginTop: 12,
+      marginTop: 6,
       marginLeft: 10,
     },
   },
   monsterTypeLine: {
-    top: 1682,
+    top: 1687,
     fontSize: 50,
-    lineHeight: 1.15,
+    lineHeight: 1.2,
+    rtFontSize: 14,
+    rtOffsetY: -5,
     minHeight: 10,
   },
   cardText: {
     fontSize: 44,
     lineHeight: 1.15,
+    rtFontSize: 13,
+    rtOffsetY: -4,
   },
 });

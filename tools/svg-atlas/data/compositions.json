@@ -359,7 +359,7 @@
       {
         "path": "assets/yugioh/image/arrow-up-off.svg",
         "x": 556,
-        "y": 277,
+        "y": 278,
         "w": 282,
         "h": 98,
         "view": [
@@ -386,7 +386,7 @@
       },
       {
         "path": "assets/yugioh/image/arrow-right-on.svg",
-        "x": 1224,
+        "x": 1223,
         "y": 761,
         "w": 98,
         "h": 282,
@@ -415,7 +415,7 @@
       {
         "path": "assets/yugioh/image/arrow-down-on.svg",
         "x": 556,
-        "y": 1429,
+        "y": 1428,
         "w": 282,
         "h": 98,
         "view": [
@@ -442,7 +442,7 @@
       },
       {
         "path": "assets/yugioh/image/arrow-left-on.svg",
-        "x": 72,
+        "x": 73,
         "y": 761,
         "w": 98,
         "h": 282,
@@ -2161,7 +2161,7 @@
       {
         "path": "assets/yugioh/image/arrow-up-on.svg",
         "x": 556,
-        "y": 277,
+        "y": 278,
         "w": 282,
         "h": 98,
         "view": [
@@ -2188,7 +2188,7 @@
       },
       {
         "path": "assets/yugioh/image/arrow-right-on.svg",
-        "x": 1224,
+        "x": 1223,
         "y": 761,
         "w": 98,
         "h": 282,
@@ -2217,7 +2217,7 @@
       {
         "path": "assets/yugioh/image/arrow-down-on.svg",
         "x": 556,
-        "y": 1429,
+        "y": 1428,
         "w": 282,
         "h": 98,
         "view": [
@@ -2244,7 +2244,7 @@
       },
       {
         "path": "assets/yugioh/image/arrow-left-on.svg",
-        "x": 72,
+        "x": 73,
         "y": 761,
         "w": 98,
         "h": 282,
@@ -3369,86 +3369,6 @@
       }
     ],
     "title": "modern / normal"
-  },
-  "engrave": {
-    "w": 1394,
-    "h": 2031,
-    "family": "series2",
-    "frame": "spell",
-    "layers": [
-      {
-        "path": "frames/series2/spell.svg",
-        "x": 0,
-        "y": 0,
-        "w": 1394,
-        "h": 2031,
-        "view": [
-          0,
-          0,
-          1394,
-          2031
-        ],
-        "id": 245
-      },
-      {
-        "path": "assets/yugioh-series-2/image/attribute-spell-jp.svg",
-        "x": 1121,
-        "y": 128,
-        "w": 137,
-        "h": 137,
-        "view": [
-          0,
-          0,
-          137,
-          137
-        ],
-        "id": 264
-      },
-      {
-        "path": "assets/yugioh-series-2/image/icon-equip.svg",
-        "x": 883,
-        "y": 314,
-        "w": 88,
-        "h": 88,
-        "view": [
-          0,
-          0,
-          72,
-          72
-        ],
-        "id": 268,
-        "key": "jp-early-equip"
-      },
-      {
-        "path": "assets/yugioh-series-2/image/copyright-jp-black.svg",
-        "x": 727,
-        "y": 1942,
-        "w": 515,
-        "h": 35,
-        "view": [
-          0,
-          0,
-          515,
-          35
-        ],
-        "id": 273
-      },
-      {
-        "path": "assets/yugioh-series-2/image/laser2.svg",
-        "x": 1276,
-        "y": 1913,
-        "w": 70,
-        "h": 70,
-        "view": [
-          0,
-          0,
-          72,
-          72
-        ],
-        "id": 275
-      }
-    ],
-    "title": "series2 / spell"
   },
   "rdtest": {
     "w": 1394,

@@ -36,7 +36,8 @@ export default inheritProp<YugiohStyle>({
     top: 1584,
     topWithoutTypeLine: 1527,
     fontSize: 42,
-    lineHeight: 1.02,
+    lineHeight: 1,
+    spellTrapLineHeight: 1.02,
     smallFontSize: 36,
   },
 });

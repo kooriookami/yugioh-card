@@ -172,6 +172,7 @@
 import { Leafer } from 'leafer-unified';
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { CompressText } from '/packages/src/compress-text';
+import { ocgTextBox } from '/packages/src/card/frame-layout.ts';
 import jpStyle from '/packages/src/yugioh-card/style/jp-style.ts';
 import { parseBreakText, splitBreakWordWithBracket } from '/packages/src/compress-text/breaking/split-break-word.ts';
 import { loadFontBrowser } from '/packages/src/utils/font-loader.ts';
@@ -216,7 +217,7 @@ const removeKanjiKana = (text = '') => {
   return text.replace(rubyPlainTextPattern, '$1');
 };
 
-const jpEffectConfig = (style, width, height, lineHeight = style.lineHeight) => ({
+const jpEffectConfig = (style, { width, height }, lineHeight = style.lineHeight) => ({
   fontFamily: style.fontFamily,
   sideBearingMode: style.sideBearingMode,
   punctuationTrim: 'both',
@@ -227,9 +228,10 @@ const jpEffectConfig = (style, width, height, lineHeight = style.lineHeight) => 
   rtFontSize: style.rtFontSize,
   rtOffsetY: style.rtOffsetY,
 });
-const jpBodyConfig = jpEffectConfig(jpStyle.cardText, 1172, 385, jpStyle.cardText.spellTrapLineHeight);
-const typeLine = jpStyle.monsterTypeLine;
-const jpMonsterConfig = jpEffectConfig(jpStyle.cardText, 1172, 385 - typeLine.fontSize * typeLine.lineHeight - 60);
+const jpBodyBox = ocgTextBox('full', jpStyle.cardText, jpStyle.cardText.spellTrapTop);
+const jpBodyConfig = jpEffectConfig(jpStyle.cardText, jpBodyBox, jpStyle.cardText.spellTrapLineHeight);
+const jpMonsterConfig = jpEffectConfig(jpStyle.cardText, ocgTextBox('stats', jpStyle.cardText));
+const jpPendulumConfig = jpEffectConfig(jpStyle.pendulumEffect, ocgTextBox('upper', jpStyle.pendulumEffect));
 
 const cases = [
   ...jpExamples.map(card => ({
@@ -237,7 +239,7 @@ const cases = [
     label: card.cardNumber,
     description: `${card.name}。两端对齐时可切换负字距，观察断行变化。`,
     config: card.cardLayout === 'pendulum' ? {
-      ...jpEffectConfig(jpStyle.pendulumEffect, 950, 230),
+      ...jpPendulumConfig,
       text: card.pendulumEffect,
       jpParagraph: { pendulum: true },
     } : {

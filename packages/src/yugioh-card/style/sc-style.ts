@@ -24,7 +24,7 @@ export default inheritProp<YugiohStyle>({
     lineHeight: 1.2,
   },
   monsterTypeLine: {
-    top: 1528,
+    top: 1530,
     fontSize: 44,
     letterSpacing: 2,
     lineHeight: 1.2,

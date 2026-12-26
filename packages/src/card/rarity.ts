@@ -3,6 +3,7 @@ import { Canvas, ImageManager, LeaferEvent } from 'leafer-unified';
 import type { RushDuelCard } from '../rush-duel-card/index.ts';
 import type { YugiohCard } from '../yugioh-card/index.ts';
 import type { LightLayer } from './light.ts';
+import { ocgTextBottom } from './frame-layout.ts';
 import { pendulumArtBottom, sampleFrame } from './rarity-frame.ts';
 import { makeFilm, makeRainbowBase, ocgRarities, rushRarities, type Rarity } from './rarity-light.ts';
 import { forEachMark, visibleMarks } from './rarity-marks.ts';
@@ -54,7 +55,8 @@ function sampleImage(card: Face, scratch: Canvas, wholeCard: boolean) {
   const ctx = scratch.context;
   if (!wholeCard && !art?.visible) return;
   ctx.clearRect(0, 0, w, h);
-  if (wholeCard) drawNodes(scratch, [card.cardFrameNode]);
+  const rush = 'artworkPaperNode' in card;
+  if (wholeCard) drawNodes(scratch, [rush ? card.artworkPaperNode : card.cardFrameNode]);
   if (art?.visible) {
     const source = ImageManager.get({ url: card.data.artwork });
     ctx.save();
@@ -72,7 +74,9 @@ function sampleImage(card: Face, scratch: Canvas, wholeCard: boolean) {
       ImageManager.recycle(source);
     }
   }
-  if (wholeCard && 'rankNode' in card) {
+  if (wholeCard && rush) {
+    drawNodes(scratch, [card.cardFrameNode, card.attributeNode, card.maximumAtkNode, card.battleStatsNode, card.levelNode, card.legendMarkNode]);
+  } else if (wholeCard && !rush) {
     drawNodes(scratch, [card.attributeNode, card.levelNode, card.rankNode, card.artworkMaskNode, card.linkArrowsNode]);
     if (card.spellTrapLabelNode?.visible && card.data.spellTrapIcon) drawNodes(scratch, [card.spellTrapLabelNode.children[1]]);
   }
@@ -103,12 +107,12 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
   const material = materialFor(mode);
   const rainbow = material?.film === 'rainbow';
   const artworkRelief = material?.artworkRelief;
-  const cross = material?.film === 'cross';
   const wholeCard = material?.scope === 'whole';
   const hr = material?.film === 'hologram';
   const dt = mode.startsWith('dt-');
+  const dtSymbolOpacity = .83;
   const metal = !!material?.frame;
-  const edgeWidth = rush ? 44 : 47;
+  const edgeWidth = 48;
   const body = material?.scope === 'body';
   const full = body || dt;
   const opacity = paperOpacity(mode, rush);
@@ -124,9 +128,10 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
   try {
     const label = !rush && card.spellTrapLabelNode?.visible && card.data.spellTrapIcon ? card.spellTrapLabelNode : null;
     const letters = label ? sample(scratch, [label.children[0], label.children[2]], w, 360) : null;
-    const arrows = !rush && card.linkArrowsNode?.visible ? sample(scratch, [card.linkArrowsNode], w, h) : null;
-    const mask = wholeCard ? null : sample(scratch, [card.artworkMaskNode], w, h);
-    const stats = rush ? sample(scratch, [card.maximumAtkNode, card.battleStatsNode], w, h) : null;
+    const arrows = !wholeCard && !rush && card.linkArrowsNode?.visible ? sample(scratch, [card.linkArrowsNode], w, h) : null;
+    // RD 整框在插画上方，取 alpha 补值可保留折角及半透明内阴影。
+    const mask = wholeCard ? null : sample(scratch, [rush ? card.cardFrameNode : card.artworkMaskNode], w, h);
+    const stats = rush ? sample(scratch, [card.maximumAtkNode, card.battleStatsNode, card.legendMarkNode], w, h) : null;
     const symbols = [card.attributeNode, card.levelNode, rush ? null : card.rankNode];
     const icons = wholeCard ? null : sample(scratch, symbols, w, rush ? h : 340);
     const frame = metal && !rush ? sampleFrame(scratch, card.artworkMaskNode!, card.cardFrameNode!, pendulum, !hr) : null;
@@ -134,7 +139,8 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
     const left = art!.x!, top = art!.y!, right = left + art!.width!;
     // 灵摆卡图延伸至半透明文字纸下方。彩虹膜只到图框，刻度菱形在下方按轮廓单独取样。
     const bottom = top + art!.height!;
-    const visibleBottom = art!.visible ? (pendulum ? pendulumArtBottom : bottom) : 0;
+    const openingBottom = pendulum ? pendulumArtBottom : bottom;
+    const visibleBottom = art!.visible ? openingBottom : 0;
     const image = sampleImage(card, scratch, wholeCard);
     if (wholeCard || hr) detail = image;
     for (let y = 0, p = 0; y < h; y++) {
@@ -149,14 +155,16 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
           map[p] = film!.index(x + .5, y + .5, false, 0);
           continue;
         }
-        const edge = dx < 48 || dy < 48;
-        const inBox = x >= left && x < right && y >= top && y < (rainbow ? visibleBottom : bottom);
+        // 箭头盖住纸面、图框和卡图。先按完整轮廓扣除下层，红色内芯最后单独覆膜。
+        const arrow = arrows ? arrows[k + 3] : 0;
+        if (arrow === 255 && !dt) continue;
+        const edge = dx < edgeWidth || dy < edgeWidth;
+        const inBox = x >= left && x < right && y >= top && y < openingBottom;
         const artRim = pendulum
           ? dx >= 81 && y >= 352 && (y < 364 || dx < 95 && y < 1508)
-          : !inBox && x >= left - 22 && x < right + 22 && y >= top - 22 && y < bottom + 22;
-        const outer = metal && (dx < edgeWidth || dy < edgeWidth);
+          : !rush && !inBox && x >= left - 21 && x < right + 21 && y >= top - 21 && y < bottom + 21;
+        const outer = metal && edge;
         const trim = frame?.[k + 3] ?? 0;
-        const arrow = arrows ? arrows[k + 3] : 0;
         if (outer || trim) {
           // 外边使用金属底。内框用原图的明暗保留压纹，银色图框透出下方的斜面。
           const level = outer ? 0 : (frame![k] + 2 * frame![k + 1] + frame![k + 2]) / 4;
@@ -168,15 +176,17 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
           map[p] = film!.index(x + .5, y + .5, true, relief);
           continue;
         }
-        const text = rush ? y > 1445 : mode === 'dt-dot'
-          ? (dx > 84 && y > 1510 && y < 1929) || (pendulum && y >= 1250 && y < 1500)
-          : (dx > 93 && y > 1516 && y < 1912) || (pendulum && y >= 1277 && y < 1506);
+        const text = rush ? y >= 1463 && y < 1902
+          : dx >= 94 && ((y >= (pendulum ? 1517 : 1519) && y < (pendulum ? ocgTextBottom.pendulum : ocgTextBottom.full))
+            || (pendulum && y >= 1277 && y < ocgTextBottom.upper));
         // 灵摆效果纸有透明度，必须在计算透过纸面的卡图反光前扣除。菱形在下方按轮廓补回同一层膜。
-        if (cross && body && !rush && text) continue;
+        if (body && !rush && text) continue;
         const icon = icons && k < icons.length ? icons[k + 3] / 255 : 0;
-        const artAlpha = inBox ? (1 - mask![k + 3] / 255) * (1 - icon) * (1 - arrow / 255) : 0;
+        const artAlpha = inBox ? (1 - mask![k + 3] / 255) * (1 - icon) : 0;
         if (!full && !icon && !artAlpha) continue;
-        let open = 1, slope = 0;
+        // HR 会借用 alpha 通道存浮雕高度，先保留卡图自己的透明度。
+        const artworkAlpha = y < visibleBottom ? (image ? image[k + 3] / 255 : 1) : 0;
+        let open = hr ? artworkAlpha : 1, slope = 0;
         if (artAlpha && image) {
           const l = lightness(image, k);
           open = filmExposure(image, k, l);
@@ -193,16 +203,17 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
           }
         }
         const paper = text ? opacity.text : edge || artRim ? 1 : opacity.body;
-        const iconOpen = !icon ? 0 : dt ? .83 : artworkRelief ? 1 : filmExposure(icons!, k);
-        const exposed = stats ? 255 - stats[k + 3] * (1 - icon) : 255 - lettering;
+        const iconOpen = !icon ? 0 : dt ? dtSymbolOpacity : artworkRelief ? 1 : filmExposure(icons!, k);
+        const exposed = stats ? 255 - stats[k + 3] * (1 - icon) : (255 - lettering) * (1 - arrow / 255);
         if (rainbow || base) {
           // 两种用法共用 SR 遮罩。空卡图、透明像素和文字纸下的原画都不反射彩虹膜。
-          const visible = y < visibleBottom ? open * (image ? image[k + 3] / 255 : 1) : 0;
+          const visible = open * artworkAlpha;
           if (base) base.cover(x, y, (icon * iconOpen + artAlpha * visible) * exposed);
           else open = visible;
         }
         const weight = (full ? paper * (1 - artAlpha - icon) : 0) + (icon * iconOpen + artAlpha * open);
-        coverage[p] = tone?.[p] ? artAlpha * 255 : weight * exposed;
+        // DT 整卡纹理在箭头表面保持一致，不随下方的金属边或插画开口变色。
+        coverage[p] = (tone?.[p] ? artAlpha * artworkAlpha : weight) * exposed + (dt ? arrow * dtSymbolOpacity : 0);
         if (film && mode !== 'dt-shard') map[p] = film.index(x + .5, y + .5, false, slope);
       }
     }
@@ -210,11 +221,14 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
     if (ink) {
       // 异形标记可能落在金属框或文字开口上，直接取所在坐标的卡图膜色。
       forEachMark(marks, ink, w, (x, y, alpha) => {
-        const p = y * w + x;
+        const p = y * w + x, k = 4 * p;
         if (tone) tone[p] = 0;
-        coverage[p] = alpha * filmExposure(ink, 4 * p);
+        // 魔陷图标外沿的半透明像素仍能看见底纸。彩虹底膜只覆盖图标本身。
+        const stock = label ? coverage[p] * (1 - ink[k + 3] / 255) : 0;
+        const surface = alpha * filmExposure(ink, k);
+        coverage[p] = surface + stock;
         map[p] = film.index(x + .5, y + .5, false, 0);
-        base?.cover(x, y, coverage[p]);
+        base?.cover(x, y, surface);
       });
     }
   } finally {
@@ -311,8 +325,9 @@ export function setRarity(card: Face) {
     return;
   }
   // SR 和 UR 引用同一预设，切换时保留膜层。DT 各自按罕贵度缓存。
-  const keys = [materialFor(mode) ?? mode, data.artwork, data.cardLayout, card.artworkMaskNode!.url, card.cardFrameNode!.url, card.attributeNode!.url,
+  const keys = [materialFor(mode) ?? mode, data.artwork, data.cardLayout, ocg && card.artworkMaskNode!.url, card.cardFrameNode!.url, card.attributeNode!.url,
     card.levelNode!.visible, data.level, ocg && card.rankNode!.visible, ocg && card.data.rank, !ocg && card.data.maximumAtk, data.roundCorners];
+  if (!ocg) keys.push(card.data.showLegendMark, card.data.atk, card.data.def);
   if (ocg && card.linkArrowsNode?.visible) {
     for (const arrow of card.linkArrowsNode.children) keys.push((arrow as IImage).url);
   }

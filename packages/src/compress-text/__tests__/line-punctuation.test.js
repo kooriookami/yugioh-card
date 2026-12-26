@@ -159,7 +159,7 @@ test('OCG only trims line-edge punctuation in Japanese, including after language
     ['en', '', 145],
     ['kr', '', 142],
     ['astral', '', 144],
-    ['jp', '', 149],
+    ['jp', '', 145],
   ]) {
     const japanese = language === 'jp';
     card.setData({ cardLayout: 'pendulum', language, textStylePreset });
@@ -175,7 +175,7 @@ test('OCG only trims line-edge punctuation in Japanese, including after language
     const inset = japanese ? bearing(leftLabel.fontFamily, '【', 'start', leftLabel.fontSize) : 0;
     close(firstGlyphX(leftLabel.rubyList[0]), -inset);
     assert.equal(card.style.spellTrapLabel.right, right);
-    close(rightBracket.x + rightBracket.bounds.width, card.cardWidth - right);
+    assert.equal(rightBracket.x, Math.round(card.cardWidth - right - rightBracket.bounds.width));
     assert.equal(rightBracket.text, language === 'en' || language === 'kr' ? ']' : '】');
     if (japanese) assert.ok(rightBracket.bounds.width < rightBracket.rubyList[0].width);
     else close(rightBracket.bounds.width, rightBracket.rubyList[0].width);
@@ -209,32 +209,37 @@ test('Rush Duel restores natural punctuation spacing when switching to Simplifie
 
 test('spell and trap labels trim the outer bracket while keeping space around the icon', async t => {
   for (const [Card, resource, fontFamily, fontSize, anchor] of [
-    [YugiohCard, fonts, 'ygo-jp', 80, 1245],
-    [YugiohSeries2Card, fonts, 'ygo-jp', 80, 1220],
-    [RushDuelCard, rushFonts, 'rd-jp-effect', 46, 99],
+    [YugiohCard, fonts, 'ygo-jp', 80, 1249],
+    [YugiohSeries2Card, fonts, 'ygo-jp', 80, 1227],
+    [RushDuelCard, rushFonts, 'rd-jp-effect', 46, 105],
   ]) {
     await t.test(Card.name, async t => {
       const card = new Card({ resourcePath, skia, data: { language: 'jp', cardLayout: 'trap', spellTrapIcon: 'continuous', renderScale: 0.15 } });
       t.after(() => card.leafer.destroy(true));
-      for (const [cardLayout, spellTrapIcon] of [['trap', 'continuous'], ['spell', '']]) {
+      for (const [cardLayout, spellTrapIcon] of [['trap', 'continuous'], ['spell', 'quick-play'], ['trap', ''], ['spell', '']]) {
         card.setData({ cardLayout, spellTrapIcon });
         await card.ready;
         const rush = Card === RushDuelCard;
         const [first, icon, last] = card.spellTrapLabelNode.children;
         const [left, right] = rush ? [first, last] : [last, first];
         const margins = card.style.spellTrapLabel.icon;
-        close(icon.x - left.x - left.bounds.width, spellTrapIcon ? margins.marginLeft ?? 0 : 0);
-        close(right.x - icon.x - (spellTrapIcon ? (rush ? 60 : 72) : 0), spellTrapIcon ? margins.marginRight ?? 0 : 0);
-        close(firstGlyphX(left.rubyList[0]), -bearing(fontFamily, '【', 'start', fontSize, resource));
+        const iconWidth = rush ? 60 : Card === YugiohSeries2Card ? 88 : 72;
+        const marginLeft = spellTrapIcon ? card.style.spellTrapLabel.leftLabel?.[cardLayout].iconGap ?? margins.marginLeft ?? 0 : 0;
+        if (rush) assert.equal(icon.x, Math.round(left.x + left.bounds.width + marginLeft));
+        else assert.equal(left.x, Math.round(icon.x - marginLeft - left.bounds.width));
+        assert.equal(right.x - icon.x, spellTrapIcon ? iconWidth + (margins.marginRight ?? 0) : 0);
+        close(firstGlyphX(left.rubyList[0]), -bearing(fontFamily, '【', 'start', fontSize, resource) * left.rubyList[0].rubyNode.scaleX);
         close(firstGlyphX(right.rubyList[0]), 0);
         if (Card === YugiohCard) {
-          close(left.bounds.width, cardLayout === 'spell' ? 379.375 : 294.296875);
+          const positions = cardLayout === 'spell' ? [782, 856] : [858, 937];
+          assert.equal(left.x, positions[spellTrapIcon ? 0 : 1]);
+          close(left.bounds.width, cardLayout === 'spell' ? 379.375 * 0.98 : 294.296875 * 0.99);
           close(right.bounds.width, 21.328125);
           const readings = left.flatItemList.filter(item => item.rt.text).map(item => item.rt.rtNode.x);
           assert.deepEqual(readings, cardLayout === 'spell' ? [62.421875, 143.1640625] : [60.15625]);
         }
         if (rush) close(left.x, anchor);
-        else close(right.x + right.bounds.width, anchor);
+        else assert.equal(right.x, Math.round(anchor - right.bounds.width) - (Card === YugiohSeries2Card && !spellTrapIcon ? 6 : 0));
       }
     });
   }

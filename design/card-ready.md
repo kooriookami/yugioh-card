@@ -79,6 +79,8 @@ try {
 
 [CardImages](../packages/src/card/resources.ts) 使用 Leafer 的 `ImageManager.get`。图片加载成功时只刷新当前目标的相关属性。更新了卡图地址后，旧回调先核对 `records.get(url) === record`，即使地址先从 A 变成 B 又变回 A，旧 A 也不能替代新 A。
 
+内置图片按[运行时清单](../tools/svg-atlas/INTEGRATION.md)使用独立 SVG。用户提供的卡图仍由 `artwork` 指定。`collectResources` 只登记当次绘制使用的图片。现代 OCG 与第 2 期按版式选择底纸和插画罩层，Rush Duel 只加载所选整框。场地中心卡正面使用外圈、卡图和语言金框，背面使用外圈、中心底纹、魔法阵、背标和金框。切换正反面后，隐藏的图层不再要求加载其图片。
+
 显式的新周期可以重试失败记录。移除依赖时取消本卡的加载回调并调用 `ImageManager.recycle`，其他卡仍可使用同一张图片。
 
 ## 8. 为什么还要等一帧
@@ -128,7 +130,7 @@ Leafer 的资源队列跨实例共享，其他卡的任务可能延迟本卡视�
 
 运行 `pnpm test` 检查上述回归。浏览器运行 `pnpm test:pages`，从[测试首页](../test-pages/index.html)打开以下两个页面。[受控服务](../packages/src/card/__tests__/browser/server.mjs) 负责按信号释放资源。
 
-1. [就绪测试](../packages/src/card/__tests__/browser/index.html) 的路由是 `/ready-fixture`。先观察备用字体，待状态为 `waiting` 后点击释放并验证。检查真实 FontFace、母字和注音测量、箔面替换、动画中导出与停用复原、失败重试和销毁，最终读取 `body[data-test-state]`。
+1. [就绪测试](../packages/src/card/__tests__/browser/index.html) 的路由是 `/ready-fixture`。先观察备用字体，待状态为 `waiting` 后点击释放并验证。检查真实 FontFace、母字和注音测量、箔面替换、连接和灵摆切换时的静态与动画遮罩、动画中导出与停用复原、失败重试和销毁，最终读取 `body[data-test-state]`。
 2. [导出取消测试](../src/components/__tests__/browser/export.html) 的路由是 `/export-fixture`。先点导出，再切换卡片或卸载并释放资源。旧请求不应增加错误提示。此页以交互观察为准，`released` 只表示已释放清单。
 
 相关引擎接口可查 [FontFaceSet.ready](https://developer.mozilla.org/en-US/docs/Web/API/FontFaceSet/ready)、[Leafer 视图](https://www.leaferjs.com/ui/reference/display/Leafer.html) 和 [资源队列](https://www.leaferjs.com/ui/reference/resource/Resource.html)。

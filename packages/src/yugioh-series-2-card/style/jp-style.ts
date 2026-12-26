@@ -13,16 +13,16 @@ export default inheritProp<Series2Style>({
   spellTrapLabel: {
     top: 312,
     fontSize: 80,
-    right: 174,
+    right: 167,
     icon: {
-      marginTop: 10,
+      marginTop: 2,
     },
     rtFontSize: 20,
     rtOffsetY: -11,
     rtScaleXOverride: 1.2,
   },
   monsterTypeLine: {
-    top: 1685,
+    top: 1688,
     fontSize: 50,
     lineHeight: 1.2,
     minHeight: 10,

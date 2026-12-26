@@ -8,7 +8,7 @@
 - [manifest.json](manifest.json) 保存单件素材、分层关系、定位数据与组合规则。assets 为项目对应，additional 为其余素材。按 id 升序合并两组即可得到完整的网格顺序。编号先按系列、再按类型排列。[系列索引](../README.md)列出了各组范围。识别素材来源时请查对应的数组和路径。
 - [positions.csv](positions.csv) 列出项目原图与当前成品的位置、尺寸和差值。[variants.csv](variants.csv) 给出不同条件的落点。独立图片无父级时坐标留空。
 - [components.csv](components.csv) 记录图层顺序和局部位置。[reuse.csv](reuse.csv) 记录制作时使用的源件。各版成品均可单独使用。
-- [compositions.json](compositions.json) 与 [extra-plans.json](extra-plans.json) 合计 42 套整卡实例。[field-center.json](field-center.json) 记录经典中心卡的 PSD 形状、图层与配色。
+- [compositions.json](compositions.json) 与 [extra-plans.json](extra-plans.json) 合计 41 套整卡实例。[field-center.json](field-center.json) 记录经典中心卡的 PSD 形状、图层与配色。
 
 ## 字形和检查
 
@@ -17,8 +17,15 @@
   - 主字采用单层零偏移暗影，颜色为 `#0b0105`。炎、光、神的投影大小为 4 px，其余为 3 px。风的不透明度为 30%，其余为 35%。
   - SVG 用高斯模糊近似 PSD 投影。标准差取投影大小的 0.43 倍，按横纵缩放分别换算到字形坐标。将模糊后的 alpha 放大至 1.25 倍来近似 20% 扩展，再扣除字面内部，保留半透明字面下的球底颜色。
 - [letter-bounds.csv](letter-bounds.csv) 和 [letter-placement.csv](letter-placement.csv) 记录文字余量。[render-checks.csv](render-checks.csv)、[sampling.csv](sampling.csv)、[assembly-checks.csv](assembly-checks.csv) 分别记录原大、缩小和拼装检查。
-- [surface-audit.csv](surface-audit.csv) 列出纹理与噪声节点。[originals.sha256](originals.sha256) 供本机核对项目原图。
+- [surface-audit.csv](surface-audit.csv) 列出纹理与噪声节点。当前资源与图谱的文件摘要由 `pnpm atlas:check` 核对。
 - [sources.csv](sources.csv) 和 [measurements.json](measurements.json) 是扫描与实物测量依据。测量受裁切、透视和印刷影响。实际落版请查 positions 与 variants。
+
+[实卡核对](../VALIDATION.md)说明整卡复核的范围和排除项。[render-offsets.csv](render-offsets.csv)保存逐部位的扫描位置减去导出位置，正值向右、向下。`样本` 列与来源表对应，卡背使用 B1–B6。
+
+## 连接箭头
+
+- [标记位置](link-markers.csv)记录亮暗状态、扫描拟合和各方向落点。直向箭头的底边覆盖插画开口外侧一行或一列，内沿左、上、右、下坐标分别为 171、376、1223、1428。素材 85 和 86 负责直向，旋转得到其余三向。
+- [底边检查](link-baselines.csv)以同一张扫描的邻近框线为基准。负向和正向两列分别代表水平边的左段、右段或垂直边的上段、下段。各位置沿法线向插画内部为正，首个偏移列是底边减去两段框线的均值。测量方法见[实卡核对](../VALIDATION.md)中的「连接箭头底边」。
 
 ## 灵摆刻度
 
