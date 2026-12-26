@@ -13,8 +13,8 @@ trap,卡片,modern / trap,5,edge,0.001,0,37,0,0
 trap,卡片,modern / trap,5,skia,0.001,0,44,0,0
 series2,卡片,series2 / normal,12,edge,0.024,0,9,0,0
 series2,卡片,series2 / normal,12,skia,0.001,0,24,0,0
-rush,卡片,rush / normal,5,edge,0.009,0,6,0,0
-rush,卡片,rush / normal,5,skia,0.003,0.004,30,0,0
+rush,卡片,rush / normal,5,edge,0.018,0,6,0,0
+rush,卡片,rush / normal,5,skia,0.005,0.008,30,0,0
 back,卡片,back / normal,4,edge,0.001,0,31,0,0
 back,卡片,back / normal,4,skia,0.001,0,63,0,0
 pend-tc,卡片,pendulum / effect,17,edge,0.024,0,31,0,0
@@ -29,8 +29,8 @@ all-arrows,卡片,modern / link,14,edge,0.032,0,38,0,0
 all-arrows,卡片,modern / link,14,skia,0.033,0,50,0,0
 s2-spell,卡片,series2 / spell,5,edge,0,0,2,0,0
 s2-spell,卡片,series2 / spell,5,skia,0.001,0,59,0,0
-rd-13,卡片,rush / fusion,6,edge,0.009,0,6,0,0
-rd-13,卡片,rush / fusion,6,skia,0.003,0.004,30,0,0
+rd-13,卡片,rush / fusion,6,edge,0.018,0,6,0,0
+rd-13,卡片,rush / fusion,6,skia,0.006,0.008,30,0,0
 wing,卡片,back / winged-dragon,4,edge,0.002,0,10,0,0
 wing,卡片,back / winged-dragon,4,skia,0.001,0,64,0,0
 sky,卡片,back / sky-dragon,4,edge,0.001,0,31,0,0
@@ -45,10 +45,10 @@ tcs,卡片,modern / normal,10,edge,0.011,0,12,0,0
 tcs,卡片,modern / normal,10,skia,0.002,0,46,0,0
 engrave,卡片,series2 / spell,5,edge,0.001,0,4,0,0
 engrave,卡片,series2 / spell,5,skia,0.001,0,59,0,0
-rdtest,卡片,rush / spell,3,edge,0.002,0,5,0,0
-rdtest,卡片,rush / spell,3,skia,0.001,0,16,0,0
-rdmax,卡片,rush / effect,7,edge,0.005,0,7,0,0
-rdmax,卡片,rush / effect,7,skia,0.004,0.004,63,0,0
+rdtest,卡片,rush / spell,3,edge,0.005,0,5,0,0
+rdtest,卡片,rush / spell,3,skia,0.002,0,16,0,0
+rdmax,卡片,rush / effect,7,edge,0.009,0,7,0,0
+rdmax,卡片,rush / effect,7,skia,0.007,0.008,63,0,0
 de,卡片,modern / normal,13,edge,0.014,0,12,0,0
 de,卡片,modern / normal,13,skia,0.002,0,63,0,0
 eng,卡片,modern / fusion,13,edge,0.017,0,16,0,0

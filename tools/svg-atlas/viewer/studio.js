@@ -99,7 +99,10 @@ export function createStudio({ $, m, load, save, id, open, tip, num }) {
       if(s2&&s.count===12&&combat)editorial.push('第 2 期 12 星单独居中，样本来自同一卡号。');
     }
     if(s.lang==='kr'&&s.ball&&['modern','pendulum'].includes(f))editorial.push('韩文采用等高版上标，字框取整数，字形无额外描边。');
-    if(f==='back'&&s.logo==='tcg')editorial.push('TM 在徽标内的字框为 30 × 16 px。');
+    if (f === 'back' && s.logo) {
+      const mark = m.assets.find(r => r.group === 'yugioh-back' && r.key === 'logo-' + s.logo)?.inner;
+      if (mark) editorial.push('TM 在徽标内的字框为 ' + mark.now.slice(2).join(' × ') + ' px。');
+    }
     $('settings').innerHTML=pieces.join('');
     $('planNote').textContent=editorial.join('')||'点击图层查看独立部件。卡名、说明和数值留给外部文字排版。';
     $('presets').querySelectorAll('button').forEach(btn=>{
@@ -131,8 +134,7 @@ export function createStudio({ $, m, load, save, id, open, tip, num }) {
         return `<button class="stack-row" data-ordinal="${j}" data-layer="${l.id}" title="${r.name}　${l.w} × ${l.h}"><span class="ids">${num(l.id)}</span><strong>${r.name}</strong><small>${l.x}, ${l.y}</small></button>`;
       }).join('');
       stage.set(raw,plan.w,plan.h,undefined,preserve);
-      const marker=plan.layers.find(layer=>id(layer.id).inner);
-      stage.landmarks({ group:plan.family,frame:plan.frame,family:families[plan.family],marker:marker?{ ...marker,box:id(marker.id).inner.now }:null });
+      stage.landmarks({ group:plan.family,frame:plan.frame,family:families[plan.family] }, plan.layers, id);
       showArt(plan);
       $('saveSvg').disabled=$('saveJson').disabled=false;
     }catch(e){

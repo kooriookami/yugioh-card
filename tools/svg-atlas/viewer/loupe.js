@@ -98,11 +98,13 @@ export class Loupe {
       this.fit();
     } else this.update(0);
   }
-  landmarks(record) {
+  landmarks(record, layers = [], getEntry) {
     const holder=this.$('.spots');
     holder.replaceChildren();
     holder.hidden=true;
-    if (!record || this.w < 1100 || this.h < 900) return;
+    if (!record) return;
+    const logo = record.inner?.word === 'TM';
+    if (!logo && (this.w < 1100 || this.h < 900)) return;
     const g=record.group;
     const family=record.family;
     const [left,top]=record.new||[0,0];
@@ -115,16 +117,18 @@ export class Loupe {
     const rush=g==='rush'||family==='Rush Duel';
     const pend=g==='pendulum'||record.key?.includes('pendulum');
     const ill=pend?[96,353]:s2?[174,444]:rush?[1290,272]:[148,351];
-    const anchors=back?[['厂标',239,117],['旋纹',325,556],['光带',1090,1245],['商标',1080,1843]]:
+    const anchors=logo?[]:back?[['厂标',239,117],['旋纹',325,556],['光带',1090,1245],['商标',1080,1843]]:
       fc&&(record.frame==='back'||['card-back','card-back-20th','crest','crest-20th','medallion','frame-edge'].includes(record.key))?[['外缘',93,120],['魔法阵',744,595],['标志',744,1050],['旋纹',735,1285]]:
       fc&&(record.category==='底纸'||record.key==='inscription')?[['上方',744,250],['中心',744,1040],['下方',744,1800]]:
       fc?[['左侧字',93,1040],['右侧字',1395,1040],['区域',744,1521],['铭牌',744,1780]]:
       missing&&!pend?[['左上',...ill],['右上',1394-ill[0],ill[1]],['左下',ill[0],s2?1591:1451],['右下',1394-ill[0],s2?1591:1451]]:
       [['纸边',67,77],['标题',1223,s2?201:160],['插画角',...ill],
         pend?['刻度',144,1355]:['说明框',s2?127:90,s2?1676:rush?1470:1515],['卡底',1215,1903]];
-    if(record.marker){
-      const { path, x, y, box: [l, t, w, h] } = record.marker;
-      const isTM = path.endsWith('/logo-tcg.svg');
+    const marker = layers.find(layer => getEntry(layer.id).inner);
+    if (logo || marker) {
+      const { x, y } = logo ? { x: left, y: top } : marker;
+      const { word, now: [l, t, w, h] } = logo ? record.inner : getEntry(marker.id).inner;
+      const isTM = word === 'TM';
       anchors.unshift([isTM?'TM':'韩文上标',x+l+w/2,y+t+h/2,isTM?96:92]);
     }
     for(const [label,x,y,detail] of anchors){

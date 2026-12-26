@@ -21,7 +21,7 @@ export function startAtlas(m, load) {
   const sub = r => r.fieldCenterPSD && !r.original && r.path.startsWith('assets/') ? 'classic' : r.path.split('/')[0];
   const searchMap=new Map(rows.map(r=>[r.id,[
     num(r.id),r.name,r.category,r.localCategory,r.key,r.path,r.family,
-    ...r.texts,...r.faces,r.inner?.word,r.glyphRD?'FOT-キアロ Std B.ttf':'',
+    r.art,...r.texts,...r.faces,r.inner?.word,r.glyphRD?'FOT-キアロ Std B.ttf':'',
   ].join(' ').toLowerCase()]));
   const save = (data,name,type='image/svg+xml') => {
     const a=document.createElement('a');
@@ -303,7 +303,7 @@ export function startAtlas(m, load) {
       const raw=await load(r.path);
       if (ticket!==serial||!modal.open) return;
       glass.set(raw,r.new[2],r.new[3],r.viewBox);
-      glass.landmarks(r);
+      glass.landmarks(r, m.components[r.id]?.layers, id);
       compareNow();
     }catch (e) { glass.error(e.message); }
   }

@@ -358,6 +358,21 @@ for (const lang of ['sc', 'tc', 'jp', 'en', 'kr', 'astral']) {
   const symbolBox = frame => makePlan(m, { family: 'modern', lang, frame, symbol: 'continuous' }).layers.at(-1);
   assert.deepEqual(position(symbolBox('spell')), position(symbolBox('trap')));
 }
+// TM 作为一个字组排版，字形沿用字体原始坐标，字间距只由水平位移决定。
+for (const [key, font, box] of [
+  ['logo-ocg', '47', [427, 212, 25, 15]],
+  ['logo-tcg', '48', [403, 128, 30, 16]],
+]) {
+  const logo = byId.get(back(key));
+  assert.deepEqual(logo.inner.now, box, key + ' TM 字框');
+  const group = doc(logo.path).match(/<g [^>]*aria-label="TM"[^>]*>(.*?)<\/g>/s);
+  assert.ok(group, key + ' TM 字组');
+  const glyphs = [...group[1].matchAll(/<path data-font="(\d+)" aria-label="([TM])"[^>]*>/g)];
+  assert.deepEqual(glyphs.map(([, face, letter]) => [face, letter]), [[font, 'T'], [font, 'M']]);
+  assert.doesNotMatch(group[1], /\sstroke(?:-|=)/, key + ' 不单独描边');
+  assert.doesNotMatch(glyphs[0][0], /transform=/);
+  assert.match(glyphs[1][0], /transform="translate\(\d+ 0\)"/);
+}
 const backMarks = new Map([
   [modern('card-back'), ['konami', 'logo-ocg']],
   [rush('card-back'), ['konami', 'register', 'logo-rd']],
@@ -408,7 +423,18 @@ for (const key of attributes) {
   assert.deepEqual(m.reuse.rules[rush(symbol + '-jp')].refs, [faceId, main, label]);
   assert.deepEqual(m.reuse.rules[rush(symbol)].refs, [faceId, main]);
   const layer = svgOf(main);
-  assert.ok(layer.includes('stroke-opacity='));
+  // 把卡面像素换回字形坐标，补偿横纵缩放，保持各方向的柔影等宽。
+  const size = ['fire', 'light', 'divine'].includes(key) ? 4 : 3;
+  const sigma = [0.113, 0.105].map(scale => (size * 0.43 / scale).toFixed(3)).join(' ');
+  const opacity = key === 'wind' ? '0.3' : '0.35';
+  assert.equal(layer.match(/<filter\b/g)?.length, 1, '主字单层柔影 ' + key);
+  assert.equal(layer.match(/filter="url\(#rd-letter-shadow\)"/g)?.length, 1);
+  assert.doesNotMatch(layer, /<feOffset\b|\sstroke(?:-|=)/, '主字不加偏移和描边 ' + key);
+  assert.ok(layer.includes('<feGaussianBlur in="SourceAlpha" stdDeviation="' + sigma + '"/>'));
+  assert.ok(layer.includes('<feFuncA type="linear" slope="1.25"/>'));
+  assert.ok(layer.includes('<feComposite in2="SourceAlpha" operator="out"'));
+  assert.ok(layer.includes('<feFlood flood-color="#0b0105" flood-opacity="' + opacity + '"/>'));
+  assert.ok(layer.includes('<use xlink:href="#rd-face" fill="url(#rb-foil)"/>'));
   assert.ok(!svgOf(faceId).includes('feTurbulence'));
 }
 console.log('已核对 8 件底纹、9 件 RD 球面和双语属性球配方。');

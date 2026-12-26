@@ -1,6 +1,6 @@
 ﻿编号,名称,PostScript 名称,来源文件,每 em 单位,原文件 SHA-256,选用字符,涉及 SVG 数
 1,rd-atk-def,rdatkdef,rush-duel/font/rd-atk-def.woff2,1000,108d1049a65748ae19baeb0c37385a50fc1ab77be7029fac0ea7d834f3f4fe01,,0
-2,rd-jp-effect W9,rdjpeffect-W9,rush-duel/font/rd-jp-effect.woff2,1000,054e023cf7bfcf7472d79bda3418f6ed5a0910febaedd83471c56e3b78e00e85,!-GHIMNOUY,13
+2,rd-jp-effect W9,rdjpeffect-W9,rush-duel/font/rd-jp-effect.woff2,1000,054e023cf7bfcf7472d79bda3418f6ed5a0910febaedd83471c56e3b78e00e85,!-GHIMOUY,10
 3,FOT-キアロ Std B,ChiaroStd-B,RD/RD字体/FOT-キアロ Std B.ttf,1000,83e93f40a6b088095b1891396f8ce2f879b95f66e965ed8f6e628a91036f4a00,光地水炎神罠闇風魔,27
 4,rd-jp W3,rdjp-W3,rush-duel/font/rd-jp.woff2,1000,d5e507043f52f744c3a43a838c171a56ef6725e3051b1685fd880c8370b24608,©,2
 5,rd-sc-name ExtraBold,rdscname-ExtraBold,rush-duel/font/rd-sc-name.woff2,1000,4e314137e6a1702a8104c36a7730a4c4880d596b49abf6b857a7282ae8c785ed,,0
@@ -25,7 +25,7 @@
 24,RodinPro-M,RodinPro-M,OCG/字体/FOT-Rodin Pro.ttf | RD/RD字体/FOT-Rodin Pro.ttf,1000,8b39cc674b91ce06bdde56328b57440a19fb7d5f7d942783173c8e5655a07028,/AIKMNO©イオジスタダテビレ・京和希東橋社英集高／,5
 25,FZRuiShuiYunS Bold,FZRUISY_CUJW--GB1-0,OCG/字体/FZRuiSYJW_Cu.TTF | RD/RD字体/FZRuiSYJW_Cu.TTF,1000,69bdbf157d1aa7fa3de1ac60a72ba3f3b0d195fe1f078d04e5fb3c97b04a9de2,,0
 26,FZRuiShuiYunS ExtraBold,FZRUISY_DAJW--GB1-0,OCG/字体/FZRuiSYJW_Da.TTF | RD/RD字体/FZRuiSYJW_Da.TTF,1000,c7311529a0170a749b1de753b8610062b4a525d03c1bccb13d50334ee927a7ab,,0
-27,rd-atk-def,rdatkdef,OCG/字体/rd-atk-def.ttf | RD/RD字体/rd-atk-def.ttf,1000,21304199bdc4b8c436053fefaab720b98eecea18c744ee2e48f897182d639acc,0123456789ADEFIKLV,32
+27,rd-atk-def,rdatkdef,OCG/字体/rd-atk-def.ttf | RD/RD字体/rd-atk-def.ttf,1000,21304199bdc4b8c436053fefaab720b98eecea18c744ee2e48f897182d639acc,0123456789ADEFIKLV,29
 28,StoneSerif-Semibold,StoneSerif-Semibold,OCG/字体/Stone Serif Semibold.ttf,1000,16d9d7b1318689c2a4a07e84190656c63cad7789f1738d9ed6bd213a6a6436f5,!-ACDEFGHILMNORSUVY,1
 29,Yu-Gi-Oh! NKF19 Astral Number,YuGiOh!NKF19Astral-Number,OCG/字体/Yu-Gi-Oh! _nkf19_astral_number（星光体）.ttf,1024,95cd4ac8d3d932628dd28cbbd1d32eacdc6ca1d9ce3d6898c61974fae51c4316,,0
 30,Yu-Gi-Oh! NKF19 Astral,YuGiOh!NKF19Astral,OCG/字体/Yu-Gi-Oh! _nkf19_astral（星光体）.ttf,1024,404dde2d34b6d6bf63e3a76c7b6c0e7c2105bfe7a3b065aadecdfbe2420a7d71,アクスタデフリン／,2
@@ -43,8 +43,8 @@
 42,Yu-Gi-Oh! Matrix Small Caps 1,Yu-Gi-Oh! Matrix Small Caps 1,OCG/字体/Yu-Gi-Oh! Matrix Regular Small Caps 1.ttf,1200,6468a5b0b28be7129570c74f39428969a206ef0db08883557c9fca1d0b94ae62,,0
 43,Yu-Gi-Oh! Matrix Small Caps 2,Yu-Gi-Oh! Matrix Small Caps 2,OCG/字体/Yu-Gi-Oh! Matrix Regular Small Caps 2.ttf,1200,e342f533d0fdd6a52946819d1a07a0c8eb98ba3e41732ff574d7afcde95ffe7c,,0
 44,Yu-Gi-Oh! Matrix 粗体,YuGiOh!Matrix-,OCG/字体/Yu-Gi-Oh! Matrix（攻守刻度）.ttf,1000,2f01d14c3ed5af347c192432553c385a01d357d6fb711fa10a3d3ec0d17cff38,/ACDEFGIKLMNRT,4
-45,Yu-Gi-Oh! Ro GSan Serif Std B,YuGiOh!RoGSanSerifStdB,OCG/字体/Yu-Gi-Oh! RoGSanSrfStd-Bd（连接数）.ttf,1000,67523275913745c7350b52d5512d6a5b03afddc32be7d355fe98601d8299a00a,!-AGHIKLNOTUYエシッデュラル,7
+45,Yu-Gi-Oh! Ro GSan Serif Std B,YuGiOh!RoGSanSerifStdB,OCG/字体/Yu-Gi-Oh! RoGSanSrfStd-Bd（连接数）.ttf,1000,67523275913745c7350b52d5512d6a5b03afddc32be7d355fe98601d8299a00a,!-GHIKLNOTUYエシッデュラル,5
 46,Yu-Gi-oh(RD)-Number,Yu-Gi-ohRD-Number,OCG/字体/Yu-Gi-oh(RD)-Number.ttf | RD/RD字体/Yu-Gi-oh(RD)-Number.ttf,1000,2e3477531dfb7ef8fb128c7056ad0c6fc21516672894508f9209185a6697d050,,0
-47,Source Han Sans CN Regular,SourceHanSansCN-Regular,OCG/字体/思源黑体常规.otf | RD/RD字体/思源黑体常规.otf,1000,14ec9d09dad83098938370be17170a747d63084022b05710e3d34b4ddb359091,MT®,4
+47,Source Han Sans CN Regular,SourceHanSansCN-Regular,OCG/字体/思源黑体常规.otf | RD/RD字体/思源黑体常规.otf,1000,14ec9d09dad83098938370be17170a747d63084022b05710e3d34b4ddb359091,MT,2
 48,Source Han Sans CN Bold,SourceHanSansCN-Bold,OCG/字体/思源黑体粗体.otf | RD/RD字体/思源黑体粗体.otf,1000,97e5eff6dd208ccb814726458c8c7ab4b59327c62b9ee8df3440e7e835209ab9,MT,1
 49,Impact,Impact,Windows/Fonts/impact.ttf,2048,d8bbdb72e3f930157824b2e59677d3a912d4512c14a948e6656a2e3fb0c935ad,02ht,1

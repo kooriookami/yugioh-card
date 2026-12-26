@@ -14310,7 +14310,7 @@
    "variant": "standalone",
    "instances": 0,
    "basis": "项目拟合",
-   "source": "卡背 PSD · PNG",
+   "source": "卡背 PSD · PNG · OCG 实卡字标",
    "note": "独立成品。沿用项目组合位置，无注册标记。可替换的各层见可组合卡背。",
    "oldBox": [
     0,
@@ -14330,7 +14330,7 @@
     1394,
     2031
    ],
-   "bytes": 2928864,
+   "bytes": 2926882,
    "viewBox": [
     0,
     0,
@@ -14346,33 +14346,25 @@
     0
    ],
    "texts": [
-    "KONAMI",
     "オフィシャルカードゲーム",
     "TM"
    ],
    "composition": true,
    "state": "轮廓与艺术字",
-   "art": "遊戯王、红色连笔 YU-GI-OH! 和石纹标志",
+   "art": "KONAMI、遊戯王、红色连笔 YU-GI-OH! 和石纹标志",
    "textGroups": [
-    "back-brand",
     "ocg",
     "tm"
    ],
    "fontIds": [
-    2,
-    27,
     36,
-    45,
     47
    ],
    "fit": "近似字体",
-   "sha256": "93df440ef9603bfb08d10c1c14dbb5fc1bcb2bb1d06267b4cfd98286bb7311cc",
+   "sha256": "7ca80d2432e227b23cebd19dd76bb0a9d99a6e3532f4a619ebf90fb6a4353726",
    "localCategory": "卡背",
    "faces": [
-    "rd-jp-effect W9",
-    "rd-atk-def",
     "FTT-SRodin B",
-    "Ro GSan Serif Std B",
     "Source Han Sans CN Regular"
    ]
   },
@@ -18526,7 +18518,7 @@
     186,
     186
    ],
-   "bytes": 74523,
+   "bytes": 74781,
    "viewBox": [
     0,
     0,
@@ -18554,7 +18546,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "02e0c9e8a3f6f30a34eb2237a499219d252e1c257dd25a438b7692768ee27211",
+   "sha256": "8b0db993d0dba744e59cb6c208cb0b350ff4b2cb236c05793e8668e42c6ee643",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B"
@@ -18622,7 +18614,7 @@
     186,
     186
    ],
-   "bytes": 77745,
+   "bytes": 78003,
    "viewBox": [
     0,
     0,
@@ -18653,7 +18645,7 @@
     36
    ],
    "fit": "字体吻合",
-   "sha256": "e0d6e0b5ed7bb86cb46f3229c59b09b76414f801216e2fa0393ab5fcf3e36746",
+   "sha256": "da0c44a5fd1a0e38ec261551ee5bd3e7cc7705d9526ed14d51674da5fe71c477",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B",
@@ -18722,7 +18714,7 @@
     186,
     186
    ],
-   "bytes": 56812,
+   "bytes": 57070,
    "viewBox": [
     0,
     0,
@@ -18750,7 +18742,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "6b6306231df3c77a000ab8089720df9e4535b08cffb1b3396e12c72bdf84649f",
+   "sha256": "a64b5e4a12a8a3426696bfa2812024edf550e45e42ee88c539631446a7be44b5",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B"
@@ -18818,7 +18810,7 @@
     186,
     186
    ],
-   "bytes": 63324,
+   "bytes": 63582,
    "viewBox": [
     0,
     0,
@@ -18849,7 +18841,7 @@
     36
    ],
    "fit": "字体吻合",
-   "sha256": "c29c5bb27e9132c401bc38c3e66ac534462abd02af011227f0733c6b601084cf",
+   "sha256": "5af16f3ce3f4cb5f978f61f15a904797146a0b50cb2998113090bc931704d3b0",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B",
@@ -18918,7 +18910,7 @@
     186,
     186
    ],
-   "bytes": 40549,
+   "bytes": 40807,
    "viewBox": [
     0,
     0,
@@ -18946,7 +18938,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "14b4261e4e14c9b2da6b175c6e3face62ddf10fd4d2c8064dbded16f20aa6ad8",
+   "sha256": "ca8f14e2c1a7c88328734dd2235925a8690caa8178069139c05965605464e603",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B"
@@ -19014,7 +19006,7 @@
     186,
     186
    ],
-   "bytes": 52334,
+   "bytes": 52592,
    "viewBox": [
     0,
     0,
@@ -19045,7 +19037,7 @@
     36
    ],
    "fit": "字体吻合",
-   "sha256": "6b0e7db3596d2a7ece21c123f47d4a6699353b9e5979d46ad56a23711d4d7e50",
+   "sha256": "26f122a76fb785d4ad2faaf6cb253c12b1bff9ec3f3caf38a43448df830ef2c7",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B",
@@ -19114,7 +19106,7 @@
     186,
     186
    ],
-   "bytes": 65205,
+   "bytes": 65462,
    "viewBox": [
     0,
     0,
@@ -19142,7 +19134,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "c8beff24b944f81bd8529432ef5c5828537de6b7d6bc770f85b7f32a694fbd38",
+   "sha256": "6d1a4f67ec8c3c059b73084894d53263a1ffe63a28e97affc32b1db59ea3ba71",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B"
@@ -19210,7 +19202,7 @@
     186,
     186
    ],
-   "bytes": 71963,
+   "bytes": 72220,
    "viewBox": [
     0,
     0,
@@ -19241,7 +19233,7 @@
     36
    ],
    "fit": "字体吻合",
-   "sha256": "2dabf4591acaeb314da9e5aeeeea15fdd7f188311fb116ab42e515a56ea92e2e",
+   "sha256": "8fcf4fa3446ee117319c38bf9cf00dd132745b604b46517f63179efbfc05a127",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B",
@@ -19310,7 +19302,7 @@
     186,
     186
    ],
-   "bytes": 8129,
+   "bytes": 8387,
    "viewBox": [
     0,
     0,
@@ -19338,7 +19330,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "bf33097287c197e85b8f8609256556ad6277b517e82e9aa245f290416e556f26",
+   "sha256": "f1a16ecd7071ce234fc301e90e63f4acb5000d56607436af87997af427e3c53c",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B"
@@ -19406,7 +19398,7 @@
     186,
     186
    ],
-   "bytes": 16391,
+   "bytes": 16649,
    "viewBox": [
     0,
     0,
@@ -19437,7 +19429,7 @@
     36
    ],
    "fit": "字体吻合",
-   "sha256": "07d281f577272449322d27fe617e220b561248874232c4b729a3eb68536d25db",
+   "sha256": "50c8bb42fc20d71d72d8429cd77ff8ee920231a1bb785cd9466fa5ff1126175d",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B",
@@ -19506,7 +19498,7 @@
     186,
     186
    ],
-   "bytes": 41598,
+   "bytes": 41856,
    "viewBox": [
     0,
     0,
@@ -19534,7 +19526,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "2519f3ea35616ef9fdff031c0b3d952e59a864a28fdfe192b620029924565684",
+   "sha256": "ce97539bdde3126e87ab3494499eb7a5fde74ee074481717846acb92e6f94ac1",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B"
@@ -19602,7 +19594,7 @@
     186,
     186
    ],
-   "bytes": 47960,
+   "bytes": 48218,
    "viewBox": [
     0,
     0,
@@ -19633,7 +19625,7 @@
     36
    ],
    "fit": "字体吻合",
-   "sha256": "0b6fbfd5734f7bc59257e9a1798d6bf5a3fd88e93a3c32fcbb98cc2c6f99cdc4",
+   "sha256": "cf2b3f63c1b0f8e44663b0f947f3bb444d7bdd80033eb769ccd30407a7e95ddb",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B",
@@ -19702,7 +19694,7 @@
     186,
     186
    ],
-   "bytes": 8110,
+   "bytes": 8368,
    "viewBox": [
     0,
     0,
@@ -19730,7 +19722,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "2cc2eecf5d704cc82884d0c3292d52e3e0c02c6757d097318660c8ae2bf50911",
+   "sha256": "eb8f783f3be23cf3f36942e383341cd76106029f74e63e254179f3aca8faaefb",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B"
@@ -19798,7 +19790,7 @@
     186,
     186
    ],
-   "bytes": 14232,
+   "bytes": 14490,
    "viewBox": [
     0,
     0,
@@ -19829,7 +19821,7 @@
     36
    ],
    "fit": "字体吻合",
-   "sha256": "5b322cb2916f99593da6e90e6bfa02004ed4ff9d7591ba5a3a18787b30798a3c",
+   "sha256": "c8048610630d58093b4eba01331dd63a88bc0d1de0c91e4e945b81881fd0c8a8",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B",
@@ -19898,7 +19890,7 @@
     186,
     186
    ],
-   "bytes": 69221,
+   "bytes": 69479,
    "viewBox": [
     0,
     0,
@@ -19926,7 +19918,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "a6209ffb495d726e4c727175f7a74ffefd2add6c1d6f7810cf669d6f89e2449a",
+   "sha256": "ddb36b7445f1381187f1bfe91dca94f64e48eeff3b97a3fcf5a95af108a5a2a5",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B"
@@ -19994,7 +19986,7 @@
     186,
     186
    ],
-   "bytes": 73311,
+   "bytes": 73569,
    "viewBox": [
     0,
     0,
@@ -20025,7 +20017,7 @@
     36
    ],
    "fit": "字体吻合",
-   "sha256": "2aec9470dca67a28ecb49838b643f5e825e7d0eb93d8a37c2efaed21d2e1aa35",
+   "sha256": "158870432016090f4fcd44aa206e97d96b6eea953b26b33ba433cb8319ec303a",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B",
@@ -20094,7 +20086,7 @@
     186,
     186
    ],
-   "bytes": 55331,
+   "bytes": 55589,
    "viewBox": [
     0,
     0,
@@ -20122,7 +20114,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "e723fe031ea7f5e6b389d7a423b8fe74af2bf1cc2fc038648dec731757f1ab71",
+   "sha256": "b995d10ccdd984175234ab53240b430680b8fdf41a453fe415f0d91503b9796b",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B"
@@ -20190,7 +20182,7 @@
     186,
     186
    ],
-   "bytes": 63375,
+   "bytes": 63633,
    "viewBox": [
     0,
     0,
@@ -20221,7 +20213,7 @@
     36
    ],
    "fit": "字体吻合",
-   "sha256": "7a16c93a98bccd8edd6ed0aa75dda3a17dd639ba41fca3acae5d01e41eebb819",
+   "sha256": "d9beb598501cc14c49c6da67adc0097f203ffe24449809696ca88c8573763509",
    "localCategory": "属性球",
    "faces": [
     "FOT-キアロ Std B",
@@ -21406,7 +21398,7 @@
    "variant": "standalone",
    "instances": 0,
    "basis": "项目拟合",
-   "source": "Rush Duel 卡背 PSD · 共用卡背图层",
+   "source": "Rush Duel 卡背 PSD · 共用卡背图层 · OCG 实卡字标",
    "note": "与可组合卡背共用通常底纹、厂标、注册标记和 Rush Duel 徽标的放置位置。",
    "oldBox": [
     0,
@@ -21426,7 +21418,7 @@
     1394,
     2031
    ],
-   "bytes": 2774777,
+   "bytes": 2772860,
    "viewBox": [
     0,
     0,
@@ -21442,34 +21434,24 @@
     0
    ],
    "texts": [
-    "KONAMI",
-    "®",
     "YU-GI-OH!",
     "ラッシュデュエル"
    ],
    "composition": false,
    "state": "轮廓与艺术字",
-   "art": "遊戯王、RUSH DUEL 连体字标",
+   "art": "KONAMI、®、遊戯王、RUSH DUEL 连体字标",
    "textGroups": [
-    "back-brand",
-    "registered",
     "rush-sign",
     "rush-kana"
    ],
    "fontIds": [
-    2,
-    27,
-    45,
-    47
+    45
    ],
    "fit": "近似字体",
-   "sha256": "c5f56957abdb6d506fda416dc5141cf2ee23540188bfdfaaf7ea683a886bb4c7",
+   "sha256": "15e789874a7163ae2b7392f5dbce7c9a78d4b49e12d0b0b01a2cba689ab396a4",
    "localCategory": "卡背",
    "faces": [
-    "rd-jp-effect W9",
-    "rd-atk-def",
-    "Ro GSan Serif Std B",
-    "Source Han Sans CN Regular"
+    "Ro GSan Serif Std B"
    ]
   },
   {
@@ -21805,9 +21787,9 @@
    ],
    "variant": "fixed",
    "instances": 0,
-   "basis": "项目拟合",
-   "source": "卡背 PSD · 项目 PNG",
-   "note": "保留卡背画布上的位置。标准文字取自字体轮廓，品牌艺术图形独立保留。",
+   "basis": "实测",
+   "source": "六张 OCG 实卡卡背 · 600 ppi 扫描",
+   "note": "按六张卡背的共同轮廓绘制。O 保留上下出头，N、M 用直线折角，A 的内孔与横梁按实测定位。",
    "oldBox": [
     0,
     0,
@@ -21815,18 +21797,18 @@
     48
    ],
    "newBox": [
+    1,
     0,
-    0,
-    271,
+    269,
     48
    ],
    "aa": [
+    1,
     0,
-    0,
-    271,
+    270,
     48
    ],
-   "bytes": 2562,
+   "bytes": 886,
    "viewBox": [
     0,
     0,
@@ -21836,33 +21818,21 @@
    "moved": false,
    "resized": false,
    "inkDelta": [
+    1,
     0,
-    0,
-    0,
+    -2,
     0
    ],
-   "texts": [
-    "KONAMI"
-   ],
+   "texts": [],
    "composition": false,
-   "state": "字形轮廓",
-   "art": "",
-   "textGroups": [
-    "back-brand"
-   ],
-   "fontIds": [
-    2,
-    27,
-    45
-   ],
-   "fit": "近似字体",
-   "sha256": "e1b3c4491b4467d675d883d507b2d203f8ed7f8252a6648fcf3cced327026cb5",
+   "state": "仅艺术字",
+   "art": "KONAMI",
+   "textGroups": [],
+   "fontIds": [],
+   "fit": "",
+   "sha256": "9a65c827f36c2a6c08193bafb1a9ee93a9bfaed1402a06258fed08f029105791",
    "localCategory": "徽标与小字",
-   "faces": [
-    "rd-jp-effect W9",
-    "rd-atk-def",
-    "Ro GSan Serif Std B"
-   ]
+   "faces": []
   },
   {
    "id": 410,
@@ -21895,7 +21865,7 @@
    "instances": 0,
    "basis": "项目拟合",
    "source": "卡背 PSD · 项目 PNG",
-   "note": "保留卡背画布上的位置。标准文字取自字体轮廓，品牌艺术图形独立保留。",
+   "note": "OCG 的 TM 共用思源黑体常规轮廓和白描边。字框位于徽标内 (427, 212)，尺寸为 25 × 15 px。",
    "oldBox": [
     0,
     0,
@@ -21914,7 +21884,7 @@
     453,
     228
    ],
-   "bytes": 197653,
+   "bytes": 197277,
    "viewBox": [
     0,
     0,
@@ -21945,12 +21915,22 @@
     47
    ],
    "fit": "近似字体",
-   "sha256": "4532159fa30df59ac7c16b0b687c2da0b9d2fc88725c202906924598df736cb7",
+   "sha256": "ea44d0865a711c211f5fed4cc110d26e0a6d427ff83d1dd16abe8f87deda811e",
    "localCategory": "徽标与小字",
    "faces": [
     "FTT-SRodin B",
     "Source Han Sans CN Regular"
-   ]
+   ],
+   "inner": {
+    "now": [
+     427,
+     212,
+     25,
+     15
+    ],
+    "word": "TM",
+    "target": "TM 小字"
+   }
   },
   {
    "id": 411,
@@ -21983,7 +21963,7 @@
    "instances": 0,
    "basis": "项目拟合",
    "source": "三张英文卡背实拍 · 尺寸为独立校样值",
-   "note": "TCG 右下方的 TM 采用 30 × 16 px，位于徽标内 (403, 128)。徽标画布和整卡位置不变。",
+   "note": "TCG 的 TM 共用思源黑体粗体轮廓，无描边。字框位于徽标内 (403, 128)，尺寸为 30 × 16 px。",
    "oldBox": [
     4,
     4,
@@ -22002,7 +21982,7 @@
     481,
     199
    ],
-   "bytes": 388619,
+   "bytes": 388355,
    "viewBox": [
     0,
     0,
@@ -22033,7 +22013,7 @@
     48
    ],
    "fit": "近似字体",
-   "sha256": "f3ce6ca2d999d18cc5d977d87b06d797c34922185855c936a0bff401417e02c9",
+   "sha256": "0607767c4a52f8c9aa93960bdfa73e99debe91b0505251f65116f9998a59fad2",
    "localCategory": "徽标与小字",
    "faces": [
     "Matrix 粗体",
@@ -22041,10 +22021,10 @@
    ],
    "inner": {
     "now": [
-     402.9994,
-     127.9874,
-     30.0036,
-     16.0028
+     403,
+     128,
+     30,
+     16
     ],
     "word": "TM",
     "target": "TM 小字"
@@ -22165,9 +22145,9 @@
    ],
    "variant": "fixed",
    "instances": 0,
-   "basis": "项目拟合",
-   "source": "卡背 PSD · 项目 PNG",
-   "note": "保留卡背画布上的位置。标准文字取自字体轮廓，品牌艺术图形独立保留。",
+   "basis": "实测",
+   "source": "六张 OCG 实卡卡背 · 600 ppi 扫描",
+   "note": "按六张卡背的注册标记绘制。® 外径 26.75 px，圆环宽 2.25 px，R 的右腿沿弧线向下收笔。",
    "oldBox": [
     1,
     0,
@@ -22175,18 +22155,18 @@
     28
    ],
    "newBox": [
-    1,
     0,
+    1,
     27,
-    28
+    27
    ],
    "aa": [
     0,
-    0,
-    29,
-    28
+    1,
+    27,
+    27
    ],
-   "bytes": 1079,
+   "bytes": 719,
    "viewBox": [
     0,
     0,
@@ -22196,29 +22176,21 @@
    "moved": false,
    "resized": false,
    "inkDelta": [
+    -1,
+    1,
     0,
-    0,
-    0,
-    0
+    -1
    ],
-   "texts": [
-    "®"
-   ],
+   "texts": [],
    "composition": false,
-   "state": "字形轮廓",
-   "art": "",
-   "textGroups": [
-    "registered"
-   ],
-   "fontIds": [
-    47
-   ],
-   "fit": "近似字体",
-   "sha256": "13c4a2a404308fa7b4d6446cffe9ff45ca941fecc49787261450222504910bac",
+   "state": "仅艺术字",
+   "art": "®",
+   "textGroups": [],
+   "fontIds": [],
+   "fit": "",
+   "sha256": "98917f1072dfd5c3f78005eeefe9a51ed46d2f81ea3ce01cfaf1bde3ac45992c",
    "localCategory": "徽标与小字",
-   "faces": [
-    "Source Han Sans CN Regular"
-   ]
+   "faces": []
   },
   {
    "id": 415,
@@ -32083,17 +32055,17 @@
     186,
     186
    ],
-   "bytes": 1707,
+   "bytes": 1965,
    "newBox": [
     43,
-    48,
+    49,
     101,
-    91
+    90
    ],
    "aa": [
-    41,
+    42,
     47,
-    105,
+    103,
     93
    ],
    "texts": [
@@ -32109,7 +32081,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "0e5ab618b2dbf298bfda30c217edc629c035568974a21ffe2bf64df9352bb1d3",
+   "sha256": "a70cb4ac31c3fe43a761a4ecd34e982c2f31236a22c6d854061009e1f089136c",
    "localCategory": "属性主字",
    "faces": [
     "FOT-キアロ Std B"
@@ -32149,17 +32121,17 @@
     186,
     186
    ],
-   "bytes": 1418,
+   "bytes": 1676,
    "newBox": [
     43,
     46,
-    101,
-    95
+    94,
+    94
    ],
    "aa": [
-    41,
+    42,
     45,
-    105,
+    103,
     97
    ],
    "texts": [
@@ -32175,7 +32147,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "82c08c51e9f1099e04db938745f06a6ac30fc46f42bb9bf01bfa47422f7f0d75",
+   "sha256": "ca6cbc462684fc8bb3550da64251667d3a583b2d03a9e217574220444e3e4b4d",
    "localCategory": "属性主字",
    "faces": [
     "FOT-キアロ Std B"
@@ -32215,17 +32187,17 @@
     186,
     186
    ],
-   "bytes": 1684,
+   "bytes": 1942,
    "newBox": [
     44,
-    46,
+    47,
     100,
-    95
+    94
    ],
    "aa": [
     42,
     45,
-    104,
+    103,
     97
    ],
    "texts": [
@@ -32241,7 +32213,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "916dd73f6ccf2adba794bc3f03f15b2d84f83ebe0f29277cd4dc5684d6696fe5",
+   "sha256": "ad2a5ca6ac0cf55e502b1dab4296392088192f11bc746acb2c37c28bf5f63e60",
    "localCategory": "属性主字",
    "faces": [
     "FOT-キアロ Std B"
@@ -32281,18 +32253,18 @@
     186,
     186
    ],
-   "bytes": 1614,
+   "bytes": 1871,
    "newBox": [
     43,
     51,
-    103,
+    102,
     90
    ],
    "aa": [
-    41,
-    49,
-    106,
-    93
+    42,
+    50,
+    105,
+    92
    ],
    "texts": [
     "風"
@@ -32307,7 +32279,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "d3d301a7463815fa26a5c1cc55937adff25c1897f3dc291c761989631432edf6",
+   "sha256": "cd4598d9a7dbcb3080f08eab17d63738f9adc06c79017bb28cafb12e8a3b39a4",
    "localCategory": "属性主字",
    "faces": [
     "FOT-キアロ Std B"
@@ -32347,18 +32319,18 @@
     186,
     186
    ],
-   "bytes": 1523,
+   "bytes": 1781,
    "newBox": [
     43,
     46,
-    101,
+    100,
     94
    ],
    "aa": [
-    41,
-    45,
-    105,
-    97
+    42,
+    44,
+    104,
+    98
    ],
    "texts": [
     "光"
@@ -32373,7 +32345,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "1ba6d876647197fae18bb508f8cbbffbb299a67a891ac07f06d4ec77d0c19b03",
+   "sha256": "c92c6d974dcb591d9fb7f1300ad8fdaeb89f943e9dcb2b9349130a7fa18a84c0",
    "localCategory": "属性主字",
    "faces": [
     "FOT-キアロ Std B"
@@ -32413,7 +32385,7 @@
     186,
     186
    ],
-   "bytes": 1583,
+   "bytes": 1841,
    "newBox": [
     47,
     52,
@@ -32439,7 +32411,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "127996ab3f4d188499fbc20b65cfb72988453d2833b5d9379acf8453ee327fe5",
+   "sha256": "8b79e02f3eb208bc55e0cf43bea081977baedf01db4fa0a623589e983e87f7ad",
    "localCategory": "属性主字",
    "faces": [
     "FOT-キアロ Std B"
@@ -32479,18 +32451,18 @@
     186,
     186
    ],
-   "bytes": 1503,
+   "bytes": 1761,
    "newBox": [
     43,
     46,
     98,
-    95
+    94
    ],
    "aa": [
     41,
-    45,
+    44,
     102,
-    97
+    99
    ],
    "texts": [
     "神"
@@ -32505,7 +32477,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "48607fdd530fc9d45c22cf6244ab5747362d7e4201d8eccc2ee6f38c9a8e8e58",
+   "sha256": "4fd9b37bcc73c084b4cf4f974e59d37ac14d1e466890e77271c29ea555c23312",
    "localCategory": "属性主字",
    "faces": [
     "FOT-キアロ Std B"
@@ -32545,7 +32517,7 @@
     186,
     186
    ],
-   "bytes": 2020,
+   "bytes": 2278,
    "newBox": [
     43,
     49,
@@ -32553,9 +32525,9 @@
     95
    ],
    "aa": [
-    41,
+    42,
     48,
-    105,
+    104,
     97
    ],
    "texts": [
@@ -32571,7 +32543,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "270303ca2c6eecd665ea8264653eb4209103fa941fe6e12e85bba62d90037050",
+   "sha256": "0290ff24d5676a75163a98350f19c0e6141c36e5fc1215da85c530eb451cc472",
    "localCategory": "属性主字",
    "faces": [
     "FOT-キアロ Std B"
@@ -32611,7 +32583,7 @@
     186,
     186
    ],
-   "bytes": 1513,
+   "bytes": 1771,
    "newBox": [
     44,
     54,
@@ -32619,9 +32591,9 @@
     90
    ],
    "aa": [
-    42,
+    43,
     53,
-    103,
+    102,
     92
    ],
    "texts": [
@@ -32637,7 +32609,7 @@
     3
    ],
    "fit": "字体吻合",
-   "sha256": "d881e19facbeae038c27fed3e5dc570460a7e6ac788ace6e6a7ccf7fd20975c2",
+   "sha256": "cfbf99c2353a0bb7525571430d4f8de73d0d63d05da2cb24900ea8e01fcef41f",
    "localCategory": "属性主字",
    "faces": [
     "FOT-キアロ Std B"

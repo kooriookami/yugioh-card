@@ -13,7 +13,9 @@
 ## 字形和检查
 
 - [fonts.csv](fonts.csv) 记录字体文件来源和校验值。[svg-audit.csv](svg-audit.csv) 记录每份素材的文字与匹配方式。
-- [rush-glyphs.csv](rush-glyphs.csv) 对应九个主字和 18 个成品。主字来自用户提供的 FOT-キアロ Std B.ttf，保留每 em 1000 单位的 CFF 原始轮廓。横向 em 为 113 px，纵向为 105 px。局部原点横坐标为 37，基线为 133，地为 134，闇、魔、罠为 136。暗边位于字面后方，日文注音由独立部件提供。
+- [rush-glyphs.csv](rush-glyphs.csv) 对应九个主字和 18 个成品。主字来自用户提供的 FOT-キアロ Std B.ttf，保留每 em 1000 单位的 CFF 原始轮廓。横向 em 为 113 px，纵向为 105 px。局部原点横坐标为 37，基线为 133，地为 134，闇、魔、罠为 136。日文注音由独立部件提供。
+  - 主字采用单层零偏移暗影，颜色为 `#0b0105`。炎、光、神的投影大小为 4 px，其余为 3 px。风的不透明度为 30%，其余为 35%。
+  - SVG 用高斯模糊近似 PSD 投影。标准差取投影大小的 0.43 倍，按横纵缩放分别换算到字形坐标。将模糊后的 alpha 放大至 1.25 倍来近似 20% 扩展，再扣除字面内部，保留半透明字面下的球底颜色。
 - [letter-bounds.csv](letter-bounds.csv) 和 [letter-placement.csv](letter-placement.csv) 记录文字余量。[render-checks.csv](render-checks.csv)、[sampling.csv](sampling.csv)、[assembly-checks.csv](assembly-checks.csv) 分别记录原大、缩小和拼装检查。
 - [surface-audit.csv](surface-audit.csv) 列出纹理与噪声节点。[originals.sha256](originals.sha256) 供本机核对项目原图。
 - [sources.csv](sources.csv) 和 [measurements.json](measurements.json) 是扫描与实物测量依据。测量受裁切、透视和印刷影响。实际落版请查 positions 与 variants。
@@ -21,6 +23,13 @@
 ## 灵摆刻度
 
 - [整框检查](frame-checks.csv)中 223–228 分别以 Edge 和 Skia 渲染。按整框通光区移除底纸相应部分再叠加 235 罩层，与整框直接渲染结果比较 RGBA 四通道。红蓝刻度的几何中线都位于整卡 y = 1355，高光中心位于 y = 1354。
+
+## 卡背厂标、注册标记与商标小字
+
+- [KONAMI](../index.html#asset-409) 和 [®](../index.html#asset-413) 以同一张 600 ppi 扫描中的六张 OCG 卡背为样本。分别拟合裁切外沿，校正倾斜，再用长直笔画和字面上下沿对齐。以共同边缘拟合直线、三次贝塞尔曲线和同心圆，不沿着网点、旋纹亮斑或纸边偏移描图。
+- 两件均为独立的品牌图形，沿用原画布和落点。KONAMI 的平顶字母高 46 px，O 在上下各多出 1 px。® 的外径取 26.75 px，环宽取 2.25 px。图案边界和对应项目原图的差值见 [positions.csv](positions.csv)。
+- [OCG 合成卡背](../index.html#asset-116) 保留项目原有的无注册标记组合。[Rush Duel 合成卡背](../index.html#asset-363) 包含两件标记。可组合卡背仍可分别开关两件标记。
+- [OCG 徽标](../index.html#asset-410) 的 TM 使用思源黑体常规，局部字框为 (427, 212, 25, 15)，包含白描边。[TCG 徽标](../index.html#asset-411) 使用思源黑体粗体，局部字框为 (403, 128, 30, 16)，不加描边。每组两字共用字号、基线和缩放，M 只沿水平方向移动。点击「TM」可放大核对。
 
 ## 属性球取样
 
