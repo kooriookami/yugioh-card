@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { foilFinishes } from 'yugioh-card/src/card/foil';
 import { ocgRarities, parallelFilms, resolveParallel, rushRarities } from 'yugioh-card/src/card/rarity-light';
+import { cardExamples } from '../../assets/demo/examples.js';
 import { cardPlaygroundLabels } from '../card-playground-labels.js';
 import { applyControl, rarityChoices, rarityPatch, selectedRarity, surfaceData } from '../card-playground-rarity.js';
 
@@ -19,6 +20,8 @@ test('Playground rarity choices cover the supported surfaces and every locale', 
     assert.ok(Object.values(labels.parallels).every(Boolean));
     assert.deepEqual(Object.keys(labels.finishes), ['', ...foilFinishes]);
     assert.ok(Object.values(labels.finishes).every(Boolean));
+    assert.ok(labels.stamp && Object.values(labels.stamps).every(Boolean));
+    assert.deepEqual(Object.keys(labels.stamps), ['', '20th']);
   }
 });
 
@@ -53,14 +56,32 @@ test('changing a film leaves the base and custom name alone, changing the base k
   }
 });
 
+test('only the modern OCG example has a stamp and it can be changed independently', () => {
+  for (const { type, data } of cardExamples) {
+    assert.equal(data.stamp, type === 'yugioh' ? '' : undefined);
+  }
+  const base = { rarity: 'pser', parallel: 'pr', nameFinish: 'red-prism', animateLight: true };
+  const stamped = applyControl('yugioh', base, { stamp: '20th' });
+  assert.deepEqual(stamped, { ...base, stamp: '20th' });
+  assert.deepEqual(applyControl('yugioh', stamped, { stamp: '' }), { ...base, stamp: '' });
+  for (const patch of [rarityPatch('n'), { parallel: 'dt-dot' }, { nameFinish: 'gold' }, { animateLight: false }]) {
+    assert.deepEqual(applyControl('yugioh', stamped, patch), { ...stamped, ...patch });
+  }
+  const preview = surfaceData('yugioh', stamped);
+  assert.deepEqual(preview, stamped);
+  Object.assign(preview, surfaceData('yugioh', base));
+  assert.deepEqual(preview, { ...base, stamp: '' });
+});
+
 test('legacy films display with a plain base and migrate when the rarity or film is edited', () => {
   for (const parallel of parallelFilms) {
     const rarity = parallel === 'pr' ? 'npr' : parallel;
     for (const [nameFinish, selected] of [['', 'n'], ['silver', 'r'], ['red', '']]) {
       const input = { rarity, nameFinish };
       const preview = surfaceData('yugioh', input);
-      assert.deepEqual(preview, { rarity: '', parallel, nameFinish });
+      assert.deepEqual(preview, { rarity: '', parallel, nameFinish, stamp: '' });
       assert.equal(selectedRarity('yugioh', preview.rarity, preview.nameFinish), selected);
+      assert.deepEqual(applyControl('yugioh', input, { stamp: '20th' }), { ...input, stamp: '20th' });
       assert.deepEqual(applyControl('yugioh', input, { nameFinish: 'blue' }), { rarity, nameFinish: 'blue' });
       assert.deepEqual(applyControl('yugioh', input, rarityPatch('ur')), { rarity: 'ur', parallel, nameFinish: 'gold' });
       assert.deepEqual(applyControl('yugioh', input, { parallel: '' }), { rarity: '', parallel: '', nameFinish });

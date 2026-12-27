@@ -64,7 +64,9 @@
 | `atkBar` | `showBattleStats` |
 | `arrowList` | `linkArrows` |
 | `rare` | `rarity` |
-| `twentieth` | `show20thAnniversaryMark` |
+| `twentieth: true / false` | `stamp: '20th' / ''` |
+
+2.0 测试版的 `show20thAnniversaryMark` 已移除。请将 `true` 改为 [`stamp: '20th'`](../reference/cards/yugioh.md#stamp)，将 `false` 改为 `stamp: ''`。旧字段不会自动转换。使用 20 周年钢印时，请同步更新 `resourcePath` 下的 `yugioh/image/stamp-20th.svg`。
 
 将[全卡闪膜](../reference/cards/yugioh.md#parallel)写入 `parallel`，用 `rarity` 选择基础罕贵度。保留原效果时按下表转换，`nameFinish` 沿用原值。
 

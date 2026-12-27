@@ -130,7 +130,7 @@ export function makePlan(manifest, options) {
   const combat = !['spell', 'trap'].includes(frame);
   const rank = frame === 'xyz', link = frame === 'link';
   place('frames/' + family + '/' + frame + '.svg');
-  if (spec.anniversary && !s2 && !rush) put('twentieth');
+  if (spec.anniversary && !s2 && !rush) put('stamp-20th');
   const ball = combat ? att : frame;
   if (ball && spec.ball !== false) {
     const code = 'attribute-' + ball;

@@ -64,7 +64,9 @@ Remove `gradient`, `gradientColor1` and `gradientColor2`. For 2.0 beta data, als
 | `atkBar` | `showBattleStats` |
 | `arrowList` | `linkArrows` |
 | `rare` | `rarity` |
-| `twentieth` | `show20thAnniversaryMark` |
+| `twentieth: true / false` | `stamp: '20th' / ''` |
+
+The 2.0 beta field `show20thAnniversaryMark` has been removed. Replace it with [`stamp: '20th'`](../reference/cards/yugioh.md#stamp) for `true` or `stamp: ''` for `false`. The renderer does not convert the old field automatically. If you use the 20th anniversary stamp, update `yugioh/image/stamp-20th.svg` under `resourcePath` as well.
 
 Move the [full-card film](../reference/cards/yugioh.md#parallel) to `parallel` and use `rarity` for the base finish. To preserve the original look, use the following values and keep the existing `nameFinish`.
 

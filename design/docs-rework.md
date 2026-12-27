@@ -43,10 +43,11 @@
 | 操作 | [YugiohCard.vue](../src/components/YugiohCard.vue) 中的处理 | 设计原因 |
 | --- | --- | --- |
 | 选择或重置示例 | `changeCard` 取消旧导出状态、销毁旧画布、重建卡片和编辑器状态 | 不让上一张卡的可选字段残留 |
-| 修改 JSON | `updateJson` 要求顶层是对象，排除 `null` 和数组，再调用 `setData` | 语法错误保留上一次预览。合法对象按补丁合并。现代 OCG 的全卡闪膜按当前输入重新解析，省略 `parallel` 且没有旧闪膜值时清除上次的闪膜 |
+| 修改 JSON | `updateJson` 要求顶层是对象，排除 `null` 和数组，再调用 `setData` | 语法错误保留上一次预览。合法对象按补丁合并。现代 OCG 根据当前输入重新解析闪膜和钢印。省略 `parallel` 且没有旧闪膜值时清除闪膜，省略 `stamp` 时清除钢印 |
 | 选择场地中心卡语言、底纹和背标 | `centerPickers` 从 [fieldCenterBackgrounds](../packages/src/field-center-card/index.ts) 生成外圈和中心选项。`patchData` 将选项写回 JSON，`fieldCenter` 按当前实例的数据刷新 | 正面显示语言，背面显示中心底纹和普通、20 周年标志。切回正面时保留语言和卡图。两面共用外圈选项 |
 | 选择罕贵度 | [rarityChoices](../src/components/card-playground-rarity.js) 读取库的 [ocgRarities 与 rushRarities](../packages/src/card/rarity-light.ts)。`rarityPatch` 返回卡面与推荐卡名，`patchData` 一次写入 JSON 并调用 `updateJson` | 仅现代 OCG 与超速决斗显示该选择器。清除罕贵度时恢复空卡面和普通印色，保留独立闪膜 |
 | 选择全卡闪膜 | 现代 OCG 的 `finishPickers` 为 `parallel` 提供无膜、PR 和三种 DT，`resolveParallel` 回显实际选择 | 选择、切换或清空闪膜均保留基础罕贵度和卡名材质 |
+| 选择钢印 | 仅现代 OCG 的 `finishPickers` 显示钢印选项，`patchData` 只写入 `stamp`。空字符串为无钢印，`20th` 为 20 周年钢印 | 钢印与罕贵度、全卡闪膜和卡名材质可独立调整。切换其他材质时保留钢印 |
 | 选择卡名材质或开关流光动画 | 单独更新 `nameFinish` 或 `animateLight`，用 `resolveNameFinish` 和 `selectedRarity` 回显实际字面与卡面 | 现代 OCG、超速决斗和第 2 期均可开启流光。平卡也能预览[纸面反光](name-finish.md#卡面反光)。JSON 无效时禁用控件 |
 | 适应窗口、100%、展开预览 | `ResizeObserver`、`previewScale` 和预览中心定位 | 只改变查看方式，不改 JSON 中的 `renderScale` |
 | 观察加载 | `trackReady` 同时检查实例、Promise 和销毁状态 | 上一轮结果不能关闭新一轮的加载提示 |
@@ -54,13 +55,13 @@
 
 ### 罕贵度与卡名的搭配
 
-[常规搭配表](../docs/reference/index.md#rarity-pairings)只在用户操作罕贵度下拉框时应用。手动改卡名、选择闪膜、编辑 JSON、载入示例和调用库的 `setData` 都不会重新套用推荐值。卡面和卡名同一次更新，保留闪膜、`nameColor` 和流光开关。
+[常规搭配表](../docs/reference/index.md#rarity-pairings)只在用户操作罕贵度下拉框时应用。手动改卡名、选择闪膜或钢印、编辑 JSON、载入示例和调用库的 `setData` 都不会重新套用推荐值。卡面和卡名同一次更新，保留闪膜、钢印、`nameColor` 和流光开关。
 
 卡名菜单依次列出普通印色、银金蓝红四种光滑箔面和同色碎光。[三语标签](../src/components/card-playground-labels.js)的选项顺序与库中的 [foilFinishes](../packages/src/card/foil.ts) 一致。现代 OCG 的斜钻（`esr`）与银碎、镜碎共用 `silver-prism` 卡名材质。手动改成蓝箔、红箔或蓝色碎光时，罕贵度选择器仍显示斜钻。
 
 OCG 菜单的 `n` 和 `r` 是快捷选项。两者都写入 `rarity: ''`，分别搭配普通印色和银箔。空卡面配其他字面时不显示快捷选项。
 
-[surfaceData](../src/components/card-playground-rarity.js) 在预览前解析全卡闪膜。遇到 `rarity` 为 `npr` 或三种 DT 时，回显空基础卡面和对应的 `parallel`，显式指定的 `parallel` 优先。编辑器保留原始输入，操作罕贵度或闪膜选择器时才由 `applyControl` 把组合写回独立字段。单独修改卡名和流光开关不会改写旧值。
+[surfaceData](../src/components/card-playground-rarity.js) 在预览前解析全卡闪膜。遇到 `rarity` 为 `npr` 或三种 DT 时，回显空基础卡面和对应的 `parallel`，显式指定的 `parallel` 优先。编辑器保留原始输入，操作罕贵度或闪膜选择器时才由 `applyControl` 把组合写回独立字段。单独修改钢印、卡名和流光开关不会改写旧值。
 
 ## 修改时要一起核对什么
 

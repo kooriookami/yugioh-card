@@ -77,7 +77,7 @@ await card.ready;
 
 ### レアリティ別のおすすめの組み合わせ {#rarity-pairings}
 
-[Playground](../playground/) でレアリティを選ぶと、`rarity` とおすすめの `nameFinish` が同時に JSON に反映されます。その後、カード名の加工だけを変更できます。レアリティの選択を解除すると、カード名は通常印刷に戻ります。いずれの場合も選択したフィルムは残ります。JSON を直接編集する場合と `setData()` を呼び出す場合は、各項目を個別に設定できます。
+[Playground](../playground/) でレアリティを選ぶと、`rarity` とおすすめの `nameFinish` が同時に JSON に反映されます。その後、カード名の加工だけを変更できます。レアリティの選択を解除すると、カード名は通常印刷に戻ります。いずれの場合も選択したフィルムと[刻印](./cards/yugioh.md#stamp)は残ります。JSON を直接編集する場合と `setData()` を呼び出す場合は、各項目を個別に設定できます。
 
 #### 遊戯王 OCG {#ocg-pairings}
 

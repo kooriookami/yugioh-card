@@ -30,7 +30,7 @@ export default {
   cornerMark: '',
   rarity: '',
   parallel: '',
-  show20thAnniversaryMark: false,
+  stamp: '',
   roundCorners: true,
   renderScale: 1,
 };

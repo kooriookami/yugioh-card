@@ -14190,8 +14190,8 @@
    "group": "yugioh",
    "family": "现代 OCG",
    "category": "印记与徽标",
-   "key": "twentieth",
-   "path": "assets/yugioh/image/twentieth.svg",
+   "key": "stamp-20th",
+   "path": "assets/yugioh/image/stamp-20th.svg",
    "original": "yugioh/image/twentieth.png",
    "old": [
     472,
@@ -14215,7 +14215,7 @@
    "instances": 0,
    "basis": "版模",
    "source": "周年印记 PSD · PNG",
-   "note": "沿用项目位置。20th 和三行小字均取自字体，保留透明区域。",
+   "note": "20th 和三行小字均取自字体。外圈与底面使用半透明纯色，保留镂空，动态高光由渲染器绘制。",
    "oldBox": [
     1,
     1,
@@ -14223,10 +14223,10 @@
     357
    ],
    "newBox": [
-    0,
-    1,
-    443,
-    357
+    12,
+    12,
+    422,
+    335
    ],
    "aa": [
     0,
@@ -14234,7 +14234,7 @@
     445,
     358
    ],
-   "bytes": 119933,
+   "bytes": 84823,
    "viewBox": [
     0,
     0,
@@ -14244,10 +14244,10 @@
    "moved": false,
    "resized": false,
    "inkDelta": [
-    -1,
-    0,
-    10,
-    0
+    11,
+    11,
+    -11,
+    -22
    ],
    "texts": [
     "YU-GI-OH!",
@@ -14269,7 +14269,7 @@
     49
    ],
    "fit": "近似字体",
-   "sha256": "dd6f871bb055e0ba6152790284b24d85e11ec49ad84386b4e80cacbf85bfe34e",
+   "sha256": "b4318c1a34807dc9becdae406f414c12e7ae6f37e859481f17b68579432f692d",
    "localCategory": "印记与徽标",
    "faces": [
     "StoneSerif-Semibold",

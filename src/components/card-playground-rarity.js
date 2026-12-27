@@ -15,17 +15,21 @@ export function rarityChoices(type) {
   return [];
 }
 
-// 编辑器接收整份 JSON。切换回不含 parallel 的数据时，显式清除上一次预览的膜。
-export function surfaceData(type, data) {
-  if (type !== 'yugioh') return data;
+function splitParallel(data) {
   if (resolveParallel({ rarity: data.rarity })) {
     return { ...data, rarity: '', parallel: resolveParallel(data) };
   }
   return data.parallel === undefined ? { ...data, parallel: '' } : data;
 }
 
+// 编辑器接收整份 JSON。省略闪膜或钢印时清除上一次预览的对应效果。
+export function surfaceData(type, data) {
+  if (type !== 'yugioh') return data;
+  return { ...splitParallel(data), stamp: data.stamp ?? '' };
+}
+
 export function applyControl(type, data, patch) {
-  const base = 'rarity' in patch || 'parallel' in patch ? surfaceData(type, data) : data;
+  const base = type === 'yugioh' && ('rarity' in patch || 'parallel' in patch) ? splitParallel(data) : data;
   return { ...base, ...patch };
 }
 

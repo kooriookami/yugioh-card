@@ -27,6 +27,7 @@
 
 - 制作端可按 [配方](kit/compose.mjs)共用轮廓。交付时同一图标按现代、二期、RD 各自的尺寸和目录保留独立 SVG。属性球交付含主字、注音和反光的成品，标准字保留字体提取的轮廓。外伸笔画保留扩展视口，禁止再按球形裁字。
 - 现代属性球按当前语言分支，简繁共用简中成品。繁中补充图和德文样例留在图谱。二期用日文版，RD 用简中与日文版。用户可编辑的卡名、效果、数值和注音继续采用项目排版。
+- 现代 OCG 的 `stamp: '20th'` 使用 [115 号钢印](assets/yugioh/image/stamp-20th.svg)，在效果文字下方按 (472, 1532, 445, 358) 落版。保留外圈、字样和星芒的透明区域，素材本身不带固定高光。
 - 场地中心卡正面按 `card-mask-{sc,tc,jp,en}.svg` 选择金框。正面默认 `language: 'sc'`、`background: 'silver'`，英文金框选 `en`。背景用具名色样，主键由 [清单](data/manifest.json) 的 `standard.fieldCenterPSD.backgrounds` 提供。
 - 场地中心卡背面默认普通标志，可选 20 周年。外圈有 18 色，中心有 17 种彩色底纹。用 `standard.fieldCenterPSD.opening` 裁切中心，按顺序叠魔法阵、所选标志和金框。使用 441–444 号部件（[魔法阵](layers/field-center/medallion.svg)、[普通标志](layers/field-center/crest.svg)、[20 周年标志](layers/field-center/crest-20th.svg)、[金框](layers/field-center/frame-edge.svg)），目标放在 `field-center/image/`。正面共 72 种、背面共 612 种组合，按需拼装。
 

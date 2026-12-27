@@ -47,6 +47,7 @@ import 'element-plus/es/components/button/style/css';
 import { createApp, h, ref } from 'vue';
 import { FieldCenterCard, RushDuelCard, YugiohCard } from '/packages/index.ts';
 import { setRarity } from '/packages/src/card/rarity.ts';
+import { front, lightLane } from '/packages/src/card/rarity-math.ts';
 import { CompressText } from '/packages/src/compress-text/compress-text.ts';
 import { Leafer } from 'leafer-unified';
 const report = document.querySelector('#report');
@@ -95,6 +96,16 @@ const options = {
 };
 const a = new ObservedCard({ ...options, view: 'a' });
 const b = new ObservedCard({ ...options, view: 'b', data: { ...options.data, nameFinish: 'silver-prism', rarity: 'pser', level: 8 } });
+// 低帧率下可能整段跳过窄高光。用实际注册的绘制函数采样峰值，后续帧仍由卡片时钟推进。
+const updateLight = b.light.update.bind(b.light);
+let samplePeak;
+b.light.update = (data, renderer, ...layers) => {
+  samplePeak = (x, y) => {
+    const progress = lightLane((x + .5) / b.cardWidth, (y + .5) / b.cardHeight) - front;
+    for (const paint of layers) paint?.(progress, 1);
+  };
+  updateLight(data, renderer, ...layers);
+};
 const plate = () => b.nameNode.group.children.find(node => node.tag === 'Canvas');
 const fallbackPlate = plate();
 class FailedMaskCard extends FieldCenterCard {
@@ -162,8 +173,8 @@ async function start() {
     await waitFor(() => sheets().length === 2);
     const paper = sheets().find(node => node.zIndex > b.cardTextNode.zIndex);
     const paperAlpha = (sheet, x, y) => sheet.context.getImageData(x, y, 1, 1).data[3];
-    await waitFor(() => paperAlpha(paper, 700, 1670) >= 29);
-    check(b.nameNode.zIndex > paper.zIndex && !paperAlpha(paper, 700, 1511) && !paperAlpha(paper, 700, 930),
+    samplePeak(700, 1670);
+    check(paperAlpha(paper, 700, 1670) >= 29 && b.nameNode.zIndex > paper.zIndex && !paperAlpha(paper, 700, 1511) && !paperAlpha(paper, 700, 930),
       '镜碎的纸面光经过正文，避开金属效果框和插画，箔面卡名在纸面光上方');
     check(b.ready === animatedReady && b.drawCount === beforeAnimation && b.nameNode.group === group && plate() === surface,
       '流光改变实际画布像素，持续复用排版、材质层和 ready');
@@ -310,6 +321,32 @@ async function start() {
     const restoredPaper = sheets().find(node => node !== ur);
     check(pr.destroyed && sheets().includes(ur) && !paperAlpha(restoredPaper, 640, 690),
       '移除 PR 后保留金闪，纸面光恢复并避开插画');
+    b.setData({ stamp: '20th' });
+    await b.ready;
+    const stamp = b.stampNode;
+    const stampReady = b.ready, stampDraws = b.drawCount;
+    const highlight = () => sheets().find(node => node.zIndex > stamp.zIndex && node.zIndex < b.cardTextNode.zIndex);
+    await waitFor(() => highlight());
+    samplePeak(572, 1632);
+    const gloss = highlight(), cutPaper = sheets().find(node => node.zIndex > b.cardTextNode.zIndex);
+    check(stamp.ready && paperAlpha(gloss, 100, 100) > 130 && sheets().includes(ur) && restoredPaper.destroyed && !paperAlpha(cutPaper, 572, 1632)
+      && !paperAlpha(gloss, 160, 210) && paperAlpha(cutPaper, 632, 1742) > 0,
+      '20 周年钢印高光在正文下，纸面光避开钢印并透过镂空数字');
+    await waitFor(() => !paperAlpha(gloss, 100, 100));
+    check(b.ready === stampReady && b.drawCount === stampDraws, '钢印随主光恢复原色，不触发重排或新的就绪周期');
+    b.setData({ animateLight: false });
+    await b.ready;
+    check(gloss.destroyed && cutPaper.destroyed && b.stampNode === stamp && stamp.visible,
+      '停用流光后保留钢印素材并移除高光');
+    b.setData({ animateLight: true, parallel: 'pr' });
+    await b.ready;
+    await waitFor(() => highlight());
+    const overlay = highlight();
+    check(sheets().length === 3 && sheets().includes(ur), '叠加全卡膜时保留钢印高光，纸面光关闭');
+    b.setData({ stamp: '', parallel: '' });
+    await b.ready;
+    await waitFor(() => sheets().length === 2);
+    check(overlay.destroyed && stamp.destroyed && sheets().includes(ur), '清空钢印和全卡膜后复用局部加工并恢复纸面光');
     b.setData({ animateLight: false, rarity: '', nameFinish: '' });
     await b.ready;
     check(!sheets().length && !different(plainArt, artPixels()), '关闭流光并清空罕贵度后，恢复原始平卡');

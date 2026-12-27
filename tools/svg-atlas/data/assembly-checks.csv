@@ -25,8 +25,8 @@ pend-astral,卡片,pendulum / synchro,15,edge,0.02,0,31,0,0
 pend-astral,卡片,pendulum / synchro,15,skia,0.004,0,40,0,0
 level13,卡片,modern / normal,18,edge,0.024,0,12,0,0
 level13,卡片,modern / normal,18,skia,0.002,0,63,0,0
-all-arrows,卡片,modern / link,14,edge,0.032,0,38,0,0
-all-arrows,卡片,modern / link,14,skia,0.033,0,50,0,0
+all-arrows,卡片,modern / link,14,edge,0.021,0,38,0,0
+all-arrows,卡片,modern / link,14,skia,0.022,0,50,0,0
 s2-spell,卡片,series2 / spell,5,edge,0,0,2,0,0
 s2-spell,卡片,series2 / spell,5,skia,0.001,0,59,0,0
 rd-13,卡片,rush / fusion,6,edge,0.018,0,6,0,0

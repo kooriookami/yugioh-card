@@ -77,7 +77,7 @@ Browser PNG exports capture a single frame. Disable animation for repeatable out
 
 ### Recommended name finishes by rarity {#rarity-pairings}
 
-Choosing a card rarity in the [Playground](../playground/) writes both `rarity` and the recommended `nameFinish` to the JSON editor. You can then adjust the name finish by hand. Clearing the rarity restores plain ink. All these actions keep the selected film. When editing JSON directly or calling `setData()`, you can set each field independently.
+Choosing a card rarity in the [Playground](../playground/) writes both `rarity` and the recommended `nameFinish` to the JSON editor. You can then adjust the name finish by hand. Clearing the rarity restores plain ink. All these actions keep the selected film and [stamp](./cards/yugioh.md#stamp). When editing JSON directly or calling `setData()`, you can set each field independently.
 
 #### Yu-Gi-Oh! OCG {#ocg-pairings}
 

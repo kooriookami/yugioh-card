@@ -233,14 +233,18 @@ const finish = computed(() => {
     rarity: selectedRarity(type, data.rarity, nameFinish),
     parallel: type === 'yugioh' ? CardConstructors.resolveParallel(data) : '',
     nameFinish,
+    stamp: Object.keys(labels.value.stamps).includes(data.stamp) ? data.stamp : '',
     animateLight: data.animateLight,
   };
 });
 const finishPickers = computed(() => {
-  const { parallel, parallels, finish, finishes } = labels.value;
+  const { parallel, parallels, finish, finishes, stamp, stamps } = labels.value;
+  const namePicker = { key: 'nameFinish', label: finish, options: options(finishes) };
+  if (selectedExample.value.type !== 'yugioh') return [namePicker];
   return [
-    ...(selectedExample.value.type === 'yugioh' ? [{ key: 'parallel', label: parallel, options: options(parallels) }] : []),
-    { key: 'nameFinish', label: finish, options: options(finishes) },
+    { key: 'parallel', label: parallel, options: options(parallels) },
+    namePicker,
+    { key: 'stamp', label: stamp, options: options(stamps) },
   ];
 });
 const fieldCenter = computed(() => {
@@ -654,7 +658,7 @@ onBeforeUnmount(() => {
   flex-basis: 144px;
 }
 
-@container (max-width: 710px) {
+@container (max-width: 850px) {
   .has-parallel {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -662,6 +666,20 @@ onBeforeUnmount(() => {
 
   .has-parallel .finish-picker {
     max-width: none;
+  }
+
+  .has-parallel .light-control {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (560px <= width <= 850px) {
+  .has-parallel {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  }
+
+  .has-parallel .light-control {
+    grid-area: 1 / 3 / 3 / 4;
   }
 }
 

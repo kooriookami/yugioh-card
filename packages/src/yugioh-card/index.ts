@@ -17,6 +17,8 @@ import astralStyle from './style/astral-style.ts';
 import custom1Style from './style/custom1-style.ts';
 import custom2Style from './style/custom2-style.ts';
 
+export type Stamp = '' | '20th';
+
 export interface YugiohCardData extends NameFinishData {
   language: 'sc' | 'tc' | 'jp' | 'kr' | 'en' | 'astral';
   textStylePreset: '' | 'custom1' | 'custom2';
@@ -50,7 +52,8 @@ export interface YugiohCardData extends NameFinishData {
   rarity: OcgRarity;
   /** 全卡闪膜，空字符串关闭。省略时兼容 rarity 的 npr 和三种 DT。 */
   parallel?: Parallel;
-  show20thAnniversaryMark: boolean;
+  /** 效果栏钢印，空字符串关闭。独立于罕贵度、闪膜和卡名材质。 */
+  stamp: Stamp;
   roundCorners: boolean;
   renderScale: number;
 }
@@ -86,7 +89,7 @@ export class YugiohCard extends Card<YugiohCardData> {
   passwordNode: CompressText | null = null;
   copyrightMarkNode: IImage | null = null;
   cornerMarkNode: IImage | null = null;
-  anniversaryMarkNode: IImage | null = null;
+  stampNode: IImage | null = null;
   cardWidth = 1394;
   cardHeight = 2031;
 
@@ -122,7 +125,7 @@ export class YugiohCard extends Card<YugiohCardData> {
     copyrightLanguage: '',
     cornerMark: '',
     rarity: '',
-    show20thAnniversaryMark: false,
+    stamp: '',
     roundCorners: true,
     renderScale: 1,
   };
@@ -160,9 +163,9 @@ export class YugiohCard extends Card<YugiohCardData> {
     this.drawPassword();
     this.drawCopyrightMark();
     this.drawCornerMark();
-    this.drawAnniversaryMark();
+    const stamp = this.drawStamp();
     this.applyCardScale();
-    this.setLightLayers(this.data, name, setRarity(this));
+    this.setLightLayers(this.data, name, setRarity(this), stamp);
   }
 
   drawCardFrame() {
@@ -651,20 +654,19 @@ export class YugiohCard extends Card<YugiohCardData> {
     });
   }
 
-  drawAnniversaryMark() {
-    if (!this.anniversaryMarkNode) {
-      this.anniversaryMarkNode = new Image();
-      this.leafer.add(this.anniversaryMarkNode);
+  drawStamp() {
+    const { stamp } = this.data;
+    if (stamp !== '20th') {
+      this.stampNode?.destroy();
+      this.stampNode = null;
+      return;
     }
-
-    const anniversaryMarkUrl = `${this.baseImage}/twentieth.svg`;
-    this.anniversaryMarkNode.set({
-      url: this.data.show20thAnniversaryMark ? anniversaryMarkUrl : '',
-      x: 472,
-      y: 1532,
-      visible: this.data.show20thAnniversaryMark,
-      zIndex: 10,
-    });
+    if (!this.stampNode) {
+      this.stampNode = new Image({ x: 472, y: 1532, width: 445, height: 358, zIndex: 26 });
+      this.leafer.add(this.stampNode);
+    }
+    this.stampNode.url = `${this.baseImage}/stamp-${stamp}.svg`;
+    return this.stampNode;
   }
 
   get baseImage() {

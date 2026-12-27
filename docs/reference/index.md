@@ -77,7 +77,7 @@ await card.ready;
 
 ### 罕贵度与卡名材质搭配 {#rarity-pairings}
 
-在 [Playground](../playground/) 选择卡面罕贵度时，编辑器会将 `rarity` 和推荐的 `nameFinish` 一起写入 JSON。之后仍可手动调整卡名材质。清空罕贵度会恢复普通印色。上述操作都会保留已选的全卡闪膜。直接编辑 JSON 或调用 `setData()` 时，各字段独立设置。
+在 [Playground](../playground/) 选择卡面罕贵度时，编辑器会将 `rarity` 和推荐的 `nameFinish` 一起写入 JSON。之后仍可手动调整卡名材质。清空罕贵度会恢复普通印色。上述操作都会保留已选的全卡闪膜和[钢印](./cards/yugioh.md#stamp)。直接编辑 JSON 或调用 `setData()` 时，各字段独立设置。
 
 #### 游戏王 OCG {#ocg-pairings}
 

@@ -34,7 +34,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `name` | `string` | `''` | カード名 |
 | `nameColor` | `string` | `''` | 通常印刷の色。空文字列で枠に応じた既定色を使用 |
 | `nameFinish` | `enum` | `''` | [カード名の加工](../index.md#name-finish)。`''`、`silver`、`gold`、`blue`、`red`、`silver-prism`、`gold-prism`、`blue-prism`、`red-prism` |
-| `animateLight` | `boolean` | `false` | ブラウザ向け実験機能。[紙面・表面加工・カード名の反射](../index.md#name-finish)を 5 秒周期、最大 120 fps で動かす |
+| `animateLight` | `boolean` | `false` | ブラウザ向け実験機能。[紙面・表面加工・刻印・カード名の反射](../index.md#name-finish)を 5 秒周期、最大 120 fps で動かす |
 | `nameTextAlign` | `enum` | `'left'` | `left` 左揃え、`center` 中央揃え、`right` 右揃え |
 | `cardLayout` | `enum` | `'monster'` | `monster` モンスター、`spell` 魔法、`trap` 罠、`pendulum` ペンデュラム |
 | `attribute` | `enum` | `'dark'` | モンスターの属性は `dark` 闇、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 風、`divine` 神、`''` 属性を非表示 |
@@ -62,7 +62,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `cornerMark` | `enum` | `''` | `''` マークなし、`laser1` ホログラム柄1、`laser2` ホログラム柄2、`laser3` ホログラム柄3、`laser4` 単色マーク |
 | `rarity` | `enum` | `''` | `''` 標準の仕上げ、`sr` スーパーレア、`ur` ウルトラレア、`utr` アルティメットレア、`cr` コレクターズレア、`gr` ゴールドレア、`hr` ホログラフィックレア、`ser` シークレットレア、`esr` エクストラシークレットレア、`gser` ゴールドシークレットレア、`pser` プリズマティックシークレットレア |
 | `parallel` | `Parallel` | 未指定 | [全面パラレル加工](#parallel)。`''` なし、`pr` 十字模様、`dt-dot` DT ドット、`dt-shard` DT 破片、`dt-square` DT スクエア |
-| `show20thAnniversaryMark` | `boolean` | `false` | 20周年マークを表示 |
+| `stamp` | `Stamp` | `''` | [刻印](#stamp)。`''` なし、`20th` 20周年記念刻印 |
 | `roundCorners` | `boolean` | `true` | 角を丸める |
 | `renderScale` | `number` | `1` | カードの基準サイズに対する倍率 |
 
@@ -120,6 +120,20 @@ await card.ready;
 
 ```js
 card.setData({ rarity: 'esr', nameFinish: 'silver-prism', animateLight: true });
+await card.ready;
+```
+
+### 刻印 {#stamp}
+
+`stamp: '20th'` を指定すると、テキスト欄の背景に20周年記念刻印が入ります。Playground で刻印を選択・解除しても、レアリティ、全面パラレル加工、カード名の加工は変わりません。
+
+刻印の素材には固定のハイライトがありません。ブラウザで `animateLight` を有効にすると、カードに当たる光に合わせて刻印に柔らかな白い光が走ります。くり抜いた部分は透明なままです。アニメーションを無効にした場合と Node.js で描画する場合は、刻印の地色と輪郭だけが表示されます。
+
+```js
+card.setData({ rarity: 'pser', nameFinish: 'red-prism', stamp: '20th', animateLight: true });
+await card.ready;
+
+card.setData({ stamp: '' }); // PSER と赤色プリズムのカード名を残し、刻印だけを解除
 await card.ready;
 ```
 
