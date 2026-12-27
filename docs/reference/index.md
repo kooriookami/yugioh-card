@@ -78,6 +78,7 @@ await card.ready;
 | UTR 立体 | `utr` | `gold` | 金箔 |
 | CR 收藏家 | `cr` | `silver` | 银箔 |
 | SER 银碎 | `ser` | `silver-prism` | 银色碎光 |
+| ESR 斜钻 | `esr` | `silver-prism` | 银色碎光 |
 | PSER 镜碎 | `pser` | `silver-prism` | 银色碎光 |
 | HR 全息 | `hr` | `silver-prism` | 银色碎光 |
 | GR 黄金 | `gr` | `gold-prism` | 金色碎光 |

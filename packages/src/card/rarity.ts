@@ -39,6 +39,7 @@ function filmExposure(pixels: Uint8ClampedArray, k: number, l = lightness(pixels
 function paperOpacity(mode: Rarity, rush: boolean) {
   if (rush || mode === 'dt-dot') return { body: .73, text: .31 };
   switch (mode) {
+    case 'esr':
     case 'gser':
     case 'pser': return { body: .96, text: 0 };
     case 'hr': return { body: .78, text: 0 };
@@ -60,6 +61,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
   const artworkRelief = material?.artworkRelief;
   const wholeCard = material?.scope === 'whole';
   const hr = material?.film === 'hologram';
+  const diagonal = material?.film === 'diagonal';
   const dt = mode.startsWith('dt-');
   const dtSymbolOpacity = .83;
   const metal = !!material?.frame;
@@ -83,13 +85,14 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
     // Leafer 的 visible 是节点访问器。在进入像素循环前只读取一次。
     const hasArtwork = !!art!.visible;
     const empty = !hasArtwork && (rainbow || reliefMode);
-    const mask = wholeCard || empty ? null : artworkOpening(card, scratch, openingBottom);
+    // ESR 在底框与插画上连续铺膜，不读取原画或计算插画开口。
+    const mask = wholeCard || empty || diagonal ? null : artworkOpening(card, scratch, openingBottom);
     const symbols = wholeCard ? null : sampleSymbols(card, scratch, coverage, dt);
     // 内框先占用尚未写入的切面索引。取完颜色后原位替换为光照索引。
     const frame = (metal || reliefMode) && !rush ? new Uint8ClampedArray(map.buffer) : null;
     if (frame && !rush) sampleFrame(scratch, card.artworkMaskNode!, card.cardFrameNode!, pendulum, !hr, frame);
     if (reliefMode && !rush) detail = stockPixels(card, scratch);
-    const image = sampleArtwork(card, scratch, {
+    const image = diagonal ? undefined : sampleArtwork(card, scratch, {
       whole: wholeCard, hologram: hr, bottom: openingBottom, pad: artworkRelief ? 3 : reliefMode ? 1 : 0,
     });
     if (wholeCard || hr) detail = image?.pixels;
@@ -135,11 +138,17 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
         const frameIndex = p * 4;
         const trim = frame?.[frameIndex + 3] ?? 0;
         if (!reliefMode && (outer || trim)) {
+          const effectFrame = !outer && !pendulum && y >= 1490;
+          // 非灵摆效果框保留原色时，按素材轮廓留出框线和四角的凸起。
+          if (effectFrame && material?.effect === null) {
+            map[p] = 0;
+            continue;
+          }
           // 外边使用金属底。内框用原图的明暗保留压纹，银色图框透出下方的斜面。
           const level = outer ? 0 : (frame![frameIndex] + 2 * frame![frameIndex + 1] + frame![frameIndex + 2]) / 4;
-          const mid = pendulum ? 76 : y >= 1490 ? 110 : 92;
+          const mid = pendulum ? 76 : effectFrame ? 110 : 92;
           const relief = outer ? 0 : (level - mid) / 190;
-          const silver = material?.frame === 'silver' && (pendulum || y < 1490);
+          const silver = material?.frame === 'silver' && !effectFrame;
           coverage[p] = outer ? 255 : trim * (hr ? .94 : silver ? .83 : 1) * (1 - arrow / 255);
           tone![p] = frameRelief(x, y, w, h, outer ? edgeWidth : 0, pendulum, relief);
           map[p] = film!.index(x + .5, y + .5, true, relief);
@@ -318,7 +327,9 @@ export function setRarity(card: Face) {
     return;
   }
   // SR 和 UR 引用同一预设，切换时保留膜层。DT 各自按罕贵度缓存。
-  const keys = [materialFor(mode) ?? mode, data.artwork, data.cardLayout, ocg && card.artworkMaskNode!.url,
+  const material = materialFor(mode);
+  const artwork = material?.film === 'diagonal' ? null : data.artwork;
+  const keys = [material ?? mode, artwork, data.cardLayout, ocg && card.artworkMaskNode!.url,
     card.cardFrameNode!.url, card.attributeNode!.url, card.levelNode!.visible && data.level,
     ocg && card.rankNode!.visible && card.data.rank, data.roundCorners];
   if (!ocg) {

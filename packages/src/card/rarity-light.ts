@@ -1,4 +1,5 @@
 import { cosine, noise } from './foil-math.ts';
+import { diagonal } from './rarity-diagonal.ts';
 import { hologram } from './rarity-hologram.ts';
 import { clamp, front, gain, lightLane, palette, smooth, spot, type Film } from './rarity-math.ts';
 import { materialFor, polishedFrame } from './rarity-metal.ts';
@@ -6,7 +7,7 @@ import { parallel } from './rarity-parallel.ts';
 import { shards } from './rarity-shards.ts';
 
 /** 镭射膜的固定切面与入射光。距离以卡面设计坐标表示，时间以一次单向循环表示。 */
-export const ocgRarities = ['sr', 'ur', 'utr', 'cr', 'ser', 'pser', 'gr', 'gser', 'hr', 'npr', 'dt-dot', 'dt-shard', 'dt-square'] as const;
+export const ocgRarities = ['sr', 'ur', 'utr', 'cr', 'ser', 'esr', 'pser', 'gr', 'gser', 'hr', 'npr', 'dt-dot', 'dt-shard', 'dt-square'] as const;
 export const rushRarities = ['sr', 'rr', 'pser'] as const;
 export type Rarity = typeof ocgRarities[number] | typeof rushRarities[number];
 
@@ -48,6 +49,7 @@ export function makeFilm(mode: Exclude<Rarity, 'dt-square' | 'utr' | 'cr'>, widt
   const material = materialFor(mode);
   if (material?.film === 'cross') return parallel(width, height, material, pendulum);
   const frame = material?.frame ? polishedFrame(width, height, material.frame) : null;
+  if (material?.film === 'diagonal' && frame) return diagonal(width, height, frame);
   if (material?.film === 'hologram' && frame) return hologram(width, height, frame);
   if (mode === 'dt-shard') return shards(width, height, map);
 

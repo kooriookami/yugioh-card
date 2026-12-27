@@ -6,7 +6,7 @@ const finishes = {
   n: '', r: 'silver', npr: '', sr: '',
   'dt-dot': '', 'dt-shard': '', 'dt-square': '',
   ur: 'gold', utr: 'gold', cr: 'silver',
-  ser: 'silver-prism', pser: 'silver-prism', hr: 'silver-prism',
+  ser: 'silver-prism', esr: 'silver-prism', pser: 'silver-prism', hr: 'silver-prism',
   gr: 'gold-prism', gser: 'gold-prism', rr: 'gold-prism',
 };
 

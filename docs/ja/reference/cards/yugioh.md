@@ -60,7 +60,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `password` | `string` | `''` | カードのパスワード。先頭のゼロを保つ文字列 |
 | `copyrightLanguage` | `enum` | `''` | `''` 著作権表記を非表示、`sc` 簡体字中国語、`jp` 日本語、`en` 英語 |
 | `cornerMark` | `enum` | `''` | `''` マークなし、`laser1` ホログラム柄1、`laser2` ホログラム柄2、`laser3` ホログラム柄3、`laser4` 単色マーク |
-| `rarity` | `enum` | `''` | `''` 標準の仕上げ、`npr` ノーマルパラレル、`dt-dot` DT ドット、`dt-shard` DT 破片、`dt-square` DT スクエア、`sr` スーパーレア、`ur` ウルトラレア、`utr` アルティメットレア、`cr` コレクターズレア、`gr` ゴールドレア、`hr` ホログラフィックレア、`ser` シークレットレア、`gser` ゴールドシークレットレア、`pser` プリズマティックシークレットレア |
+| `rarity` | `enum` | `''` | `''` 標準の仕上げ、`npr` ノーマルパラレル、`dt-dot` DT ドット、`dt-shard` DT 破片、`dt-square` DT スクエア、`sr` スーパーレア、`ur` ウルトラレア、`utr` アルティメットレア、`cr` コレクターズレア、`gr` ゴールドレア、`hr` ホログラフィックレア、`ser` シークレットレア、`esr` エクストラシークレットレア、`gser` ゴールドシークレットレア、`pser` プリズマティックシークレットレア |
 | `show20thAnniversaryMark` | `boolean` | `false` | 20周年マークを表示 |
 | `roundCorners` | `boolean` | `true` | 角を丸める |
 | `renderScale` | `number` | `1` | カードの基準サイズに対する倍率 |
@@ -89,12 +89,14 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 
 `pser` と `gser` の十字模様は背景と金属枠にも広がります。効果テキスト、攻守の数値、ペンデュラムスケールの数字にはフィルムをかけません。`gser` は細かな縦線が光る金枠です。`pser` の外枠とイラスト枠は銀色で、テキスト枠には `gser` と同じ金枠を使います。`pser` のペンデュラムカードではすべての枠が銀色になります。
 
+`esr` は背景からイラスト全体にかけて左下から右上へ細い斜線が走り、光の位置に合わせて帯状に輝きます。外枠とイラスト枠は銀色です。`pser` と同じく、テキスト欄、攻守の数値、ペンデュラム効果欄、ペンデュラムスケールの数字にはフィルムをかけません。赤と青のひし形は光ります。ペンデュラムカード以外のテキスト枠には斜線を重ねず、元の色を保ちます。
+
 `hr` の外枠とイラスト枠には `pser` と共通の銀色の下地を使い、ホログラムの分光を重ねます。
 
 光の動きは `animateLight`、カード名の加工は `nameFinish` で個別に指定します。
 
 ```js
-card.setData({ rarity: 'npr', animateLight: true });
+card.setData({ rarity: 'esr', nameFinish: 'silver-prism', animateLight: true });
 await card.ready;
 ```
 

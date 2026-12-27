@@ -18,7 +18,7 @@ export const cardPlaygroundLabels = {
     rarity: '卡面罕贵度',
     rarities: {
       n: '平卡 · N', r: '银字 · R',
-      ur: '金闪 · UR', ser: '银碎 · SER', pser: '镜碎 · PSER', gr: '黄金 · GR', gser: '黄金碎闪 · GSER',
+      ur: '金闪 · UR', ser: '银碎 · SER', esr: '斜钻 · ESR', pser: '镜碎 · PSER', gr: '黄金 · GR', gser: '黄金碎闪 · GSER',
       hr: '全息 · HR', npr: '平爆 · NPR', sr: '面闪 · SR', rr: '超速 · RR',
       utr: '立体 · UTR', cr: '收藏家 · CR',
       'dt-dot': '圆点闪 · DT', 'dt-shard': '碎片闪 · DT', 'dt-square': '方块闪 · DT',
@@ -74,7 +74,7 @@ export const cardPlaygroundLabels = {
     rarity: 'Card rarity',
     rarities: {
       n: 'Common · N', r: 'Rare · R',
-      ur: 'Ultra Rare · UR', ser: 'Secret Rare · SER', pser: 'Prismatic Secret · PSER', gr: 'Gold Rare · GR',
+      ur: 'Ultra Rare · UR', ser: 'Secret Rare · SER', esr: 'Extra Secret · ESR', pser: 'Prismatic Secret · PSER', gr: 'Gold Rare · GR',
       gser: 'Gold Secret · GSER', hr: 'Holographic · HR', npr: 'Normal Parallel · NPR', sr: 'Super Rare · SR', rr: 'Rush Rare · RR',
       utr: 'Ultimate Rare · UTR', cr: 'Collector’s Rare · CR',
       'dt-dot': 'Dots · DT', 'dt-shard': 'Shards · DT', 'dt-square': 'Squares · DT',
@@ -130,7 +130,7 @@ export const cardPlaygroundLabels = {
     rarity: 'レアリティ',
     rarities: {
       n: 'ノーマル · N', r: 'レア · R',
-      ur: 'ウルトラ · UR', ser: 'シークレット · SER', pser: 'プリシク · PSER', gr: 'ゴールド · GR',
+      ur: 'ウルトラ · UR', ser: 'シークレット · SER', esr: 'エクシク · ESR', pser: 'プリシク · PSER', gr: 'ゴールド · GR',
       gser: 'ゴールドシークレット · GSER', hr: 'ホログラフィック · HR', npr: 'ノーマルパラレル · NPR', sr: 'スーパー · SR', rr: 'ラッシュ · RR',
       utr: 'アルティメット · UTR', cr: 'コレクターズ · CR',
       'dt-dot': 'ドット · DT', 'dt-shard': '破片 · DT', 'dt-square': 'スクエア · DT',

@@ -7,8 +7,8 @@ type Metal = 'gold' | 'silver';
 // 纹理与覆盖范围独立选择。共用的膜按各卡种的实际版式裁切。
 export interface Material {
   frame: Metal | null;
-  effect?: Metal;
-  film: 'rainbow' | 'cross' | 'hologram' | 'relief';
+  effect?: Metal | null;
+  film: 'rainbow' | 'cross' | 'diagonal' | 'hologram' | 'relief';
   scope: 'whole' | 'body' | 'artwork';
   rainbowBase?: number;
   artworkRelief?: boolean;
@@ -26,9 +26,10 @@ const materials: Partial<Record<Rarity, Material>> = {
   gr: { ...sr, frame: 'gold' },
   rr: { ...sr, artworkRelief: true },
   ser,
+  esr: { frame: 'silver', effect: null, film: 'diagonal', scope: 'body' },
   pser: { ...ser, frame: 'silver', effect: 'gold', scope: 'body' },
   gser: { ...ser, frame: 'gold', scope: 'body' },
-  hr: { frame: 'silver', film: 'hologram', scope: 'body' },
+  hr: { frame: 'silver', effect: null, film: 'hologram', scope: 'body' },
   npr: { frame: null, film: 'cross', scope: 'whole' },
 };
 

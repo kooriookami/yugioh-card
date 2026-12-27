@@ -78,6 +78,7 @@ await card.ready;
 | UTR アルティメットレア | `utr` | `gold` | 金箔 |
 | CR コレクターズレア | `cr` | `silver` | 銀箔 |
 | SER シークレットレア | `ser` | `silver-prism` | 銀色プリズム |
+| ESR エクストラシークレットレア | `esr` | `silver-prism` | 銀色プリズム |
 | PSER プリズマティックシークレットレア | `pser` | `silver-prism` | 銀色プリズム |
 | HR ホログラフィックレア | `hr` | `silver-prism` | 銀色プリズム |
 | GR ゴールドレア | `gr` | `gold-prism` | 金色プリズム |

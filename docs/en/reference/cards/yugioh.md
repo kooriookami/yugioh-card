@@ -60,7 +60,7 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `password` | `string` | `''` | Card password. A string preserves leading zeros |
 | `copyrightLanguage` | `enum` | `''` | `''` Hide the copyright mark, `sc` Simplified Chinese, `jp` Japanese, `en` English |
 | `cornerMark` | `enum` | `''` | `''` No mark, `laser1` Hologram pattern 1, `laser2` Hologram pattern 2, `laser3` Hologram pattern 3, `laser4` Solid-color mark |
-| `rarity` | `enum` | `''` | `''` Default finish, `npr` Normal Parallel, `dt-dot` DT Dots, `dt-shard` DT Shards, `dt-square` DT Squares, `sr` Super Rare, `ur` Ultra Rare, `utr` Ultimate Rare, `cr` Collector’s Rare, `gr` Gold Rare, `hr` Holographic Rare, `ser` Secret Rare, `gser` Gold Secret Rare, `pser` Prismatic Secret Rare |
+| `rarity` | `enum` | `''` | `''` Default finish, `npr` Normal Parallel, `dt-dot` DT Dots, `dt-shard` DT Shards, `dt-square` DT Squares, `sr` Super Rare, `ur` Ultra Rare, `utr` Ultimate Rare, `cr` Collector’s Rare, `gr` Gold Rare, `hr` Holographic Rare, `ser` Secret Rare, `esr` Extra Secret Rare, `gser` Gold Secret Rare, `pser` Prismatic Secret Rare |
 | `show20thAnniversaryMark` | `boolean` | `false` | Show the 20th anniversary mark |
 | `roundCorners` | `boolean` | `true` | Round the corners |
 | `renderScale` | `number` | `1` | Scale relative to native dimensions |
@@ -89,12 +89,14 @@ Both finishes estimate the subject’s outline from the artwork, so results vary
 
 The cross pattern on `pser` and `gser` extends to the background and metal borders, leaving effect text, battle stats and Pendulum Scale numbers clear. `gser` uses textured gold frames. `pser` uses a silver border and artwork frame. Its text box has the same textured gold trim as `gser` on non-Pendulum Cards. On Pendulum Cards, all `pser` frames are silver.
 
+`esr` uses fine diagonal lines that run from the lower left to the upper right across the background and the entire illustration. They light up in bands as the light moves. The outer border and artwork frame are silver. As with `pser`, the text box, battle stats, Pendulum Effect and Pendulum Scale numbers stay clear of the film. The red and blue gems still reflect light. On non-Pendulum Cards, the text box trim keeps its original color and has no diagonal lines.
+
 The border and artwork frame of `hr` share the silver base of `pser` and add a holographic spectrum.
 
 Use `animateLight` for motion and set `nameFinish` separately to style the name.
 
 ```js
-card.setData({ rarity: 'npr', animateLight: true });
+card.setData({ rarity: 'esr', nameFinish: 'silver-prism', animateLight: true });
 await card.ready;
 ```
 

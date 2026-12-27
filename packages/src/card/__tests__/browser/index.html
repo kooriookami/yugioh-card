@@ -222,7 +222,7 @@ async function start() {
       probe.drawImage(layer.canvas.view, 406, 652, 120, 50, 120, 100, 120, 50);
       return probe.getImageData(0, 0, 240, 150).data;
     };
-    for (const rarity of ['gser', 'pser', 'ser', 'sr', 'ur', 'utr', 'cr', 'gr', 'npr', 'dt-dot', 'dt-shard', 'dt-square', 'hr']) {
+    for (const rarity of ['gser', 'pser', 'esr', 'ser', 'sr', 'ur', 'utr', 'cr', 'gr', 'npr', 'dt-dot', 'dt-shard', 'dt-square', 'hr']) {
       b.setData({ rarity });
       await b.ready;
       const film = setRarity(b);
@@ -238,6 +238,12 @@ async function start() {
       if (rarity === 'utr' || rarity === 'cr') {
         check(!alphaAt(740, 1790) && alphaAt(24, 400) > 0 && alphaAt(559, 291) > 0 && alphaAt(640, 690) > 0,
           `${rarity} 外沿、星星和插画随光位反光，正文纸面保持原色`);
+      }
+      if (rarity === 'esr') {
+        const sheet = b.leafer.children.find(node => node.tag === 'Canvas');
+        check(alphaAt(24, 400) === 255 && hasFilm(sheet.context.getImageData(350, 700, 120, 50).data)
+          && !sheet.context.getImageData(110, 1507, 1170, 419).data.some((v, i) => i % 4 === 3 && v),
+          '斜钻动画保留银边，插画覆膜，效果框和正文留空');
       }
       film.paint(.54, 1);
       check(different(reference, composite()) && alphaAt(0, 0) === 0, `${rarity} 光位改变像素并保留圆角`);

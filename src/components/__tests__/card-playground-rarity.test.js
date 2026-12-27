@@ -22,7 +22,7 @@ test('selecting a rarity applies the matching name finish', () => {
     '': ['n', 'sr', 'npr', 'dt-dot', 'dt-shard', 'dt-square'],
     silver: ['r', 'cr'],
     gold: ['ur', 'utr'],
-    'silver-prism': ['ser', 'pser', 'hr'],
+    'silver-prism': ['ser', 'esr', 'pser', 'hr'],
     'gold-prism': ['gr', 'gser', 'rr'],
   };
   for (const type of ['yugioh', 'rush-duel']) {
@@ -48,10 +48,12 @@ test('switching DT patterns resets manual foil to plain ink and preserves the na
 
 test('manual finishes keep the selected surface and unsupported values stay unselected', () => {
   assert.equal(selectedRarity('yugioh', 'utr', 'silver'), 'utr');
+  assert.equal(selectedRarity('yugioh', 'esr', 'gold'), 'esr');
   assert.equal(selectedRarity('rush-duel', 'rr', ''), 'rr');
   assert.equal(selectedRarity('yugioh', '', 'gold'), '');
   assert.equal(selectedRarity('yugioh', 'r', ''), '');
   assert.equal(selectedRarity('rush-duel', '', 'silver'), '');
   assert.equal(selectedRarity('rush-duel', 'utr', 'gold'), '');
+  assert.equal(selectedRarity('rush-duel', 'esr', 'silver-prism'), '');
   assert.equal(selectedRarity('yugioh-series-2', 'sr', 'silver'), '');
 });

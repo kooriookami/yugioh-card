@@ -78,6 +78,7 @@ These pairings follow Japanese OCG cards. Common (N) and Rare (R) are Playground
 | UTR Ultimate Rare | `utr` | `gold` | Gold foil |
 | CR Collector’s Rare | `cr` | `silver` | Silver foil |
 | SER Secret Rare | `ser` | `silver-prism` | Silver prism |
+| ESR Extra Secret Rare | `esr` | `silver-prism` | Silver prism |
 | PSER Prismatic Secret Rare | `pser` | `silver-prism` | Silver prism |
 | HR Holographic Rare | `hr` | `silver-prism` | Silver prism |
 | GR Gold Rare | `gr` | `gold-prism` | Gold prism |
