@@ -2,7 +2,7 @@ import type { IImage, ILeafer } from '@leafer-ui/interface';
 import { Canvas, LeaferEvent } from 'leafer-unified';
 import type { RushDuelCard } from '../rush-duel-card/index.ts';
 import type { YugiohCard } from '../yugioh-card/index.ts';
-import type { LightLayer } from './light.ts';
+import type { LightSurface } from './light.ts';
 import { ocgTextBottom } from './frame-layout.ts';
 import { artworkOpening, sampleArtwork, sampleSymbols, stockPixels } from './rarity-assets.ts';
 import { pendulumArtBottom, sampleFrame } from './rarity-frame.ts';
@@ -15,11 +15,9 @@ import { prepareSquares } from './rarity-squares.ts';
 import { createProjector } from './rarity-webgl.ts';
 
 type Face = YugiohCard | RushDuelCard;
-interface Plate {
+interface Plate extends LightSurface {
   keys: unknown[];
   destroy: () => void;
-  prepare: () => void;
-  paint: LightLayer;
 }
 
 const plates = new WeakMap<ILeafer, Plate | null>();
@@ -48,8 +46,8 @@ function paperOpacity(mode: Rarity, rush: boolean) {
 }
 
 // 整卡透明膜从普通墨字上方经过。含有不透明底色的局部工艺均由原排版节点覆盖。
-function layerOrder(mode: Rarity) {
-  return materialFor(mode)?.scope === 'whole' || mode.startsWith('dt-') ? 35 : 25;
+function coversCard(mode: Rarity) {
+  return materialFor(mode)?.scope === 'whole' || mode.startsWith('dt-');
 }
 
 function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
@@ -206,7 +204,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
         if (film && mode !== 'dt-shard') map[p] = film.index(x + .5, y + .5, false, slope);
       }
     }
-    if (mode === 'dt-square') return prepareSquares(canvas, w, h, coverage);
+    if (mode === 'dt-square') return { ...prepareSquares(canvas, w, h, coverage), coverage: undefined };
     if (symbols?.marks.length) {
       const { pixels: ink, marks, width } = symbols;
       // 异形标记可能落在金属框或文字开口上，直接取所在坐标的卡图膜色。
@@ -276,6 +274,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
 
   let projector: ReturnType<typeof createProjector> | undefined;
   return {
+    coverage: coversCard(mode) ? undefined : coverage,
     paint(progress: number, moving: boolean) {
       reflection.illuminate(progress);
       base?.film.illuminate(progress);
@@ -289,13 +288,14 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
 
 function createPlate(card: Face, mode: Rarity, keys: unknown[]): Plate {
   const canvas = new Canvas({
-    width: card.cardWidth, height: card.cardHeight, pixelRatio: 1, hittable: false, zIndex: layerOrder(mode),
+    width: card.cardWidth, height: card.cardHeight, pixelRatio: 1, hittable: false, zIndex: coversCard(mode) ? 35 : 25,
   });
   card.leafer.add(canvas);
   let illuminate: ReturnType<typeof prepareFilm> | undefined;
   let phase = 0, moving = false;
   return {
     keys,
+    get coverage() { return illuminate?.coverage; },
     destroy() {
       illuminate?.destroy();
       if (!canvas.destroyed) canvas.destroy();

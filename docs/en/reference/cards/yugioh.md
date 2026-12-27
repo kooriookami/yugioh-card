@@ -34,7 +34,7 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `name` | `string` | `''` | Card name |
 | `nameColor` | `string` | `''` | Ink color. An empty string uses the frame default |
 | `nameFinish` | `enum` | `''` | [Name finish](../index.md#name-finish). `''`, `silver`, `gold`, `blue`, `red`, `silver-prism`, `gold-prism`, `blue-prism`, `red-prism` |
-| `animateLight` | `boolean` | `false` | Experimental browser animation for both the surface and name. Five seconds per cycle, up to 120 fps |
+| `animateLight` | `boolean` | `false` | Experimental browser animation for [paper, card finishes and names](../index.md#name-finish). Five seconds per cycle, up to 120 fps |
 | `nameTextAlign` | `enum` | `'left'` | `left` Left, `center` Centered, `right` Right |
 | `cardLayout` | `enum` | `'monster'` | `monster` Monster, `spell` Spell, `trap` Trap, `pendulum` Pendulum |
 | `attribute` | `enum` | `'dark'` | Monster Attributes include `dark` DARK, `light` LIGHT, `earth` EARTH, `water` WATER, `fire` FIRE, `wind` WIND, `divine` DIVINE, `''` Hide the Attribute |
@@ -67,7 +67,7 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 
 ### Super Rare, Ultra Rare and Gold Rare {#sr-ur}
 
-The rainbow film on `sr` covers only the visible artwork, attribute, Level and Rank stars, Spell/Trap icons, Pendulum diamonds and active Link Arrows. The name panel, card background, effect text and Pendulum Scale numbers keep their original colors.
+The rainbow film on `sr` covers only the visible artwork, attribute, Level and Rank stars, Spell/Trap icons, Pendulum diamonds and active Link Arrows. The name panel, card background, effect text and Pendulum Scale numbers have no rainbow film. With `animateLight` enabled, the exposed paper catches a soft highlight.
 
 `ur` uses the same surface as `sr`. `gr` adds smooth gold frames to that finish. Updating only `rarity` with `setData()` keeps the current name finish. Selecting a rarity in the Playground applies the [recommended name finish](../index.md#rarity-pairings).
 

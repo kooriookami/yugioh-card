@@ -34,7 +34,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `name` | `string` | `''` | カード名 |
 | `nameColor` | `string` | `''` | 通常印刷の色。空文字列で枠に応じた既定色を使用 |
 | `nameFinish` | `enum` | `''` | [カード名の加工](../index.md#name-finish)。`''`、`silver`、`gold`、`blue`、`red`、`silver-prism`、`gold-prism`、`blue-prism`、`red-prism` |
-| `animateLight` | `boolean` | `false` | ブラウザ向け実験機能。カード表面とカード名の光を 5 秒周期、最大 120 fps で動かす |
+| `animateLight` | `boolean` | `false` | ブラウザ向け実験機能。[紙面・表面加工・カード名の反射](../index.md#name-finish)を 5 秒周期、最大 120 fps で動かす |
 | `nameTextAlign` | `enum` | `'left'` | `left` 左揃え、`center` 中央揃え、`right` 右揃え |
 | `cardLayout` | `enum` | `'monster'` | `monster` モンスター、`spell` 魔法、`trap` 罠、`pendulum` ペンデュラム |
 | `attribute` | `enum` | `'dark'` | モンスターの属性は `dark` 闇、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 風、`divine` 神、`''` 属性を非表示 |
@@ -67,7 +67,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 
 ### スーパーレア・ウルトラレア・ゴールドレア {#sr-ur}
 
-`sr` の虹色のフィルムがかかるのは、イラストの見えている部分、属性、レベル・ランクの星、魔法・罠のアイコン、ペンデュラムスケールのひし形、点灯中のリンクマーカーだけです。カード名欄、背景、効果テキスト、スケールの数字は元の色を保ちます。
+`sr` の虹色のフィルムがかかるのは、イラストの見えている部分、属性、レベル・ランクの星、魔法・罠のアイコン、ペンデュラムスケールのひし形、点灯中のリンクマーカーだけです。カード名欄、背景、効果テキスト、スケールの数字には虹色のフィルムがかかりません。`animateLight` を有効にすると、紙面がほのかに光ります。
 
 `ur` のカード表面は `sr` と同じです。`gr` は同じ加工に滑らかな金枠を加えます。`setData()` で `rarity` だけを更新すると、カード名の加工は変わりません。Playground でレアリティを選ぶと、[おすすめのカード名の加工](../index.md#rarity-pairings)が自動的に適用されます。
 

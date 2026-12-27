@@ -35,7 +35,7 @@ Import `RushDuelCard` from `yugioh-card`. Pass card fields in the constructor's 
 | `name` | `string` | `''` | Card name |
 | `nameColor` | `string` | `''` | Ink color. An empty string uses black |
 | `nameFinish` | `enum` | `''` | [Name finish](../index.md#name-finish). `''`, `silver`, `gold`, `blue`, `red`, `silver-prism`, `gold-prism`, `blue-prism`, `red-prism` |
-| `animateLight` | `boolean` | `false` | Experimental browser animation for both the surface and name. Five seconds per cycle, up to 120 fps |
+| `animateLight` | `boolean` | `false` | Experimental browser animation for [paper, card finishes and names](../index.md#name-finish). Five seconds per cycle, up to 120 fps |
 | `cardLayout` | `enum` | `'monster'` | `monster` Monster, `spell` Spell, `trap` Trap |
 | `attribute` | `enum` | `'dark'` | Monster Attributes include `dark` DARK, `light` LIGHT, `earth` EARTH, `water` WATER, `fire` FIRE, `wind` WIND, `divine` DIVINE, `''` Hide the Attribute |
 | `spellTrapIcon` | `enum` | `''` | `''` No icon, `equip` Equip, `field` Field, `quick-play` Quick-Play, `ritual` Ritual, `continuous` Continuous, `counter` Counter |
@@ -61,4 +61,4 @@ Import `RushDuelCard` from `yugioh-card`. Pass card fields in the constructor's 
 
 Selecting a rarity in the Playground applies the [recommended Rush Duel name finish](../index.md#rush-pairings). You can then adjust `nameFinish` independently.
 
-`pser` uses the same cross pattern as [Normal Parallel in Yu-Gi-Oh!](./yugioh.md#parallel) with a silver outer border. On visible artwork, the attribute and the Level badge, the `sr` rainbow film sits beneath the cross pattern at 55% of its usual strength. Reflections are softer in the text box and leave ATK, DEF and MAXIMUM ATK lettering clear.
+`pser` uses the same cross pattern as [Normal Parallel in Yu-Gi-Oh!](./yugioh.md#parallel) with a silver outer border. On visible artwork, the attribute and the Level badge, the `sr` rainbow film sits beneath the cross pattern at 55% of its usual strength. The film reflects less light in the text box and leaves the ATK, DEF and MAXIMUM ATK lettering uncovered.

@@ -18,7 +18,7 @@
 
 ## 一份数据怎样进入三个视图
 
-[examples.js](../src/assets/demo/examples.js) 中 `cardTypes[type]` 是库导出的构造器名，`cardExamples` 每项提供 `id`、`type` 和 `data`。`findExample` 对未知 ID 回退到第一项。排查卡种错误时先看 ID 是否拼错。三类正面示例省略 `nameFinish` 和光效字段，默认使用普通印色。编辑器根据实例数据判断是否提供材质控件。切换或重置示例时恢复示例的卡面和字面。默认示例满足 `id === type`，缩略图脚本只选择这些条目。
+[examples.js](../src/assets/demo/examples.js) 中 `cardTypes[type]` 是库导出的构造器名，`cardExamples` 每项提供 `id`、`type` 和 `data`。`findExample` 对未知 ID 回退到第一项。排查卡种错误时先看 ID 是否拼错。三类正面示例省略 `nameFinish` 和光效字段，默认使用普通印色并关闭流光。编辑器按卡种显示材质控件。切换或重置示例时恢复示例的卡面、字面和流光开关。默认示例满足 `id === type`，缩略图脚本只选择这些条目。
 
 | 示例键 | 示例数据 | 参数页与检查重点 |
 | --- | --- | --- |
@@ -46,7 +46,7 @@
 | 修改 JSON | `updateJson` 要求顶层是对象，排除 `null` 和数组，再调用 `setData` | 语法错误保留上一次预览。合法对象按补丁合并，删除一个键不会自动恢复默认值 |
 | 选择场地中心卡语言、底纹和背标 | `centerPickers` 从 [fieldCenterBackgrounds](../packages/src/field-center-card/index.ts) 生成外圈和中心选项。`patchData` 将选项写回 JSON，`fieldCenter` 按当前实例的数据刷新 | 正面显示语言，背面显示中心底纹和普通、20 周年标志。切回正面时保留语言和卡图。两面共用外圈选项 |
 | 选择罕贵度 | [rarityChoices](../src/components/card-playground-rarity.js) 读取库的 [ocgRarities 与 rushRarities](../packages/src/card/rarity-light.ts)。`rarityPatch` 返回卡面与推荐卡名，`patchData` 一次写入 JSON 并调用 `updateJson` | 仅现代 OCG 与超速决斗显示该选择器。清除罕贵度时同时恢复空卡面和普通印色 |
-| 选择卡名材质或开关流光动画 | 单独更新 `nameFinish` 或 `animateLight`，用 `resolveNameFinish` 和 `selectedRarity` 回显实际字面与卡面 | 三类正面卡片都可手动选择卡名材质。任一层有反光即可开启动画，无效 JSON 时禁用控件 |
+| 选择卡名材质或开关流光动画 | 单独更新 `nameFinish` 或 `animateLight`，用 `resolveNameFinish` 和 `selectedRarity` 回显实际字面与卡面 | 现代 OCG、超速决斗和第 2 期均可开启流光。平卡也能预览[纸面反光](name-finish.md#卡面反光)。JSON 无效时禁用控件 |
 | 适应窗口、100%、展开预览 | `ResizeObserver`、`previewScale` 和预览中心定位 | 只改变查看方式，不改 JSON 中的 `renderScale` |
 | 观察加载 | `trackReady` 同时检查实例、Promise 和销毁状态 | 上一轮结果不能关闭新一轮的加载提示 |
 | 导出 PNG | `exportImage` 等待当前 `ready`，再次检查实例和输入，调用 `leafer.export`。用请求身份清理按钮状态 | 等待或编码期间防止重复操作。切换和卸载后忽略旧任务，保留当前实例的真实报错 |

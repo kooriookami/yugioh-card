@@ -35,7 +35,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `name` | `string` | `''` | カード名 |
 | `nameColor` | `string` | `''` | 通常印刷の色。空文字列で黒を使用 |
 | `nameFinish` | `enum` | `''` | [カード名の加工](../index.md#name-finish)。`''`、`silver`、`gold`、`blue`、`red`、`silver-prism`、`gold-prism`、`blue-prism`、`red-prism` |
-| `animateLight` | `boolean` | `false` | ブラウザ向け実験機能。カード表面とカード名の光を 5 秒周期、最大 120 fps で動かす |
+| `animateLight` | `boolean` | `false` | ブラウザ向け実験機能。[紙面・表面加工・カード名の反射](../index.md#name-finish)を 5 秒周期、最大 120 fps で動かす |
 | `cardLayout` | `enum` | `'monster'` | `monster` モンスター、`spell` 魔法、`trap` 罠 |
 | `attribute` | `enum` | `'dark'` | モンスターの属性は `dark` 闇、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 風、`divine` 神、`''` 属性を非表示 |
 | `spellTrapIcon` | `enum` | `''` | `''` アイコンなし、`equip` 装備、`field` フィールド、`quick-play` 速攻、`ritual` 儀式、`continuous` 永続、`counter` カウンター |
@@ -61,4 +61,4 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 
 Playground でレアリティを選ぶと、[ラッシュデュエルのおすすめの組み合わせ](../index.md#rush-pairings)が自動的に適用されます。その後、`nameFinish` でカード名の加工だけを変更できます。
 
-`pser` は[遊戯王のノーマルパラレル](./yugioh.md#parallel)と同じ十字模様を使い、外枠は銀色になります。イラストの見えている部分と属性・レベルのアイコンには、十字模様の下に `sr` の55%の強さで虹色の反射を加えます。テキスト欄は反射を抑え、攻撃力・守備力・マキシマム攻撃力の文字には反射がかかりません。
+`pser` は[遊戯王のノーマルパラレル](./yugioh.md#parallel)と同じ十字模様を使い、外枠は銀色になります。イラストの見えている部分と属性・レベルのアイコンには、十字模様の下に `sr` の55%の強さで虹色の反射を加えます。テキスト欄ではフィルムの反射を抑え、攻撃力・守備力・マキシマム攻撃力の文字にはフィルムをかけません。

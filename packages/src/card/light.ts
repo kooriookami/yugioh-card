@@ -1,12 +1,19 @@
 import { isBrowser } from '../utils/index.ts';
 
 export interface CardLightData {
-  /** 实验功能。在浏览器中播放卡面和卡名反光，碎光卡名的切面独立闪烁。 */
+  /** 实验功能。在浏览器中播放纸面、罕贵度和卡名反光。未覆膜纸面的白光峰值为 12%。 */
   animateLight: boolean;
 }
 
 /** 各图层共用单向循环进度和启动强度。静态正面光对应 (0, 0)。 */
 export type LightLayer = (progress: number, strength: number) => void;
+
+export interface LightSurface {
+  prepare: () => void;
+  paint: LightLayer;
+  /** 局部材质取样完成后提供固定覆盖率。整卡膜没有可单独受光的纸面。 */
+  readonly coverage?: Uint8ClampedArray;
+}
 
 const cycleMs = 5000;
 const maxFPS = 120;

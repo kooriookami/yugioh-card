@@ -153,11 +153,18 @@ async function start() {
     const staticName = namePixels(), surface = plate(), group = b.nameNode.group;
     const staticFoil = surface.canvas.view.toDataURL();
     const frameLimit = b.leafer.renderer.config.maxFPS;
+    const sheets = () => b.leafer.children.filter(node => node.tag === 'Canvas');
     b.setData({ animateLight: true });
     const animatedReady = b.ready;
     await animatedReady;
     const beforeAnimation = b.drawCount;
     await waitFor(() => different(staticName, namePixels()));
+    await waitFor(() => sheets().length === 2);
+    const paper = sheets().find(node => node.zIndex > b.cardTextNode.zIndex);
+    const paperAlpha = (sheet, x, y) => sheet.context.getImageData(x, y, 1, 1).data[3];
+    await waitFor(() => paperAlpha(paper, 700, 1670) >= 29);
+    check(b.nameNode.zIndex > paper.zIndex && !paperAlpha(paper, 700, 1511) && !paperAlpha(paper, 700, 930),
+      '镜碎的纸面光经过正文，避开金属效果框和插画，箔面卡名在纸面光上方');
     check(b.ready === animatedReady && b.drawCount === beforeAnimation && b.nameNode.group === group && plate() === surface,
       '流光改变实际画布像素，持续复用排版、材质层和 ready');
     const frame = await b.leafer.export('png', { screenshot: true });
@@ -166,6 +173,7 @@ async function start() {
     await b.ready;
     await new Promise(requestAnimationFrame);
     check(surface.canvas.view.toDataURL() === staticFoil && !different(staticName, namePixels()), '停用流光后恢复正面光下的静态箔面');
+    check(paper.destroyed && sheets().length === 1, '停用流光后移除纸面光，保留原静态膜层');
     check(b.leafer.renderer.config.maxFPS === frameLimit, '停止播放后恢复引擎原有的帧率设置');
     b.setData({ nameFinish: '', animateLight: true });
     await b.ready;
@@ -237,7 +245,7 @@ async function start() {
       }
       if (rarity === 'utr' || rarity === 'cr') {
         check(!alphaAt(740, 1790) && alphaAt(24, 400) > 0 && alphaAt(559, 291) > 0 && alphaAt(640, 690) > 0,
-          `${rarity} 外沿、星星和插画随光位反光，正文纸面保持原色`);
+          `${rarity} 外沿、星星和插画随光位反光，正文纸面没有压纹`);
       }
       if (rarity === 'esr') {
         const sheet = b.leafer.children.find(node => node.tag === 'Canvas');
@@ -264,6 +272,31 @@ async function start() {
     }
     b.setData({ cardLayout: 'monster', rarity: '' });
     await b.ready;
+    const plainArt = artPixels();
+    b.setData({ animateLight: true });
+    const paperReady = b.ready;
+    await paperReady;
+    const plainDraws = b.drawCount;
+    await waitFor(() => different(plainArt, artPixels()));
+    const plainPaper = sheets()[0];
+    check(sheets().length === 1 && plainPaper.zIndex > b.nameNode.zIndex && b.ready === paperReady && b.drawCount === plainDraws,
+      '平卡无需指定卡名和罕贵度即可播放纸面反光，保持排版和就绪周期');
+    b.setData({ rarity: 'sr' });
+    await b.ready;
+    await waitFor(() => sheets().length === 2);
+    const srPaper = sheets().find(node => node.zIndex > b.cardTextNode.zIndex);
+    check(plainPaper.destroyed && !paperAlpha(srPaper, 640, 690) && !paperAlpha(srPaper, 559, 291) && !paperAlpha(srPaper, 1192, 168),
+      '平卡切换面闪后，纸面光避开卡图、星星和属性');
+    b.setData({ rarity: 'ur', nameFinish: 'gold' });
+    await b.ready;
+    check(sheets().includes(srPaper) && b.nameNode.zIndex > srPaper.zIndex, '面闪切换金闪复用纸面范围，金箔仍在上方');
+    b.setData({ rarity: 'npr', nameFinish: '' });
+    await b.ready;
+    await new Promise(requestAnimationFrame);
+    check(srPaper.destroyed && sheets().length === 1, '切换整卡膜时释放纸面光，避免重复提亮');
+    b.setData({ animateLight: false, rarity: '' });
+    await b.ready;
+    check(!sheets().length && !different(plainArt, artPixels()), '关闭流光并清空罕贵度后，恢复原始平卡');
     const rush = new RushDuelCard({ ...options, data: {
       language: 'sc', level: 8, rarity: 'pser', artwork: options.data.artwork,
     } });

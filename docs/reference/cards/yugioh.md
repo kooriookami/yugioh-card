@@ -34,7 +34,7 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `name` | `string` | `''` | 卡名 |
 | `nameColor` | `string` | `''` | 普通印色，空字符串使用卡框默认色 |
 | `nameFinish` | `enum` | `''` | [卡名材质](../index.md#name-finish)。`''`、`silver`、`gold`、`blue`、`red`、`silver-prism`、`gold-prism`、`blue-prism`、`red-prism` |
-| `animateLight` | `boolean` | `false` | 浏览器实验功能。卡面与卡名的反光共用五秒周期，最高 120 帧/秒 |
+| `animateLight` | `boolean` | `false` | 浏览器实验功能。[纸面、卡面加工和卡名的反光](../index.md#name-finish)共用五秒周期，最高 120 帧/秒 |
 | `nameTextAlign` | `enum` | `'left'` | `left` 左对齐、`center` 居中、`right` 右对齐 |
 | `cardLayout` | `enum` | `'monster'` | `monster` 怪兽、`spell` 魔法、`trap` 陷阱、`pendulum` 灵摆 |
 | `attribute` | `enum` | `'dark'` | 怪兽属性可选 `dark` 暗、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 风、`divine` 神、`''` 隐藏属性 |
@@ -67,7 +67,7 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 
 ### 面闪、金闪与黄金 {#sr-ur}
 
-`sr` 的彩虹膜只覆盖可见卡图、属性球、等级星、阶级星、魔法与陷阱图标、灵摆菱形和点亮的连接箭头。卡名栏、底框、效果正文和刻度数字保留原色。
+`sr` 的彩虹膜只覆盖可见卡图、属性球、等级星、阶级星、魔法与陷阱图标、灵摆菱形和点亮的连接箭头。卡名栏、底框、效果正文和刻度数字不覆彩虹膜。开启 `animateLight` 后，普通纸面会随光线轻微提亮。
 
 `ur` 直接复用 `sr` 的卡面，`gr` 在相同的彩虹膜基础上加光滑金框。调用 `setData()` 只更新 `rarity` 时，卡名材质保持不变。Playground 选择罕贵度时会自动套用[推荐的卡名材质](../index.md#rarity-pairings)。
 

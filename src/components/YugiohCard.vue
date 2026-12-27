@@ -88,7 +88,7 @@
                 <ElSwitch
                   :model-value="finish.animateLight"
                   :aria-label="labels.animate"
-                  :disabled="!!jsonError || !finish.canAnimate"
+                  :disabled="!!jsonError"
                   @change="patchData({ animateLight: $event })"
                 />
                 <span>{{ labels.animate }}</span>
@@ -222,13 +222,12 @@ const rarityOptions = computed(() => rarityChoices(selectedExample.value.type)
   .map(value => ({ value, label: labels.value.rarities[value] })));
 const finish = computed(() => {
   const data = cardInstance.value?.data;
-  if (!data || !Object.hasOwn(data, 'nameFinish')) return null;
+  const type = selectedExample.value.type;
+  if (!data || !['yugioh', 'rush-duel', 'yugioh-series-2'].includes(type)) return null;
   const nameFinish = CardConstructors.resolveNameFinish(data);
-  const rarity = selectedRarity(selectedExample.value.type, data.rarity, nameFinish);
   return {
-    rarity,
+    rarity: selectedRarity(type, data.rarity, nameFinish),
     nameFinish,
-    canAnimate: !!nameFinish || (!!rarity && rarity !== 'n'),
     animateLight: data.animateLight,
   };
 });

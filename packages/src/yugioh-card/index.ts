@@ -199,7 +199,6 @@ export class YugiohCard extends Card<YugiohCardData> {
       x: 116,
       y: name.top,
       zIndex: 30,
-      foilZIndex: 40,
     });
   }
 
@@ -425,7 +424,8 @@ export class YugiohCard extends Card<YugiohCardData> {
 
     this.linkArrowsNode.set({
       visible,
-      zIndex: this.#hasRarity ? 24 : 120,
+      // 平卡的箭头仍在印字上方，随纸面一起受光。
+      zIndex: this.#hasRarity ? 24 : 31,
     });
   }
 

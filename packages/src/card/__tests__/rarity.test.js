@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
 import skia from 'skia-canvas';
-import { RushDuelCard, YugiohCard } from '../../../index.ts';
+import { RushDuelCard, YugiohCard, YugiohSeries2Card } from '../../../index.ts';
+import { createPaperLight } from '../paper-light.ts';
 import { setRarity } from '../rarity.ts';
 import { makeFilm } from '../rarity-light.ts';
 import { forEachMark } from '../rarity-marks.ts';
@@ -71,6 +72,55 @@ test('distinct surface materials render different Skia exports without overlay a
     assert.equal(card.data.nameFinish, 'gold-prism');
     card.setData({ nameFinish: '', cardText: '' });
     assert.ok((await capture(card)).equals(plain));
+  }
+});
+
+test('plain stock follows the shared light with a 12% white peak below foil names on all fronts', async t => {
+  for (const Card of [YugiohCard, YugiohSeries2Card, RushDuelCard]) {
+    const link = Card === YugiohCard ? { monsterFrame: 'link', linkArrows: [1, 8] } : {};
+    const card = create(t, Card, { ...link, animateLight: true, nameFinish: 'silver' });
+    await card.ready;
+    assert.equal(plate(card), undefined, 'Node keeps the plain surface static');
+    const { cardWidth: w, cardHeight: h } = card;
+    const paper = createPaperLight(card.leafer, w, h, true);
+    assert.ok(card.nameNode.zIndex > paper.canvas.zIndex && card.cornerMarkNode.zIndex > paper.canvas.zIndex);
+    if (Card === YugiohCard) assert.ok(card.linkArrowsNode.zIndex < paper.canvas.zIndex);
+    card.setData({ nameFinish: '' });
+    await card.ready;
+    assert.ok(card.nameNode.zIndex < paper.canvas.zIndex && card.cardTextNode.zIndex < paper.canvas.zIndex);
+    const peak = lightLane(.5, .5) - front;
+    const sample = (progress, strength = 1) => {
+      paper.paint(progress, strength);
+      return [...paper.canvas.context.getImageData(697, 1015, 1, 1).data];
+    };
+    const white = sample(peak);
+    assert.deepEqual(white.slice(0, 3), [255, 255, 255]);
+    assert.ok(Math.abs(white[3] - 255 * .12) < 1);
+    assert.ok(Math.abs(sample(peak, .5)[3] - 255 * .06) < 1);
+    assert.equal(sample(peak + .5)[3], 0);
+    assert.deepEqual(sample(0), sample(1));
+    paper.paint(1 + lightLane(0, 0) - front, 1);
+    assert.equal(alpha(card, 0, 0), 0);
+    assert.ok(Math.abs(alpha(card, 20, 20) - white[3]) <= 1);
+  }
+});
+
+test('paper only lights uncoated pixels even as the original reflections move', async t => {
+  const card = create(t, YugiohCard, { attribute: 'light' });
+  for (const rarity of ['sr', 'gr', 'pser', 'esr', 'utr', 'cr']) {
+    card.setData({ rarity });
+    await card.ready;
+    const surface = setRarity(card);
+    const paper = createPaperLight(card.leafer, card.cardWidth, card.cardHeight, true, surface.coverage);
+    const at = (x, y) => paper.canvas.context.getImageData(x, y, 1, 1).data[3];
+    for (const progress of [.02, .1]) {
+      paper.paint(progress, 1);
+      assert.ok(at(740, 1790) > 0, rarity);
+      for (const [x, y] of [[640, 690], [559, 291], [1192, 168]]) assert.equal(at(x, y), 0, rarity);
+      assert.equal(at(445, 128) > 0, rarity === 'sr' || rarity === 'gr', rarity);
+      assert.equal(at(24, 1260) > 0, rarity === 'sr', rarity);
+    }
+    paper.canvas.destroy();
   }
 });
 
@@ -634,6 +684,7 @@ test('NPR and all three DT patterns are repeatable films with no metal frame or 
     await card.ready;
     const surface = setRarity(card);
     const layer = plate(card);
+    assert.equal(surface.coverage, undefined, `${rarity} has no uncoated paper`);
     assert.ok(card.nameNode.zIndex < layer.zIndex && card.cardTextNode.zIndex < layer.zIndex, rarity);
     assert.ok(layer.zIndex < card.cornerMarkNode.zIndex, rarity);
     const printed = text();

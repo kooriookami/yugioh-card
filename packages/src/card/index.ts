@@ -2,7 +2,8 @@ import type { ILeafer, ILeaferInputData, IRect } from '@leafer-ui/interface';
 import { Text, Leafer, LeaferEvent, useCanvas } from 'leafer-unified';
 import { isBrowser, isNode } from '../utils/index.ts';
 import { getBrowserCardFonts, getNodeFontResource, type SkiaCanvas } from '../utils/font-loader.ts';
-import { CardLight, type CardLightData, type LightLayer } from './light.ts';
+import { CardLight, type CardLightData, type LightLayer, type LightSurface } from './light.ts';
+import { createPaperLight } from './paper-light.ts';
 import { CardReadiness } from './readiness.ts';
 
 const fontPathMap: Partial<Record<string, string>> = {
@@ -38,6 +39,7 @@ export class Card<TData extends object = object> {
   resourcePath: CardOptions<TData>['resourcePath'] | null = null;
   skia: SkiaCanvas | null | undefined = null;
   protected readonly light = new CardLight();
+  #paper?: ReturnType<typeof createPaperLight>;
   private _readiness: CardReadiness;
 
   constructor(data: CardOptions<TData> = {}) {
@@ -86,7 +88,10 @@ export class Card<TData extends object = object> {
         width: this.cardWidth,
         height: this.cardHeight,
       });
-      this.leafer.on(LeaferEvent.END, () => this.light.destroy());
+      this.leafer.on(LeaferEvent.END, () => {
+        this.light.destroy();
+        this.#paper = undefined;
+      });
     } catch (error) {
       this._readiness.finish(error);
       this._readiness.destroy();
@@ -98,9 +103,23 @@ export class Card<TData extends object = object> {
     // need to be overridden
   }
 
-  protected setLightLayers(data: CardLightData, name?: LightLayer, surface?: { prepare: () => void; paint: LightLayer }) {
+  protected setLightLayers(data: CardLightData & { roundCorners?: boolean }, name?: LightLayer, surface?: LightSurface) {
     this._readiness.afterImages = surface?.prepare;
-    this.light.update(data, this.leafer!.renderer.config, name, surface?.paint);
+    const leafer = this.leafer!;
+    const rounded = !!data.roundCorners;
+    const paper: LightLayer = (progress, strength) => {
+      const coverage = surface?.coverage;
+      // 整卡膜和尚未完成取样的局部膜都不绘制纸面。无罕贵度时整张卡受光。
+      const visible = strength > 0 && (!surface || !!coverage);
+      if (this.#paper && (!visible || this.#paper.coverage !== coverage || this.#paper.rounded !== rounded)) {
+        this.#paper.canvas.destroy();
+        this.#paper = undefined;
+      }
+      if (!visible) return;
+      this.#paper ??= createPaperLight(leafer, this.cardWidth, this.cardHeight, rounded, coverage);
+      this.#paper.paint(progress, strength);
+    };
+    this.light.update(data, leafer.renderer.config, name, surface?.paint, paper);
   }
 
   applyCardScale() {

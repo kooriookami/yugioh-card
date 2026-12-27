@@ -80,13 +80,12 @@ type NameData = NameFinishData & {
 };
 
 export function setCardName(
-  title: CompressText, data: NameData, { foilZIndex, ...layout }: CompressTextOptions & { foilZIndex?: number },
+  title: CompressText, data: NameData, layout: CompressTextOptions,
 ): LightLayer | undefined {
   const mode = resolveNameFinish(data);
   const foil = mode !== '' && !!String(data.name ?? '').trim();
-  // 全卡膜覆盖普通印字，独立箔面使用自己的反光。
-  if (foil && foilZIndex !== undefined) layout.zIndex = foilZIndex;
-  title.set({ ...layout, text: data.name, color: foil ? 'transparent' : layout.color });
+  // 箔面卡名始终在纸面光和全卡膜上方，普通印字保留原层级。
+  title.set({ ...layout, zIndex: foil ? 40 : layout.zIndex, text: data.name, color: foil ? 'transparent' : layout.color });
   const group = title.group!;
   let plate = plates.get(group);
   if (!foil || !title.rubyList.some(item => item.rubyNode.visible)) {

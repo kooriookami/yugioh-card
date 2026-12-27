@@ -35,7 +35,7 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `name` | `string` | `''` | 卡名 |
 | `nameColor` | `string` | `''` | 普通印色，空字符串使用黑色 |
 | `nameFinish` | `enum` | `''` | [卡名材质](../index.md#name-finish)。`''`、`silver`、`gold`、`blue`、`red`、`silver-prism`、`gold-prism`、`blue-prism`、`red-prism` |
-| `animateLight` | `boolean` | `false` | 浏览器实验功能。卡面与卡名的反光共用五秒周期，最高 120 帧/秒 |
+| `animateLight` | `boolean` | `false` | 浏览器实验功能。[纸面、卡面加工和卡名的反光](../index.md#name-finish)共用五秒周期，最高 120 帧/秒 |
 | `cardLayout` | `enum` | `'monster'` | `monster` 怪兽、`spell` 魔法、`trap` 陷阱 |
 | `attribute` | `enum` | `'dark'` | 怪兽属性可选 `dark` 暗、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 风、`divine` 神、`''` 隐藏属性 |
 | `spellTrapIcon` | `enum` | `''` | `''` 无图标、`equip` 装备、`field` 场地、`quick-play` 速攻、`ritual` 仪式、`continuous` 永续、`counter` 反击 |
@@ -61,4 +61,4 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 
 Playground 选择罕贵度时会自动套用[超速决斗的卡名材质搭配](../index.md#rush-pairings)。可再用 `nameFinish` 单独调整卡名。
 
-`pser` 与[游戏王的平爆](./yugioh.md#parallel)共用十字闪膜，外沿覆银。可见卡图、属性球和等级标在十字膜下叠加一层彩虹膜，强度为 `sr` 的 55%。正文区域减弱反光，攻守和极限攻击力文字保持清晰。
+`pser` 与[游戏王的平爆](./yugioh.md#parallel)共用十字闪膜，外沿覆银。可见卡图、属性球和等级标在十字膜下叠加一层彩虹膜，强度为 `sr` 的 55%。正文区域的闪膜反光较弱，攻守和极限攻击力文字不覆闪膜。
