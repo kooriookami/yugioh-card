@@ -60,7 +60,8 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `password` | `string` | `''` | 卡片密码，字符串保留前导零 |
 | `copyrightLanguage` | `enum` | `''` | `''` 隐藏版权标记、`sc` 简体中文、`jp` 日文、`en` 英文 |
 | `cornerMark` | `enum` | `''` | `''` 无角标、`laser1` 全息纹样 1、`laser2` 全息纹样 2、`laser3` 全息纹样 3、`laser4` 纯色角标 |
-| `rarity` | `enum` | `''` | `''` 默认外观、`npr` 平爆、`dt-dot` 圆点闪、`dt-shard` 碎片闪、`dt-square` 方块闪、`sr` 面闪稀有、`ur` 金闪稀有、`utr` 立体稀有、`cr` 收藏家稀有、`gr` 黄金稀有、`hr` 全息稀有、`ser` 银碎稀有、`esr` 斜钻、`gser` 黄金碎闪、`pser` 镜碎稀有 |
+| `rarity` | `enum` | `''` | `''` 默认外观、`sr` 面闪稀有、`ur` 金闪稀有、`utr` 立体稀有、`cr` 收藏家稀有、`gr` 黄金稀有、`hr` 全息稀有、`ser` 银碎稀有、`esr` 斜钻、`gser` 黄金碎闪、`pser` 镜碎稀有 |
+| `parallel` | `Parallel` | 未指定 | [全卡闪膜](#parallel)。`''` 无、`pr` 十字闪、`dt-dot` 圆点闪、`dt-shard` 碎片闪、`dt-square` 方块闪 |
 | `show20thAnniversaryMark` | `boolean` | `false` | 显示 20 周年标记 |
 | `roundCorners` | `boolean` | `true` | 使用圆角 |
 | `renderScale` | `number` | `1` | 卡片原始尺寸的倍率 |
@@ -79,11 +80,33 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 
 两种加工都根据卡图自动估计主体范围，分区效果因插画而异。魔法与陷阱图标按自身轮廓反光，旁边的文字和注音保留原色。卡名材质由 `nameFinish` 单独设置。
 
-### 平行闪膜 {#parallel}
+### 全卡闪膜 {#parallel}
 
-`npr`、`ser`、`pser` 和 `gser` 共用十字闪膜，横向光带里能看到细竖纹。三种 DUEL TERMINAL 闪膜分别使用错列圆点、大小不一的多边形碎片和空心方块。
+用 `parallel` 给任意基础罕贵度加一层闪膜。平卡加 `pr` 就是平爆（NPR）。金闪加 `pr` 则保留卡图与图标的彩虹膜，并在整张卡上叠加十字闪纹。三种 DUEL TERMINAL（DT）闪膜分别使用错列圆点、大小不一的多边形碎片和空心方块。
 
-`npr` 和三种 DT 都保留原卡框，用一层闪膜覆盖整张卡。普通印色的卡名、魔法与陷阱文字和效果正文上也能看到这层反光。星星和属性只随膜面反光。箔面卡名与防伪角标位于闪膜上方。
+闪膜覆盖普通印色的卡名、魔法与陷阱文字和效果正文。箔面卡名与防伪角标位于闪膜上方。开启流光后，闪膜与基础罕贵度共用同一束光，整卡不再叠加纸面高光。
+
+镜碎（`pser`）有自己的金属框，十字纹避开正文。银碎加 PR（`ser` + `pr`）保留原框，闪膜经过正文。镜碎也可以再加 PR（`pser` + `pr`），关闭 PR 时保留镜碎本身的加工。
+
+```ts
+import { resolveParallel } from 'yugioh-card';
+
+card.setData({ rarity: 'ur', nameFinish: 'gold', parallel: 'pr' });
+await card.ready;
+resolveParallel(card.data); // 'pr'
+
+card.setData({ parallel: 'dt-shard' }); // 改为 DT 碎片闪，保留金闪与金箔卡名
+await card.ready;
+
+card.setData({ parallel: '' }); // 只移除全卡闪膜
+await card.ready;
+```
+
+`resolveParallel(data)` 返回实际使用的闪膜，无闪膜或值无效时返回 `''`。未指定 `parallel` 时，它会识别旧数据中 `rarity` 的 `npr` 和三种 DT 值，详见[迁移说明](../../migration/index.md#ygo)。
+
+### 银碎、镜碎、黄金碎闪、斜钻与全息 {#secret}
+
+`ser`、`pser` 和 `gser` 都有独立的罕贵度预设，十字纹与 `pr` 相同，横向光带里能看到细竖纹。以下说明均以未叠加全卡闪膜为准。
 
 `ser`、`pser` 和 `gser` 在可见卡图和图标上先铺彩虹膜，再叠加十字碎闪。彩虹膜强度为 `sr` 的 55%，两层膜随同一束光变化。`ser` 只覆盖这些区域，保留原卡框。
 

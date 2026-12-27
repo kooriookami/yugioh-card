@@ -197,7 +197,7 @@ async function start() {
     b.setData({ animateLight: false });
     await b.ready;
     const staticBody = artPixels();
-    const sampleFilm = () => b.leafer.children.find(node => node.tag === 'Canvas').context.getImageData(400, 700, 220, 210).data;
+    const sampleFilm = (layer = sheets()[0]) => layer.context.getImageData(400, 700, 220, 210).data;
     const coldFilm = sampleFilm();
     b.setData({ rarity: '' });
     await b.ready;
@@ -294,7 +294,23 @@ async function start() {
     await b.ready;
     await new Promise(requestAnimationFrame);
     check(srPaper.destroyed && sheets().length === 1, '切换整卡膜时释放纸面光，避免重复提亮');
-    b.setData({ animateLight: false, rarity: '' });
+    const pr = sheets()[0];
+    b.setData({ rarity: 'ur', parallel: 'pr', nameFinish: 'gold' });
+    await b.ready;
+    const ur = sheets().find(node => node !== pr);
+    check(sheets().length === 2 && sheets().includes(pr) && ur.zIndex < b.cardTextNode.zIndex
+      && b.cardTextNode.zIndex < pr.zIndex && pr.zIndex < b.nameNode.zIndex,
+      '金闪叠加 PR 复用原有全卡膜，普通印字在膜下，金箔卡名在膜上');
+    const urPixels = sampleFilm(ur), prPixels = sampleFilm(pr);
+    await waitFor(() => different(urPixels, sampleFilm(ur)) && different(prPixels, sampleFilm(pr)));
+    check(sheets().length === 2 && !setRarity(b).coverage, '金闪和 PR 同时随光位变化，全卡覆膜不再叠加纸面光');
+    b.setData({ parallel: '' });
+    await b.ready;
+    await waitFor(() => sheets().length === 2);
+    const restoredPaper = sheets().find(node => node !== ur);
+    check(pr.destroyed && sheets().includes(ur) && !paperAlpha(restoredPaper, 640, 690),
+      '移除 PR 后保留金闪，纸面光恢复并避开插画');
+    b.setData({ animateLight: false, rarity: '', nameFinish: '' });
     await b.ready;
     check(!sheets().length && !different(plainArt, artPixels()), '关闭流光并清空罕贵度后，恢复原始平卡');
     const rush = new RushDuelCard({ ...options, data: {

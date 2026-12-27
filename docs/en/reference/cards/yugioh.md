@@ -60,7 +60,8 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `password` | `string` | `''` | Card password. A string preserves leading zeros |
 | `copyrightLanguage` | `enum` | `''` | `''` Hide the copyright mark, `sc` Simplified Chinese, `jp` Japanese, `en` English |
 | `cornerMark` | `enum` | `''` | `''` No mark, `laser1` Hologram pattern 1, `laser2` Hologram pattern 2, `laser3` Hologram pattern 3, `laser4` Solid-color mark |
-| `rarity` | `enum` | `''` | `''` Default finish, `npr` Normal Parallel, `dt-dot` DT Dots, `dt-shard` DT Shards, `dt-square` DT Squares, `sr` Super Rare, `ur` Ultra Rare, `utr` Ultimate Rare, `cr` Collector’s Rare, `gr` Gold Rare, `hr` Holographic Rare, `ser` Secret Rare, `esr` Extra Secret Rare, `gser` Gold Secret Rare, `pser` Prismatic Secret Rare |
+| `rarity` | `enum` | `''` | `''` Default finish, `sr` Super Rare, `ur` Ultra Rare, `utr` Ultimate Rare, `cr` Collector’s Rare, `gr` Gold Rare, `hr` Holographic Rare, `ser` Secret Rare, `esr` Extra Secret Rare, `gser` Gold Secret Rare, `pser` Prismatic Secret Rare |
+| `parallel` | `Parallel` | Unset | [Full-card film](#parallel). `''` None, `pr` Cross pattern, `dt-dot` DT Dots, `dt-shard` DT Shards, `dt-square` DT Squares |
 | `show20thAnniversaryMark` | `boolean` | `false` | Show the 20th anniversary mark |
 | `roundCorners` | `boolean` | `true` | Round the corners |
 | `renderScale` | `number` | `1` | Scale relative to native dimensions |
@@ -79,11 +80,33 @@ The rainbow film on `sr` covers only the visible artwork, attribute, Level and R
 
 Both finishes estimate the subject’s outline from the artwork, so results vary by image. Reflections follow the contours of Spell/Trap icons. The adjacent text and ruby keep their original colors. Set the name finish separately with `nameFinish`.
 
-### Parallel films {#parallel}
+### Full-card parallel films {#parallel}
 
-`npr`, `ser`, `pser` and `gser` share a cross pattern with fine vertical lines in the horizontal bands of light. The three Duel Terminal patterns use staggered dots, irregular shards or hollow squares.
+Use `parallel` to add one film over any base rarity. Applying `pr` to a Common card gives it the Normal Parallel (NPR) finish. On an Ultra Rare card, the same cross pattern spans the entire card while the artwork and icons keep their rainbow sheen. The three Duel Terminal (DT) patterns use staggered dots, irregular shards or hollow squares.
 
-`npr` and all three DT finishes keep the original frame and cover the whole card with a single film. Reflections extend across names in plain ink, Spell/Trap labels and effect text. Stars and attributes reflect the film only. Foil names and the security mark sit above the film.
+The film covers names in plain ink, Spell/Trap labels and effect text. Foil names and the security mark sit above the film. With animation enabled, the film and the base finish share the same moving light. The paper gets no additional highlight.
+
+Prismatic Secret Rare (`pser`) has a metallic frame and leaves the text box clear. Secret Rare with PR (`ser` + `pr`) keeps the original frame and adds a film over the text. You can also apply PR to `pser`. Removing the film preserves the Prismatic Secret Rare finish.
+
+```ts
+import { resolveParallel } from 'yugioh-card';
+
+card.setData({ rarity: 'ur', nameFinish: 'gold', parallel: 'pr' });
+await card.ready;
+resolveParallel(card.data); // 'pr'
+
+card.setData({ parallel: 'dt-shard' }); // Keep the Ultra Rare finish and gold name
+await card.ready;
+
+card.setData({ parallel: '' }); // Remove only the full-card film
+await card.ready;
+```
+
+`resolveParallel(data)` returns the effective film, or `''` if there is no film or the value is invalid. When `parallel` is absent, it recognizes `npr` and the three DT values in `rarity`. See the [migration guide](../../migration/index.md#ygo).
+
+### Secret Rare variants and Holographic Rare {#secret}
+
+`ser`, `pser` and `gser` have their own rarity presets. They share the cross pattern of `pr` with fine vertical lines in the horizontal bands of light. The descriptions below assume no additional full-card film.
 
 `ser`, `pser` and `gser` layer the cross pattern over the `sr` rainbow film at 55% of its usual strength on visible artwork and symbols. Both layers follow the same light. `ser` covers only these areas and keeps the original frame.
 

@@ -3,7 +3,7 @@ import { Group, Image, Rect, Text } from 'leafer-unified';
 import { linkDirections, ocgTextBottom, ocgTextBox, pendulumCenters, setArtwork, setStars } from '../card/frame-layout.ts';
 import { nameDefaults, setCardName, type NameFinishData } from '../card/name-finish.ts';
 import { setRarity } from '../card/rarity.ts';
-import { ocgRarities } from '../card/rarity-light.ts';
+import { ocgRarities, resolveParallel, type OcgRarity, type Parallel } from '../card/rarity-light.ts';
 import { Card, type CardOptions } from '../card/index.ts';
 import type { YugiohStyle } from '../card/style-types.ts';
 import { CompressText } from '../compress-text/index.ts';
@@ -47,7 +47,9 @@ export interface YugiohCardData extends NameFinishData {
   password: string;
   copyrightLanguage: '' | 'sc' | 'jp' | 'en';
   cornerMark: '' | 'laser1' | 'laser2' | 'laser3' | 'laser4';
-  rarity: '' | typeof ocgRarities[number];
+  rarity: OcgRarity;
+  /** 全卡闪膜，空字符串关闭。省略时兼容 rarity 的 npr 和三种 DT。 */
+  parallel?: Parallel;
   show20thAnniversaryMark: boolean;
   roundCorners: boolean;
   renderScale: number;
@@ -670,7 +672,7 @@ export class YugiohCard extends Card<YugiohCardData> {
   }
 
   get #hasRarity() {
-    return ocgRarities.some(mode => mode === this.data.rarity);
+    return ocgRarities.some(mode => mode === this.data.rarity) || !!resolveParallel(this.data);
   }
 
   get #languageStyle() {

@@ -56,8 +56,9 @@
             <div
               v-if="finish"
               class="finish-controls"
+              :class="{ 'has-parallel': selectedExample.type === 'yugioh' }"
               role="group"
-              :aria-label="labels.finish"
+              :aria-label="labels.effects"
             >
               <ElSelect
                 v-if="rarityOptions.length"
@@ -73,16 +74,18 @@
                 @change="patchData(rarityPatch($event))"
               />
               <ElSelect
+                v-for="picker in finishPickers"
+                :key="picker.key"
                 class="finish-picker"
-                :model-value="finish.nameFinish"
-                :placeholder="labels.finish"
-                :options="finishOptions"
-                :aria-label="labels.finish"
+                :model-value="finish[picker.key]"
+                :placeholder="picker.label"
+                :options="picker.options"
+                :aria-label="picker.label"
                 :empty-values="[null, undefined]"
-                :clearable="!!finish.nameFinish"
+                :clearable="!!finish[picker.key]"
                 :teleported="false"
                 :disabled="!!jsonError"
-                @change="patchData({ nameFinish: $event ?? '' })"
+                @change="patchData({ [picker.key]: $event ?? '' })"
               />
               <label class="light-control">
                 <ElSwitch
@@ -180,7 +183,7 @@ import * as CardConstructors from 'yugioh-card';
 import JsonEditorVue from 'json-editor-vue';
 import { cardTypes, findExample } from '../assets/demo/examples.js';
 import { cardPlaygroundLabels } from './card-playground-labels.js';
-import { rarityChoices, rarityPatch, selectedRarity } from './card-playground-rarity.js';
+import { applyControl, rarityChoices, rarityPatch, selectedRarity, surfaceData } from './card-playground-rarity.js';
 
 const props = defineProps({
   locale: { type: String, default: 'zh-CN' },
@@ -190,7 +193,8 @@ const props = defineProps({
 });
 
 const labels = computed(() => cardPlaygroundLabels[props.locale]);
-const cardTypeOptions = computed(() => Object.entries(labels.value.cardTypes).map(([value, label]) => ({ value, label })));
+const options = map => Object.entries(map).map(([value, label]) => ({ value, label }));
+const cardTypeOptions = computed(() => options(labels.value.cardTypes));
 const selectedExample = shallowRef(findExample(props.initialExample));
 const jsonData = ref('');
 const jsonError = ref('');
@@ -227,11 +231,18 @@ const finish = computed(() => {
   const nameFinish = CardConstructors.resolveNameFinish(data);
   return {
     rarity: selectedRarity(type, data.rarity, nameFinish),
+    parallel: type === 'yugioh' ? CardConstructors.resolveParallel(data) : '',
     nameFinish,
     animateLight: data.animateLight,
   };
 });
-const finishOptions = computed(() => Object.entries(labels.value.finishes).map(([value, label]) => ({ value, label })));
+const finishPickers = computed(() => {
+  const { parallel, parallels, finish, finishes } = labels.value;
+  return [
+    ...(selectedExample.value.type === 'yugioh' ? [{ key: 'parallel', label: parallel, options: options(parallels) }] : []),
+    { key: 'nameFinish', label: finish, options: options(finishes) },
+  ];
+});
 const fieldCenter = computed(() => {
   const data = cardInstance.value?.data;
   return data && selectedExample.value.type === 'field-center' ? { ...data } : null;
@@ -239,7 +250,6 @@ const fieldCenter = computed(() => {
 const centerPickers = computed(() => {
   const { colors, languages, logos } = labels.value.center;
   const palette = CardConstructors.fieldCenterBackgrounds.map(value => ({ value, label: colors[value] }));
-  const options = map => Object.entries(map).map(([value, label]) => ({ value, label }));
   return [
     { key: 'background', options: palette },
     ...(fieldCenter.value?.renderBackSide ? [
@@ -391,7 +401,7 @@ const updateJson = value => {
     return;
   }
   try {
-    cardInstance.value?.setData(data);
+    cardInstance.value?.setData(surfaceData(selectedExample.value.type, data));
     triggerRef(cardInstance);
     void trackReady();
   } catch (error) {
@@ -401,7 +411,8 @@ const updateJson = value => {
 
 const patchData = patch => {
   if (jsonError.value) return;
-  updateJson(JSON.stringify({ ...JSON.parse(jsonData.value), ...patch }, null, 2));
+  const data = applyControl(selectedExample.value.type, JSON.parse(jsonData.value), patch);
+  updateJson(JSON.stringify(data, null, 2));
 };
 
 const copyJson = async () => {
@@ -543,6 +554,7 @@ onBeforeUnmount(() => {
 
 .preview-panel {
   flex: 1 1 auto;
+  container-type: inline-size;
 }
 
 :global(html:has(.preview-dialog[open])) {
@@ -636,6 +648,27 @@ onBeforeUnmount(() => {
 .rarity-picker {
   flex-basis: 145px;
   max-width: 212px;
+}
+
+.has-parallel .finish-picker {
+  flex-basis: 144px;
+}
+
+@container (max-width: 710px) {
+  .has-parallel {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .has-parallel .finish-picker {
+    max-width: none;
+  }
+}
+
+@container (max-width: 326px) {
+  .has-parallel {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .center-picker {

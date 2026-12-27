@@ -66,7 +66,18 @@
 | `rare` | `rarity` |
 | `twentieth` | `show20thAnniversaryMark` |
 
-原来的 `dt` 圆点闪请改用 `dt-dot`。`dt` 不再生效。其他[平行闪膜](../reference/cards/yugioh.md#parallel)可选 `dt-shard`、`dt-square` 或 `npr`。
+将[全卡闪膜](../reference/cards/yugioh.md#parallel)写入 `parallel`，用 `rarity` 选择基础罕贵度。保留原效果时按下表转换，`nameFinish` 沿用原值。
+
+| 原值 | `rarity` | `parallel` |
+| --- | --- | --- |
+| `npr` | `''` | `pr` |
+| `dt` 或 `dt-dot` | `''` | `dt-dot` |
+| `dt-shard` | `''` | `dt-shard` |
+| `dt-square` | `''` | `dt-square` |
+
+旧数据省略 `parallel` 时，`rarity` 里的 `npr`、`dt-dot`、`dt-shard` 和 `dt-square` 仍然有效。`dt` 必须手动转换。两个字段同时存在时，显式指定的 `parallel` 优先，空字符串表示关闭闪膜。
+
+在 Playground 载入这四种旧值后，罕贵度与全卡闪膜会分开显示。用选择器调整其中一项时，编辑器会把两项分别写入 JSON。
 
 ### 超速决斗 {#rush}
 

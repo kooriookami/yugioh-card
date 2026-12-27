@@ -6,7 +6,7 @@ import type { LightSurface } from './light.ts';
 import { ocgTextBottom } from './frame-layout.ts';
 import { artworkOpening, sampleArtwork, sampleSymbols, stockPixels } from './rarity-assets.ts';
 import { pendulumArtBottom, sampleFrame } from './rarity-frame.ts';
-import { makeFilm, makeRainbowBase, ocgRarities, rushRarities, type Rarity } from './rarity-light.ts';
+import { makeFilm, makeRainbowBase, ocgRarities, resolveParallel, rushRarities, type Rarity } from './rarity-light.ts';
 import { forEachMark } from './rarity-marks.ts';
 import { smooth, type LightTable } from './rarity-math.ts';
 import { frameRelief, materialFor } from './rarity-metal.ts';
@@ -20,7 +20,7 @@ interface Plate extends LightSurface {
   destroy: () => void;
 }
 
-const plates = new WeakMap<ILeafer, Plate | null>();
+const plates = new WeakMap<ILeafer, { base?: Plate; parallel?: Plate }>();
 
 function lightness(pixels: Uint8ClampedArray, k: number) {
   return (pixels[k] * .2126 + pixels[k + 1] * .7152 + pixels[k + 2] * .0722) / 255;
@@ -314,19 +314,14 @@ function createPlate(card: Face, mode: Rarity, keys: unknown[]): Plate {
   };
 }
 
-export function setRarity(card: Face) {
-  const { leafer, data } = card;
-  const ocg = 'rankNode' in card;
-  const mode = (ocg ? ocgRarities : rushRarities).find(value => value === data.rarity);
-  const previous = plates.get(leafer);
+function updatePlate(card: Face, previous: Plate | undefined, mode: Rarity | undefined) {
   if (!mode) {
-    if (previous) {
-      previous.destroy();
-      plates.set(leafer, null);
-    }
+    previous?.destroy();
     return;
   }
-  // SR 和 UR 引用同一预设，切换时保留膜层。DT 各自按罕贵度缓存。
+  const { data } = card;
+  const ocg = 'rankNode' in card;
+  // 每层只关心自身的材质和取样依赖。SR 和 UR 复用同一预设。
   const material = materialFor(mode);
   const artwork = material?.film === 'diagonal' ? null : data.artwork;
   const keys = [material ?? mode, artwork, data.cardLayout, ocg && card.artworkMaskNode!.url,
@@ -344,12 +339,40 @@ export function setRarity(card: Face) {
     keys.push(icon.url, icon.x, icon.y);
   }
   if (previous && previous.keys.length === keys.length && previous.keys.every((key, i) => key === keys[i])) return previous;
-  if (previous === undefined) leafer.on(LeaferEvent.END, () => {
-    plates.get(leafer)?.destroy();
-    plates.delete(leafer);
-  });
   previous?.destroy();
-  const plate = createPlate(card, mode, keys);
-  plates.set(leafer, plate);
-  return plate;
+  return createPlate(card, mode, keys);
+}
+
+export function setRarity(card: Face): LightSurface | undefined {
+  const { leafer, data } = card;
+  const ocg = 'rankNode' in card;
+  const mode = (ocg ? ocgRarities : rushRarities).find(value => value === data.rarity);
+  const film = ocg ? resolveParallel(card.data) : '';
+  const previous = plates.get(leafer);
+  if (!previous && !mode && !film) return;
+  const layers = previous ?? {};
+  if (!previous) {
+    plates.set(leafer, layers);
+    leafer.on(LeaferEvent.END, () => {
+      layers.base?.destroy();
+      layers.parallel?.destroy();
+      plates.delete(leafer);
+    });
+  }
+  layers.base = updatePlate(card, layers.base, mode);
+  layers.parallel = updatePlate(card, layers.parallel, film || undefined);
+  const { base, parallel } = layers;
+  if (!base || !parallel) return base ?? parallel;
+
+  // 普通墨字位于两层之间。整卡膜已覆盖全部纸面，无需合并局部覆盖率。
+  return {
+    prepare() {
+      base.prepare();
+      parallel.prepare();
+    },
+    paint(progress, strength) {
+      base.paint(progress, strength);
+      parallel.paint(progress, strength);
+    },
+  };
 }

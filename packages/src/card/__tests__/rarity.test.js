@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
 import skia from 'skia-canvas';
-import { RushDuelCard, YugiohCard, YugiohSeries2Card } from '../../../index.ts';
+import { resolveParallel, RushDuelCard, YugiohCard, YugiohSeries2Card } from '../../../index.ts';
 import { createPaperLight } from '../paper-light.ts';
 import { setRarity } from '../rarity.ts';
 import { makeFilm } from '../rarity-light.ts';
@@ -409,8 +409,8 @@ test('Secret Rares layer the cross pattern over 55% SR on artwork, stars and att
   for (const [Card, modes, points] of cases) {
     const card = create(t, Card, { attribute: 'light' });
     const sr = makeFilm('sr', card.cardWidth, card.cardHeight);
-    const cross = makeFilm('npr', card.cardWidth, card.cardHeight);
-    // 在两层膜都完整覆盖的像素上，用独立的 SR 和 NPR 色表计算预乘颜色。
+    const cross = makeFilm('pr', card.cardWidth, card.cardHeight);
+    // 在两层膜都完整覆盖的像素上，用独立的 SR 和 PR 色表计算预乘颜色。
     const samples = points.map(([x, y]) => ({
       x, y, base: 4 * sr.index(x + .5, y + .5, false, 0), top: 4 * cross.index(x + .5, y + .5, false, 0),
     }));
@@ -439,7 +439,7 @@ test('Secret Rares layer the cross pattern over 55% SR on artwork, stars and att
 
 test('prismatic borders leave only the cross film on the stock and transparent parts of the artwork', async t => {
   const card = create(t, YugiohCard, { artwork: path.join(resourcePath, 'yugioh/image/level.svg') });
-  const cross = makeFilm('npr', card.cardWidth, card.cardHeight);
+  const cross = makeFilm('pr', card.cardWidth, card.cardHeight);
   // 底框取星星左侧的空白，卡图取透明角。两处都只保留十字膜原有的覆盖率。
   const stock = 4 * cross.index(360.5, 288.5, false, 0);
   const corner = 4 * cross.index(230.5, 435.5, false, 0);
@@ -456,12 +456,12 @@ test('prismatic borders leave only the cross film on the stock and transparent p
   }
 });
 
-test('SER and Rush Duel PSER use the NPR pattern at the same coordinates with their own masks', async t => {
+test('SER and Rush Duel PSER use the PR pattern at the same coordinates with their own masks', async t => {
   // 留空卡图，排除原画明暗对覆盖率的影响。在横竖两道亮带相交处采样。
   const ser = create(t, YugiohCard, { rarity: 'ser', artwork: '' });
   const rush = create(t, RushDuelCard, { rarity: 'pser', artwork: '' });
   await Promise.all([ser.ready, rush.ready]);
-  const film = makeFilm('npr', 1394, 2031);
+  const film = makeFilm('pr', 1394, 2031);
   const indices = Array.from({ length: 120 * 90 }, (_, i) =>
     film.index(798.5 + i % 120, 807.5 + Math.floor(i / 120), false, 0));
   for (const phase of [.13, .62, .99]) {
@@ -630,7 +630,7 @@ test('UR and HR light the same diagonal together while keeping their own spectra
 });
 
 test('cross foil concentrates light at intersections and keeps isolated glints on a dim background', () => {
-  const film = makeFilm('npr', 1394, 2031);
+  const film = makeFilm('pr', 1394, 2031);
   // 在同一张膜上取交点、两侧光带和远离光带的区域。按预乘亮度比较，避免把透明切面算成亮点。
   function patch(x, y) {
     const indices = Array.from({ length: 64 * 64 }, (_, i) =>
@@ -669,6 +669,16 @@ test('a moving prismatic sheet repeats exactly and keeps its facet positions', (
   assert.deepEqual(film.table, base);
 });
 
+test('only an omitted parallel option falls back to a legacy full-card rarity', () => {
+  assert.equal(resolveParallel({}), '');
+  assert.equal(resolveParallel({ rarity: 'pser' }), '');
+  assert.equal(resolveParallel({ rarity: 'npr' }), 'pr');
+  assert.equal(resolveParallel({ rarity: 'dt-shard' }), 'dt-shard');
+  assert.equal(resolveParallel({ rarity: 'dt-shard', parallel: 'pr' }), 'pr');
+  assert.equal(resolveParallel({ rarity: 'npr', parallel: '' }), '');
+  assert.equal(resolveParallel({ rarity: 'npr', parallel: 'unknown' }), '');
+});
+
 test('NPR and all three DT patterns are repeatable films with no metal frame or separate symbol highlights', async t => {
   const card = create(t, YugiohCard, {
     attribute: 'light', nameColor: '#114477', cardText: '正文', cornerMark: 'laser1', rarity: 'dt',
@@ -679,6 +689,7 @@ test('NPR and all three DT patterns are repeatable films with no metal frame or 
   const ink = blackStrokes(text());
   assert.ok(ink.length > 0);
   const area = (x, y, width = 55, height = width) => plate(card).context.getImageData(x, y, width, height).data;
+  const legacy = new Map();
   for (const rarity of ['npr', 'dt-dot', 'dt-shard', 'dt-square']) {
     card.setData({ rarity, nameFinish: '' });
     await card.ready;
@@ -702,10 +713,71 @@ test('NPR and all three DT patterns are repeatable films with no metal frame or 
     assert.deepEqual(area(390, 560, 410, 313), still, rarity);
     assert.equal(alpha(card, 0, 0), 0);
     card.setData({ nameFinish: 'gold' });
-    await card.ready;
+    legacy.set(rarity === 'npr' ? 'pr' : rarity, await capture(card));
     assert.equal(plate(card), layer);
     assert.ok(card.nameNode.zIndex > layer.zIndex, rarity);
   }
+  for (const [parallel, png] of legacy) {
+    card.setData({ rarity: '', parallel });
+    assert.ok((await capture(card)).equals(png), `${parallel} matches its legacy export`);
+  }
+  card.setData({ rarity: 'npr', parallel: 'dt-dot' });
+  assert.ok((await capture(card)).equals(legacy.get('dt-dot')), 'explicit film replaces the legacy value');
+  card.setData({ parallel: '' });
+  await card.ready;
+  assert.equal(plate(card), undefined, 'explicit empty film disables the legacy value');
+});
+
+test('OCG base finish and parallel film can be switched and released independently', async t => {
+  const card = create(t, YugiohCard, { rarity: 'ur', nameFinish: 'gold' });
+  const layers = () => card.leafer.children.filter(node => node.tag === 'Canvas');
+  const gold = await capture(card);
+  const base = plate(card);
+  card.setData({ parallel: 'dt-shard' });
+  const dt = await capture(card);
+  const top = layers().find(node => node !== base);
+  assert.ok(!dt.equals(gold));
+  assert.ok(layers().includes(base) && base.zIndex < card.cardTextNode.zIndex && top.zIndex > card.cardTextNode.zIndex);
+  assert.ok(card.nameNode.zIndex > top.zIndex);
+  assert.equal(setRarity(card).coverage, undefined);
+
+  card.setData({ parallel: 'pr' });
+  const pr = await capture(card);
+  const cross = layers().find(node => node !== base);
+  assert.ok(!pr.equals(dt) && !pr.equals(gold));
+  assert.ok(top.destroyed && layers().includes(base) && layers().length === 2);
+  card.setData({ rarity: '' });
+  assert.ok(!(await capture(card)).equals(pr), 'the underlying UR contributes to the combined export');
+  assert.ok(base.destroyed && layers().length === 1 && plate(card) === cross);
+  assert.equal(card.data.nameFinish, 'gold');
+
+  card.setData({ rarity: 'ur' });
+  assert.ok((await capture(card)).equals(pr));
+  assert.ok(layers().includes(cross));
+  card.setData({ parallel: '' });
+  assert.ok((await capture(card)).equals(gold));
+  assert.ok(cross.destroyed && layers().length === 1);
+  assert.ok(setRarity(card).coverage);
+});
+
+test('PR extends over the text independently of the SER and PSER frame treatments', async t => {
+  const card = create(t, YugiohCard, { rarity: 'ser', parallel: 'pr', nameFinish: 'silver-prism' });
+  await card.ready;
+  const layer = z => card.leafer.children.find(node => node.tag === 'Canvas' && node.zIndex === z);
+  const rim = () => layer(25).context.getImageData(20, 880, 1, 1).data[3];
+  const text = () => card.leafer.canvas.context.getImageData(300, 1610, 160, 80).data;
+  const pr = layer(35);
+  const coated = text();
+  assert.equal(rim(), 0, 'SER leaves the original frame visible');
+  card.setData({ rarity: 'pser' });
+  await card.ready;
+  assert.equal(rim(), 255, 'PSER retains its own metallic rim under PR');
+  assert.equal(layer(35), pr);
+  assert.deepEqual(text(), coated);
+  card.setData({ parallel: '' });
+  await card.ready;
+  assert.notDeepEqual(text(), coated, 'PSER alone leaves the text box clear');
+  assert.equal(rim(), 255);
 });
 
 test('SR, UR and GR share artwork and symbol colours without a rainbow on the card stock', async t => {

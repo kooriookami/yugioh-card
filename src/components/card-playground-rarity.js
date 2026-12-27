@@ -1,10 +1,9 @@
-import { ocgRarities, rushRarities } from 'yugioh-card/src/card/rarity-light';
+import { ocgRarities, resolveParallel, rushRarities } from 'yugioh-card/src/card/rarity-light';
 
 // N 和 R 只在选择器中区分。两者写入 JSON 时都使用空卡面。
 const ocgChoices = ['n', 'r', ...ocgRarities];
 const finishes = {
-  n: '', r: 'silver', npr: '', sr: '',
-  'dt-dot': '', 'dt-shard': '', 'dt-square': '',
+  n: '', r: 'silver', sr: '',
   ur: 'gold', utr: 'gold', cr: 'silver',
   ser: 'silver-prism', esr: 'silver-prism', pser: 'silver-prism', hr: 'silver-prism',
   gr: 'gold-prism', gser: 'gold-prism', rr: 'gold-prism',
@@ -14,6 +13,20 @@ export function rarityChoices(type) {
   if (type === 'yugioh') return ocgChoices;
   if (type === 'rush-duel') return rushRarities;
   return [];
+}
+
+// 编辑器接收整份 JSON。切换回不含 parallel 的数据时，显式清除上一次预览的膜。
+export function surfaceData(type, data) {
+  if (type !== 'yugioh') return data;
+  if (resolveParallel({ rarity: data.rarity })) {
+    return { ...data, rarity: '', parallel: resolveParallel(data) };
+  }
+  return data.parallel === undefined ? { ...data, parallel: '' } : data;
+}
+
+export function applyControl(type, data, patch) {
+  const base = 'rarity' in patch || 'parallel' in patch ? surfaceData(type, data) : data;
+  return { ...base, ...patch };
 }
 
 export function selectedRarity(type, rarity, nameFinish) {

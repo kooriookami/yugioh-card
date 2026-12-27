@@ -66,7 +66,18 @@ Remove `gradient`, `gradientColor1` and `gradientColor2`. For 2.0 beta data, als
 | `rare` | `rarity` |
 | `twentieth` | `show20thAnniversaryMark` |
 
-Replace `dt` with `dt-dot` to keep the dot pattern. `dt` is no longer supported. The other [parallel films](../reference/cards/yugioh.md#parallel) are `dt-shard`, `dt-square` and `npr`.
+Move the [full-card film](../reference/cards/yugioh.md#parallel) to `parallel` and use `rarity` for the base finish. To preserve the original look, use the following values and keep the existing `nameFinish`.
+
+| Previous value | `rarity` | `parallel` |
+| --- | --- | --- |
+| `npr` | `''` | `pr` |
+| `dt` or `dt-dot` | `''` | `dt-dot` |
+| `dt-shard` | `''` | `dt-shard` |
+| `dt-square` | `''` | `dt-square` |
+
+When older data omits `parallel`, the renderer still recognizes `npr`, `dt-dot`, `dt-shard` and `dt-square` in `rarity`. You must convert `dt` manually. An explicit `parallel` takes precedence over these legacy values, including the empty string that disables the film.
+
+The Playground displays the base rarity and film separately for these four legacy values. Changing either selector writes both fields to the JSON editor.
 
 ### Rush Duel {#rush}
 

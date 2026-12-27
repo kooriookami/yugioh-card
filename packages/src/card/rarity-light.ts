@@ -7,9 +7,20 @@ import { parallel } from './rarity-parallel.ts';
 import { shards } from './rarity-shards.ts';
 
 /** 镭射膜的固定切面与入射光。距离以卡面设计坐标表示，时间以一次单向循环表示。 */
-export const ocgRarities = ['sr', 'ur', 'utr', 'cr', 'ser', 'esr', 'pser', 'gr', 'gser', 'hr', 'npr', 'dt-dot', 'dt-shard', 'dt-square'] as const;
+export const ocgRarities = ['sr', 'ur', 'utr', 'cr', 'ser', 'esr', 'pser', 'gr', 'gser', 'hr'] as const;
 export const rushRarities = ['sr', 'rr', 'pser'] as const;
-export type Rarity = typeof ocgRarities[number] | typeof rushRarities[number];
+const dtFilms = ['dt-dot', 'dt-shard', 'dt-square'] as const;
+export const parallelFilms = ['pr', ...dtFilms] as const;
+export type Parallel = '' | typeof parallelFilms[number];
+export type OcgRarity = '' | typeof ocgRarities[number] | 'npr' | typeof dtFilms[number];
+export type Rarity = typeof ocgRarities[number] | typeof rushRarities[number] | typeof parallelFilms[number];
+
+/** 仅在省略独立闪膜时读取旧版全卡罕贵度，空字符串可明确关闭。 */
+export function resolveParallel({ parallel, rarity }: { parallel?: Parallel; rarity?: string }): Parallel {
+  if (parallel !== undefined) return parallelFilms.find(value => value === parallel) ?? '';
+  if (rarity === 'npr') return 'pr';
+  return dtFilms.find(value => value === rarity) ?? '';
+}
 
 const tau = 2 * Math.PI;
 function spectrum(t: number) {

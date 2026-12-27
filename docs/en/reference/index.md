@@ -26,7 +26,7 @@ Import the classes below from `yugioh-card`. Each class takes `CardOptions<TData
 
 `await card.ready` waits for the current card's required fonts, images, final layout, and a draw. Read it again after each call to `setData()`. The promise rejects on required asset errors or a timeout. After handling an error, you can start another update to retry.
 
-## Card rarity, name finish and light animation {#name-finish}
+## Card rarity, parallel film, name finish and light animation {#name-finish}
 
 Yu-Gi-Oh!, Series 2 and Rush Duel share `NameFinishData`. The examples use plain ink by default. Try the [recommended pairings](#rarity-pairings) in the [Playground](../playground/) and enable light animation to see the reflections move.
 
@@ -46,9 +46,11 @@ Set `nameFinish` independently of the card’s `rarity`. A foil finish supplies 
 
 The `NameFinish` type accepts the values in the table above. `resolveNameFinish(data)` returns the effective finish or an empty string for a missing or invalid value.
 
-Yu-Gi-Oh! and Rush Duel support a separate `rarity` setting. For example, `pser` adds a prismatic surface to the card while `nameFinish: ''` keeps the name in plain ink. Calling `setData({ rarity: '' })` removes only the surface effect. The reflection multiplier for rarity finishes is fixed at 85%. Prismatic Secret Rare has a textured silver border. Among the [Yu-Gi-Oh! finishes](./cards/yugioh.md#parallel), Normal Parallel, Secret Rare, Prismatic Secret Rare and Gold Secret Rare share a cross pattern. Gold Rare and Gold Secret Rare share the same gold base for their frames. Holographic and relief effects use the brightness of the flat artwork to simulate depth. Series 2 supports name finishes and has no `rarity` setting.
+Yu-Gi-Oh! and Rush Duel use `rarity` to set the base finish. The reflection multiplier for rarity finishes is fixed at 85%. On Yu-Gi-Oh! cards, [Prismatic Secret Rare](./cards/yugioh.md#secret) has a textured silver border. Gold Rare and Gold Secret Rare share the same gold base for their frames. Holographic and relief effects use the brightness of the flat artwork to simulate depth. Series 2 supports name finishes and has no `rarity` setting.
 
-The experimental `animateLight` option defaults to `false`. In browsers, light sweeps down and to the right across the card once every five seconds. Even with both `rarity` and `nameFinish` empty, a soft white highlight passes over the paper at a peak opacity of 12%. The paper highlight skips reflective areas such as film, metallic frames and relief finishes. Foil names and the security mark sit above the paper highlight.
+Only modern Yu-Gi-Oh! OCG cards support `parallel`. Use it to add a [PR or DT film](./cards/yugioh.md#parallel) over the entire card. Calling `setData({ rarity: '' })` removes the base finish and keeps any explicit film and name finish. Calling `setData({ parallel: '' })` removes only the film.
+
+The experimental `animateLight` option defaults to `false`. In browsers, light sweeps down and to the right across the card once every five seconds. On plain cards, a soft white highlight passes over the paper at a peak opacity of 12%. The paper highlight skips reflective areas such as film, metallic frames and relief finishes. Foil names and the security mark sit above the paper highlight.
 
 On silver, gold, blue and red foil names, only the highlights move. The base color and shading stay fixed. Attribute icons and stars follow the same light as the artwork. Their reflections depend on the [card finish](./cards/yugioh.md#relief). Prismatic names keep their base color. Individual facets sparkle at random intervals and shine brighter under the passing light.
 
@@ -75,7 +77,7 @@ Browser PNG exports capture a single frame. Disable animation for repeatable out
 
 ### Recommended name finishes by rarity {#rarity-pairings}
 
-Choosing an option from **Card rarity** in the [Playground](../playground/) writes both `rarity` and the recommended `nameFinish` to the JSON editor. You can then change the name finish by hand. Clearing the rarity removes the surface effect and restores plain ink. The two fields remain independent when you edit JSON directly or call `setData()`.
+Choosing a card rarity in the [Playground](../playground/) writes both `rarity` and the recommended `nameFinish` to the JSON editor. You can then adjust the name finish by hand. Clearing the rarity restores plain ink. All these actions keep the selected film. When editing JSON directly or calling `setData()`, you can set each field independently.
 
 #### Yu-Gi-Oh! OCG {#ocg-pairings}
 
@@ -85,7 +87,6 @@ These pairings follow Japanese OCG cards. Common (N) and Rare (R) are Playground
 | --- | --- | --- | --- |
 | N Common | `''` | `''` | Plain ink |
 | R Rare | `''` | `silver` | Silver foil |
-| NPR Normal Parallel | `npr` | `''` | Plain ink |
 | SR Super Rare | `sr` | `''` | Plain ink |
 | UR Ultra Rare | `ur` | `gold` | Gold foil |
 | UTR Ultimate Rare | `utr` | `gold` | Gold foil |
@@ -97,16 +98,22 @@ These pairings follow Japanese OCG cards. Common (N) and Rare (R) are Playground
 | GR Gold Rare | `gr` | `gold-prism` | Gold prism |
 | GSER Gold Secret Rare | `gser` | `gold-prism` | Gold prism |
 
-#### DUEL TERMINAL {#dt-pairings}
+#### PR and DUEL TERMINAL film pairings {#dt-pairings}
 
-Selecting or switching between `dt-dot` (dots), `dt-shard` (shards) and `dt-square` (squares) in the Playground resets the name to plain ink (`nameFinish: ''`). After choosing a pattern, you can set the name finish manually using the table below.
+The **Full-card foil** selector in the Playground lets you change or clear `parallel` while keeping the current rarity and name finish. You can substitute any of the three DT patterns in the DT examples below.
 
-| Base rarity | `nameFinish` | Name appearance |
-| --- | --- | --- |
-| DT-N, DT-SR | `''` | Plain ink |
-| DT-R | `silver` | Silver foil |
-| DT-UR | `gold` | Gold foil |
-| DT-SER | `silver-prism` | Silver prism |
+| Example | `rarity` | `parallel` | `nameFinish` |
+| --- | --- | --- | --- |
+| N + PR (Normal Parallel, NPR) | `''` | `pr` | `''` |
+| SR + PR | `sr` | `pr` | `''` |
+| UR + PR | `ur` | `pr` | `gold` |
+| SER + PR | `ser` | `pr` | `silver-prism` |
+| PSER + PR | `pser` | `pr` | `silver-prism` |
+| DT-N | `''` | `dt-dot` | `''` |
+| DT-R | `''` | `dt-shard` | `silver` |
+| DT-SR | `sr` | `dt-square` | `''` |
+| DT-UR | `ur` | `dt-dot` | `gold` |
+| DT-SER | `ser` | `dt-shard` | `silver-prism` |
 
 #### Rush Duel {#rush-pairings}
 

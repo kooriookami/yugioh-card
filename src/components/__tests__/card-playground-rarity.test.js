@@ -1,18 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { foilFinishes } from 'yugioh-card/src/card/foil';
-import { ocgRarities, rushRarities } from 'yugioh-card/src/card/rarity-light';
+import { ocgRarities, parallelFilms, resolveParallel, rushRarities } from 'yugioh-card/src/card/rarity-light';
 import { cardPlaygroundLabels } from '../card-playground-labels.js';
-import { rarityChoices, rarityPatch, selectedRarity } from '../card-playground-rarity.js';
+import { applyControl, rarityChoices, rarityPatch, selectedRarity, surfaceData } from '../card-playground-rarity.js';
 
 test('Playground rarity choices cover the supported surfaces and every locale', () => {
   assert.deepEqual(rarityChoices('yugioh'), ['n', 'r', ...ocgRarities]);
+  for (const film of ['npr', ...parallelFilms]) assert.ok(!rarityChoices('yugioh').includes(film));
   assert.deepEqual(rarityChoices('rush-duel'), rushRarities);
   for (const type of ['yugioh-series-2', 'yugioh-back', 'field-center']) {
     assert.deepEqual(rarityChoices(type), []);
   }
   for (const labels of Object.values(cardPlaygroundLabels)) {
     for (const rarity of [...rarityChoices('yugioh'), ...rushRarities]) assert.ok(labels.rarities[rarity]);
+    assert.ok(labels.effects && labels.parallel);
+    assert.deepEqual(Object.keys(labels.parallels), ['', ...parallelFilms]);
+    assert.ok(Object.values(labels.parallels).every(Boolean));
     assert.deepEqual(Object.keys(labels.finishes), ['', ...foilFinishes]);
     assert.ok(Object.values(labels.finishes).every(Boolean));
   }
@@ -20,7 +24,7 @@ test('Playground rarity choices cover the supported surfaces and every locale', 
 
 test('selecting a rarity applies the matching name finish', () => {
   const expected = {
-    '': ['n', 'sr', 'npr', 'dt-dot', 'dt-shard', 'dt-square'],
+    '': ['n', 'sr'],
     silver: ['r', 'cr'],
     gold: ['ur', 'utr'],
     'silver-prism': ['ser', 'esr', 'pser', 'hr'],
@@ -37,13 +41,49 @@ test('selecting a rarity applies the matching name finish', () => {
   assert.deepEqual(rarityPatch(''), { rarity: '', nameFinish: '' });
 });
 
-test('switching DT patterns resets manual foil to plain ink and preserves the name and custom color', () => {
-  const card = { name: '青眼白龙', nameColor: '#123456', ...rarityPatch('ur') };
-  for (const rarity of ['dt-dot', 'dt-shard', 'dt-square']) {
-    Object.assign(card, rarityPatch(rarity));
-    assert.deepEqual(card, { name: '青眼白龙', nameColor: '#123456', rarity, nameFinish: '' });
-    card.nameFinish = rarity === 'dt-dot' ? 'silver' : 'silver-prism';
-    assert.equal(selectedRarity('yugioh', card.rarity, card.nameFinish), rarity);
+test('changing a film leaves the base and custom name alone, changing the base keeps the film', () => {
+  const custom = { name: '青眼白龙', nameColor: '#123456', rarity: 'ur', nameFinish: 'blue-prism', animateLight: true };
+  let card = custom;
+  for (const parallel of [...parallelFilms, '']) {
+    card = applyControl('yugioh', card, { parallel });
+    assert.deepEqual(card, { ...custom, parallel });
+    for (const choice of ['n', 'r', 'sr', 'ur', 'pser', 'gser', '']) {
+      assert.deepEqual(applyControl('yugioh', card, rarityPatch(choice)), { ...custom, ...rarityPatch(choice), parallel });
+    }
+  }
+});
+
+test('legacy films display with a plain base and migrate when the rarity or film is edited', () => {
+  for (const parallel of parallelFilms) {
+    const rarity = parallel === 'pr' ? 'npr' : parallel;
+    for (const [nameFinish, selected] of [['', 'n'], ['silver', 'r'], ['red', '']]) {
+      const input = { rarity, nameFinish };
+      const preview = surfaceData('yugioh', input);
+      assert.deepEqual(preview, { rarity: '', parallel, nameFinish });
+      assert.equal(selectedRarity('yugioh', preview.rarity, preview.nameFinish), selected);
+      assert.deepEqual(applyControl('yugioh', input, { nameFinish: 'blue' }), { rarity, nameFinish: 'blue' });
+      assert.deepEqual(applyControl('yugioh', input, rarityPatch('ur')), { rarity: 'ur', parallel, nameFinish: 'gold' });
+      assert.deepEqual(applyControl('yugioh', input, { parallel: '' }), { rarity: '', parallel: '', nameFinish });
+    }
+  }
+});
+
+test('pasting JSON replaces the previous film, including explicit empty or invalid selections', () => {
+  const preview = { rarity: 'sr', parallel: 'pr' };
+  for (const [input, expected] of [
+    [{ rarity: 'dt-dot' }, 'dt-dot'],
+    [{ rarity: 'sr' }, ''],
+    [{ rarity: 'npr', parallel: 'dt-shard' }, 'dt-shard'],
+    [{ rarity: 'npr', parallel: '' }, ''],
+    [{ rarity: 'npr', parallel: 'unknown' }, ''],
+    [{ rarity: 'sr', parallel: null }, ''],
+  ]) {
+    Object.assign(preview, surfaceData('yugioh', input));
+    assert.equal(resolveParallel(preview), expected);
+  }
+  for (const type of ['rush-duel', 'yugioh-series-2', 'yugioh-back', 'field-center']) {
+    assert.deepEqual(surfaceData(type, { rarity: 'npr' }), { rarity: 'npr' });
+    assert.deepEqual(applyControl(type, {}, rarityPatch('sr')), rarityPatch('sr'));
   }
 });
 

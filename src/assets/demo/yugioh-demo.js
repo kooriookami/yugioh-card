@@ -29,6 +29,7 @@ export default {
   copyrightLanguage: '',
   cornerMark: '',
   rarity: '',
+  parallel: '',
   show20thAnniversaryMark: false,
   roundCorners: true,
   renderScale: 1,
