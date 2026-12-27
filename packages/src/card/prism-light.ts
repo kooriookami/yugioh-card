@@ -4,6 +4,7 @@ import { spot } from './rarity-math.ts';
 const reflections = {
   'silver-prism': { glow: [12, 11, 16], tint: [105, 97, 116], peak: [270, 268, 268] },
   'gold-prism': { glow: [48, 36, 18], tint: [42, 29, 49], peak: [270, 255, 214] },
+  'blue-prism': { glow: [4, 33, 47], tint: [22, 37, 39], peak: [220, 260, 270] },
   'red-prism': { glow: [62, 8, 17], tint: [17, 12, 32], peak: [270, 211, 242] },
 };
 

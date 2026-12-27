@@ -35,17 +35,20 @@
 | `''` | 普通印色，沿用 `nameColor` 或卡框默认色 |
 | `silver` | 银箔 |
 | `gold` | 金箔 |
+| `blue` | 蓝箔 |
+| `red` | 红箔 |
 | `silver-prism` | 银色碎光 |
 | `gold-prism` | 金色碎光 |
+| `blue-prism` | 蓝色碎光 |
 | `red-prism` | 红色碎光 |
 
 `nameFinish` 和卡面罕贵度 `rarity` 分开设置。选择箔面时，材质决定母字颜色并自动加深描边，注音颜色、字距与横压保持原样。清空材质会恢复 `nameColor`。两者都为空时，游戏王和第 2 期按卡框选择黑色或白色，超速决斗使用黑色。
 
-`NameFinish` 包含表中六个值。`resolveNameFinish(data)` 返回实际使用的材质，缺省或无效时返回空字符串。
+`NameFinish` 的可选值见上表。`resolveNameFinish(data)` 返回实际使用的材质，缺省或无效时返回空字符串。
 
 游戏王和超速决斗可以单独设置 `rarity`。例如，`pser` 让卡面呈现镜碎，`nameFinish: ''` 让卡名保持普通印色。调用 `setData({ rarity: '' })` 只移除卡面加工。卡面反光强度固定为 85%。镜碎使用银色碎纹外边。游戏王的[卡面加工](./cards/yugioh.md#parallel)中，平爆、银碎、镜碎和黄金碎闪共用十字闪膜，黄金和黄金碎闪共用金框底色。全息与浮雕效果根据平面卡图的明暗模拟。第 2 期仅支持卡名材质。
 
-`animateLight` 是实验选项，默认为 `false`。在浏览器中开启后，主光每五秒向右下方扫过一次。银箔和金箔卡名保留静态底色与笔画内部的阴影，只有高光随卡面光线移动。属性球和星星与卡图共用光位，反光纹样随[卡面加工](./cards/yugioh.md#relief)变化。银、金、红三种碎光卡名保留静态底色，切面随机闪烁，受光处的闪点更亮。只设置一项材质时，仅该层播放动画。动画跟随浏览器刷新，最高 120 帧/秒，掉帧不改变播放速度。关闭后恢复静态正面光。切换设置后照常等待 `card.ready`，后续动画帧共用同一个就绪周期。
+`animateLight` 是实验选项，默认为 `false`。在浏览器中开启后，主光每五秒向右下方扫过一次。银箔、金箔、蓝箔和红箔卡名保留静态底色与笔画内部的阴影，只有高光随卡面光线移动。属性球和星星与卡图共用光位，反光纹样随[卡面加工](./cards/yugioh.md#relief)变化。碎光卡名保留静态底色，切面随机闪烁，受光处的闪点更亮。只设置一项材质时，仅该层播放动画。动画跟随浏览器刷新，最高 120 帧/秒，掉帧不改变播放速度。关闭后恢复静态正面光。切换设置后照常等待 `card.ready`，后续动画帧共用同一个就绪周期。
 
 ```ts
 import { resolveNameFinish } from 'yugioh-card';
@@ -53,6 +56,9 @@ import { resolveNameFinish } from 'yugioh-card';
 card.setData({ rarity: 'pser', nameFinish: 'silver-prism', animateLight: true });
 await card.ready;
 resolveNameFinish(card.data); // 'silver-prism'
+
+card.setData({ nameFinish: 'blue-prism' }); // 只将卡名改为蓝色碎光，卡面仍为镜碎
+await card.ready;
 
 card.setData({ nameFinish: '' }); // 卡名恢复普通印色，卡面镜碎继续流动
 await card.ready;

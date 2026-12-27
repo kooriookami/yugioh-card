@@ -35,17 +35,20 @@ Yu-Gi-Oh!, Series 2 and Rush Duel share `NameFinishData`. The examples use plain
 | `''` | Plain ink in `nameColor` or the frame default |
 | `silver` | Silver foil |
 | `gold` | Gold foil |
+| `blue` | Blue foil |
+| `red` | Red foil |
 | `silver-prism` | Silver prism |
 | `gold-prism` | Gold prism |
+| `blue-prism` | Blue prism |
 | `red-prism` | Red prism |
 
 Set `nameFinish` independently of the card’s `rarity`. A foil finish supplies the base glyph color and a dark outline. Ruby color, spacing and horizontal compression stay the same. Clearing the finish restores `nameColor`. When both are empty, Yu-Gi-Oh! and Series 2 use black or white according to the frame. Rush Duel uses black.
 
-The `NameFinish` type covers the six values above. `resolveNameFinish(data)` returns the effective finish or an empty string for a missing or invalid value.
+The `NameFinish` type accepts the values in the table above. `resolveNameFinish(data)` returns the effective finish or an empty string for a missing or invalid value.
 
 Yu-Gi-Oh! and Rush Duel support a separate `rarity` setting. For example, `pser` adds a prismatic surface to the card while `nameFinish: ''` keeps the name in plain ink. Calling `setData({ rarity: '' })` removes only the surface effect. Reflection intensity is fixed at 85%. Prismatic Secret Rare has a textured silver border. Among the [Yu-Gi-Oh! finishes](./cards/yugioh.md#parallel), Normal Parallel, Secret Rare, Prismatic Secret Rare and Gold Secret Rare share a cross pattern. Gold Rare and Gold Secret Rare share the same gold base for their frames. Holographic and relief effects use the brightness of the flat artwork to simulate depth. Series 2 supports name finishes only.
 
-The experimental `animateLight` option defaults to `false`. In browsers, the same light sweeps down and to the right across the card and plain silver or gold foil names once every five seconds. On these names, only the highlights move. The base color and shading stay fixed. Attribute icons and stars follow the same light as the artwork. Their reflections depend on the [card finish](./cards/yugioh.md#relief). Silver, gold and red prismatic names keep their base color. Individual facets sparkle at random intervals and shine brighter under the passing light. You can animate either finish on its own. The animation follows the browser’s refresh rate up to 120 fps. Dropped frames do not change the speed. Turning it off restores static front lighting. Await `card.ready` after changing settings. Animation frames reuse the same readiness promise.
+The experimental `animateLight` option defaults to `false`. In browsers, light sweeps down and to the right across the card once every five seconds. On silver, gold, blue and red foil names, only the highlights move. The base color and shading stay fixed. Attribute icons and stars follow the same light as the artwork. Their reflections depend on the [card finish](./cards/yugioh.md#relief). Prismatic names keep their base color. Individual facets sparkle at random intervals and shine brighter under the passing light. You can animate either finish on its own. The animation follows the browser’s refresh rate up to 120 fps. Dropped frames do not change the speed. Turning it off restores static front lighting. Await `card.ready` after changing settings. Animation frames reuse the same readiness promise.
 
 ```ts
 import { resolveNameFinish } from 'yugioh-card';
@@ -53,6 +56,9 @@ import { resolveNameFinish } from 'yugioh-card';
 card.setData({ rarity: 'pser', nameFinish: 'silver-prism', animateLight: true });
 await card.ready;
 resolveNameFinish(card.data); // 'silver-prism'
+
+card.setData({ nameFinish: 'blue-prism' }); // Switch the name to blue prism and keep the card surface unchanged
+await card.ready;
 
 card.setData({ nameFinish: '' }); // Plain ink returns while the card surface keeps reflecting light
 await card.ready;

@@ -13,7 +13,8 @@ test('Playground rarity choices cover the supported surfaces and every locale', 
   }
   for (const labels of Object.values(cardPlaygroundLabels)) {
     for (const rarity of [...rarityChoices('yugioh'), ...rushRarities]) assert.ok(labels.rarities[rarity]);
-    for (const finish of ['', ...foilFinishes]) assert.ok(labels.finishes[finish]);
+    assert.deepEqual(Object.keys(labels.finishes), ['', ...foilFinishes]);
+    assert.ok(Object.values(labels.finishes).every(Boolean));
   }
 });
 
@@ -48,7 +49,10 @@ test('switching DT patterns resets manual foil to plain ink and preserves the na
 
 test('manual finishes keep the selected surface and unsupported values stay unselected', () => {
   assert.equal(selectedRarity('yugioh', 'utr', 'silver'), 'utr');
-  assert.equal(selectedRarity('yugioh', 'esr', 'gold'), 'esr');
+  for (const finish of foilFinishes) {
+    assert.equal(selectedRarity('yugioh', 'esr', finish), 'esr');
+    assert.equal(selectedRarity('rush-duel', 'rr', finish), 'rr');
+  }
   assert.equal(selectedRarity('rush-duel', 'rr', ''), 'rr');
   assert.equal(selectedRarity('yugioh', '', 'gold'), '');
   assert.equal(selectedRarity('yugioh', 'r', ''), '');

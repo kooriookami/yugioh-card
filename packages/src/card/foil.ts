@@ -2,8 +2,12 @@ import { cosine, noise, sine } from './foil-math.ts';
 import { preparePrismLight } from './prism-light.ts';
 import { cycle, front, lightLane, smooth, spot } from './rarity-math.ts';
 
-export const foilFinishes = ['silver', 'gold', 'silver-prism', 'gold-prism', 'red-prism'] as const;
+const metals = ['silver', 'gold', 'blue', 'red'] as const;
+type Metal = typeof metals[number];
+export const foilFinishes = [...metals, ...metals.map(color => `${color}-prism` as const)] as const;
 export type Foil = typeof foilFinishes[number];
+const isPlain = (mode: Foil): mode is Metal => !mode.endsWith('-prism');
+
 // 三种正面卡片共用 1394 × 2031 设计稿，卡名纹理以卡名栏左上角为原点。
 export const foilOrigin = { x: 70, y: 78 } as const;
 
@@ -114,9 +118,10 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
   }
 
   function paintBase(mode: Foil) {
-    const plain = mode === 'silver' || mode === 'gold';
-    const gold = mode === 'gold' || mode === 'gold-prism';
-    const red = mode === 'red-prism';
+    const plain = isPlain(mode);
+    const gold = mode.startsWith('gold');
+    const blue = mode.startsWith('blue');
+    const silver = mode.startsWith('silver');
     for (let p = 0, j = 0; p < positions.length; p++, j += stride) {
       const k = positions[p];
       const nx = fields[j + 2], ny = fields[j + 3];
@@ -141,7 +146,7 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
         // 提亮暗部和中间调，越接近镜面高光，增量越小。
         lum += 18 * ramp((250 - lum) / 82);
         hue = 3.72 + 3.25 * sweep * sweep;
-        amp = gold ? 0 : 6.5 + 5 * (1 - sweep);
+        amp = silver ? 6.5 + 5 * (1 - sweep) : 0;
       } else {
         const t = fields[j + 4], colored = fields[j + 5], d = fields[j + 7], chip = fields[j + 10];
         // 碎光固定使用正面光下的金属底色和切面纹理。
@@ -161,8 +166,8 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
         const highlight = Math.max(0, 12 * high + 18 * narrow + 13 * (shine - 0.5));
         lum = 217 + highlight
           + 1.13 * speckle + 10 * glint - 0.34 * amp + edge * 39 + 4 * rise;
-        if (red || gold) {
-          amp *= red ? 0.22 : 0.45;
+        if (!silver) {
+          amp *= gold ? 0.45 : 0.22;
           lum += -36 + (21 * glint + fourth(Math.max(0, glint)) ** 3 * 32) + speckle * 0.59 + 18 * edge;
         }
       }
@@ -174,7 +179,16 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
         r = lum * 1.19 + 9;
         g = lum * (0.88 + 0.09 * hot + warm * 0.12);
         b = lum * (0.28 + 0.53 * hot * hot + warm * 0.58);
-      } else if (red) {
+      } else if (blue) {
+        // 青蓝底色随受光增强趋近亮青，保留笔画边缘的金属高光。
+        r = lum * (0.016 + 0.17 * hot * hot);
+        g = lum * (0.67 + 0.18 * hot);
+        b = lum * 0.84 + 3;
+      } else if (mode === 'red') {
+        r = lum * 1.31 - 48;
+        g = lum * (0.08 + 0.28 * hot + 0.36 * hot * hot);
+        b = lum * (0.13 + 0.16 * hot + 0.41 * hot * hot);
+      } else if (mode === 'red-prism') {
         r = lum * 1.03 + 11;
         g = lum * (0.075 + 0.32 * hot * hot);
         b = lum * (0.14 + 0.42 * hot * hot);
@@ -188,7 +202,7 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
   }
 
   function prepareSweep(base: Uint8Array) {
-    // 银箔和金箔共用光路。只在首次播放时计算每个笔画像素的光位、亮线偏移和反射强度。
+    // 各色光滑箔面共用光路。只在首次播放时计算每个笔画像素的光位、亮线偏移和反射强度。
     const surface = new Float32Array(positions.length * 3);
     for (let i = 0, j = 0; i < surface.length; i += 3, j += stride) {
       const edge = .36 * fields[j + 2] + .84 * fields[j + 3];
@@ -196,7 +210,7 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
       surface[i + 1] = .003 * sine(fields[j + 1]) - .007;
       surface[i + 2] = fields[j + 11] * Math.max(.45, Math.min(1.08, 1 + .45 * edge));
     }
-    return (mode: 'silver' | 'gold', progress: number, strength: number) => {
+    return (mode: Metal, progress: number, strength: number) => {
       for (let p = 0, i = 0; p < positions.length; p++, i += 3) {
         const d = cycle(surface[i] - progress);
         const broad = spot(d, .152) * (1 - smooth(.115, .205, Math.abs(d)));
@@ -208,16 +222,23 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
         const light = .12 * broad + .535 * sweep + .32 * pin + .22 * echo + .115 * back;
         const glint = Math.fround(Math.min(.97, surface[i + 2] * light)) * strength;
 
-        // 只提亮各色道剩余的亮度空间。金箔在窄亮线处接近白色，宽光带保留暖色。
+        // 只提亮各色道剩余的亮度空间。蓝箔的窄亮线也保留青色。
         const k = positions[p], r = base[i], g = base[i + 1], b = base[i + 2];
-        if (mode === 'gold') {
-          data[k] = r + (255 - r) * Math.min(1, glint * 1.22);
-          data[k + 1] = g + (255 - g) * (.84 + .13 * pin) * glint;
-          data[k + 2] = b + (255 - b) * (.15 + .34 * glint + .35 * pin) * glint;
-        } else {
+        if (mode === 'silver') {
           data[k] = r + (255 - r) * .98 * glint;
           data[k + 1] = g + (255 - g) * .99 * glint;
           data[k + 2] = b + (255 - b) * glint;
+        } else if (mode === 'blue') {
+          data[k] = r + (255 - r) * (.035 + .17 * pin) * glint;
+          data[k + 1] = g + (255 - g) * (.96 + .06 * pin) * glint;
+          data[k + 2] = b + (255 - b) * Math.min(1, glint * 1.15);
+        } else {
+          const primary = Math.min(1, glint * 1.22);
+          const secondary = (.15 + .34 * glint + .35 * pin) * glint;
+          const green = mode === 'gold' ? (.84 + .13 * pin) * glint : secondary;
+          data[k] = r + (255 - r) * primary;
+          data[k + 1] = g + (255 - g) * green;
+          data[k + 2] = b + (255 - b) * secondary;
         }
       }
     };
@@ -228,7 +249,7 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
   let sparkle: ReturnType<typeof preparePrismLight> | undefined;
   return function illuminate(mode: Foil, progress: number, strength = 1) {
     if (!strength) return paintBase(mode);
-    // 五种箔面共用一份笔画 RGB 缓存，换色时原位更新。每帧都从静态底色开始。
+    // 所有箔面共用一份笔画 RGB 缓存，换色时原位更新。每帧都从静态底色开始。
     base ??= new Uint8Array(positions.length * 3);
     if (mode !== cachedMode) {
       paintBase(mode);
@@ -240,7 +261,7 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
       }
       cachedMode = mode;
     }
-    if (mode === 'silver' || mode === 'gold') {
+    if (isPlain(mode)) {
       paintSweep ??= prepareSweep(base);
       return paintSweep(mode, progress, strength);
     }

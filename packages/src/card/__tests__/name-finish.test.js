@@ -26,12 +26,19 @@ const geometry = title => title.flatItemList.map(({ ruby, rt }) => ({
   reading: rt.rtNode?.getBounds('box', 'world'),
 }));
 const layer = title => title.group.children.find(child => child.tag === 'Canvas');
+const metals = ['silver', 'gold', 'blue', 'red'];
+const prismDensity = {
+  'silver-prism': 0.085, 'gold-prism': 0.15, 'blue-prism': 0.18, 'red-prism': 0.17,
+};
+const finishes = [...metals, ...Object.keys(prismDensity)];
 
 test('only an explicit foil finish selects a material, independently of rarity and name color', () => {
   for (const rarity of ['', 'sr', 'npr', 'dt-dot', 'dt-shard', 'dt-square', 'hr', 'ur', 'utr', 'cr', 'gr', 'rr', 'ser', 'esr', 'pser', 'gser']) {
     assert.equal(resolveNameFinish({ rarity }), '');
     assert.equal(resolveNameFinish({ rarity, nameFinish: '', nameColor: '#123' }), '');
-    assert.equal(resolveNameFinish({ rarity, nameFinish: 'silver-prism', nameColor: '#123' }), 'silver-prism');
+    for (const nameFinish of finishes) {
+      assert.equal(resolveNameFinish({ rarity, nameFinish, nameColor: '#123' }), nameFinish);
+    }
   }
   assert.equal(resolveNameFinish({ nameFinish: 'unknown' }), '');
 });
@@ -105,9 +112,43 @@ function foilSample(left = 40, top = 4, width = 220, height = 120) {
   return { paint, data, width, height };
 }
 
+test('red and blue foils keep their dominant stroke color with and without prism facets', async t => {
+  const card = create(t, YugiohCard, { name: '青眼白龙' });
+  await card.ready;
+  for (const nameFinish of ['blue', 'blue-prism', 'red', 'red-prism']) {
+    card.setData({ nameFinish });
+    await card.ready;
+    const foil = layer(card.nameNode);
+    assert.ok(foil, nameFinish);
+    const { context } = foil;
+    const { data } = context.getImageData(0, 0, context.canvas.width, context.canvas.height);
+    // 只统计完全不透明的母字笔画，排除深色压边和投影。
+    let r = 0, g = 0, b = 0;
+    for (let k = 0; k < data.length; k += 4) {
+      if (data[k + 3] !== 255) continue;
+      r += data[k];
+      g += data[k + 1];
+      b += data[k + 2];
+    }
+    if (nameFinish.startsWith('blue')) assert.ok(b > g && g > 0.6 * b && g > 1.5 * r, nameFinish);
+    else assert.ok(r > 1.5 * Math.max(g, b), nameFinish);
+  }
+});
+
+test('blue foil turns bright cyan at the peak of the sweep', () => {
+  // 在卡面 (520, 112) 取笔画中心，主光扫过时绿、蓝两色接近，红色仍明显较低。
+  const { paint, data, width, height } = foilSample(520 - 70 - 14, 112 - 78 - 14, 28, 28);
+  const k = (height / 2 * width + width / 2) * 4;
+  paint('blue', 0, 0);
+  const green = data[k + 1];
+  paint('blue', lightProgress(4440));
+  const [r, g, b] = data.subarray(k, k + 3);
+  assert.ok(g > green && g > 210 && b > 210 && r < 0.7 * g);
+});
+
 test('static prism fills have no dark band across the strokes', () => {
   const { paint, data, width, height } = foilSample();
-  for (const mode of ['silver-prism', 'gold-prism', 'red-prism']) {
+  for (const mode of Object.keys(prismDensity)) {
     paint(mode, 0, 0);
     // 避开压边，每 8 行汇总亮度，保留单个切面之间的明暗差异。
     const strips = new Float64Array((height - 24) / 8);
@@ -132,12 +173,12 @@ test('prism highlights brighten scattered facets, linger briefly and loop withou
       samples.push({ k: (y * width + x) * 4, strip: Math.floor(y * 4 / height), lit: false });
     }
   }
-  for (const [mode, density] of [['silver-prism', 0.085], ['gold-prism', 0.15], ['red-prism', 0.17]]) {
+  for (const [mode, density] of Object.entries(prismDensity)) {
     paint(mode, 0, 0);
     const still = data.slice();
     paint(mode, 0);
     const front = data.slice();
-    let litSamples = 0, flashes = 0;
+    let litSamples = 0, flashes = 0, paleHighlights = 0;
     const frames = cycleMs / 50;
     for (let frame = 0; frame <= frames; frame++) {
       paint(mode, frame / frames);
@@ -151,6 +192,7 @@ test('prism highlights brighten scattered facets, linger briefly and loop withou
         // 以第 0 帧为初始状态，最后一帧计入跨周期的闪光。
         if (frame && lit) {
           litSamples++;
+          if (data[k] > 190 && data[k + 1] > 230 && data[k + 2] > 230) paleHighlights++;
           if (!sample.lit) flashes++;
         }
         sample.lit = lit;
@@ -160,6 +202,11 @@ test('prism highlights brighten scattered facets, linger briefly and loop withou
     const fraction = litSamples / (frames * samples.length);
     const duration = litSamples / flashes * (cycleMs / frames);
     assert.ok(Math.abs(fraction - density) < 0.025, `${mode} lit fraction: ${fraction}`);
+    if (mode === 'blue-prism') {
+      // 只有少数受光切面的中心接近白色，大部分闪点仍保留青蓝色。
+      const ratio = paleHighlights / litSamples;
+      assert.ok(ratio > 0.05 && ratio < 0.25, `blue prism highlight ratio: ${ratio}`);
+    }
     assert.ok(duration > 425 && duration < 530, `${mode} average flash: ${duration} ms`);
     assert.deepEqual(data, front);
     paint(mode, 0, 0.5);
@@ -171,7 +218,10 @@ test('prism highlights brighten scattered facets, linger briefly and loop withou
 
 test('switching finishes and seeking within a loop never accumulates highlights or changes the pattern', () => {
   const { paint, data } = foilSample();
-  for (const mode of ['red-prism', 'gold', 'red-prism', 'silver-prism', 'gold-prism', 'silver', 'gold', 'silver', 'silver-prism']) {
+  for (const mode of [
+    'red-prism', 'gold', 'red-prism', 'red', 'blue', 'blue-prism', 'blue',
+    'silver-prism', 'gold-prism', 'silver', 'gold', 'silver', 'silver-prism',
+  ]) {
     const fresh = foilSample();
     paint(mode, 0.37);
     fresh.paint(mode, 0.37);
@@ -181,10 +231,10 @@ test('switching finishes and seeking within a loop never accumulates highlights 
   }
 });
 
-test('silver and gold sweeps only add light to the static finish and leave the outline and shadow intact', () => {
+test('metal sweeps only add light to the static finish and leave the outline and shadow intact', () => {
   // 将笔画放在循环起点的主光下，区分静态正面光和进度为零的全强度高光。
   const { paint, data } = foilSample(705, 18, 56, 60);
-  for (const mode of ['silver', 'gold']) {
+  for (const mode of metals) {
     paint(mode, 0, 0);
     const still = data.slice();
     paint(mode, 0);
@@ -208,7 +258,7 @@ test('silver and gold sweeps only add light to the static finish and leave the o
   }
 });
 
-test('silver and gold highlights cross the title from upper left to lower right through the loop boundary', () => {
+test('metal highlights cross the title from upper left to lower right through the loop boundary', () => {
   // 在不同卡面位置放同样的笔画，取中心 6 × 6 像素的峰值时刻，避开压边。
   const peakTime = (mode, x, y) => {
     const { paint, data, width } = foilSample(x - 70 - 14, y - 78 - 14, 28, 28);
@@ -229,7 +279,7 @@ test('silver and gold highlights cross the title from upper left to lower right 
     }
     return peak;
   };
-  for (const mode of ['silver', 'gold']) {
+  for (const mode of metals) {
     // 主光扫到右端时已跨入下一轮。下移 82 个设计单位约晚 65 毫秒受光。
     const times = [150, 520, 800, 1120].map(x => peakTime(mode, x, 112));
     for (const [i, expected] of [3740, 4440, 4960, 560].entries()) {
@@ -283,7 +333,7 @@ test('all finishes share the positioned Japanese base glyphs and preserve readin
   const original = await rgba(ink);
   const versions = [ink];
   let surface;
-  for (const nameFinish of ['silver', 'gold', 'silver-prism', 'gold-prism', 'red-prism']) {
+  for (const nameFinish of finishes) {
     card.setData({ nameFinish, animateLight: true });
     await card.ready;
     surface ??= layer(title);

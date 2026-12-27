@@ -55,7 +55,7 @@
 
 [常规搭配表](../docs/reference/index.md#rarity-pairings)只在用户操作罕贵度下拉框时应用。手动改卡名、编辑 JSON、载入示例和调用库的 `setData` 都不会重新套用推荐值。卡面和卡名同一次更新，不改变 `nameColor` 或流光开关。
 
-现代 OCG 的斜钻（`esr`）与银碎、镜碎共用 `silver-prism` 卡名材质。手动改成其他卡名材质时，罕贵度选择器仍显示斜钻。
+卡名菜单依次列出普通印色、银金蓝红四种光滑箔面和同色碎光。[三语标签](../src/components/card-playground-labels.js)的选项顺序与库中的 [foilFinishes](../packages/src/card/foil.ts) 一致。现代 OCG 的斜钻（`esr`）与银碎、镜碎共用 `silver-prism` 卡名材质。手动改成蓝箔、红箔或蓝色碎光时，罕贵度选择器仍显示斜钻。
 
 OCG 菜单的 `n` 和 `r` 是快捷选项。两者都写入 `rarity: ''`，分别搭配普通印色和银箔。空卡面配其他字面时不显示快捷选项。选择任一 DT 闪膜或在三种图案之间切换时，统一写入 `nameFinish: ''`，保留卡名文字和 `nameColor`。选定闪膜后可手动设置卡名材质。
 

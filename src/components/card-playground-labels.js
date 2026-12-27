@@ -25,8 +25,8 @@ export const cardPlaygroundLabels = {
     },
     finish: '卡名材质',
     finishes: {
-      '': '普通印色', silver: '银箔', gold: '金箔',
-      'silver-prism': '银色碎光', 'gold-prism': '金色碎光', 'red-prism': '红色碎光',
+      '': '普通印色', silver: '银箔', gold: '金箔', blue: '蓝箔', red: '红箔',
+      'silver-prism': '银色碎光', 'gold-prism': '金色碎光', 'blue-prism': '蓝色碎光', 'red-prism': '红色碎光',
     },
     animate: '流光动画（实验）',
     fit: '适应窗口',
@@ -81,8 +81,8 @@ export const cardPlaygroundLabels = {
     },
     finish: 'Name finish',
     finishes: {
-      '': 'Plain ink', silver: 'Silver foil', gold: 'Gold foil',
-      'silver-prism': 'Silver prism', 'gold-prism': 'Gold prism', 'red-prism': 'Red prism',
+      '': 'Plain ink', silver: 'Silver foil', gold: 'Gold foil', blue: 'Blue foil', red: 'Red foil',
+      'silver-prism': 'Silver prism', 'gold-prism': 'Gold prism', 'blue-prism': 'Blue prism', 'red-prism': 'Red prism',
     },
     animate: 'Animate light (experimental)',
     fit: 'Fit to window',
@@ -137,8 +137,8 @@ export const cardPlaygroundLabels = {
     },
     finish: 'カード名の加工',
     finishes: {
-      '': '通常印刷', silver: '銀箔', gold: '金箔',
-      'silver-prism': '銀色プリズム', 'gold-prism': '金色プリズム', 'red-prism': '赤色プリズム',
+      '': '通常印刷', silver: '銀箔', gold: '金箔', blue: '青箔', red: '赤箔',
+      'silver-prism': '銀色プリズム', 'gold-prism': '金色プリズム', 'blue-prism': '青色プリズム', 'red-prism': '赤色プリズム',
     },
     animate: '光を動かす（実験）',
     fit: 'ウィンドウに合わせる',
