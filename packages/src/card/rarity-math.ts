@@ -33,7 +33,7 @@ export function lightLane(u: number, v: number) {
   return spanX * u + spanY * v + .061;
 }
 
-// 纸面和 DT 方块图案的画布渐变使用设计单位。还原宽高比后，光轴向右下约 23°。
+// 纸面和方块图案的画布渐变使用设计单位。还原宽高比后，光轴向右下约 23°。
 export function lightAxis(width: number, height: number) {
   const dx = spanX / width, dy = spanY / height;
   const rate = Math.hypot(dx, dy);

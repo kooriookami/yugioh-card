@@ -56,7 +56,7 @@ export interface YugiohCardData extends NameFinishData {
   copyrightLanguage: '' | 'sc' | 'jp' | 'en';
   cornerMark: '' | 'laser1' | 'laser2' | 'laser3' | 'laser4';
   rarity: OcgRarity;
-  /** 全卡闪膜，空字符串关闭。省略时兼容 rarity 的 npr 和三种 DT。 */
+  /** 全卡闪膜图案，省略或设为空字符串时关闭。 */
   parallel?: Parallel;
   /** 效果栏钢印，空字符串关闭。独立于罕贵度、闪膜和卡名材质。 */
   stamp: Stamp;
@@ -131,6 +131,7 @@ export class YugiohCard extends Card<YugiohCardData> {
     copyrightLanguage: '',
     cornerMark: '',
     rarity: '',
+    parallel: '',
     stamp: '',
     roundCorners: true,
     renderScale: 1,

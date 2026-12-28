@@ -9,17 +9,14 @@ import { shards } from './rarity-shards.ts';
 /** 镭射膜的固定切面与入射光。距离以卡面设计坐标表示，时间以一次单向循环表示。 */
 export const ocgRarities = ['sr', 'ur', 'utr', 'cr', 'ser', 'esr', 'pser', 'gr', 'gser', 'hr'] as const;
 export const rushRarities = ['sr', 'rr', 'pser'] as const;
-const dtFilms = ['dt-dot', 'dt-shard', 'dt-square'] as const;
-export const parallelFilms = ['pr', ...dtFilms] as const;
+export const parallelFilms = ['cross', 'dot', 'shard', 'square'] as const;
 export type Parallel = '' | typeof parallelFilms[number];
-export type OcgRarity = '' | typeof ocgRarities[number] | 'npr' | typeof dtFilms[number];
+export type OcgRarity = '' | typeof ocgRarities[number];
 export type Rarity = typeof ocgRarities[number] | typeof rushRarities[number] | typeof parallelFilms[number];
 
-/** 仅在省略独立闪膜时读取旧版全卡罕贵度，空字符串可明确关闭。 */
-export function resolveParallel({ parallel, rarity }: { parallel?: Parallel; rarity?: string }): Parallel {
-  if (parallel !== undefined) return parallelFilms.find(value => value === parallel) ?? '';
-  if (rarity === 'npr') return 'pr';
-  return dtFilms.find(value => value === rarity) ?? '';
+/** 只从 parallel 读取全卡闪膜图案，空值或无效值不覆膜。 */
+export function resolveParallel({ parallel }: { parallel?: Parallel }): Parallel {
+  return parallelFilms.find(value => value === parallel) ?? '';
 }
 
 const tau = 2 * Math.PI;
@@ -28,7 +25,7 @@ function spectrum(t: number) {
   return .035 + .965 * c * c;
 }
 
-// DT 圆点图案的中心、肩部和外缘分别取样。
+// 圆点图案的中心、肩部和外缘分别取样。
 const facet = [0, .36, .76, 1];
 
 // SR 的切面与十字膜的竖槽间距不同。高 24 位存 SR 表项，低 8 位存独立的可见度。
@@ -55,17 +52,17 @@ export function makeRainbowBase(width: number, height: number, strength: number)
   };
 }
 
-export function makeFilm(mode: Exclude<Rarity, 'dt-square' | 'utr' | 'cr'>, width: number, height: number,
+export function makeFilm(mode: Exclude<Rarity, 'square' | 'utr' | 'cr'>, width: number, height: number,
   { pendulum = false, map }: { pendulum?: boolean; map?: Uint32Array } = {}): Film {
   const material = materialFor(mode);
   if (material?.film === 'cross') return parallel(width, height, material, pendulum);
   const frame = material?.frame ? polishedFrame(width, height, material.frame) : null;
   if (material?.film === 'diagonal' && frame) return diagonal(width, height, frame);
   if (material?.film === 'hologram' && frame) return hologram(width, height, frame);
-  if (mode === 'dt-shard') return shards(width, height, map);
+  if (mode === 'shard') return shards(width, height, map);
 
-  // 这里只处理平滑反光、超速浮雕与 DT 圆点。碎闪统一由 parallel 计算。
-  const dots = mode === 'dt-dot';
+  // 这里只处理平滑反光、超速浮雕与圆点。碎闪统一由 parallel 计算。
+  const dots = mode === 'dot';
   const relief = material?.artworkRelief;
   const pitchX = dots ? 20.7 : 8, pitchY = dots ? 22.2 : 8;
   const cols = Math.ceil((width + 4) / pitchX) + 2;

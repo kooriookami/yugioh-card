@@ -35,7 +35,7 @@ function filmExposure(pixels: Uint8ClampedArray, k: number, l = lightness(pixels
 
 // 区分卡面底纸、文字栏与图框，金属框在合成时单独取样。
 function paperOpacity(mode: Rarity, rush: boolean) {
-  if (rush || mode === 'dt-dot') return { body: .73, text: .31 };
+  if (rush || mode === 'dot') return { body: .73, text: .31 };
   switch (mode) {
     case 'esr':
     case 'gser':
@@ -45,9 +45,14 @@ function paperOpacity(mode: Rarity, rush: boolean) {
   }
 }
 
+// 圆点、碎片和方块对图标和箭头使用固定透光率，十字膜直接采样整张底图。
+function usesFixedSymbolOpacity(mode: Rarity) {
+  return mode === 'dot' || mode === 'shard' || mode === 'square';
+}
+
 // 整卡透明膜从普通墨字上方经过。含有不透明底色的局部工艺均由原排版节点覆盖。
 function coversCard(mode: Rarity) {
-  return materialFor(mode)?.scope === 'whole' || mode.startsWith('dt-');
+  return materialFor(mode)?.scope === 'whole' || usesFixedSymbolOpacity(mode);
 }
 
 function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
@@ -60,16 +65,16 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
   const wholeCard = material?.scope === 'whole';
   const hr = material?.film === 'hologram';
   const diagonal = material?.film === 'diagonal';
-  const dt = mode.startsWith('dt-');
-  const dtSymbolOpacity = .83;
+  const fixedSymbols = usesFixedSymbolOpacity(mode);
+  const symbolOpacity = .83;
   const metal = !!material?.frame;
   const edgeWidth = 48;
   const body = material?.scope === 'body';
-  const full = body || dt;
+  const full = body || fixedSymbols;
   const opacity = paperOpacity(mode, rush);
-  const map = new Uint32Array(mode === 'dt-square' ? 0 : w * h);
+  const map = new Uint32Array(mode === 'square' ? 0 : w * h);
   const reliefMode = mode === 'utr' || mode === 'cr';
-  const film = mode === 'dt-square' || reliefMode ? null : makeFilm(mode, w, h, { pendulum, map });
+  const film = mode === 'square' || reliefMode ? null : makeFilm(mode, w, h, { pendulum, map });
   let light: LightTable | null = film;
   const base = material?.rainbowBase ? makeRainbowBase(w, h, material.rainbowBase) : null;
   const coverage = new Uint8ClampedArray(w * h);
@@ -85,7 +90,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
     const empty = !hasArtwork && (rainbow || reliefMode);
     // ESR 在底框与插画上连续铺膜，不读取原画或计算插画开口。
     const mask = wholeCard || empty || diagonal ? null : artworkOpening(card, scratch, openingBottom);
-    const symbols = wholeCard ? null : sampleSymbols(card, scratch, coverage, dt);
+    const symbols = wholeCard ? null : sampleSymbols(card, scratch, coverage, fixedSymbols);
     // 内框先占用尚未写入的切面索引。取完颜色后原位替换为光照索引。
     const frame = (metal || reliefMode) && !rush ? new Uint8ClampedArray(map.buffer) : null;
     if (frame && !rush) sampleFrame(scratch, card.artworkMaskNode!, card.cardFrameNode!, pendulum, !hr, frame);
@@ -123,7 +128,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
         const occluded = coverage[p];
         coverage[p] = 0;
         const arrow = rush ? 0 : occluded;
-        if (arrow === 255 && !dt) {
+        if (arrow === 255 && !fixedSymbols) {
           map[p] = 0;
           continue;
         }
@@ -190,7 +195,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
           }
         }
         const paper = text ? opacity.text : edge || artRim ? 1 : opacity.body;
-        const iconOpen = !icon ? 0 : dt ? dtSymbolOpacity : artworkRelief ? 1 : filmExposure(symbols!.pixels, symbolIndex);
+        const iconOpen = !icon ? 0 : fixedSymbols ? symbolOpacity : artworkRelief ? 1 : filmExposure(symbols!.pixels, symbolIndex);
         const exposed = rush ? 255 - occluded * (1 - icon) : 255 * (1 - arrow / 255);
         if (rainbow || base) {
           // 两种用法共用 SR 遮罩。空卡图、透明像素和文字纸下的原画都不反射彩虹膜。
@@ -199,12 +204,12 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
           else open = visible;
         }
         const weight = (full ? paper * (1 - artAlpha - icon) : 0) + (icon * iconOpen + artAlpha * open);
-        // DT 整卡纹理在箭头表面保持一致，不随下方的金属边或插画开口变色。
-        coverage[p] = (tone?.[p] ? artAlpha * artworkAlpha : weight) * exposed + (dt ? arrow * dtSymbolOpacity : 0);
-        if (film && mode !== 'dt-shard') map[p] = film.index(x + .5, y + .5, false, slope);
+        // 整卡纹理在箭头表面保持一致，不随下方的金属边或插画开口变色。
+        coverage[p] = (tone?.[p] ? artAlpha * artworkAlpha : weight) * exposed + (fixedSymbols ? arrow * symbolOpacity : 0);
+        if (film && mode !== 'shard') map[p] = film.index(x + .5, y + .5, false, slope);
       }
     }
-    if (mode === 'dt-square') return { ...prepareSquares(canvas, w, h, coverage), coverage: undefined };
+    if (mode === 'square') return { ...prepareSquares(canvas, w, h, coverage), coverage: undefined };
     if (symbols?.marks.length) {
       const { pixels: ink, marks, width } = symbols;
       // 异形标记可能落在金属框或文字开口上，直接取所在坐标的卡图膜色。
@@ -334,7 +339,7 @@ function updatePlate(card: Face, previous: Plate | undefined, mode: Rarity | und
   if (ocg && card.linkArrowsNode?.visible) {
     for (const arrow of card.linkArrowsNode.children) keys.push((arrow as IImage).url);
   }
-  if (ocg && !mode.startsWith('dt-') && card.spellTrapIconNode?.visible) {
+  if (ocg && !usesFixedSymbolOpacity(mode) && card.spellTrapIconNode?.visible) {
     const icon = card.spellTrapIconNode;
     keys.push(icon.url, icon.x, icon.y);
   }

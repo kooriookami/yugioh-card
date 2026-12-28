@@ -30,7 +30,7 @@ const materials: Partial<Record<Rarity, Material>> = {
   pser: { ...ser, frame: 'silver', effect: 'gold', scope: 'body' },
   gser: { ...ser, frame: 'gold', scope: 'body' },
   hr: { frame: 'silver', effect: null, film: 'hologram', scope: 'body' },
-  pr: { frame: null, film: 'cross', scope: 'whole' },
+  cross: { frame: null, film: 'cross', scope: 'whole' },
 };
 
 export function materialFor(mode: Rarity) {

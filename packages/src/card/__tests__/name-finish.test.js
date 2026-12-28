@@ -5,6 +5,7 @@ import skia from 'skia-canvas';
 import { resolveNameFinish, RushDuelCard, YugiohCard, YugiohSeries2Card } from '../../../index.ts';
 import { prepareFoil } from '../foil.ts';
 import { lightFrame, lightProgress } from '../light.ts';
+import { ocgRarities, parallelFilms, rushRarities } from '../rarity-light.ts';
 
 const resourcePath = path.resolve('src/assets/yugioh-card');
 const create = (t, Card, data) => {
@@ -33,11 +34,13 @@ const prismDensity = {
 const finishes = [...metals, ...Object.keys(prismDensity)];
 
 test('only an explicit foil finish selects a material, independently of rarity and name color', () => {
-  for (const rarity of ['', 'sr', 'npr', 'dt-dot', 'dt-shard', 'dt-square', 'hr', 'ur', 'utr', 'cr', 'gr', 'rr', 'ser', 'esr', 'pser', 'gser']) {
-    assert.equal(resolveNameFinish({ rarity }), '');
-    assert.equal(resolveNameFinish({ rarity, nameFinish: '', nameColor: '#123' }), '');
+  const bases = new Set(['', ...ocgRarities, ...rushRarities]);
+  const surfaces = [...Array.from(bases, rarity => ({ rarity })), ...parallelFilms.map(parallel => ({ parallel }))];
+  for (const surface of surfaces) {
+    assert.equal(resolveNameFinish(surface), '');
+    assert.equal(resolveNameFinish({ ...surface, nameFinish: '', nameColor: '#123' }), '');
     for (const nameFinish of finishes) {
-      assert.equal(resolveNameFinish({ rarity, nameFinish, nameColor: '#123' }), nameFinish);
+      assert.equal(resolveNameFinish({ ...surface, nameFinish, nameColor: '#123' }), nameFinish);
     }
   }
   assert.equal(resolveNameFinish({ nameFinish: 'unknown' }), '');

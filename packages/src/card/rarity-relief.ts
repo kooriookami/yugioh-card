@@ -102,7 +102,7 @@ function symbolCenters(card: YugiohCard) {
   return { xs, attrX: attr.x! + attr.width! / 2, attrY: attr.y! + attr.height! / 2, starY };
 }
 
-// 主索引临时保存 DT 的几何切面，随后原位写入两组 16 位反射索引。tone 和 detail.a 分别保存两组强度。
+// 主索引临时保存 碎片的几何切面，随后原位写入两组 16 位反射索引。tone 和 detail.a 分别保存两组强度。
 export function prepareRelief(card: YugiohCard, mode: 'utr' | 'cr', image: Artwork | undefined,
   map: Uint32Array, coverage: Uint8ClampedArray, tone: Uint8ClampedArray, detail: Uint8ClampedArray) {
   const { cardWidth: w, cardHeight: h, artworkNode: art } = card;

@@ -61,4 +61,4 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 
 Playground 选择罕贵度时会自动套用[超速决斗的卡名材质搭配](../index.md#rush-pairings)。可再用 `nameFinish` 单独调整卡名。
 
-`pser` 与[游戏王的平爆](./yugioh.md#parallel)共用十字闪膜，外沿覆银。可见卡图、属性球和等级标在十字膜下叠加一层彩虹膜，强度为 `sr` 的 55%。正文区域的闪膜反光较弱，攻守和极限攻击力文字不覆闪膜。
+`pser` 与[游戏王的十字图案](./yugioh.md#parallel)共用同一套纹理，外沿覆银。可见卡图、属性球和等级标在十字膜下叠加一层彩虹膜，强度为 `sr` 的 55%。正文区域的闪膜反光较弱，攻守和极限攻击力文字不覆闪膜。

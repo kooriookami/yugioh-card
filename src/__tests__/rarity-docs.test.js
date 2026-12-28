@@ -40,7 +40,7 @@ test('the published pairing tables match the Playground labels, order and data i
         for (const { value } of stampOptions) assert.ok(card.includes(`<code>'${value}'</code>`));
       }
     }
-    assert.deepEqual(tableRows(html, 'dt-pairings'), parallelPairings.map(({ base, film, data }) => [
+    assert.deepEqual(tableRows(html, 'parallel-pairings'), parallelPairings.map(({ base, film, data }) => [
       `${optionLabel(base, lang)} + ${optionLabel(film, lang)}`, field(data.rarity), data.parallel, field(data.nameFinish),
     ]));
   }

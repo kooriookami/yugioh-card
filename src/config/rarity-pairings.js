@@ -45,10 +45,10 @@ export const stampOptions = [
 // 闪膜可以叠加在任意 OCG 卡面上。examples 只指定搭配表展示的示例。
 export const parallelOptions = [
   { value: '', names: names('无闪膜', 'No overlay', 'パラレルなし') },
-  { value: 'pr', code: 'PR', names: names('十字', 'Parallel', 'パラレル'), examples: ['n', 'sr', 'ur', 'ser', 'pser'] },
-  { value: 'dt-dot', code: 'DT', names: names('圆点', 'Dots', 'ドット'), examples: ['n', 'ur'] },
-  { value: 'dt-shard', code: 'DT', names: names('碎片', 'Shards', '破片'), examples: ['r', 'ser'] },
-  { value: 'dt-square', code: 'DT', names: names('方块', 'Squares', 'スクエア'), examples: ['sr'] },
+  { value: 'cross', names: names('十字', 'Cross', 'クロス'), examples: ['n', 'sr', 'ur', 'ser', 'pser'] },
+  { value: 'dot', names: names('圆点', 'Dots', 'ドット'), examples: ['n', 'ur'] },
+  { value: 'shard', names: names('碎片', 'Shards', '破片'), examples: ['r', 'ser'] },
+  { value: 'square', names: names('方块', 'Squares', 'スクエア'), examples: ['sr'] },
 ];
 
 export const parallelPairings = rarityPairings.yugioh.flatMap(base => parallelOptions

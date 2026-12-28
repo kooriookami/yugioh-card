@@ -81,7 +81,7 @@ interface Patch extends Box {
 }
 
 // 把分散的素材紧排在同一块临时画布上，一次回读。坐标仍以卡面为原点，光位不跟随裁切移动。
-export function sampleSymbols(card: Face, canvas: Canvas, coverage: Uint8ClampedArray, dt: boolean) {
+export function sampleSymbols(card: Face, canvas: Canvas, coverage: Uint8ClampedArray, fixedSymbols: boolean) {
   const patches: Patch[] = [], icons: Patch[] = [], covers: Patch[] = [], marks: Mark[] = [];
   let width = 0, height = 0;
   function add(nodes: Nodes, role: Patch['role'], box = bounds(nodes)) {
@@ -101,12 +101,12 @@ export function sampleSymbols(card: Face, canvas: Canvas, coverage: Uint8Clamped
     }
     if (card.linkArrowsNode?.visible) {
       for (const node of card.linkArrowsNode.children) {
-        const active = !dt && (node as IImage).url?.endsWith('-on.svg');
+        const active = !fixedSymbols && (node as IImage).url?.endsWith('-on.svg');
         add([node], active ? 'arrow' : 'cover');
       }
-    } else if (!dt && card.spellTrapIconNode?.visible) {
+    } else if (!fixedSymbols && card.spellTrapIconNode?.visible) {
       add([card.spellTrapIconNode], 'icon');
-    } else if (!dt && card.data.cardLayout === 'pendulum') {
+    } else if (!fixedSymbols && card.data.cardLayout === 'pendulum') {
       // 菱形嵌在半透明纸面内，需要上下各留一行以估计纸面渐变。
       for (const x of pendulumCenters) {
         add([card.artworkMaskNode], 'scale', { x: x - 45, y: 1320, width: 90, height: 70 });

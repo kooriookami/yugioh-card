@@ -43,10 +43,10 @@
 | 操作 | [YugiohCard.vue](../src/components/YugiohCard.vue) 中的处理 | 设计原因 |
 | --- | --- | --- |
 | 选择或重置示例 | `changeCard` 取消旧导出状态、销毁旧画布、重建卡片和编辑器状态 | 不让上一张卡的可选字段残留 |
-| 修改 JSON | `updateJson` 要求顶层是对象，排除 `null` 和数组，再调用 `setData` | 语法错误保留上一次预览。合法对象按补丁合并。现代 OCG 根据当前输入重新解析闪膜和钢印。省略 `parallel` 且没有旧闪膜值时清除闪膜，省略 `stamp` 时清除钢印 |
+| 修改 JSON | `updateJson` 要求顶层是对象，排除 `null` 和数组，再调用 `setData` | 语法错误保留上一次预览。合法对象按补丁合并。现代 OCG 根据当前输入重新解析闪膜和钢印。省略 `parallel` 时清除闪膜，省略 `stamp` 时清除钢印 |
 | 选择场地中心卡语言、底纹和背标 | `centerPickers` 从 [fieldCenterBackgrounds](../packages/src/field-center-card/index.ts) 生成外圈和中心选项。`patchData` 将选项写回 JSON，`fieldCenter` 按当前实例的数据刷新 | 正面显示语言，背面显示中心底纹和普通、20 周年标志。切回正面时保留语言和卡图。两面共用外圈选项 |
 | 选择罕贵度 | [rarityChoices](../src/components/card-playground-rarity.js) 按卡种读取 `rarityPairings`。`rarityPatch` 复制选中项的 `data`，按上一次选择处理钢印。`applyControl` 重置现代 OCG 的 `parallel`，`patchData` 一次写入 JSON 并调用 `updateJson` | 仅现代 OCG 与超速决斗显示该选择器。清除罕贵度时恢复空卡面和普通印色，现代 OCG 同时清空闪膜 |
-| 选择全卡闪膜 | 现代 OCG 的 `finishPickers` 为 `parallel` 提供无膜、PR 和三种 DT，`resolveParallel` 回显实际选择 | 选择、切换或清空闪膜均保留基础罕贵度和卡名材质 |
+| 选择全卡闪膜 | 现代 OCG 的 `finishPickers` 为 `parallel` 提供无闪膜、十字、圆点、碎片和方块，`resolveParallel` 回显实际选择 | 选择、切换或清空闪膜均保留基础罕贵度、卡名材质、钢印和流光开关 |
 | 选择钢印 | 仅现代 OCG 的 `finishPickers` 显示钢印选项。`stampOptions` 在无钢印选项后按搭配顺序列出钢印，`patchData` 只写入 `stamp` | 切换或清除钢印时保留基础罕贵度、全卡闪膜、卡名材质和流光开关。罕贵度菜单根据当前搭配更新显示 |
 | 选择卡名材质或开关流光动画 | 单独更新 `nameFinish` 或 `animateLight`，用 `resolveNameFinish` 和 `selectedRarity` 回显实际字面与卡面 | 现代 OCG、超速决斗和第 2 期均可开启流光。平卡也能预览[纸面反光](name-finish.md#卡面反光)。JSON 无效时禁用控件 |
 | 适应窗口、100%、展开预览 | `ResizeObserver`、`previewScale` 和预览中心定位 | 只改变查看方式，不改 JSON 中的 `renderScale` |
@@ -55,11 +55,13 @@
 
 ### 罕贵度与卡名的搭配
 
-只有操作罕贵度下拉框时，Playground 才会按[搭配表](../docs/reference/index.md#rarity-pairings)应用推荐的卡名材质。现代 OCG 切换或清空罕贵度时同时写入 `parallel: ''`，保留 `nameColor` 和流光开关。需要叠加 PR 或 DT 时先选罕贵度，再选全卡闪膜。手动改卡名、选择闪膜或钢印、编辑 JSON、载入示例和调用库的 `setData` 都不会重新套用推荐值。
+只有操作罕贵度下拉框时，Playground 才会按[搭配表](../docs/reference/index.md#rarity-pairings)应用推荐的卡名材质。现代 OCG 切换或清空罕贵度时同时写入 `parallel: ''`，保留 `nameColor` 和流光开关。需要叠加闪膜时，先选罕贵度，再选全卡闪膜。手动改卡名、选择闪膜或钢印、编辑 JSON、载入示例和调用库的 `setData` 都不会重新套用推荐值。
 
 [搭配配置](../src/config/rarity-pairings.js)按罕贵度由低到高排列，特殊工艺的相对顺序只用于展示。`value` 是菜单选项，`data` 是选择时写入的卡片字段。OCG 与超速决斗共用面闪和镜碎的搭配。库中的 [ocgRarities、rushRarities 和 parallelFilms](../packages/src/card/rarity-light.ts) 决定支持的枚举，菜单顺序由配置决定。
 
-[OCG 表末的三种纪念搭配](../docs/reference/index.md#ocg-pairings)共用镜碎卡面，按搭配写入 `nameFinish` 和 `stamp`。钢印菜单直接显示这些搭配的钢印值，只有无钢印选项需要翻译。PR 与三种 DT 在 `parallelOptions` 中独立配置，`examples` 仅选择文档示例。`parallelPairings` 按基础罕贵度顺序组合示例，复用各项的 `data` 并添加 `parallel`。
+[OCG 表末的三种纪念搭配](../docs/reference/index.md#ocg-pairings)共用镜碎卡面，按搭配写入 `nameFinish` 和 `stamp`。钢印菜单直接显示这些搭配的钢印值，只有无钢印选项需要翻译。
+
+`parallelOptions` 按图案配置全卡闪膜，菜单和[闪膜搭配表](../docs/reference/index.md#parallel-pairings)只显示图案名。`examples` 仅选择文档示例。`parallelPairings` 按基础罕贵度顺序组合示例，复用各项的 `data` 并添加 `parallel`。
 
 [VitePress 的 Markdown 规则](../docs/.vitepress/rarity-markdown.js)在解析表格前把 `rarity-rows` 标记展开为搭配行，把 `rarity-options` 标记展开为参数列表。搭配表和菜单共用 `optionLabel`，参数页只列枚举值与简称。生成的表格直接进入静态 HTML 和本地搜索索引。
 
@@ -69,7 +71,7 @@
 
 OCG 菜单的 `n` 和 `r` 是快捷选项。两者都写入 `rarity: ''`，分别搭配普通印色和银箔。空卡面配其他字面时不显示快捷选项。
 
-[surfaceData](../src/components/card-playground-rarity.js) 在预览前解析全卡闪膜。遇到 `rarity` 为 `npr` 或三种 DT 时，回显空基础卡面和对应的 `parallel`，显式指定的 `parallel` 优先。编辑器保留原始输入，操作罕贵度或闪膜选择器时才由 `applyControl` 把组合写回独立字段。单独修改钢印、卡名和流光开关不会改写旧值。
+[全卡闪膜](name-finish.md#全卡闪膜)只读取 `parallel`。编辑器加载整份 JSON 时，缺省、空字符串或无效值都显示「无闪膜」。单独修改钢印、卡名或流光开关时，`applyControl` 保留闪膜设置。
 
 ## 修改时要一起核对什么
 

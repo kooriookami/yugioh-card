@@ -8,24 +8,16 @@ export function rarityChoices(type) {
   return rarityPairings[type] ?? [];
 }
 
-function splitParallel(data) {
-  if (resolveParallel({ rarity: data.rarity })) {
-    return { ...data, rarity: '', parallel: resolveParallel(data) };
-  }
-  return data.parallel === undefined ? { ...data, parallel: '' } : data;
-}
-
 // 编辑器接收整份 JSON。省略闪膜或钢印时清除上一次预览的对应效果。
 export function surfaceData(type, data) {
   if (type !== 'yugioh') return data;
-  return { ...splitParallel(data), stamp: data.stamp ?? '' };
+  return { ...data, parallel: resolveParallel(data), stamp: data.stamp ?? '' };
 }
 
 export function applyControl(type, data, patch) {
   // 先选罕贵度，再叠加全卡闪膜。直接编辑 JSON 时不经过这里。
   if (type === 'yugioh' && 'rarity' in patch) return { ...data, parallel: '', ...patch };
-  const base = type === 'yugioh' && 'parallel' in patch ? splitParallel(data) : data;
-  return { ...base, ...patch };
+  return { ...data, ...patch };
 }
 
 export function selectedRarity(type, rarity = '', nameFinish = '', stamp) {

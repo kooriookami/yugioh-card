@@ -47,6 +47,7 @@ import 'element-plus/es/components/button/style/css';
 import { createApp, h, ref } from 'vue';
 import { FieldCenterCard, RushDuelCard, YugiohCard } from '/packages/index.ts';
 import { setRarity } from '/packages/src/card/rarity.ts';
+import { ocgRarities, parallelFilms } from '/packages/src/card/rarity-light.ts';
 import { front, lightLane } from '/packages/src/card/rarity-math.ts';
 import { CompressText } from '/packages/src/compress-text/compress-text.ts';
 import { Leafer } from 'leafer-unified';
@@ -244,14 +245,17 @@ async function start() {
       probe.drawImage(layer.canvas.view, 406, 652, 120, 50, 120, 100, 120, 50);
       return probe.getImageData(0, 0, 240, 150).data;
     };
-    for (const rarity of ['gser', 'pser', 'esr', 'ser', 'sr', 'ur', 'utr', 'cr', 'gr', 'npr', 'dt-dot', 'dt-shard', 'dt-square', 'hr']) {
-      b.setData({ rarity });
+    for (const { rarity, parallel } of [
+      ...ocgRarities.map(rarity => ({ rarity, parallel: '' })),
+      ...parallelFilms.map(parallel => ({ rarity: '', parallel })),
+    ]) {
+      b.setData({ rarity, parallel });
       await b.ready;
       const film = setRarity(b);
       film.paint(.04, 0);
       const reference = composite();
       film.paint(.04, 1);
-      check(composite().every((v, i) => Math.abs(v - reference[i]) <= 3), `${rarity} 同一光位的静态和播放颜色一致`);
+      check(composite().every((v, i) => Math.abs(v - reference[i]) <= 3), `${rarity || parallel} 同一光位的静态和播放颜色一致`);
       if (['sr', 'ur', 'gr'].includes(rarity)) {
         check(!alphaAt(445, 128) && !alphaAt(360, 288) && !alphaAt(740, 1790)
           && alphaAt(559, 291) > 0 && alphaAt(640, 690) > 0 && alphaAt(24, 400) === (rarity === 'gr' ? 255 : 0),
@@ -268,9 +272,9 @@ async function start() {
           '斜钻动画保留银边，插画覆膜，效果框和正文留空');
       }
       film.paint(.54, 1);
-      check(different(reference, composite()) && alphaAt(0, 0) === 0, `${rarity} 光位改变像素并保留圆角`);
+      check(different(reference, composite()) && alphaAt(0, 0) === 0, `${rarity || parallel} 光位改变像素并保留圆角`);
     }
-    b.setData({ monsterFrame: 'link', linkArrows: [1, 7, 8], rarity: 'hr' });
+    b.setData({ monsterFrame: 'link', linkArrows: [1, 7, 8], rarity: 'hr', parallel: '' });
     await b.ready;
     for (const moving of [0, 1]) {
       setRarity(b).paint(.06, moving);
@@ -306,26 +310,26 @@ async function start() {
     b.setData({ rarity: 'ur', nameFinish: 'gold' });
     await b.ready;
     check(sheets().includes(srPaper) && b.nameNode.zIndex > srPaper.zIndex, '面闪切换金闪复用纸面范围，金箔仍在上方');
-    b.setData({ rarity: 'npr', nameFinish: '' });
+    b.setData({ rarity: '', parallel: 'cross', nameFinish: '' });
     await b.ready;
     await new Promise(requestAnimationFrame);
     check(srPaper.destroyed && sheets().length === 1, '切换整卡膜时释放纸面光，避免重复提亮');
-    const pr = sheets()[0];
-    b.setData({ rarity: 'ur', parallel: 'pr', nameFinish: 'gold' });
+    const cross = sheets()[0];
+    b.setData({ rarity: 'ur', nameFinish: 'gold' });
     await b.ready;
-    const ur = sheets().find(node => node !== pr);
-    check(sheets().length === 2 && sheets().includes(pr) && ur.zIndex < b.cardTextNode.zIndex
-      && b.cardTextNode.zIndex < pr.zIndex && pr.zIndex < b.nameNode.zIndex,
-      '金闪叠加 PR 复用原有全卡膜，普通印字在膜下，金箔卡名在膜上');
-    const urPixels = sampleFilm(ur), prPixels = sampleFilm(pr);
-    await waitFor(() => different(urPixels, sampleFilm(ur)) && different(prPixels, sampleFilm(pr)));
-    check(sheets().length === 2 && !setRarity(b).coverage, '金闪和 PR 同时随光位变化，全卡覆膜不再叠加纸面光');
+    const ur = sheets().find(node => node !== cross);
+    check(sheets().length === 2 && sheets().includes(cross) && ur.zIndex < b.cardTextNode.zIndex
+      && b.cardTextNode.zIndex < cross.zIndex && cross.zIndex < b.nameNode.zIndex,
+      '切换到金闪时复用十字膜，普通印字在膜下，金箔卡名在膜上');
+    const urPixels = sampleFilm(ur), crossPixels = sampleFilm(cross);
+    await waitFor(() => different(urPixels, sampleFilm(ur)) && different(crossPixels, sampleFilm(cross)));
+    check(sheets().length === 2 && !setRarity(b).coverage, '金闪和十字膜同时随光位变化，全卡覆膜不再叠加纸面光');
     b.setData({ parallel: '' });
     await b.ready;
     await waitFor(() => sheets().length === 2);
     const restoredPaper = sheets().find(node => node !== ur);
-    check(pr.destroyed && sheets().includes(ur) && !paperAlpha(restoredPaper, 640, 690),
-      '移除 PR 后保留金闪，纸面光恢复并避开插画');
+    check(cross.destroyed && sheets().includes(ur) && !paperAlpha(restoredPaper, 640, 690),
+      '移除十字膜后保留金闪，纸面光恢复并避开插画');
     b.setData({ stamp: '20th' });
     await b.ready;
     const stamp = b.stampNode;
@@ -362,7 +366,7 @@ async function start() {
     await b.ready;
     check(lastGloss.destroyed && lastPaper.destroyed && b.stampNode === stamp && stamp.visible,
       '停用流光后保留钢印素材并移除高光');
-    b.setData({ animateLight: true, parallel: 'pr' });
+    b.setData({ animateLight: true, parallel: 'cross' });
     await b.ready;
     await waitFor(() => highlight());
     const overlay = highlight();
@@ -441,14 +445,15 @@ async function start() {
     check(a.spellTrapLabelNode.visible && a.nameNode.rubyList.length > 0, '切换语言、注音和魔陷布局后等待最终画面');
     const afterSwitch = await (await fetch(`${controlOrigin}/ready-test/counts`)).json();
     check(afterSwitch['yugioh/font/ygo-jp.woff2'] === 1 && b.leafer.imageReady, '切换到日文时按需加载，英文卡片保持可用');
-    a.setData({ rarity: 'npr' });
+    a.setData({ parallel: 'cross' });
     await a.ready;
     const coating = a.leafer.children.find(node => node.tag === 'Canvas');
     const labelArea = coating.context.getImageData(786, 232, 364, 100).data;
     check(coating.zIndex > a.spellTrapLabelNode.zIndex && labelArea.every((value, i) => i % 4 !== 3 || value > 0),
-      '平爆表膜连续覆盖带图标的日文魔法卡标签与注音');
-    a.setData({ rarity: '' });
+      '十字膜连续覆盖带图标的日文魔法卡标签与注音');
+    a.setData({ parallel: '' });
     await a.ready;
+    check(coating.destroyed, '关闭全卡闪膜后销毁魔法卡的十字膜');
     for (const [label, data, family, part] of [
       ['正文大小写', { text: 'WWWWWWiiiiii', fontFamily: 'READY-Body' }, 'ready-body', 'ruby'],
       ['注音大小写', { text: '[A(WWWWWWiiiiii)]', fontFamily: 'serif', rtFontFamily: 'READY-Ruby' }, 'ready-ruby', 'rt'],

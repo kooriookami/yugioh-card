@@ -70,18 +70,16 @@ Yugioh Card 2.0 ではカードデータのフィールドを変更しました�
 
 `resourcePath` 配下の `yugioh/image/` ディレクトリで `stamp-20th.svg` を更新し、`stamp-25th.svg` と `stamp-10000.svg` を追加してください。25周年記念刻印には `stamp: '25th'`、「10000」の刻印には `stamp: '10000'` を指定します。
 
-[全面パラレル加工](../reference/cards/yugioh.md#parallel) は `parallel` に移し、`rarity` には基本のレアリティを指定します。元の仕上がりを保つには、下表のとおりに変換し、`nameFinish` はそのままにします。
+基本のレアリティは `rarity` に、[全面パラレル加工](../reference/cards/yugioh.md#parallel)の柄は `parallel` に指定します。以前の加工の値は自動変換されません。下表から柄を選んで `parallel` に指定してください。
 
-| 元の値 | `rarity` | `parallel` |
-| --- | --- | --- |
-| `npr` | `''` | `pr` |
-| `dt` または `dt-dot` | `''` | `dt-dot` |
-| `dt-shard` | `''` | `dt-shard` |
-| `dt-square` | `''` | `dt-square` |
+| 柄 | `parallel` |
+| --- | --- |
+| クロス | `cross` |
+| ドット | `dot` |
+| 破片 | `shard` |
+| スクエア | `square` |
 
-旧データで `parallel` が未指定の場合は、`rarity` の `npr`、`dt-dot`、`dt-shard`、`dt-square` も引き続き使用できます。`dt` は手動で変換してください。`parallel` を明示した場合はその値が優先され、空文字列を指定すると加工が解除されます。
-
-Playground でこれら4種類の旧データを読み込むと、レアリティと全面パラレル加工が別々に表示されます。どちらかの選択を変更すると、両方の項目が JSON に書き込まれます。
+以前レアリティの項目で全面パラレル加工を指定していた場合は、`rarity` を `''` にします。すでに両方の項目を使っている場合は、`parallel` だけを変更します。どちらの場合も `nameFinish` はそのままにします。`parallel` を省略するか `''` を指定すると、全面パラレル加工はかかりません。
 
 ### ラッシュデュエル {#rush}
 

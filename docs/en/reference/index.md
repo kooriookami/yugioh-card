@@ -26,7 +26,7 @@ Import the classes below from `yugioh-card`. Each class takes `CardOptions<TData
 
 `await card.ready` waits for the current card's required fonts, images, final layout, and a draw. Read it again after each call to `setData()`. The promise rejects on required asset errors or a timeout. After handling an error, you can start another update to retry.
 
-## Card rarity, parallel film, name finish and light animation {#name-finish}
+## Card rarity, full-card foil, name finish and light animation {#name-finish}
 
 Yu-Gi-Oh!, Series 2 and Rush Duel share `NameFinishData`. The examples use plain ink by default. Try the [recommended pairings](#rarity-pairings) in the [Playground](../playground/) and enable light animation to see the reflections move.
 
@@ -48,7 +48,7 @@ The `NameFinish` type accepts the values in the table above. `resolveNameFinish(
 
 Yu-Gi-Oh! and Rush Duel use `rarity` to set the base finish. The reflection multiplier for rarity finishes is fixed at 85%. On Yu-Gi-Oh! cards, [Prismatic Secret](./cards/yugioh.md#secret) has a textured silver border. Gold Rare and Gold Secret share the same gold base for their frames. Holographic and relief effects use the brightness of the flat artwork to simulate depth. Series 2 supports name finishes and has no `rarity` setting.
 
-Only modern Yu-Gi-Oh! OCG cards support `parallel`. Use it to add a [PR or DT film](./cards/yugioh.md#parallel) over the entire card. Calling `setData({ rarity: '' })` removes the base finish and keeps any explicit film and name finish. Calling `setData({ parallel: '' })` removes only the film.
+Only modern Yu-Gi-Oh! OCG cards support `parallel`. Use it to add [full-card foil](./cards/yugioh.md#parallel) over any base rarity. Calling `setData({ rarity: '' })` removes the base finish and keeps the foil and name finish. Calling `setData({ parallel: '' })` removes only the foil.
 
 The `animateLight` option defaults to `false`. In browsers, light sweeps down and to the right across the card once every five seconds. The white highlight on exposed paper peaks at 28% opacity in the center of the band on both plain and foil cards. It skips reflective areas such as film, metallic frames and relief finishes. Foil names and the security mark sit above the paper highlight.
 
@@ -93,9 +93,9 @@ The last three rows are Playground shortcuts. Each sets `rarity` to `'pser'` and
 
 Switching directly from one of these shortcuts to a standard rarity clears the stamp. If you select **20th Secret Rare** and then change the name finish to **Blue prism**, the menu shows **Prismatic Secret · PSER**. Switching to another standard rarity now keeps the 20th anniversary stamp.
 
-#### PR and DUEL TERMINAL film pairings {#dt-pairings}
+#### Full-card foil pairings {#parallel-pairings}
 
-In the Playground, choose a rarity first, then select PR or DT under **Full-card foil**. For example, choose **Common · N** followed by **Parallel · PR** for the Normal Parallel (NPR) finish. Changing or clearing `parallel` preserves the current rarity, name finish and stamp. You can substitute any of the three DT patterns in the DT examples below.
+In the Playground, choose a rarity first, then select a pattern under **Full-card foil**. For example, choose **Common · N** followed by **Cross** for the Normal Parallel (NPR) finish. Changing or clearing `parallel` preserves the current rarity, name finish and stamp. The table shows a few examples. All four patterns work with any base rarity.
 
 | Example | `rarity` | `parallel` | `nameFinish` |
 | --- | --- | --- | --- |

@@ -70,18 +70,16 @@
 
 请在 `resourcePath` 下的 `yugioh/image/` 目录中更新 `stamp-20th.svg`，并添加 `stamp-25th.svg` 和 `stamp-10000.svg`。使用 `stamp: '25th'` 选择 25 周年钢印，使用 `stamp: '10000'` 选择 10000 钢印。
 
-将[全卡闪膜](../reference/cards/yugioh.md#parallel)写入 `parallel`，用 `rarity` 选择基础罕贵度。保留原效果时按下表转换，`nameFinish` 沿用原值。
+用 `rarity` 设置基础罕贵度，用 `parallel` 选择[全卡闪膜](../reference/cards/yugioh.md#parallel)的图案。旧版闪膜值不再自动转换，请按下表填写 `parallel`。
 
-| 原值 | `rarity` | `parallel` |
-| --- | --- | --- |
-| `npr` | `''` | `pr` |
-| `dt` 或 `dt-dot` | `''` | `dt-dot` |
-| `dt-shard` | `''` | `dt-shard` |
-| `dt-square` | `''` | `dt-square` |
+| 闪膜图案 | `parallel` |
+| --- | --- |
+| 十字 | `cross` |
+| 圆点 | `dot` |
+| 碎片 | `shard` |
+| 方块 | `square` |
 
-旧数据省略 `parallel` 时，`rarity` 里的 `npr`、`dt-dot`、`dt-shard` 和 `dt-square` 仍然有效。`dt` 必须手动转换。两个字段同时存在时，显式指定的 `parallel` 优先，空字符串表示关闭闪膜。
-
-在 Playground 载入这四种旧值后，罕贵度与全卡闪膜会分开显示。用选择器调整其中一项时，编辑器会把两项分别写入 JSON。
+如果原先用罕贵度字段表示整卡闪膜，将 `rarity` 设为 `''`。如果原先已分开设置两个字段，只需更新 `parallel`。两种情况下都保留原来的 `nameFinish`。省略 `parallel` 或设为 `''` 时不叠加闪膜。
 
 ### 超速决斗 {#rush}
 

@@ -61,7 +61,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `copyrightLanguage` | `enum` | `''` | `''` 著作権表記を非表示、`sc` 簡体字中国語、`jp` 日本語、`en` 英語 |
 | `cornerMark` | `enum` | `''` | `''` マークなし、`laser1` ホログラム柄1、`laser2` ホログラム柄2、`laser3` ホログラム柄3、`laser4` 単色マーク |
 | `rarity` | `enum` | `''` | `''` 標準の仕上げ、<!-- rarity-options:yugioh --> |
-| `parallel` | `Parallel` | 未指定 | [全面パラレル加工](#parallel)。<!-- rarity-options:parallel --> |
+| `parallel` | `Parallel` | パラレルなし | [全面パラレル加工](#parallel)。<!-- rarity-options:parallel --> |
 | `stamp` | `Stamp` | `''` | [刻印](#stamp)。<!-- rarity-options:stamp --> |
 | `roundCorners` | `boolean` | `true` | 角を丸める |
 | `renderScale` | `number` | `1` | カードの基準サイズに対する倍率 |
@@ -82,31 +82,31 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 
 ### 全面パラレル加工 {#parallel}
 
-`parallel` でどのレアリティにもフィルムを1枚重ねられます。ノーマルに `pr` を加えるとノーマルパラレル（NPR）になります。ウルトラに重ねると、イラストやアイコンの虹色の反射を保ったまま、カード全面に十字模様が広がります。デュエルターミナル（DT）の柄は、交互に並ぶドット、不規則な破片、中空の正方形の3種類です。
+`parallel` でどのレアリティにもフィルムを1枚重ねられます。クロス（`cross`）は実物のパラレル（PR）加工に相当します。ノーマルに重ねるとノーマルパラレル（NPR）になり、ウルトラに重ねるとイラストやアイコンの虹色の反射が残ります。ドット（`dot`）、破片（`shard`）、スクエア（`square`）は、デュエルターミナル（DT）の千鳥状のドット、不規則な破片、中空の正方形を再現します。
 
 通常印刷のカード名、魔法・罠の表記、効果テキストにもフィルムがかかります。箔加工のカード名と右下の偽造防止マークはフィルムの上に描画します。アニメーション中はフィルムと元のレアリティの加工が同じ光に合わせて変化し、紙面の反射は加わりません。
 
-プリシク（`pser`）は金属調の枠を使い、テキスト欄には十字模様が入りません。シークレットに PR を重ねると（`ser` + `pr`）、元の枠のままテキスト欄まで模様が入ります。`pser` にも `pr` を追加でき、PR を外すと元の加工が残ります。
+プリシク（`pser`）は金属調の枠を使い、テキスト欄には十字模様が入りません。シークレットにクロスを重ねると（`ser` + `cross`）、元の枠のままテキスト欄まで模様が入ります。プリシクにもクロスを重ねられます（`pser` + `cross`）。クロスを外してもプリシクの加工は残ります。
 
 ```ts
 import { resolveParallel } from 'yugioh-card';
 
-card.setData({ rarity: 'ur', nameFinish: 'gold', parallel: 'pr' });
+card.setData({ rarity: 'ur', nameFinish: 'gold', parallel: 'cross' });
 await card.ready;
-resolveParallel(card.data); // 'pr'
+resolveParallel(card.data); // 'cross'
 
-card.setData({ parallel: 'dt-shard' }); // ウルトラと金箔のカード名を保ち、柄を変更
+card.setData({ parallel: 'shard' }); // ウルトラと金箔のカード名を保ち、柄を破片に変更
 await card.ready;
 
 card.setData({ parallel: '' }); // 全面のフィルムだけを解除
 await card.ready;
 ```
 
-`resolveParallel(data)` は適用されるパラレル加工を返します。加工がない場合や値が無効な場合は `''` を返します。`parallel` が未指定の場合は、旧データの `rarity` にある `npr` と3種類の DT の値も認識します。詳しくは[移行ガイド](../../migration/index.md#ygo)をご覧ください。
+`resolveParallel(data)` は現在の全面パラレル加工の柄を返します。`parallel` が空文字列、未指定、または無効な値の場合は `''` を返します。
 
 ### シークレット各種とホログラフィック {#secret}
 
-`ser`・`pser`・`gser` はそれぞれ独立したレアリティです。`pr` と共通の十字模様を使い、横に走る光の帯の中に細い縦線が現れます。以下は全面パラレル加工を追加していない場合の説明です。
+`ser`・`pser`・`gser` はそれぞれ独立したレアリティです。`cross` と共通の十字模様を使い、横に走る光の帯の中に細い縦線が現れます。以下は全面パラレル加工を追加していない場合の説明です。
 
 `ser`・`pser`・`gser` は、イラストの見えている部分とアイコンに `sr` の55%の強さで虹色の反射を加え、その上に十字模様を重ねます。どちらの層も同じ光に合わせて変化します。`ser` はこの範囲だけを加工し、元の枠を保ちます。
 
