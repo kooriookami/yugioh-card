@@ -42,19 +42,14 @@ export const stampOptions = [
   ...rarityPairings.yugioh.filter(item => item.data.stamp).map(({ data }) => ({ value: data.stamp })),
 ];
 
-// 闪膜可以叠加在任意 OCG 卡面上。examples 只指定搭配表展示的示例。
 export const parallelOptions = [
   { value: '', names: names('无闪膜', 'No overlay', 'パラレルなし') },
-  { value: 'cross', names: names('十字', 'Cross', 'クロス'), examples: ['n', 'sr', 'ur', 'ser', 'pser'] },
-  { value: 'dot', names: names('圆点', 'Dots', 'ドット'), examples: ['n', 'ur'] },
-  { value: 'shard', names: names('碎片', 'Shards', '破片'), examples: ['r', 'ser'] },
-  { value: 'square', names: names('方块', 'Squares', 'スクエア'), examples: ['sr'] },
-  { value: 'millennium', names: names('千年', 'Millennium', 'ミレニアム'), examples: ['n', 'ur'] },
+  { value: 'cross', names: names('十字', 'Cross', 'クロス') },
+  { value: 'dot', names: names('圆点', 'Dots', 'ドット') },
+  { value: 'shard', names: names('碎片', 'Shards', '破片') },
+  { value: 'square', names: names('方块', 'Squares', 'スクエア') },
+  { value: 'millennium', names: names('千年', 'Millennium', 'ミレニアム') },
 ];
-
-export const parallelPairings = rarityPairings.yugioh.flatMap(base => parallelOptions
-  .filter(film => film.examples?.includes(base.value))
-  .map(film => ({ base, film, data: { ...base.data, parallel: film.value } })));
 
 export function optionLabel({ value, names, code }, locale) {
   if (!names) return value;

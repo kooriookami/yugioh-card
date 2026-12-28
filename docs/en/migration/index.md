@@ -53,7 +53,7 @@ This is a partial data object for a monster card. Segment numbers start at `1` a
 | `copyright` | `copyrightLanguage` |
 | `font` | `textStylePreset` |
 
-Remove `gradient`, `gradientColor1` and `gradientColor2`. For 2.0 beta data, also remove `applyNameGradient`, `nameGradientColor1` and `nameGradientColor2`. The two colors have no direct foil equivalent. Use `nameFinish: 'silver-prism'` for fine prismatic foil or `nameFinish: ''` to keep plain ink regardless of rarity. [Name finish and light animation](../reference/index.md#name-finish)
+Remove `gradient`, `gradientColor1` and `gradientColor2`. For 2.0 beta data, also remove `applyNameGradient`, `nameGradientColor1` and `nameGradientColor2`. The two colors have no direct foil equivalent. Use `nameFinish: 'silver-prism'` for fine prismatic foil or `nameFinish: ''` to keep plain ink regardless of rarity. [Name finish](../reference/effects.md#name-finish) and [light animation](../reference/effects.md#animate-light)
 
 ### Yu-Gi-Oh! {#ygo}
 
@@ -66,11 +66,11 @@ Remove `gradient`, `gradientColor1` and `gradientColor2`. For 2.0 beta data, als
 | `rare` | `rarity` |
 | `twentieth: true / false` | `stamp: '20th' / ''` |
 
-The 2.0 beta field `show20thAnniversaryMark` has been removed. Replace it with [`stamp: '20th'`](../reference/cards/yugioh.md#stamp) for `true` or `stamp: ''` for `false`. The renderer does not convert the old field automatically.
+The 2.0 beta field `show20thAnniversaryMark` has been removed. Replace it with [`stamp: '20th'`](../reference/effects.md#stamp) for `true` or `stamp: ''` for `false`. The renderer does not convert the old field automatically.
 
 In the `yugioh/image/` directory under `resourcePath`, update `stamp-20th.svg` and add both `stamp-25th.svg` and `stamp-10000.svg`. Use `stamp: '25th'` for the 25th anniversary stamp or `stamp: '10000'` for the Ten Thousand Dragon stamp.
 
-Use `rarity` for the base finish and `parallel` for the [full-card foil](../reference/cards/yugioh.md#parallel) pattern. The renderer no longer converts legacy foil values. The available values for `parallel` are <!-- rarity-options:parallel -->.
+Use `rarity` for the base finish and `parallel` for the [full-card foil](../reference/effects.md#parallel) pattern. The renderer no longer converts legacy foil values. The available values for `parallel` are <!-- rarity-options:parallel -->.
 
 To use Millennium foil (`parallel: 'millennium'`), add `yugioh/image/parallel-millennium.svg` under `resourcePath`.
 

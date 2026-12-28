@@ -53,7 +53,7 @@ Yugioh Card 2.0 ではカードデータのフィールドを変更しました�
 | `copyright` | `copyrightLanguage` |
 | `font` | `textStylePreset` |
 
-`gradient`、`gradientColor1`、`gradientColor2` を削除してください。2.0 ベータ版の `applyNameGradient`、`nameGradientColor1`、`nameGradientColor2` も削除します。2色から箔の加工には直接変換できません。細かな銀色の反射には `nameFinish: 'silver-prism'`、常に通常印刷にする場合は `nameFinish: ''` を指定します。[カード名の加工と光のアニメーション](../reference/index.md#name-finish)
+`gradient`、`gradientColor1`、`gradientColor2` を削除してください。2.0 ベータ版の `applyNameGradient`、`nameGradientColor1`、`nameGradientColor2` も削除します。2色から箔の加工には直接変換できません。細かな銀色の反射には `nameFinish: 'silver-prism'`、常に通常印刷にする場合は `nameFinish: ''` を指定します。[カード名の加工](../reference/effects.md#name-finish)と[光のアニメーション](../reference/effects.md#animate-light)
 
 ### 遊戯王 {#ygo}
 
@@ -66,11 +66,11 @@ Yugioh Card 2.0 ではカードデータのフィールドを変更しました�
 | `rare` | `rarity` |
 | `twentieth: true / false` | `stamp: '20th' / ''` |
 
-2.0 ベータ版の `show20thAnniversaryMark` は廃止されました。`true` の場合は [`stamp: '20th'`](../reference/cards/yugioh.md#stamp)、`false` の場合は `stamp: ''` に置き換えてください。旧フィールドは自動変換されません。
+2.0 ベータ版の `show20thAnniversaryMark` は廃止されました。`true` の場合は [`stamp: '20th'`](../reference/effects.md#stamp)、`false` の場合は `stamp: ''` に置き換えてください。旧フィールドは自動変換されません。
 
 `resourcePath` 配下の `yugioh/image/` ディレクトリで `stamp-20th.svg` を更新し、`stamp-25th.svg` と `stamp-10000.svg` を追加してください。25周年記念刻印には `stamp: '25th'`、「10000」の刻印には `stamp: '10000'` を指定します。
 
-基本のレアリティは `rarity` に、[全面パラレル加工](../reference/cards/yugioh.md#parallel)の柄は `parallel` に指定します。以前の加工の値は自動変換されません。`parallel` には <!-- rarity-options:parallel --> を指定できます。
+基本のレアリティは `rarity` に、[全面パラレル加工](../reference/effects.md#parallel)の柄は `parallel` に指定します。以前の加工の値は自動変換されません。`parallel` には <!-- rarity-options:parallel --> を指定できます。
 
 ミレニアム（`parallel: 'millennium'`）を使う場合は、`resourcePath` 配下に `yugioh/image/parallel-millennium.svg` を追加してください。
 

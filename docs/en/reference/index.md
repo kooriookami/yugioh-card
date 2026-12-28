@@ -10,6 +10,8 @@ Import the classes below from `yugioh-card`. Each class takes `CardOptions<TData
 | [Field Center Card](./cards/field-center.md) | `FieldCenterCard` |
 | [Yu-Gi-Oh! Series 2](./cards/yugioh-series-2.md) | `YugiohSeries2Card` |
 
+See [Card effects](./effects.md) for the rarities, foil patterns, name finishes, stamps and light animation available for each card type.
+
 ## Constructor options {#card-options}
 
 | Option | Type | Usage |
@@ -25,87 +27,6 @@ Import the classes below from `yugioh-card`. Each class takes `CardOptions<TData
 `card.setData(patch)` merges the fields you supply and skips values of `undefined`. Pass `''` to explicitly clear text or artwork. The browser can preview a card with fallback fonts while the fonts load.
 
 `await card.ready` waits for the current card's required fonts, images, final layout, and a draw. Read it again after each call to `setData()`. The promise rejects on required asset errors or a timeout. After handling an error, you can start another update to retry.
-
-## Card rarity, full-card foil, name finish and light animation {#name-finish}
-
-Yu-Gi-Oh!, Series 2 and Rush Duel share `NameFinishData`. The examples use plain ink by default. Try the [recommended pairings](#rarity-pairings) in the [Playground](../playground/) and enable light animation to see the reflections move.
-
-| `nameFinish` | Name appearance |
-| --- | --- |
-| `''` | Plain ink in `nameColor` or the frame default |
-| `silver` | Silver foil |
-| `gold` | Gold foil |
-| `blue` | Blue foil |
-| `red` | Red foil |
-| `silver-prism` | Silver prism |
-| `gold-prism` | Gold prism |
-| `blue-prism` | Blue prism |
-| `red-prism` | Red prism |
-
-Set `nameFinish` independently of the card’s `rarity`. A foil finish supplies the base glyph color and a dark outline. Ruby color, spacing and horizontal compression stay the same. Clearing the finish restores `nameColor`. When both are empty, Yu-Gi-Oh! and Series 2 use black or white according to the frame. Rush Duel uses black.
-
-The `NameFinish` type accepts the values in the table above. `resolveNameFinish(data)` returns the effective finish or an empty string for a missing or invalid value.
-
-Yu-Gi-Oh! and Rush Duel use `rarity` to set the base finish. The reflection multiplier for rarity finishes is fixed at 85%. On Yu-Gi-Oh! cards, [Prismatic Secret](./cards/yugioh.md#secret) has a textured silver border. Gold Rare and Gold Secret share the same gold base for their frames. Holographic and relief effects use the brightness of the flat artwork to simulate depth. Series 2 supports name finishes and has no `rarity` setting.
-
-Only modern Yu-Gi-Oh! OCG cards support `parallel`. Use it to add [full-card foil](./cards/yugioh.md#parallel) over any base rarity. Calling `setData({ rarity: '' })` removes the base finish and keeps the foil and name finish. Calling `setData({ parallel: '' })` removes only the foil.
-
-The `animateLight` option defaults to `false`. In browsers, light sweeps down and to the right across the card once every five seconds. The white highlight on exposed paper peaks at 28% opacity in the center of the band on both plain and foil cards. It skips reflective areas such as film, metallic frames and relief finishes. Foil names and the security mark sit above the paper highlight.
-
-The film has its own white highlight, calculated separately from the rainbow reflection. It aligns with the center of the paper highlight and appears in both static and animated lighting.
-
-On silver, gold, blue and red foil names, only the highlights move. The base color and shading stay fixed. Attribute icons and stars follow the same light as the artwork. Their reflections depend on the [card finish](./cards/yugioh.md#relief). Prismatic names keep their base color. Individual facets sparkle at random intervals and shine brighter under the passing light.
-
-The animation follows the browser’s refresh rate up to 120 fps. Dropped frames do not change the speed. Turning it off restores static front lighting. Await `card.ready` after changing settings. Animation frames reuse the same readiness promise.
-
-```ts
-import { resolveNameFinish } from 'yugioh-card';
-
-card.setData({ rarity: 'pser', nameFinish: 'silver-prism', animateLight: true });
-await card.ready;
-resolveNameFinish(card.data); // 'silver-prism'
-
-card.setData({ nameFinish: 'blue-prism' }); // Switch the name to blue prism and keep the card surface unchanged
-await card.ready;
-
-card.setData({ nameFinish: '' }); // Plain ink returns while the card surface keeps reflecting light
-await card.ready;
-
-card.setData({ rarity: '' }); // Remove the prismatic finish and keep the paper highlight
-await card.ready;
-```
-
-Browser PNG exports capture a single frame. Disable animation for repeatable output. Node.js always uses static front lighting. Destroying the card stops animation.
-
-### Recommended name finishes by rarity {#rarity-pairings}
-
-Choosing a card rarity in the [Playground](../playground/) writes both `rarity` and the recommended `nameFinish` to the JSON editor. You can then adjust the name finish by hand. Clearing the rarity restores plain ink. For OCG cards, choosing or clearing a rarity removes the full-card foil (`parallel: ''`) and leaves the light animation setting unchanged. When editing JSON directly or calling `setData()`, you can set each field independently.
-
-#### Yu-Gi-Oh! OCG {#ocg-pairings}
-
-These pairings follow Japanese OCG cards and appear in the same order as the Playground, from lowest to highest rarity. Common and Rare both set `rarity` to an empty string. Rare adds a silver foil name. Collector’s Rare also uses silver foil to approximate the reflective lettering.
-
-| Rarity | `rarity` | `nameFinish` | `stamp` |
-| --- | --- | --- | --- |
-<!-- rarity-rows:yugioh -->
-
-The last three rows are Playground shortcuts. Each sets `rarity` to `'pser'` and applies the matching name finish and [stamp](./cards/yugioh.md#stamp). When you edit JSON, the Playground selects a shortcut only if `rarity`, `nameFinish` and `stamp` all match that row.
-
-Switching directly from one of these shortcuts to a standard rarity clears the stamp. If you select **20th Secret Rare** and then change the name finish to **Blue prism**, the menu shows **Prismatic Secret · PSER**. Switching to another standard rarity now keeps the 20th anniversary stamp.
-
-#### Full-card foil pairings {#parallel-pairings}
-
-In the Playground, choose a rarity first, then select a pattern under **Full-card foil**. For example, choose **Common · N** followed by **Cross** for the Normal Parallel (NPR) finish. Changing or clearing `parallel` preserves the current rarity, name finish and stamp. The table shows a few examples. Every pattern works with any base rarity.
-
-| Example | `rarity` | `parallel` | `nameFinish` |
-| --- | --- | --- | --- |
-<!-- rarity-rows:parallel -->
-
-#### Rush Duel {#rush-pairings}
-
-| Rarity | `rarity` | `nameFinish` |
-| --- | --- | --- |
-<!-- rarity-rows:rush-duel -->
 
 ## Export and cleanup with Leafer {#export-and-destroy}
 

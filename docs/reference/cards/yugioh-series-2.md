@@ -31,8 +31,8 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `textStylePreset` | `enum` | `''` | 字体与文字排版预设。`''` 使用语言默认样式，`custom1` 和 `custom2` 使用对应的自定义预设 |
 | `name` | `string` | `''` | 卡名 |
 | `nameColor` | `string` | `''` | 普通印色，空字符串使用卡框默认色 |
-| `nameFinish` | `enum` | `''` | [卡名材质](../index.md#name-finish)。`''`、`silver`、`gold`、`blue`、`red`、`silver-prism`、`gold-prism`、`blue-prism`、`red-prism` |
-| `animateLight` | `boolean` | `false` | 流光动画仅在浏览器中播放。[纸面和箔面卡名的反光](../index.md#name-finish)共用五秒周期，最高 120 帧/秒 |
+| `nameFinish` | `enum` | `''` | [卡名材质](../effects.md#name-finish)。`''`、`silver`、`gold`、`blue`、`red`、`silver-prism`、`gold-prism`、`blue-prism`、`red-prism` |
+| `animateLight` | `boolean` | `false` | [流光动画](../effects.md#animate-light)仅在浏览器中播放，每五秒循环一次，最高 120 帧/秒 |
 | `nameTextAlign` | `enum` | `'left'` | `left` 左对齐、`center` 居中、`right` 右对齐 |
 | `cardLayout` | `enum` | `'monster'` | `monster` 怪兽、`spell` 魔法、`trap` 陷阱 |
 | `attribute` | `enum` | `'dark'` | 怪兽属性可选 `dark` 暗、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 风、`divine` 神、`''` 隐藏属性 |

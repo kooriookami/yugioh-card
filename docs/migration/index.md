@@ -53,7 +53,7 @@
 | `copyright` | `copyrightLanguage` |
 | `font` | `textStylePreset` |
 
-删除 `gradient`、`gradientColor1`、`gradientColor2`。使用过 2.0 测试版时，也请移除 `applyNameGradient`、`nameGradientColor1` 和 `nameGradientColor2`。原有两种颜色无法直接换算为箔面，建议改为 `nameFinish: 'silver-prism'`。要让卡名始终沿用普通印色，可选 `nameFinish: ''`。[查看卡名材质与流光](../reference/index.md#name-finish)
+删除 `gradient`、`gradientColor1`、`gradientColor2`。使用过 2.0 测试版时，也请移除 `applyNameGradient`、`nameGradientColor1` 和 `nameGradientColor2`。原有两种颜色无法直接换算为箔面，建议改为 `nameFinish: 'silver-prism'`。要让卡名始终沿用普通印色，可选 `nameFinish: ''`。[查看卡名材质](../reference/effects.md#name-finish)和[流光动画](../reference/effects.md#animate-light)
 
 ### 游戏王 {#ygo}
 
@@ -66,11 +66,11 @@
 | `rare` | `rarity` |
 | `twentieth: true / false` | `stamp: '20th' / ''` |
 
-2.0 测试版的 `show20thAnniversaryMark` 已移除。请将 `true` 改为 [`stamp: '20th'`](../reference/cards/yugioh.md#stamp)，将 `false` 改为 `stamp: ''`。旧字段不会自动转换。
+2.0 测试版的 `show20thAnniversaryMark` 已移除。请将 `true` 改为 [`stamp: '20th'`](../reference/effects.md#stamp)，将 `false` 改为 `stamp: ''`。旧字段不会自动转换。
 
 请在 `resourcePath` 下的 `yugioh/image/` 目录中更新 `stamp-20th.svg`，并添加 `stamp-25th.svg` 和 `stamp-10000.svg`。使用 `stamp: '25th'` 选择 25 周年钢印，使用 `stamp: '10000'` 选择 10000 钢印。
 
-用 `rarity` 设置基础罕贵度，用 `parallel` 选择[全卡闪膜](../reference/cards/yugioh.md#parallel)的图案。旧版闪膜值不再自动转换。`parallel` 的可选值为 <!-- rarity-options:parallel -->。
+用 `rarity` 设置基础罕贵度，用 `parallel` 选择[全卡闪膜](../reference/effects.md#parallel)的图案。旧版闪膜值不再自动转换。`parallel` 的可选值为 <!-- rarity-options:parallel -->。
 
 如需使用千年膜（`parallel: 'millennium'`），请在 `resourcePath` 下添加 `yugioh/image/parallel-millennium.svg`。
 

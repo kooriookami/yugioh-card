@@ -16,6 +16,8 @@
 
 [VitePress 配置](../docs/.vitepress/config.js) 共用导航结构，为根路径、`/en/`、`/ja/` 提供各自文案、编辑链接和本地搜索。页面路径按语言镜像。文档语言控制界面标签，卡片数据的 `language` 控制卡面，二者可以不同。
 
+API 参考中，[公共 API](../docs/reference/index.md) 说明卡片的构造、更新、等待、导出和销毁。紧随其后的[卡面特效](../docs/reference/effects.md)按 Playground 的控件顺序介绍罕贵度、全卡闪膜、卡名材质、钢印和流光动画，页末列出推荐搭配。各卡种的参数表保留字段、默认值和可选值，特效字段链接到对应章节。
+
 ## 一份数据怎样进入三个视图
 
 [examples.js](../src/assets/demo/examples.js) 中 `cardTypes[type]` 是库导出的构造器名，`cardExamples` 每项提供 `id`、`type` 和 `data`。`findExample` 对未知 ID 回退到第一项。排查卡种错误时先看 ID 是否拼错。三类正面示例省略 `nameFinish` 和光效字段，默认使用普通印色并关闭流光。编辑器按卡种显示材质控件。切换或重置示例时恢复示例的卡面、字面和流光开关。默认示例满足 `id === type`，缩略图脚本只选择这些条目。
@@ -55,13 +57,13 @@
 
 ### 罕贵度与卡名的搭配
 
-只有操作罕贵度下拉框时，Playground 才会按[搭配表](../docs/reference/index.md#rarity-pairings)应用推荐的卡名材质。现代 OCG 切换或清空罕贵度时同时写入 `parallel: ''`，保留 `nameColor` 和流光开关。需要叠加闪膜时，先选罕贵度，再选全卡闪膜。手动改卡名、选择闪膜或钢印、编辑 JSON、载入示例和调用库的 `setData` 都不会重新套用推荐值。
+只有操作罕贵度下拉框时，Playground 才会按[搭配表](../docs/reference/effects.md#rarity-pairings)应用推荐的卡名材质。现代 OCG 切换或清空罕贵度时同时写入 `parallel: ''`，保留 `nameColor` 和流光开关。需要叠加闪膜时，先选罕贵度，再选全卡闪膜。手动改卡名、选择闪膜或钢印、编辑 JSON、载入示例和调用库的 `setData` 都不会重新套用推荐值。
 
 [搭配配置](../src/config/rarity-pairings.js)按罕贵度由低到高排列，特殊工艺的相对顺序只用于展示。`value` 是菜单选项，`data` 是选择时写入的卡片字段。OCG 与超速决斗共用面闪和镜碎的搭配。库中的 [ocgRarities、rushRarities 和 parallelFilms](../packages/src/card/rarity-light.ts) 决定支持的枚举，菜单顺序由配置决定。
 
-[OCG 表末的三种纪念搭配](../docs/reference/index.md#ocg-pairings)共用镜碎卡面，按搭配写入 `nameFinish` 和 `stamp`。钢印菜单直接显示这些搭配的钢印值，只有无钢印选项需要翻译。
+[OCG 表末的三种纪念搭配](../docs/reference/effects.md#ocg-pairings)共用镜碎卡面，按搭配写入 `nameFinish` 和 `stamp`。钢印菜单直接显示这些搭配的钢印值，只有无钢印选项需要翻译。
 
-`parallelOptions` 按图案配置全卡闪膜，菜单和[闪膜搭配表](../docs/reference/index.md#parallel-pairings)只显示图案名。`parallelPairings` 按基础罕贵度顺序组合示例，复用各项的 `data` 并添加 `parallel`。例如「千年」写入 `parallel: 'millennium'`，它的 `examples` 只决定表中展示平卡和金闪两种组合，其他 OCG 罕贵度也可以叠加千年膜。
+`parallelOptions` 按菜单顺序配置闪膜图案的字段值和三语名称。所有图案均可搭配任意基础罕贵度。[全卡闪膜搭配](../docs/reference/effects.md#parallel-pairings)说明选择顺序和切换时保留的字段。
 
 [VitePress 的 Markdown 规则](../docs/.vitepress/rarity-markdown.js)在解析表格前把 `rarity-rows` 标记展开为搭配行，把 `rarity-options` 标记展开为参数列表。搭配表和菜单共用 `optionLabel`，参数页与[迁移说明](../docs/migration/index.md#ygo)共用闪膜枚举值和图案名。生成的内容直接进入静态 HTML 和本地搜索索引。
 

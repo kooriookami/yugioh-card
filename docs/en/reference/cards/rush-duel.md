@@ -34,8 +34,8 @@ Import `RushDuelCard` from `yugioh-card`. Pass card fields in the constructor's 
 | `language` | `enum` | `'sc'` | `sc` Simplified Chinese, `jp` Japanese |
 | `name` | `string` | `''` | Card name |
 | `nameColor` | `string` | `''` | Ink color. An empty string uses black |
-| `nameFinish` | `enum` | `''` | [Name finish](../index.md#name-finish). `''`, `silver`, `gold`, `blue`, `red`, `silver-prism`, `gold-prism`, `blue-prism`, `red-prism` |
-| `animateLight` | `boolean` | `false` | Browser animation for [paper, card finishes and names](../index.md#name-finish). Five seconds per cycle, up to 120 fps |
+| `nameFinish` | `enum` | `''` | [Name finish](../effects.md#name-finish). `''`, `silver`, `gold`, `blue`, `red`, `silver-prism`, `gold-prism`, `blue-prism`, `red-prism` |
+| `animateLight` | `boolean` | `false` | [Light animation](../effects.md#animate-light) runs in browsers only. Each cycle lasts five seconds at up to 120 fps |
 | `cardLayout` | `enum` | `'monster'` | `monster` Monster, `spell` Spell, `trap` Trap |
 | `attribute` | `enum` | `'dark'` | Monster Attributes include `dark` DARK, `light` LIGHT, `earth` EARTH, `water` WATER, `fire` FIRE, `wind` WIND, `divine` DIVINE, `''` Hide the Attribute |
 | `spellTrapIcon` | `enum` | `''` | `''` No icon, `equip` Equip, `field` Field, `quick-play` Quick-Play, `ritual` Ritual, `continuous` Continuous, `counter` Counter |
@@ -55,10 +55,8 @@ Import `RushDuelCard` from `yugioh-card`. Pass card fields in the constructor's 
 | `password` | `string` | `''` | Password field for stored data |
 | `showLegendMark` | `boolean` | `false` | Show the LEGEND mark |
 | `cornerMark` | `enum` | `''` | `''` No mark, `laser1` Hologram pattern 1, `laser2` Hologram pattern 2, `laser3` Hologram pattern 3, `laser4` Solid-color mark |
-| `rarity` | `enum` | `''` | `''` Default finish, <!-- rarity-options:rush-duel --> |
+| `rarity` | `enum` | `''` | [Card rarity](../effects.md#rarity). `''` Default finish, <!-- rarity-options:rush-duel --> |
 | `roundCorners` | `boolean` | `true` | Round the corners |
 | `renderScale` | `number` | `1` | Scale relative to native dimensions |
 
-Selecting a rarity in the Playground applies the [recommended Rush Duel name finish](../index.md#rush-pairings). You can then adjust `nameFinish` independently.
-
-`pser` uses the same [cross pattern as Yu-Gi-Oh!](./yugioh.md#parallel) with a silver outer border. On visible artwork, the attribute and the Level badge, the `sr` rainbow film sits beneath the cross pattern at 55% of its usual strength. The film reflects less light in the text box and leaves the ATK, DEF and MAXIMUM ATK lettering uncovered.
+Selecting a rarity in the Playground applies the [recommended Rush Duel name finish](../effects.md#rush-pairings). You can then adjust `nameFinish` independently.

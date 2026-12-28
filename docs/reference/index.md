@@ -10,6 +10,8 @@
 | [场地中心卡](./cards/field-center.md) | `FieldCenterCard` |
 | [游戏王第 2 期](./cards/yugioh-series-2.md) | `YugiohSeries2Card` |
 
+卡片支持的罕贵度、闪膜、卡名材质、钢印和流光动画见[卡面特效](./effects.md)。
+
 ## 构造选项 {#card-options}
 
 | 选项 | 类型 | 用法 |
@@ -25,87 +27,6 @@
 `card.setData(patch)` 合并提供的字段，值为 `undefined` 的字段跳过。清除文本或卡图时可显式传 `''`。浏览器在字体准备好前可以使用回退字体预览。
 
 `await card.ready` 等待当前卡片所需的字体、图片、最终排版和一次绘制。每次 `setData()` 后重新读取。必需资源出错或超时时，Promise 会拒绝。处理错误后，可以发起一次新的更新重试。
-
-## 卡面罕贵度、闪膜、卡名材质与流光 {#name-finish}
-
-游戏王、第 2 期和超速决斗共用 `NameFinishData`。示例卡默认使用普通印色。可在 [Playground](../playground/) 试用[罕贵度与卡名材质搭配](#rarity-pairings)，开启流光动画观察反射。
-
-| `nameFinish` | 卡名字面 |
-| --- | --- |
-| `''` | 普通印色，沿用 `nameColor` 或卡框默认色 |
-| `silver` | 银箔 |
-| `gold` | 金箔 |
-| `blue` | 蓝箔 |
-| `red` | 红箔 |
-| `silver-prism` | 银色碎光 |
-| `gold-prism` | 金色碎光 |
-| `blue-prism` | 蓝色碎光 |
-| `red-prism` | 红色碎光 |
-
-`nameFinish` 和卡面罕贵度 `rarity` 分开设置。选择箔面时，材质决定母字颜色并自动加深描边，注音颜色、字距与横压保持原样。清空材质会恢复 `nameColor`。两者都为空时，游戏王和第 2 期按卡框选择黑色或白色，超速决斗使用黑色。
-
-`NameFinish` 的可选值见上表。`resolveNameFinish(data)` 返回实际使用的材质，缺省或无效时返回空字符串。
-
-游戏王和超速决斗用 `rarity` 设置基础罕贵度。罕贵加工的反光强度系数固定为 85%。游戏王的[镜碎](./cards/yugioh.md#secret)使用银色碎纹外边，黄金和黄金碎共用金框底色。全息与浮雕效果根据平面卡图的明暗模拟。第 2 期支持卡名材质，无法设置 `rarity`。
-
-仅现代游戏王 OCG 支持 `parallel`，可在基础罕贵度上叠加一层[全卡闪膜](./cards/yugioh.md#parallel)。用 `setData({ rarity: '' })` 移除基础罕贵度时，显式设置的闪膜和卡名材质都保留。用 `setData({ parallel: '' })` 单独移除闪膜。
-
-`animateLight` 控制流光动画，默认为 `false`。在浏览器中开启后，光线每五秒向右下方扫过一次。平卡和闪卡的裸露纸面共用一条白色光带，中心峰值不透明度为 28%。闪膜、金属框和浮雕等已有反光的区域不会再叠加纸面高光。箔面卡名和防伪角标位于纸面高光上方。
-
-闪膜自身的白色高光与彩虹反射分别计算。白光与纸面光带的中心对齐，在静态正面光和流光中都能看到。
-
-银箔、金箔、蓝箔和红箔卡名保留静态底色与笔画内部的阴影，只有高光随卡面光线移动。属性球和星星与卡图共用光位，反光纹样随[卡面加工](./cards/yugioh.md#relief)变化。碎光卡名保留静态底色，切面随机闪烁，受光处的闪点更亮。
-
-动画跟随浏览器刷新，最高 120 帧/秒，掉帧不改变播放速度。关闭后恢复静态正面光。切换设置后照常等待 `card.ready`，后续动画帧共用同一个就绪周期。
-
-```ts
-import { resolveNameFinish } from 'yugioh-card';
-
-card.setData({ rarity: 'pser', nameFinish: 'silver-prism', animateLight: true });
-await card.ready;
-resolveNameFinish(card.data); // 'silver-prism'
-
-card.setData({ nameFinish: 'blue-prism' }); // 只将卡名改为蓝色碎光，卡面仍为镜碎
-await card.ready;
-
-card.setData({ nameFinish: '' }); // 卡名恢复普通印色，卡面镜碎继续流动
-await card.ready;
-
-card.setData({ rarity: '' }); // 移除镜碎，保留平卡的纸面反光
-await card.ready;
-```
-
-浏览器导出的 PNG 是单帧。需要固定结果时先关闭动画。Node.js 始终按静态正面光渲染。销毁卡片会停止动画。
-
-### 罕贵度与卡名材质搭配 {#rarity-pairings}
-
-在 [Playground](../playground/) 选择卡面罕贵度时，编辑器会将 `rarity` 和推荐的 `nameFinish` 一起写入 JSON。之后仍可手动调整卡名材质。清空罕贵度会恢复普通印色。对 OCG 卡片，选择或清空罕贵度都会移除全卡闪膜（`parallel: ''`），流光开关保持不变。直接编辑 JSON 或调用 `setData()` 时，各字段独立设置。
-
-#### 游戏王 OCG {#ocg-pairings}
-
-下表参考日版实卡，按 Playground 中从低到高的顺序排列。平卡和银字的 `rarity` 都是空字符串，区别在于卡名是否使用银箔。收藏家也用银箔近似实卡卡名的反光。
-
-| 罕贵度 | `rarity` | `nameFinish` | `stamp` |
-| --- | --- | --- | --- |
-<!-- rarity-rows:yugioh -->
-
-表末三项是 Playground 的快捷选项。选择其中一项会自动设置镜碎（`rarity: 'pser'`）、卡名材质和[钢印](./cards/yugioh.md#stamp)。编辑 JSON 时，只有 `rarity`、`nameFinish` 和 `stamp` 都与表中某一行匹配，菜单才会选中对应的快捷选项。
-
-从这三个快捷选项直接切回常规罕贵度时，编辑器会清除配套钢印。如果选「红碎 · 20th」后先把卡名改为蓝色碎光，菜单会显示「镜碎 · PSER」。此时再切换到其他常规罕贵度，20 周年钢印会保留。
-
-#### 全卡闪膜搭配 {#parallel-pairings}
-
-在 Playground 中先选罕贵度，再从「全卡闪膜」中选择图案。例如，先选「平卡 · N」，再选「十字」，就能得到平爆（NPR）。单独切换或清空 `parallel` 会保留当前罕贵度、卡名材质和钢印。下表只列出部分组合，每种图案均可搭配任意基础罕贵度。
-
-| 组合示例 | `rarity` | `parallel` | `nameFinish` |
-| --- | --- | --- | --- |
-<!-- rarity-rows:parallel -->
-
-#### 超速决斗 {#rush-pairings}
-
-| 罕贵度 | `rarity` | `nameFinish` |
-| --- | --- | --- |
-<!-- rarity-rows:rush-duel -->
 
 ## Leafer 导出和销毁 {#export-and-destroy}
 

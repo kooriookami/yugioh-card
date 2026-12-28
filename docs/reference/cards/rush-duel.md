@@ -34,8 +34,8 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `language` | `enum` | `'sc'` | `sc` 简体中文、`jp` 日文 |
 | `name` | `string` | `''` | 卡名 |
 | `nameColor` | `string` | `''` | 普通印色，空字符串使用黑色 |
-| `nameFinish` | `enum` | `''` | [卡名材质](../index.md#name-finish)。`''`、`silver`、`gold`、`blue`、`red`、`silver-prism`、`gold-prism`、`blue-prism`、`red-prism` |
-| `animateLight` | `boolean` | `false` | 流光动画仅在浏览器中播放。[纸面、卡面加工和卡名的反光](../index.md#name-finish)共用五秒周期，最高 120 帧/秒 |
+| `nameFinish` | `enum` | `''` | [卡名材质](../effects.md#name-finish)。`''`、`silver`、`gold`、`blue`、`red`、`silver-prism`、`gold-prism`、`blue-prism`、`red-prism` |
+| `animateLight` | `boolean` | `false` | [流光动画](../effects.md#animate-light)仅在浏览器中播放，每五秒循环一次，最高 120 帧/秒 |
 | `cardLayout` | `enum` | `'monster'` | `monster` 怪兽、`spell` 魔法、`trap` 陷阱 |
 | `attribute` | `enum` | `'dark'` | 怪兽属性可选 `dark` 暗、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 风、`divine` 神、`''` 隐藏属性 |
 | `spellTrapIcon` | `enum` | `''` | `''` 无图标、`equip` 装备、`field` 场地、`quick-play` 速攻、`ritual` 仪式、`continuous` 永续、`counter` 反击 |
@@ -55,10 +55,8 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `password` | `string` | `''` | 保存用的密码字段 |
 | `showLegendMark` | `boolean` | `false` | 显示 LEGEND 标记 |
 | `cornerMark` | `enum` | `''` | `''` 无角标、`laser1` 全息纹样 1、`laser2` 全息纹样 2、`laser3` 全息纹样 3、`laser4` 纯色角标 |
-| `rarity` | `enum` | `''` | `''` 默认外观、<!-- rarity-options:rush-duel --> |
+| `rarity` | `enum` | `''` | [卡面罕贵度](../effects.md#rarity)。`''` 默认外观、<!-- rarity-options:rush-duel --> |
 | `roundCorners` | `boolean` | `true` | 使用圆角 |
 | `renderScale` | `number` | `1` | 卡片原始尺寸的倍率 |
 
-Playground 选择罕贵度时会自动套用[超速决斗的卡名材质搭配](../index.md#rush-pairings)。可再用 `nameFinish` 单独调整卡名。
-
-`pser` 与[游戏王的十字图案](./yugioh.md#parallel)共用同一套纹理，外沿覆银。可见卡图、属性球和等级标在十字膜下叠加一层彩虹膜，强度为 `sr` 的 55%。正文区域的闪膜反光较弱，攻守和极限攻击力文字不覆闪膜。
+Playground 选择罕贵度时会自动套用[超速决斗的卡名材质搭配](../effects.md#rush-pairings)。可再用 `nameFinish` 单独调整卡名。

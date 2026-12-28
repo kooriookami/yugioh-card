@@ -67,15 +67,14 @@ test('selecting a rarity applies the matching name finish', () => {
 const ocgChoice = data => selectedRarity('yugioh', data.rarity, data.nameFinish, data.stamp);
 const choose = (data, choice) => applyControl('yugioh', data, rarityPatch(choice, ocgChoice(data)));
 
-test('Film examples combine a configured OCG pairing with an independent film', () => {
-  for (const { value: parallel, examples } of parallelOptions.filter(item => item.value)) {
-    assert.ok(examples.length > 0);
-    for (const choice of examples) {
-      const pairing = rarityChoices('yugioh').find(item => item.value === choice);
-      assert.ok(pairing, `${choice} + ${parallel}`);
-      const card = applyControl('yugioh', choose({}, choice), { parallel });
-      assert.deepEqual(card, { ...pairing.data, parallel });
-      assert.equal(surfaceData('yugioh', card).parallel, parallel);
+test('switching and clearing any film preserves every OCG rarity and shortcut', () => {
+  for (const { value: choice } of rarityChoices('yugioh')) {
+    const base = choose({ stamp: '', animateLight: true }, choice);
+    let card = base;
+    for (const parallel of [...parallelFilms, '']) {
+      card = applyControl('yugioh', card, { parallel });
+      assert.deepEqual(card, { ...base, parallel });
+      assert.deepEqual(surfaceData('yugioh', card), card);
       assert.equal(ocgChoice(card), choice);
     }
   }

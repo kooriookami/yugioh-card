@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { createMarkdownRenderer } from 'vitepress';
 import config from '../../docs/.vitepress/config.js';
-import { optionLabel, parallelOptions, parallelPairings, stampOptions } from '../config/rarity-pairings.js';
+import { optionLabel, parallelOptions, stampOptions } from '../config/rarity-pairings.js';
 import { rarityChoices, rarityPatch } from '../components/card-playground-rarity.js';
 
 const docs = new URL('../../docs/', import.meta.url);
@@ -16,7 +16,7 @@ function tableRows(html, anchor) {
     [...row.matchAll(/<td>(.*?)<\/td>/gs)].map(([, cell]) => cell.replace(/<\/?code>/g, '')));
 }
 
-test('the published pairing tables match the Playground labels, order and data in each locale', async () => {
+test('card parameters link to effects and pairing tables match the Playground in each locale', async () => {
   const md = await createMarkdownRenderer(fileURLToPath(docs), config.markdown);
   for (const [localeIndex, { lang }] of Object.entries(config.locales)) {
     const render = async file => {
@@ -24,9 +24,21 @@ test('the published pairing tables match the Playground labels, order and data i
       const path = fileURLToPath(new URL(relativePath, docs));
       return md.renderAsync(await readFile(path, 'utf8'), { localeIndex, relativePath, path });
     };
-    const html = await render('index');
-    for (const [type, anchor] of [['yugioh', 'ocg-pairings'], ['rush-duel', 'rush-pairings']]) {
+    const html = await render('effects');
+    for (const [type, anchor, fields] of [
+      ['yugioh', 'ocg-pairings', ['rarity', 'parallel', 'stamp']],
+      ['rush-duel', 'rush-pairings', ['rarity']],
+      ['yugioh-series-2', null, []],
+    ]) {
       const card = await render(`cards/${type}`);
+      const rows = tableRows(card, 'parameters');
+      for (const name of ['nameFinish', 'animateLight', ...fields]) {
+        const section = { nameFinish: 'name-finish', animateLight: 'animate-light' }[name] ?? name;
+        const row = rows.find(([key]) => key === name);
+        assert.ok(row?.some(cell => cell.includes(`../effects.html#${section}"`)), `${lang} ${type} ${name}`);
+        assert.ok(html.includes(`id="${section}"`), `${lang} effects#${section}`);
+      }
+      if (!anchor) continue;
       const expected = rarityChoices(type).map(item => {
         const { rarity, nameFinish, stamp = '' } = rarityPatch(item.value);
         if (rarity && !stamp) assert.ok(card.includes(`<code>${rarity}</code> ${item.names[lang]}`));
@@ -40,8 +52,5 @@ test('the published pairing tables match the Playground labels, order and data i
         for (const { value } of stampOptions) assert.ok(card.includes(`<code>'${value}'</code>`));
       }
     }
-    assert.deepEqual(tableRows(html, 'parallel-pairings'), parallelPairings.map(({ base, film, data }) => [
-      `${optionLabel(base, lang)} + ${optionLabel(film, lang)}`, field(data.rarity), data.parallel, field(data.nameFinish),
-    ]));
   }
 });

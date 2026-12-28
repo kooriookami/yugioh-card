@@ -33,8 +33,8 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `textStylePreset` | `enum` | `''` | 字体与文字排版预设。`''` 使用语言默认样式，`custom1` 和 `custom2` 使用对应的自定义预设 |
 | `name` | `string` | `''` | 卡名 |
 | `nameColor` | `string` | `''` | 普通印色，空字符串使用卡框默认色 |
-| `nameFinish` | `enum` | `''` | [卡名材质](../index.md#name-finish)。`''`、`silver`、`gold`、`blue`、`red`、`silver-prism`、`gold-prism`、`blue-prism`、`red-prism` |
-| `animateLight` | `boolean` | `false` | 流光动画仅在浏览器中播放。[纸面、卡面加工、钢印和卡名的反光](../index.md#name-finish)共用五秒周期，最高 120 帧/秒 |
+| `nameFinish` | `enum` | `''` | [卡名材质](../effects.md#name-finish)。`''`、`silver`、`gold`、`blue`、`red`、`silver-prism`、`gold-prism`、`blue-prism`、`red-prism` |
+| `animateLight` | `boolean` | `false` | [流光动画](../effects.md#animate-light)仅在浏览器中播放，每五秒循环一次，最高 120 帧/秒 |
 | `nameTextAlign` | `enum` | `'left'` | `left` 左对齐、`center` 居中、`right` 右对齐 |
 | `cardLayout` | `enum` | `'monster'` | `monster` 怪兽、`spell` 魔法、`trap` 陷阱、`pendulum` 灵摆 |
 | `attribute` | `enum` | `'dark'` | 怪兽属性可选 `dark` 暗、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 风、`divine` 神、`''` 隐藏属性 |
@@ -60,87 +60,11 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `password` | `string` | `''` | 卡片密码，字符串保留前导零 |
 | `copyrightLanguage` | `enum` | `''` | `''` 隐藏版权标记、`sc` 简体中文、`jp` 日文、`en` 英文 |
 | `cornerMark` | `enum` | `''` | `''` 无角标、`laser1` 全息纹样 1、`laser2` 全息纹样 2、`laser3` 全息纹样 3、`laser4` 纯色角标 |
-| `rarity` | `enum` | `''` | `''` 默认外观、<!-- rarity-options:yugioh --> |
-| `parallel` | `Parallel` | 无闪膜 | [全卡闪膜](#parallel)。<!-- rarity-options:parallel --> |
-| `stamp` | `Stamp` | `''` | [钢印](#stamp)。<!-- rarity-options:stamp --> |
+| `rarity` | `enum` | `''` | [卡面罕贵度](../effects.md#rarity)。`''` 默认外观、<!-- rarity-options:yugioh --> |
+| `parallel` | `Parallel` | 无闪膜 | [全卡闪膜](../effects.md#parallel)。<!-- rarity-options:parallel --> |
+| `stamp` | `Stamp` | `''` | [钢印](../effects.md#stamp)。<!-- rarity-options:stamp --> |
 | `roundCorners` | `boolean` | `true` | 使用圆角 |
 | `renderScale` | `number` | `1` | 卡片原始尺寸的倍率 |
-
-### 面闪、金闪与黄金 {#sr-ur}
-
-`sr` 的彩虹膜只覆盖可见卡图、属性球、等级星、阶级星、魔法与陷阱图标、灵摆菱形和点亮的连接箭头。卡名栏、底框、效果正文和刻度数字不覆彩虹膜。开启 `animateLight` 后，普通纸面会随光线轻微提亮。
-
-`ur` 直接复用 `sr` 的卡面，`gr` 在相同的彩虹膜基础上加光滑金框。调用 `setData()` 只更新 `rarity` 时，卡名材质保持不变。Playground 选择罕贵度时会自动套用[推荐的卡名材质](../index.md#rarity-pairings)。
-
-### 立体与收藏家 {#relief}
-
-`utr` 模拟日版第 13 期的立体加工。底框带有颗粒压纹，外沿和图框呈现连续高光。卡图主体有光油质感，背景带有弯曲的细刻线。属性球、等级星和阶级星上有同心环纹，亮带随光位转动。
-
-`cr` 模拟日版 LIMIT OVER COLLECTION 的收藏家加工。彩色底框和图标覆盖碎片闪膜，外沿分成更小的晶面，每个晶面内都有平行细刻线。卡图背景的刻线方向随碎片变化。
-
-两种加工都根据卡图自动估计主体范围，分区效果因插画而异。魔法与陷阱图标按自身轮廓反光，旁边的文字和注音保留原色。卡名材质由 `nameFinish` 单独设置。
-
-### 全卡闪膜 {#parallel}
-
-用 `parallel` 给任意基础罕贵度叠加一层全卡闪膜。十字（`cross`）对应实卡的 PR 加工。平卡叠加十字就是平爆（NPR），金闪叠加十字时会保留卡图和图标的彩虹反光。圆点（`dot`）、碎片（`shard`）和方块（`square`）对应 DUEL TERMINAL（DT）的错列圆点、多边形碎片和空心方块图案。
-
-千年（`millennium`）在整张卡上铺满竖排的古埃及象形文字。流光扫过时，文字和分栏线在白色高光处最亮，光带两侧泛出不同的彩色反光，细小颗粒随光位闪烁。仅选择千年膜时，才会加载 `resourcePath` 下的 `yugioh/image/parallel-millennium.svg`。
-
-闪膜覆盖普通印色的卡名、魔法与陷阱文字和效果正文。箔面卡名与防伪角标位于闪膜上方。开启流光后，闪膜与基础罕贵度共用同一束光，整卡不再叠加纸面高光。
-
-镜碎（`pser`）有自己的金属框，十字纹避开正文。银碎叠加十字（`ser` + `cross`）时保留原框，闪膜经过正文。镜碎也可以叠加十字（`pser` + `cross`），移除闪膜后仍保留镜碎本身的加工。
-
-```ts
-import { resolveParallel } from 'yugioh-card';
-
-card.setData({ rarity: 'ur', nameFinish: 'gold', parallel: 'cross' });
-await card.ready;
-resolveParallel(card.data); // 'cross'
-
-card.setData({ parallel: 'millennium' }); // 改为千年膜，保留金闪与金箔卡名
-await card.ready;
-
-card.setData({ parallel: '' }); // 只移除全卡闪膜
-await card.ready;
-```
-
-`resolveParallel(data)` 返回当前的闪膜图案。`parallel` 为空、未指定或值无效时返回 `''`。
-
-### 银碎、镜碎、黄金碎、斜钻与全息 {#secret}
-
-`ser`、`pser` 和 `gser` 都有独立的罕贵度预设，十字纹与 `cross` 相同，横向光带里能看到细竖纹。以下说明均以未叠加全卡闪膜为准。
-
-`ser`、`pser` 和 `gser` 在可见卡图和图标上先铺彩虹膜，再叠加十字碎闪。彩虹膜强度为 `sr` 的 55%，两层膜随同一束光变化。`ser` 只覆盖这些区域，保留原卡框。
-
-`pser` 和 `gser` 的十字膜还延伸到底框和金属边，效果正文、攻守数值和灵摆刻度数字不覆膜。`gser` 使用金色碎纹框。`pser` 的外边和图框为银色，非灵摆卡的效果框与 `gser` 共用金色碎纹框，灵摆卡的框线统一为银色。
-
-`esr` 的细斜纹从左下延伸到右上，连续覆盖底框和整幅插画，随光位成束亮起。外沿和图框为银色。与 `pser` 一样，正文、攻守数值、灵摆效果和刻度数字不覆膜，红蓝菱形仍会反光。非灵摆卡的效果框保留原色，不覆斜纹。
-
-`hr` 的外沿和图框与 `pser` 共用银色底材，并叠加全息分光。
-
-`animateLight` 控制流光，`nameFinish` 单独设置卡名材质。
-
-```js
-card.setData({ rarity: 'esr', nameFinish: 'silver-prism', animateLight: true });
-await card.ready;
-```
-
-### 钢印 {#stamp}
-
-`stamp` 控制效果框正文下方的钢印。选择 10000 钢印时，请传入字符串 `'10000'`。在 Playground 中单独切换或清空钢印时，`rarity`、全卡闪膜、卡名材质和流光开关都会保留。罕贵度菜单会根据当前搭配显示相应的[快捷选项](../index.md#ocg-pairings)。
-
-所有钢印使用相同的半透明浅灰底色，能透出纸张的颜色和纹理。在浏览器中开启 `animateLight` 后，柔白高光随卡面光线扫过钢印，镂空部分保持透明。关闭流光或在 Node.js 中渲染时，钢印只显示底色和轮廓。
-
-```js
-card.setData({ rarity: 'pser', nameFinish: 'red-prism', stamp: '20th', animateLight: true });
-await card.ready;
-
-card.setData({ stamp: '10000' }); // 只切换钢印
-await card.ready;
-
-card.setData({ stamp: '' }); // 只移除钢印，保留镜碎和红色碎光卡名
-await card.ready;
-```
 
 ### 日文效果正文 {#jp-effect-text}
 

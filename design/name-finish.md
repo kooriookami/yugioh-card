@@ -1,6 +1,6 @@
 # 卡名材质、卡面罕贵度与光照
 
-[设计索引](README.md) · [字段与排版](compress-text-refactor.md) · [对外参数和材质列表](../docs/reference/index.md#name-finish)
+[设计索引](README.md) · [字段与排版](compress-text-refactor.md) · [卡面特效](../docs/reference/effects.md) · [卡名材质列表](../docs/reference/effects.md#name-finish)
 
 ## 字面与卡面
 
