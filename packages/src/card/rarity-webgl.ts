@@ -24,6 +24,7 @@ uniform int hologramEntries;
 uniform bool embossed;
 uniform bool parallelFilm;
 uniform bool dualReflection;
+uniform bool millennium;
 out vec4 outputColor;
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
@@ -32,6 +33,20 @@ void main() {
   float lightness = embossed ? texelFetch(tone, p, 0).r : 0.0;
   uint pairIndex = texelFetch(facets, p, 0).r;
   int w = textureSize(palette, 0).x;
+  if (millennium) {
+    if (opacity == 0.) { outputColor = vec4(0.); return; }
+    int lane = int(pairIndex & 4095u);
+    int hue = int((pairIndex >> 12u) & 4095u);
+    int flash = (lane + int(pairIndex >> 24u) - 128) & 4095;
+    vec4 ground = texelFetch(detail, p, 0);
+    float sparkle = ground.a * 2. * texelFetch(palette, ivec2(flash, 1), 0).g;
+    float gloss = opacity * texelFetch(palette, ivec2(lane, 1), 0).r + .59 * sparkle;
+    float ink = lightness * (255. / 224.) * texelFetch(palette, ivec2(lane, 0), 0).a;
+    float chroma = (ink + .32 * sparkle) * (1. - gloss);
+    vec3 tint = texelFetch(palette, ivec2(hue, 0), 0).rgb + .31 * ground.rgb;
+    outputColor = vec4(vec3(gloss) + min(tint, vec3(1.)) * chroma, gloss + chroma);
+    return;
+  }
   if (dualReflection) {
     int a = int(pairIndex & 65535u), b = int(pairIndex >> 16u);
     vec4 paper = texelFetch(detail, p, 0);
@@ -102,6 +117,7 @@ function setup(width: number, height: number) {
     embossed: gl.getUniformLocation(program, 'embossed'),
     parallelFilm: gl.getUniformLocation(program, 'parallelFilm'),
     dualReflection: gl.getUniformLocation(program, 'dualReflection'),
+    millennium: gl.getUniformLocation(program, 'millennium'),
     baseFacets: gl.getUniformLocation(program, 'baseFacets'),
     basePalette: gl.getUniformLocation(program, 'basePalette'),
     baseStrength: gl.getUniformLocation(program, 'baseStrength'),
@@ -115,7 +131,7 @@ export function createProjector(width: number, height: number, map: Uint32Array,
   tone: Uint8ClampedArray | null, detail: Uint8ClampedArray | undefined, film: LightTable, base: ReturnType<typeof makeRainbowBase> | null) {
   if (shared === undefined) shared = setup(width, height);
   if (!shared) return null;
-  const { view, gl, hologramEntries, embossed, parallelFilm, dualReflection, baseFacets, basePalette, baseStrength, limit } = shared;
+  const { view, gl, hologramEntries, embossed, parallelFilm, dualReflection, millennium, baseFacets, basePalette, baseStrength, limit } = shared;
   if (view.width !== width || view.height !== height || gl.isContextLost()) return null;
   const inputs = [map, coverage, tone, detail ?? null, film];
   if (base) inputs.push(base.map, base.film);
@@ -162,6 +178,7 @@ export function createProjector(width: number, height: number, map: Uint32Array,
       gl.uniform1i(embossed, tone ? 1 : 0);
       gl.uniform1i(parallelFilm, detail && !tone ? 1 : 0);
       gl.uniform1i(dualReflection, film.dualReflection ? 1 : 0);
+      gl.uniform1i(millennium, film.millennium ? 1 : 0);
       // 单膜复用已有的同类型采样器，不分配额外纹理。
       gl.uniform1i(baseFacets, base ? 5 : 0);
       gl.uniform1i(basePalette, base ? 6 : 4);

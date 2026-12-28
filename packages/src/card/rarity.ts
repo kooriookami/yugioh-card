@@ -10,9 +10,11 @@ import { makeFilm, makeRainbowBase, ocgRarities, resolveParallel, rushRarities, 
 import { forEachMark } from './rarity-marks.ts';
 import { smooth, type LightTable } from './rarity-math.ts';
 import { frameRelief, materialFor } from './rarity-metal.ts';
+import { millenniumPattern, millenniumTable, reflectMillennium, sampleMillennium } from './rarity-millennium.ts';
 import { prepareRelief, reflectPixels, surface } from './rarity-relief.ts';
 import { prepareSquares } from './rarity-squares.ts';
 import { createProjector } from './rarity-webgl.ts';
+import { registerImageSample } from './resources.ts';
 
 type Face = YugiohCard | RushDuelCard;
 interface Plate extends LightSurface {
@@ -45,7 +47,7 @@ function paperOpacity(mode: Rarity, rush: boolean) {
   }
 }
 
-// 圆点、碎片和方块对图标和箭头使用固定透光率，十字膜直接采样整张底图。
+// 圆点、碎片和方块对图标和箭头使用固定透光率，十字和千年直接采样整张底图。
 function usesFixedSymbolOpacity(mode: Rarity) {
   return mode === 'dot' || mode === 'shard' || mode === 'square';
 }
@@ -55,7 +57,7 @@ function coversCard(mode: Rarity) {
   return materialFor(mode)?.scope === 'whole' || usesFixedSymbolOpacity(mode);
 }
 
-function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
+function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: string) {
   const { cardWidth: w, cardHeight: h, artworkNode: art, data } = card;
   const rush = !('rankNode' in card);
   const pendulum = data.cardLayout === 'pendulum';
@@ -74,11 +76,11 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
   const opacity = paperOpacity(mode, rush);
   const map = new Uint32Array(mode === 'square' ? 0 : w * h);
   const reliefMode = mode === 'utr' || mode === 'cr';
-  const film = mode === 'square' || reliefMode ? null : makeFilm(mode, w, h, { pendulum, map });
-  let light: LightTable | null = film;
+  const film = mode === 'square' || mode === 'millennium' || reliefMode ? null : makeFilm(mode, w, h, { pendulum, map });
+  let light: LightTable | null = mode === 'millennium' ? millenniumTable() : film;
   const base = material?.rainbowBase ? makeRainbowBase(w, h, material.rainbowBase) : null;
   const coverage = new Uint8ClampedArray(w * h);
-  const tone = metal || reliefMode ? new Uint8ClampedArray(w * h) : null;
+  const tone = metal || reliefMode || patternUrl ? new Uint8ClampedArray(w * h) : null;
   let detail: Uint8ClampedArray | undefined;
 
   const scratch = new Canvas({ width: w, height: h, pixelRatio: 1, contextSettings: { willReadFrequently: true } });
@@ -95,10 +97,13 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
     const frame = (metal || reliefMode) && !rush ? new Uint8ClampedArray(map.buffer) : null;
     if (frame && !rush) sampleFrame(scratch, card.artworkMaskNode!, card.cardFrameNode!, pendulum, !hr, frame);
     if (reliefMode && !rush) detail = stockPixels(card, scratch);
+    const pattern = patternUrl ? millenniumPattern(scratch, patternUrl, w, h) : null;
     const image = diagonal ? undefined : sampleArtwork(card, scratch, {
       whole: wholeCard, hologram: hr, bottom: openingBottom, pad: artworkRelief ? 3 : reliefMode ? 1 : 0,
     });
     if (wholeCard || hr) detail = image?.pixels;
+    // 无法回读跨域卡图时，保留独立的纹样和光位，用中性灰估计底色。
+    if (pattern && !detail) detail = new Uint8ClampedArray(w * h * 4).fill(128);
     const local = !full && !metal && !wholeCard;
     for (let y = 0; y < h; y++) {
       const icons = symbols?.icons.find(box => y >= box.y && y < box.y + box.height);
@@ -119,6 +124,10 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
         const dx = Math.min(x, w - 1 - x), dy = Math.min(y, h - 1 - y);
         if (data.roundCorners && dx < 24 && dy < 24 && (23.5 - dx) ** 2 + (23.5 - dy) ** 2 > 24 ** 2) continue;
         if (wholeCard) {
+          if (pattern) {
+            sampleMillennium(x, y, (x + .5) / w, (y + .5) / h, p, pattern, detail!, map, coverage, tone!);
+            continue;
+          }
           const white = detail ? Math.min(detail[k], detail[k + 1], detail[k + 2]) / 255 : 0;
           coverage[p] = 255 * (1 - .53 * smooth(.62, .975, white));
           map[p] = film!.index(x + .5, y + .5, false, 0);
@@ -241,6 +250,11 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas) {
   const colours = new Uint32Array(table.buffer);
   function paintPixels() {
     const rgba = buffer.data;
+    if (reflection.millennium) {
+      reflectMillennium(rgba, map, coverage, tone!, detail!, table);
+      canvas.context.putImageData(buffer, 0, 0);
+      return;
+    }
     if (reflection.dualReflection) {
       reflectPixels(rgba, map, coverage, tone!, detail!, table);
       canvas.context.putImageData(buffer, 0, 0);
@@ -295,6 +309,8 @@ function createPlate(card: Face, mode: Rarity, keys: unknown[]): Plate {
   const canvas = new Canvas({
     width: card.cardWidth, height: card.cardHeight, pixelRatio: 1, hittable: false, zIndex: coversCard(mode) ? 35 : 25,
   });
+  const patternUrl = mode === 'millennium' ? `${card.baseImage}/parallel-millennium.svg` : undefined;
+  if (patternUrl) registerImageSample(canvas, patternUrl);
   card.leafer.add(canvas);
   let illuminate: ReturnType<typeof prepareFilm> | undefined;
   let phase = 0, moving = false;
@@ -307,7 +323,7 @@ function createPlate(card: Face, mode: Rarity, keys: unknown[]): Plate {
     },
     prepare() {
       if (illuminate || canvas.destroyed) return;
-      illuminate = prepareFilm(card, mode, canvas);
+      illuminate = prepareFilm(card, mode, canvas, patternUrl);
       illuminate.paint(phase, moving);
     },
     paint(progress, strength) {

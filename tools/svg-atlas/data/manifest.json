@@ -35290,6 +35290,53 @@
    "basis": "实卡校准",
    "note": "数字 1 的竖笔与 0 的左右笔画均宽 74 px。四个 0 共用一条轮廓，内孔居中，按 221 px 等距排列。",
    "source": "周年印记 PSD · 10000SER 矢量蒙版、IGAS-JP000 实卡照片"
+  },
+  {
+   "id": 447,
+   "name": "千年纹样",
+   "group": "yugioh",
+   "family": "现代 OCG",
+   "category": "全卡闪膜",
+   "path": "assets/yugioh/image/parallel-millennium.svg",
+   "new": [
+    0,
+    0,
+    1400,
+    1400
+   ],
+   "key": "parallel-millennium",
+   "viewBox": [
+    0,
+    0,
+    1400,
+    1400
+   ],
+   "bytes": 185100,
+   "newBox": [
+    0,
+    0,
+    1400,
+    1400
+   ],
+   "aa": [
+    0,
+    0,
+    1400,
+    1400
+   ],
+   "texts": [],
+   "composition": false,
+   "state": "无标准文字",
+   "art": "",
+   "textGroups": [],
+   "fontIds": [],
+   "fit": "",
+   "sha256": "629e618ec05a654ebb6d0a5c26068a1118716c888aaeef83affa2411c3ae7806",
+   "localCategory": "全卡闪膜",
+   "faces": [],
+   "basis": "形状与拟合",
+   "note": "七列象形文字和竖向分栏线。全卡平铺时只取透明度。",
+   "source": "场地中心卡 · 422 号古埃及黑碑文轮廓"
   }
  ],
  "variants": [

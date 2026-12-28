@@ -40,7 +40,7 @@ const capture = async card => {
   return result.data;
 };
 
-test('distinct surface materials render different Skia exports without overlay assets or implicit foil titles', async t => {
+test('distinct surface materials render different Skia exports without legacy overlays or implicit foil titles', async t => {
   const ocg = [
     ...parallelFilms.map(parallel => ({ parallel })),
     ...['ur', 'utr', 'cr', 'ser', 'esr', 'gr', 'gser', 'hr', 'pser'].map(rarity => ({ rarity, parallel: '' })),
@@ -58,7 +58,9 @@ test('distinct surface materials render different Skia exports without overlay a
       assert.equal(card.nameNode.color, '#215313');
       assert.equal(card.data.nameFinish, '');
       assert.equal(alpha(card, 0, 0), 0);
-      for (const url of collectResources(card).images.keys()) assert.doesNotMatch(url, /\/(rare-|attribute-rare)/);
+      const assets = [...collectResources(card).images.keys()];
+      for (const url of assets) assert.doesNotMatch(url, /\/(rare-|attribute-rare)/);
+      assert.equal(assets.some(url => path.basename(url) === 'parallel-millennium.svg'), mode.parallel === 'millennium');
     }
     const layer = plate(card);
     card.setData({ animateLight: true });
@@ -830,7 +832,7 @@ test('a moving prismatic sheet repeats exactly and keeps its facet positions', (
 
 test('only explicit parallel patterns enable full-card films', () => {
   assert.equal(resolveParallel({}), '');
-  for (const pattern of ['cross', 'dot', 'shard', 'square']) {
+  for (const pattern of ['cross', 'dot', 'shard', 'square', 'millennium']) {
     assert.equal(resolveParallel({ parallel: pattern }), pattern);
     assert.equal(resolveParallel({ rarity: pattern }), '');
   }
@@ -840,7 +842,7 @@ test('only explicit parallel patterns enable full-card films', () => {
   }
 });
 
-test('All four patterns are repeatable films with no metal frame or separate symbol highlights', async t => {
+test('full-card patterns are repeatable films with no metal frame or separate symbol highlights', async t => {
   const card = create(t, YugiohCard, {
     attribute: 'light', nameColor: '#114477', cardText: '正文', cornerMark: 'laser1',
   });
@@ -885,6 +887,38 @@ test('All four patterns are repeatable films with no metal frame or separate sym
   card.setData({ parallel: '' });
   await card.ready;
   assert.equal(plate(card), undefined);
+});
+
+test('Millennium glyphs and their clear surroundings peak on the same diagonal while the hue shifts', async t => {
+  const card = create(t, YugiohCard, { parallel: 'millennium' });
+  await card.ready;
+  const film = setRarity(card);
+  // 同一条受光线上的两列文字。每个样区约四分之一是笔画，其余是透明底膜与零星闪点。
+  const points = [[598, 920], [795, 449]];
+  const peak = lightLane(598.5 / card.cardWidth, 920.5 / card.cardHeight) - front;
+  const sample = offset => {
+    film.paint(peak + offset, 0);
+    return points.map(([x, y]) => {
+      const data = plate(card).context.getImageData(x - 24, y - 24, 48, 48).data;
+      const opacity = new Uint8Array(data.length / 4);
+      let warmth = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        opacity[i / 4] = data[i + 3];
+        warmth += (data[i] - data[i + 2]) * data[i + 3];
+      }
+      opacity.sort();
+      // 取中位数与第 90 百分位分别测量底膜、笔画，避开最亮的散点。
+      return { gloss: opacity[opacity.length / 2], glyph: opacity[Math.floor(opacity.length * .9)], warmth };
+    });
+  };
+  const before = sample(-.036), center = sample(0), after = sample(.036), dim = sample(.3);
+  for (const [i, { gloss, glyph }] of center.entries()) {
+    assert.ok(glyph > 1.5 * gloss && gloss > 0);
+    assert.ok(gloss > 1.3 * Math.max(before[i].gloss, after[i].gloss));
+    assert.ok(glyph > 1.1 * Math.max(before[i].glyph, after[i].glyph));
+    assert.ok(before[i].warmth > 0 && after[i].warmth < 0);
+    assert.ok(dim[i].glyph < glyph / 5);
+  }
 });
 
 test('OCG base finish and parallel film can be switched and released independently', async t => {

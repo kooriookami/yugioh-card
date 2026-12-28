@@ -70,14 +70,9 @@ The 2.0 beta field `show20thAnniversaryMark` has been removed. Replace it with [
 
 In the `yugioh/image/` directory under `resourcePath`, update `stamp-20th.svg` and add both `stamp-25th.svg` and `stamp-10000.svg`. Use `stamp: '25th'` for the 25th anniversary stamp or `stamp: '10000'` for the Ten Thousand Dragon stamp.
 
-Use `rarity` for the base finish and `parallel` for the [full-card foil](../reference/cards/yugioh.md#parallel) pattern. The renderer no longer converts legacy foil values. Set `parallel` to the appropriate pattern below.
+Use `rarity` for the base finish and `parallel` for the [full-card foil](../reference/cards/yugioh.md#parallel) pattern. The renderer no longer converts legacy foil values. The available values for `parallel` are <!-- rarity-options:parallel -->.
 
-| Foil pattern | `parallel` |
-| --- | --- |
-| Cross | `cross` |
-| Dots | `dot` |
-| Shards | `shard` |
-| Squares | `square` |
+To use Millennium foil (`parallel: 'millennium'`), add `yugioh/image/parallel-millennium.svg` under `resourcePath`.
 
 If the rarity field previously specified the foil, set `rarity` to `''`. If you already used separate fields, update only `parallel`. Keep the existing `nameFinish` in both cases. To leave the card without an overlay, omit `parallel` or set it to `''`.
 

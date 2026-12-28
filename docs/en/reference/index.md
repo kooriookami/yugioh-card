@@ -95,7 +95,7 @@ Switching directly from one of these shortcuts to a standard rarity clears the s
 
 #### Full-card foil pairings {#parallel-pairings}
 
-In the Playground, choose a rarity first, then select a pattern under **Full-card foil**. For example, choose **Common · N** followed by **Cross** for the Normal Parallel (NPR) finish. Changing or clearing `parallel` preserves the current rarity, name finish and stamp. The table shows a few examples. All four patterns work with any base rarity.
+In the Playground, choose a rarity first, then select a pattern under **Full-card foil**. For example, choose **Common · N** followed by **Cross** for the Normal Parallel (NPR) finish. Changing or clearing `parallel` preserves the current rarity, name finish and stamp. The table shows a few examples. Every pattern works with any base rarity.
 
 | Example | `rarity` | `parallel` | `nameFinish` |
 | --- | --- | --- | --- |

@@ -84,6 +84,8 @@ Both finishes estimate the subject’s outline from the artwork, so results vary
 
 Use `parallel` to overlay a pattern on any base rarity. Cross (`cross`) reproduces the Parallel (PR) finish. It gives a Common card the Normal Parallel (NPR) finish. On an Ultra Rare card, the artwork and icons keep their rainbow sheen beneath the crosses. Dots (`dot`), Shards (`shard`) and Squares (`square`) reproduce the staggered dots, irregular shards and hollow squares found on Duel Terminal (DT) cards.
 
+Millennium (`millennium`) covers the card with vertical columns of Egyptian hieroglyphs. The glyphs and dividing lines shine brightest along the moving white highlight. Different colors appear on either side of the highlight, and fine grains sparkle as the light moves. The renderer loads `yugioh/image/parallel-millennium.svg` under `resourcePath` only when you select Millennium.
+
 The film covers names in plain ink, Spell/Trap labels and effect text. Foil names and the security mark sit above the film. With animation enabled, the film and the base finish share the same moving light. The paper gets no additional highlight.
 
 Prismatic Secret (`pser`) has a metallic frame and leaves the text box clear. Secret Rare with Cross (`ser` + `cross`) keeps the original frame and adds foil over the text. You can also add Cross to Prismatic Secret (`pser` + `cross`). Removing the foil preserves the Prismatic Secret finish.
@@ -95,7 +97,7 @@ card.setData({ rarity: 'ur', nameFinish: 'gold', parallel: 'cross' });
 await card.ready;
 resolveParallel(card.data); // 'cross'
 
-card.setData({ parallel: 'shard' }); // Switch to Shards and keep the Ultra Rare finish and gold name
+card.setData({ parallel: 'millennium' }); // Switch to Millennium and keep the Ultra Rare finish and gold name
 await card.ready;
 
 card.setData({ parallel: '' }); // Remove only the full-card film

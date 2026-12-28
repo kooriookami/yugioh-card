@@ -60,6 +60,7 @@ export interface LightTable {
   columns: number;
   illuminate(progress: number): void;
   dualReflection?: boolean;
+  millennium?: boolean;
   // 全息卡图占据表头，每个采样点使用三个相邻表项。金属框只取一项。
   hologramEntries?: number;
 }
@@ -72,4 +73,20 @@ export interface Film extends LightTable {
 export function palette(columns: number, entries: number) {
   const rows = Math.ceil(entries / columns);
   return { columns, table: new Uint8ClampedArray(columns * rows * 4) };
+}
+
+// 每行表示一个完整的光照周期。列数是 2 的幂，流光只平移预先计算的各行。
+export function rollingPalette(steps: number, curves: Uint32Array): LightTable {
+  const lut = palette(steps, curves.length);
+  const colours = new Uint32Array(lut.table.buffer);
+  return {
+    ...lut,
+    illuminate(progress) {
+      const tick = Math.round(progress * steps) & (steps - 1);
+      for (let start = 0; start < colours.length; start += steps) {
+        colours.set(curves.subarray(start + steps - tick, start + steps), start);
+        colours.set(curves.subarray(start, start + steps - tick), start + tick);
+      }
+    },
+  };
 }

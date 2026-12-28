@@ -49,6 +49,7 @@ export const parallelOptions = [
   { value: 'dot', names: names('圆点', 'Dots', 'ドット'), examples: ['n', 'ur'] },
   { value: 'shard', names: names('碎片', 'Shards', '破片'), examples: ['r', 'ser'] },
   { value: 'square', names: names('方块', 'Squares', 'スクエア'), examples: ['sr'] },
+  { value: 'millennium', names: names('千年', 'Millennium', 'ミレニアム'), examples: ['n', 'ur'] },
 ];
 
 export const parallelPairings = rarityPairings.yugioh.flatMap(base => parallelOptions

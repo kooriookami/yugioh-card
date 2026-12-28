@@ -22,6 +22,13 @@ interface ImageRecord {
 
 type CardResources = Pick<Card, 'leafer'>;
 
+// 着色时才取样的图案也随所属画布参与 ready，不需要额外绘制一层图片。
+const samples = new WeakMap<IUI, IImagePaint>();
+
+export function registerImageSample(node: IUI, url: string) {
+  samples.set(node, { type: 'image', url });
+}
+
 // 只遍历实际参与本卡预览的节点。
 export const visitVisible = (card: CardResources, visit: (node: IUI) => void) => {
   const walk = (node: IUI) => {
@@ -40,6 +47,8 @@ const collectNodeFonts = (node: IUI, families: Set<string>) => {
 };
 
 const collectNodeImages = (node: IUI, images: ImageRequirements) => {
+  const sample = samples.get(node);
+  if (sample && !images.has(sample.url)) images.set(sample.url, { paint: sample, targets: [] });
   for (const attr of ['fill', 'stroke'] as const) {
     const value = node[attr];
     const paints = Array.isArray(value) ? value : [value];

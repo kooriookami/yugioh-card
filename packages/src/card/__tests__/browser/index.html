@@ -158,6 +158,7 @@ async function start() {
     window.readyTest.coldFontFiles = Object.keys(counts).filter(file => file.endsWith('.woff2'));
     check(counts['yugioh/font/font-list.json'] === 1 && counts['yugioh/font/ygo-en-italic.woff2'] === 1 && window.readyTest.coldFontFiles.every(file => counts[file] === 1), '并发卡片共用真实字体请求');
     check(!counts['yugioh/font/ygo-kr.woff2'] && !counts['yugioh/font/ygo-jp.woff2'] && !counts['yugioh/font/ygo-sc.woff2'], '英文首屏只请求当前卡片使用的字体');
+    check(!counts['yugioh/image/parallel-millennium.svg'], '未选择千年膜时不加载象形文字纹样');
     // 星星顶边在 (291 - 44) × 0.2 = 49.4，预览第 49 行已有星星的抗锯齿像素。
     const namePixels = () => document.querySelector('#b canvas').getContext('2d').getImageData(20, 18, 210, 31).data;
     // 整卡缩至 0.2 倍时，浏览器全量绘制与局部重绘的色道舍入可能相差 1。
@@ -324,12 +325,22 @@ async function start() {
     const urPixels = sampleFilm(ur), crossPixels = sampleFilm(cross);
     await waitFor(() => different(urPixels, sampleFilm(ur)) && different(crossPixels, sampleFilm(cross)));
     check(sheets().length === 2 && !setRarity(b).coverage, '金闪和十字膜同时随光位变化，全卡覆膜不再叠加纸面光');
+    b.setData({ parallel: 'millennium' });
+    await b.ready;
+    const millennium = sheets().find(node => node !== ur);
+    check(cross.destroyed && sheets().includes(ur) && sheets().length === 2
+      && b.cardTextNode.zIndex < millennium.zIndex && millennium.zIndex < b.nameNode.zIndex,
+      '从十字膜切换到千年膜时保留金闪，象形文字覆盖正文并位于金箔卡名下方');
+    samplePeak(500, 800);
+    const litGlyphs = sampleFilm(millennium);
+    await waitFor(() => different(litGlyphs, sampleFilm(millennium)));
+    check(!setRarity(b).coverage && sheets().length === 2, '千年膜随主光变化，不重复叠加纸面光');
     b.setData({ parallel: '' });
     await b.ready;
     await waitFor(() => sheets().length === 2);
     const restoredPaper = sheets().find(node => node !== ur);
-    check(cross.destroyed && sheets().includes(ur) && !paperAlpha(restoredPaper, 640, 690),
-      '移除十字膜后保留金闪，纸面光恢复并避开插画');
+    check(millennium.destroyed && sheets().includes(ur) && !paperAlpha(restoredPaper, 640, 690),
+      '移除千年膜后保留金闪，纸面光恢复并避开插画');
     b.setData({ stamp: '20th' });
     await b.ready;
     const stamp = b.stampNode;

@@ -2,9 +2,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, Text, Rect, useCanvas } from 'leafer-unified';
 import skia from 'skia-canvas';
-import { collectFonts, collectResources } from '../resources.ts';
+import { collectFonts, collectResources, registerImageSample } from '../resources.ts';
 
 useCanvas('skia', skia);
+
+test('image samples follow the visible surface and share the paint request without adding a paint target', () => {
+  const root = new Group();
+  const surface = new Rect();
+  const url = 'resource-test:pattern';
+  registerImageSample(surface, url);
+  root.add(surface);
+  const images = () => collectResources({ leafer: root }).images;
+  try {
+    assert.deepEqual(images().get(url), { paint: { type: 'image', url }, targets: [] });
+    surface.visible = false;
+    assert.equal(images().size, 0);
+    surface.visible = true;
+    const panel = new Rect({ fill: { type: 'image', url } });
+    root.add(panel);
+    assert.equal(images().size, 1);
+    assert.deepEqual(images().get(url).targets, [{ node: panel, attr: 'fill' }]);
+    surface.destroy();
+    assert.deepEqual(images().get(url).targets, [{ node: panel, attr: 'fill' }]);
+  } finally { root.destroy(); }
+});
 
 test('combined resource discovery preserves visible fonts, image paints and all referring targets', () => {
   const root = new Group();

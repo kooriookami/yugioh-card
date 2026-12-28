@@ -84,6 +84,8 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 
 `parallel` でどのレアリティにもフィルムを1枚重ねられます。クロス（`cross`）は実物のパラレル（PR）加工に相当します。ノーマルに重ねるとノーマルパラレル（NPR）になり、ウルトラに重ねるとイラストやアイコンの虹色の反射が残ります。ドット（`dot`）、破片（`shard`）、スクエア（`square`）は、デュエルターミナル（DT）の千鳥状のドット、不規則な破片、中空の正方形を再現します。
 
+ミレニアム（`millennium`）では、カード全面に古代エジプトの象形文字が縦に並びます。文字と縦の区切り線は白い光の帯の中心で最も明るく輝きます。帯の両側では反射の色が異なり、光の動きに合わせて細かな粒がきらめきます。ミレニアムを選んだときだけ、`resourcePath` 配下の `yugioh/image/parallel-millennium.svg` を読み込みます。
+
 通常印刷のカード名、魔法・罠の表記、効果テキストにもフィルムがかかります。箔加工のカード名と右下の偽造防止マークはフィルムの上に描画します。アニメーション中はフィルムと元のレアリティの加工が同じ光に合わせて変化し、紙面の反射は加わりません。
 
 プリシク（`pser`）は金属調の枠を使い、テキスト欄には十字模様が入りません。シークレットにクロスを重ねると（`ser` + `cross`）、元の枠のままテキスト欄まで模様が入ります。プリシクにもクロスを重ねられます（`pser` + `cross`）。クロスを外してもプリシクの加工は残ります。
@@ -95,7 +97,7 @@ card.setData({ rarity: 'ur', nameFinish: 'gold', parallel: 'cross' });
 await card.ready;
 resolveParallel(card.data); // 'cross'
 
-card.setData({ parallel: 'shard' }); // ウルトラと金箔のカード名を保ち、柄を破片に変更
+card.setData({ parallel: 'millennium' }); // ウルトラと金箔のカード名を保ち、柄をミレニアムに変更
 await card.ready;
 
 card.setData({ parallel: '' }); // 全面のフィルムだけを解除

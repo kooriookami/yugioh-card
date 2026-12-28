@@ -46,7 +46,7 @@
 | 修改 JSON | `updateJson` 要求顶层是对象，排除 `null` 和数组，再调用 `setData` | 语法错误保留上一次预览。合法对象按补丁合并。现代 OCG 根据当前输入重新解析闪膜和钢印。省略 `parallel` 时清除闪膜，省略 `stamp` 时清除钢印 |
 | 选择场地中心卡语言、底纹和背标 | `centerPickers` 从 [fieldCenterBackgrounds](../packages/src/field-center-card/index.ts) 生成外圈和中心选项。`patchData` 将选项写回 JSON，`fieldCenter` 按当前实例的数据刷新 | 正面显示语言，背面显示中心底纹和普通、20 周年标志。切回正面时保留语言和卡图。两面共用外圈选项 |
 | 选择罕贵度 | [rarityChoices](../src/components/card-playground-rarity.js) 按卡种读取 `rarityPairings`。`rarityPatch` 复制选中项的 `data`，按上一次选择处理钢印。`applyControl` 重置现代 OCG 的 `parallel`，`patchData` 一次写入 JSON 并调用 `updateJson` | 仅现代 OCG 与超速决斗显示该选择器。清除罕贵度时恢复空卡面和普通印色，现代 OCG 同时清空闪膜 |
-| 选择全卡闪膜 | 现代 OCG 的 `finishPickers` 为 `parallel` 提供无闪膜、十字、圆点、碎片和方块，`resolveParallel` 回显实际选择 | 选择、切换或清空闪膜均保留基础罕贵度、卡名材质、钢印和流光开关 |
+| 选择全卡闪膜 | 现代 OCG 的 `finishPickers` 为 `parallel` 提供无闪膜、十字、圆点、碎片、方块和千年，`resolveParallel` 回显实际选择 | 选择、切换或清空闪膜均保留基础罕贵度、卡名材质、钢印和流光开关 |
 | 选择钢印 | 仅现代 OCG 的 `finishPickers` 显示钢印选项。`stampOptions` 在无钢印选项后按搭配顺序列出钢印，`patchData` 只写入 `stamp` | 切换或清除钢印时保留基础罕贵度、全卡闪膜、卡名材质和流光开关。罕贵度菜单根据当前搭配更新显示 |
 | 选择卡名材质或开关流光动画 | 单独更新 `nameFinish` 或 `animateLight`，用 `resolveNameFinish` 和 `selectedRarity` 回显实际字面与卡面 | 现代 OCG、超速决斗和第 2 期均可开启流光。平卡也能预览[纸面反光](name-finish.md#卡面反光)。JSON 无效时禁用控件 |
 | 适应窗口、100%、展开预览 | `ResizeObserver`、`previewScale` 和预览中心定位 | 只改变查看方式，不改 JSON 中的 `renderScale` |
@@ -61,9 +61,9 @@
 
 [OCG 表末的三种纪念搭配](../docs/reference/index.md#ocg-pairings)共用镜碎卡面，按搭配写入 `nameFinish` 和 `stamp`。钢印菜单直接显示这些搭配的钢印值，只有无钢印选项需要翻译。
 
-`parallelOptions` 按图案配置全卡闪膜，菜单和[闪膜搭配表](../docs/reference/index.md#parallel-pairings)只显示图案名。`examples` 仅选择文档示例。`parallelPairings` 按基础罕贵度顺序组合示例，复用各项的 `data` 并添加 `parallel`。
+`parallelOptions` 按图案配置全卡闪膜，菜单和[闪膜搭配表](../docs/reference/index.md#parallel-pairings)只显示图案名。`parallelPairings` 按基础罕贵度顺序组合示例，复用各项的 `data` 并添加 `parallel`。例如「千年」写入 `parallel: 'millennium'`，它的 `examples` 只决定表中展示平卡和金闪两种组合，其他 OCG 罕贵度也可以叠加千年膜。
 
-[VitePress 的 Markdown 规则](../docs/.vitepress/rarity-markdown.js)在解析表格前把 `rarity-rows` 标记展开为搭配行，把 `rarity-options` 标记展开为参数列表。搭配表和菜单共用 `optionLabel`，参数页只列枚举值与简称。生成的表格直接进入静态 HTML 和本地搜索索引。
+[VitePress 的 Markdown 规则](../docs/.vitepress/rarity-markdown.js)在解析表格前把 `rarity-rows` 标记展开为搭配行，把 `rarity-options` 标记展开为参数列表。搭配表和菜单共用 `optionLabel`，参数页与[迁移说明](../docs/migration/index.md#ygo)共用闪膜枚举值和图案名。生成的内容直接进入静态 HTML 和本地搜索索引。
 
 `selectedRarity` 只在现代 OCG 的 `rarity`、`nameFinish` 和 `stamp` 完整匹配时回显纪念搭配。直接从该选项切到常规罕贵度或清空时，`rarityPatch` 同时清除钢印。自定义卡名或钢印后若不再匹配，菜单回显镜碎，再切换常规罕贵度时保留独立钢印。
 

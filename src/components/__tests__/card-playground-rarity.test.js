@@ -27,11 +27,11 @@ test('each locale labels the rarity, film and stamp options', () => {
   assert.deepEqual(ocg.filter(item => ['sr', 'ur', 'gser'].includes(item.value)).map(item => optionLabel(item, 'zh-CN')),
     ['面闪 · SR', '金闪 · UR', '黄金碎 · GSER']);
   assert.deepEqual(parallelOptions.map(item => optionLabel(item, 'zh-CN')),
-    ['无闪膜', '十字', '圆点', '碎片', '方块']);
+    ['无闪膜', '十字', '圆点', '碎片', '方块', '千年']);
   assert.deepEqual(parallelOptions.map(item => optionLabel(item, 'en')),
-    ['No overlay', 'Cross', 'Dots', 'Shards', 'Squares']);
+    ['No overlay', 'Cross', 'Dots', 'Shards', 'Squares', 'Millennium']);
   assert.deepEqual(parallelOptions.map(item => optionLabel(item, 'ja')),
-    ['パラレルなし', 'クロス', 'ドット', '破片', 'スクエア']);
+    ['パラレルなし', 'クロス', 'ドット', '破片', 'スクエア', 'ミレニアム']);
   for (const locale of ['zh-CN', 'en', 'ja']) {
     const labels = cardPlaygroundLabels[locale];
     assert.deepEqual(stampOptions.map(item => optionLabel(item, locale)),
@@ -75,6 +75,7 @@ test('Film examples combine a configured OCG pairing with an independent film', 
       assert.ok(pairing, `${choice} + ${parallel}`);
       const card = applyControl('yugioh', choose({}, choice), { parallel });
       assert.deepEqual(card, { ...pairing.data, parallel });
+      assert.equal(surfaceData('yugioh', card).parallel, parallel);
       assert.equal(ocgChoice(card), choice);
     }
   }
@@ -148,6 +149,7 @@ test('pasting JSON replaces the previous film, including explicit empty or inval
   for (const [input, expected] of [
     [{ rarity: 'sr' }, ''],
     [{ rarity: 'ur', parallel: 'shard' }, 'shard'],
+    [{ rarity: 'ur', parallel: 'millennium' }, 'millennium'],
     [{ rarity: 'ur', parallel: '' }, ''],
     [{ rarity: 'npr' }, ''],
     [{ rarity: 'dt-dot' }, ''],

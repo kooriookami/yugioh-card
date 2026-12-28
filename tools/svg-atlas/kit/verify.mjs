@@ -32,7 +32,7 @@ const m = await readJson('manifest');
 const all = [...m.assets, ...m.additional].sort((a, b) => a.id - b.id);
 const byId = new Map(all.map(v => [v.id, v]));
 const fileIds = new Map(all.map(t => [t.path, t.id]));
-assert.equal(all.length, 446);
+assert.equal(all.length, 447);
 assert.equal(m.assets.length, 193);
 assert.deepEqual(all.map(t => t.id), all.map((_, i) => i + 1), '素材编号应从 1 开始且连续');
 assert.equal(fileIds.size, all.length, '素材路径重复');
@@ -47,7 +47,7 @@ for (const asset of all) {
   targets.set(target, asset.path);
   counts[asset.family] = (counts[asset.family] ?? 0) + 1;
 }
-assert.deepEqual(counts, { '现代 OCG': 97, '灵摆': 7, '第 2 期': 31, 'Rush Duel': 38, '可组合卡背': 9, '场地中心卡': 26 });
+assert.deepEqual(counts, { '现代 OCG': 98, '灵摆': 7, '第 2 期': 31, 'Rush Duel': 38, '可组合卡背': 9, '场地中心卡': 26 });
 for (const key of ['normal', 'effect', 'ritual', 'fusion', 'spell', 'trap']) {
   assert.equal(targets.get('rush-duel/image/card-' + key + '.svg'), 'frames/rush/' + key + '.svg');
   assert.ok(!targets.has('rush-duel/image/card-mask-' + key + '.svg'));
@@ -120,7 +120,7 @@ for (const { id, path } of all) {
     sourceFiles.set(path, doc(path));
   }
 }
-assert.equal(sourceFiles.size, 225);
+assert.equal(sourceFiles.size, 226);
 assert.equal(dependencies.size, 221);
 const rebuild = sharedIconReader(m, path => {
   assert.ok(sourceFiles.has(path), '重建器尝试直接读取衍生成品 ' + path);

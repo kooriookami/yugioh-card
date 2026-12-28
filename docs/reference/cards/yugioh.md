@@ -84,6 +84,8 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 
 用 `parallel` 给任意基础罕贵度叠加一层全卡闪膜。十字（`cross`）对应实卡的 PR 加工。平卡叠加十字就是平爆（NPR），金闪叠加十字时会保留卡图和图标的彩虹反光。圆点（`dot`）、碎片（`shard`）和方块（`square`）对应 DUEL TERMINAL（DT）的错列圆点、多边形碎片和空心方块图案。
 
+千年（`millennium`）在整张卡上铺满竖排的古埃及象形文字。流光扫过时，文字和分栏线在白色高光处最亮，光带两侧泛出不同的彩色反光，细小颗粒随光位闪烁。仅选择千年膜时，才会加载 `resourcePath` 下的 `yugioh/image/parallel-millennium.svg`。
+
 闪膜覆盖普通印色的卡名、魔法与陷阱文字和效果正文。箔面卡名与防伪角标位于闪膜上方。开启流光后，闪膜与基础罕贵度共用同一束光，整卡不再叠加纸面高光。
 
 镜碎（`pser`）有自己的金属框，十字纹避开正文。银碎叠加十字（`ser` + `cross`）时保留原框，闪膜经过正文。镜碎也可以叠加十字（`pser` + `cross`），移除闪膜后仍保留镜碎本身的加工。
@@ -95,7 +97,7 @@ card.setData({ rarity: 'ur', nameFinish: 'gold', parallel: 'cross' });
 await card.ready;
 resolveParallel(card.data); // 'cross'
 
-card.setData({ parallel: 'shard' }); // 改为碎片图案，保留金闪与金箔卡名
+card.setData({ parallel: 'millennium' }); // 改为千年膜，保留金闪与金箔卡名
 await card.ready;
 
 card.setData({ parallel: '' }); // 只移除全卡闪膜

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ImageManager } from 'leafer-unified';
 import skia from 'skia-canvas';
 import { FieldCenterCard, RushDuelCard, YugiohBackCard, YugiohCard, YugiohSeries2Card, fieldCenterBackgrounds } from '../../../packages/index.ts';
 import { collectResources } from '../../../packages/src/card/resources.ts';
@@ -52,6 +53,8 @@ function* modern() {
     yield { cardLayout: 'pendulum', pendulumFrame: frame + '-pendulum', level: 4, rank: 3, pendulumScale: 8 };
   }
   for (const stamp of ['20th', '25th', '10000']) yield { cardLayout: 'monster', monsterFrame: 'normal', stamp, attribute: '' };
+  yield { stamp: '', parallel: 'millennium' };
+  yield { parallel: '' };
 }
 
 function* series2() {
@@ -109,12 +112,27 @@ function checkTarget(card, asset, node, slot) {
 function checkCard(card) {
   const { images } = collectResources(card);
   assert.ok(images.size);
+  let millennium = false;
   for (const [url, { targets }] of images) {
     const path = relative(resourcePath, url).split(sep).join('/');
     const asset = assets.get(path);
     assert.ok(asset, '图谱未选用 ' + path);
+    if (asset.key === 'parallel-millennium') {
+      // 闪膜纹样只取样，不创建具有落版坐标的图片节点。
+      assert.equal(targets.length, 0);
+      const image = ImageManager.get({ url });
+      try {
+        assert.deepEqual([0, 0, image.view.width, image.view.height], asset.viewBox, path);
+      } finally {
+        ImageManager.recycle(image);
+      }
+      millennium = true;
+      used.add(asset);
+      continue;
+    }
     targets.forEach(({ node }, i) => checkTarget(card, asset, node, i));
   }
+  assert.equal(millennium, card instanceof YugiohCard && card.data.parallel === 'millennium');
   if (card instanceof FieldCenterCard) {
     const mask = card.artworkNode.parent.children[0];
     assert.equal(mask.mask, 'path');

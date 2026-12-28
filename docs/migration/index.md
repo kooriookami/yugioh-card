@@ -70,14 +70,9 @@
 
 请在 `resourcePath` 下的 `yugioh/image/` 目录中更新 `stamp-20th.svg`，并添加 `stamp-25th.svg` 和 `stamp-10000.svg`。使用 `stamp: '25th'` 选择 25 周年钢印，使用 `stamp: '10000'` 选择 10000 钢印。
 
-用 `rarity` 设置基础罕贵度，用 `parallel` 选择[全卡闪膜](../reference/cards/yugioh.md#parallel)的图案。旧版闪膜值不再自动转换，请按下表填写 `parallel`。
+用 `rarity` 设置基础罕贵度，用 `parallel` 选择[全卡闪膜](../reference/cards/yugioh.md#parallel)的图案。旧版闪膜值不再自动转换。`parallel` 的可选值为 <!-- rarity-options:parallel -->。
 
-| 闪膜图案 | `parallel` |
-| --- | --- |
-| 十字 | `cross` |
-| 圆点 | `dot` |
-| 碎片 | `shard` |
-| 方块 | `square` |
+如需使用千年膜（`parallel: 'millennium'`），请在 `resourcePath` 下添加 `yugioh/image/parallel-millennium.svg`。
 
 如果原先用罕贵度字段表示整卡闪膜，将 `rarity` 设为 `''`。如果原先已分开设置两个字段，只需更新 `parallel`。两种情况下都保留原来的 `nameFinish`。省略 `parallel` 或设为 `''` 时不叠加闪膜。
 

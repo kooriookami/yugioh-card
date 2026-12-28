@@ -4,11 +4,11 @@
 
 ## 资源选择
 
-`pnpm atlas` 中将「全部用途」切到「运行时」，可查看 [路径规则](kit/integration.mjs)选出的 208 件素材。另有 238 件用于制作与对照。「有原图记录」表示留有接入前尺寸记录的 193 件。图谱编号用于浏览，资源按相对路径识别。
+`pnpm atlas` 中将「全部用途」切到「运行时」，可查看 [路径规则](kit/integration.mjs)选出的 209 件素材。另有 238 件用于制作与对照。「有原图记录」表示留有接入前尺寸记录的 193 件。图谱编号用于浏览，资源按相对路径识别。
 
 | 系列 | 运行时数量 | 绘制方式与示例 |
 | --- | ---: | --- |
-| [现代 OCG](../../packages/src/yugioh-card/index.ts) | 97 | 10 种底纸共用一个插画框。通常怪兽用 [011 底纸](assets/yugioh/image/card-normal.svg)、卡图、[021 插画框](assets/yugioh/image/card-mask.svg)。[001 整框](frames/modern/normal.svg)用于对照。 |
+| [现代 OCG](../../packages/src/yugioh-card/index.ts) | 98 | 10 种底纸共用一个插画框。通常怪兽用 [011 底纸](assets/yugioh/image/card-normal.svg)、卡图、[021 插画框](assets/yugioh/image/card-mask.svg)。[001 整框](frames/modern/normal.svg)用于对照。 |
 | 灵摆 | 7 | 6 种底纸共用 [235 罩层](assets/yugioh/image/card-mask-pendulum.svg)。刻度宝石已画在罩层里，刻度数字和说明仍由卡片类绘制。沿用现代 OCG 的属性、星位和文字资源。 |
 | [第 2 期](../../packages/src/yugioh-series-2-card/index.ts) | 31 | 9 种底纸共用 [256 罩层](assets/yugioh-series-2/image/card-mask.svg)。属性球、等级星和魔陷图标按二期尺寸独立导出。 |
 | [Rush Duel](../../packages/src/rush-duel-card/index.ts) | 38 | 6 张异形透明整框（[通常怪兽示例](frames/rush/normal.svg)）和 32 件图标、铭牌等。保留空盾牌与动态等级数字。 |
@@ -31,6 +31,7 @@
   - `'20th'` 使用 [115 号钢印](assets/yugioh/image/stamp-20th.svg)，落版为 (472, 1532, 445, 358)。
   - `'25th'` 使用 [445 号钢印](assets/yugioh/image/stamp-25th.svg)，落版为 (532, 1523, 372, 385)。两款周年钢印按字样中线对齐，右侧星芒不参与居中。
   - `'10000'` 使用 [446 号钢印](assets/yugioh/image/stamp-10000.svg)，落版为 (195, 1565, 1011, 302)。按万物创世龙实卡的攻守分隔线校准位置，四个 0 的下沿略低于分隔线。
+- 现代 OCG 与灵摆选择 `parallel: 'millennium'` 时才加载 [447 号千年纹样](assets/yugioh/image/parallel-millennium.svg)。[千年膜](../../packages/src/card/rarity-millennium.ts)只采样其透明度，从 (−489.5, −208) 开始，以 1382.5 px 为周期在全卡平铺。图谱记录的是 1400 × 1400 的原生视口。
 - 场地中心卡正面按 `card-mask-{sc,tc,jp,en}.svg` 选择金框。正面默认 `language: 'sc'`、`background: 'silver'`，英文金框选 `en`。背景用具名色样，主键由 [清单](data/manifest.json) 的 `standard.fieldCenterPSD.backgrounds` 提供。
 - 场地中心卡背面默认普通标志，可选 20 周年。外圈有 18 色，中心有 17 种彩色底纹。用 `standard.fieldCenterPSD.opening` 裁切中心，按顺序叠魔法阵、所选标志和金框。使用 441–444 号部件（[魔法阵](layers/field-center/medallion.svg)、[普通标志](layers/field-center/crest.svg)、[20 周年标志](layers/field-center/crest-20th.svg)、[金框](layers/field-center/frame-edge.svg)），目标放在 `field-center/image/`。正面共 72 种、背面共 612 种组合，按需拼装。
 
@@ -58,5 +59,5 @@
 ## 验证
 
 - `pnpm atlas:sync` 预览源件、组合图和运行时副本的差异。`pnpm atlas:sync --write` 写入更新。`pnpm atlas:check` 校验清单、依赖、SVG 与副本摘要。
-- `pnpm atlas:render` 通过五个卡片类逐项切换数据，等待 [card.ready](../../design/card-ready.md)，核对可见图层的路径、视口尺寸、左上坐标、插画取景和 127 组条件位置。
+- `pnpm atlas:render` 通过五个卡片类逐项切换数据，等待 [card.ready](../../design/card-ready.md)，核对可见图层的路径、视口尺寸、左上坐标、插画取景和 127 组条件位置。千年纹样没有独立的图片节点，另行核对原生尺寸和切换闪膜前后的资源依赖。
 - `pnpm test` 覆盖取景、遮罩、长文本、罕贵度和切换后的导出。浏览器入口为 `pnpm test:pages`。核对 [Edge 与 Skia 渲染基线](data/frame-checks.csv)时还需检查最终整卡导出。扫描实测、适用范围和待核实项见[实卡对照](VALIDATION.md)。

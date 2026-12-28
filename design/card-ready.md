@@ -50,7 +50,10 @@ try {
 
 ## 4. 如何判断哪些资源必需
 
-[visitVisible](../packages/src/card/resources.ts) 跳过隐藏或透明度为零的子树。非空 `Text` 的字体列表按逗号拆分。图片来自 `fill` 和 `stroke`，支持多层画笔，过滤不可见、透明度为零和空地址的项。同一 URL 只建一条记录，保留全部目标节点及属性。
+[visitVisible](../packages/src/card/resources.ts) 跳过隐藏或透明度为零的子树。非空 `Text` 的字体列表按逗号拆分。图片依赖包括两类，按 URL 去重。
+
+- 节点的 `fill` 和 `stroke` 支持多层画笔。收集时跳过不可见、透明度为零和空地址的项，保留各图片对应的目标节点及属性。
+- [千年膜](name-finish.md#千年膜)通过 `registerImageSample` 在膜层 Canvas 上登记[象形文字纹样](../src/assets/yugioh-card/yugioh/image/parallel-millennium.svg)。采样图按所属节点的可见性收集，共用 `CardImages` 的加载、失败、重试和释放机制。它不增加 `fill` 或 `stroke` 刷新目标，原图也不会直接显示在卡面上。
 
 [fontPathMap](../packages/src/card/index.ts) 把现代 OCG 和第 2 期指向 `/yugioh/font`，Rush Duel 指向 `/rush-duel/font`。卡背和场地中心卡不建立字体目录依赖。有字体目录的卡会检查清单。命中清单的字体按清单名称加载，清单缺少 `ygo-`、`rd-` 开头或 `custom1`、`custom2` 的必需字体会报错，普通系统字体无需列入清单。
 
@@ -91,7 +94,7 @@ Leafer 的资源队列跨实例共享，其他卡的任务可能延迟本卡视�
 
 [卡名箔面](name-finish.md)与母字在同一次同步绘制中生成。透明母字保留字体依赖，字体版本改变后按新布局重建箔面。
 
-整卡材质需要卡图和图标。每次绘制由 `setLightLayers` 更新 `afterImages`，清空罕贵度也会清空待执行的回调。全部图片已缓存时，`update` 在 `images.sync` 后同步准备。其余情况由 `check` 在依赖就绪、进入 `waitForView` 前准备。两条路径都消费当前回调并将错误交给本次就绪周期。销毁时丢弃未执行的回调。
+整卡材质需要卡图、图标和当前加工使用的采样图。每次绘制由 `setLightLayers` 更新 `afterImages`。例如，单独清空 `rarity` 后仍须准备选中的千年膜。若在加载时切走千年膜，下一次依赖同步会移除其专用图案，待执行的回调也随当前图层更新。全部图片已缓存时，`update` 在 `images.sync` 后同步准备。其余情况由 `check` 在依赖就绪、进入 `waitForView` 前准备。两条路径都消费当前回调并将错误交给本次就绪周期。销毁时丢弃未执行的回调。
 
 `animateLight` 的逐帧重绘不进入 `update()`，等待 `ready` 不需要等一个动画周期。`LeaferEvent.END` 同时停止本卡的光照时钟并释放材质纹理。
 
@@ -126,6 +129,7 @@ Leafer 的资源队列跨实例共享，其他卡的任务可能延迟本卡视�
 | 等待中更新、超时、同步失败和销毁 | [readiness.test.js](../packages/src/card/__tests__/readiness.test.js) 与 [resources.test.js](../packages/src/card/__tests__/resources.test.js) |
 | 清单、字体注册、同名替换和独立文本 | [font-loader.test.js](../packages/src/utils/__tests__/font-loader.test.js)、[font-registration.test.js](../packages/src/card/__tests__/font-registration.test.js)、[browser-fonts.test.js](../packages/src/compress-text/__tests__/browser-fonts.test.js) |
 | 真实 Skia、五种卡片导出、箔面描边与光向 | [node-render.test.js](../packages/src/card/__tests__/node-render.test.js) · [name-finish.test.js](../packages/src/card/__tests__/name-finish.test.js) |
+| 千年膜的采样图按需加载 | [rarity.test.js](../packages/src/card/__tests__/rarity.test.js) 按闪膜图案检查图片清单，[浏览器测试](../packages/src/card/__tests__/browser/index.html)检查未选千年膜时没有请求纹样 |
 | 切换、卸载、实际失败和重复点击 | [export-image.test.js](../src/components/__tests__/export-image.test.js) |
 
 运行 `pnpm test` 检查上述回归。浏览器运行 `pnpm test:pages`，从[测试首页](../test-pages/index.html)打开以下两个页面。[受控服务](../packages/src/card/__tests__/browser/server.mjs) 负责按信号释放资源。

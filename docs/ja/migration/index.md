@@ -70,14 +70,9 @@ Yugioh Card 2.0 ではカードデータのフィールドを変更しました�
 
 `resourcePath` 配下の `yugioh/image/` ディレクトリで `stamp-20th.svg` を更新し、`stamp-25th.svg` と `stamp-10000.svg` を追加してください。25周年記念刻印には `stamp: '25th'`、「10000」の刻印には `stamp: '10000'` を指定します。
 
-基本のレアリティは `rarity` に、[全面パラレル加工](../reference/cards/yugioh.md#parallel)の柄は `parallel` に指定します。以前の加工の値は自動変換されません。下表から柄を選んで `parallel` に指定してください。
+基本のレアリティは `rarity` に、[全面パラレル加工](../reference/cards/yugioh.md#parallel)の柄は `parallel` に指定します。以前の加工の値は自動変換されません。`parallel` には <!-- rarity-options:parallel --> を指定できます。
 
-| 柄 | `parallel` |
-| --- | --- |
-| クロス | `cross` |
-| ドット | `dot` |
-| 破片 | `shard` |
-| スクエア | `square` |
+ミレニアム（`parallel: 'millennium'`）を使う場合は、`resourcePath` 配下に `yugioh/image/parallel-millennium.svg` を追加してください。
 
 以前レアリティの項目で全面パラレル加工を指定していた場合は、`rarity` を `''` にします。すでに両方の項目を使っている場合は、`parallel` だけを変更します。どちらの場合も `nameFinish` はそのままにします。`parallel` を省略するか `''` を指定すると、全面パラレル加工はかかりません。
 

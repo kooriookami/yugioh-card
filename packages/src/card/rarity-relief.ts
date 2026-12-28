@@ -1,7 +1,7 @@
 import type { YugiohCard } from '../yugioh-card/index.ts';
 import { cosine, noise, sine } from './foil-math.ts';
 import type { Artwork } from './rarity-assets.ts';
-import { clamp, filmWhite, front, gain, lightLane, makeSpectrum, palette, spot, type LightTable } from './rarity-math.ts';
+import { clamp, filmWhite, front, gain, lightLane, makeSpectrum, rollingPalette, spot, type LightTable } from './rarity-math.ts';
 import { shardPattern } from './rarity-shards.ts';
 import { artworkSubject } from './rarity-subject.ts';
 
@@ -47,18 +47,7 @@ function reflectionCurves() {
 let cachedCurves: Uint32Array | undefined;
 function reflectionTable(): LightTable {
   const curves = cachedCurves ??= reflectionCurves();
-  const lut = palette(steps, steps * rows);
-  const colours = new Uint32Array(lut.table.buffer);
-  return {
-    ...lut, dualReflection: true,
-    illuminate(progress) {
-      const tick = Math.round(progress * steps) & (steps - 1);
-      for (let start = 0; start < colours.length; start += steps) {
-        colours.set(curves.subarray(start + steps - tick, start + steps), start);
-        colours.set(curves.subarray(start, start + steps - tick), start + tick);
-      }
-    },
-  };
+  return { ...rollingPalette(steps, curves), dualReflection: true };
 }
 
 // CR 外沿的细碎晶面比底框的碎片小。最近两颗种子的距离差决定压边，刻线方向在同一晶面内保持不变。
