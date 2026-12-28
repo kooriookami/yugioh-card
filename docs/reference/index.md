@@ -85,20 +85,25 @@ await card.ready;
 
 下表参考日版实卡。平卡 N 和银字 R 是 Playground 的快捷选项，两者的 `rarity` 都是空字符串。收藏家 CR 用银箔近似实卡卡名的反光。
 
-| 罕贵度 | `rarity` | `nameFinish` | 卡名效果 |
-| --- | --- | --- | --- |
-| N 平卡 | `''` | `''` | 普通印色 |
-| R 银字 | `''` | `silver` | 银箔 |
-| SR 面闪 | `sr` | `''` | 普通印色 |
-| UR 金闪 | `ur` | `gold` | 金箔 |
-| UTR 立体 | `utr` | `gold` | 金箔 |
-| CR 收藏家 | `cr` | `silver` | 银箔 |
-| SER 银碎 | `ser` | `silver-prism` | 银色碎光 |
-| ESR 斜钻 | `esr` | `silver-prism` | 银色碎光 |
-| PSER 镜碎 | `pser` | `silver-prism` | 银色碎光 |
-| HR 全息 | `hr` | `silver-prism` | 银色碎光 |
-| GR 黄金 | `gr` | `gold-prism` | 金色碎光 |
-| GSER 黄金碎闪 | `gser` | `gold-prism` | 金色碎光 |
+| 罕贵度 | `rarity` | `nameFinish` | 卡名效果 | `stamp` |
+| --- | --- | --- | --- | --- |
+| N 平卡 | `''` | `''` | 普通印色 | `''` |
+| R 银字 | `''` | `silver` | 银箔 | `''` |
+| SR 面闪 | `sr` | `''` | 普通印色 | `''` |
+| UR 金闪 | `ur` | `gold` | 金箔 | `''` |
+| UTR 立体 | `utr` | `gold` | 金箔 | `''` |
+| CR 收藏家 | `cr` | `silver` | 银箔 | `''` |
+| SER 银碎 | `ser` | `silver-prism` | 银色碎光 | `''` |
+| ESR 斜钻 | `esr` | `silver-prism` | 银色碎光 | `''` |
+| PSER 镜碎 | `pser` | `silver-prism` | 银色碎光 | `''` |
+| HR 全息 | `hr` | `silver-prism` | 银色碎光 | `''` |
+| GR 黄金 | `gr` | `gold-prism` | 金色碎光 | `''` |
+| GSER 黄金碎闪 | `gser` | `gold-prism` | 金色碎光 | `''` |
+| 20th 红碎 | `pser` | `red-prism` | 红色碎光 | `'20th'` |
+| 25th 金碎 | `pser` | `gold-prism` | 金色碎光 | `'25th'` |
+| 10000SE 万碎龙 | `pser` | `red-prism` | 红色碎光 | `'10000'` |
+
+在 Playground 中搭配 20th、25th 或万碎龙（万物创世龙）时，先选「镜碎 · PSER」，再按表设置卡名材质和钢印。全卡闪膜选「无闪膜」（`parallel: ''`）。
 
 #### PR 与 DUEL TERMINAL 闪膜搭配 {#dt-pairings}
 

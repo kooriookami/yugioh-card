@@ -85,20 +85,25 @@ Choosing a card rarity in the [Playground](../playground/) writes both `rarity` 
 
 These pairings follow Japanese OCG cards. Common (N) and Rare (R) are Playground shortcuts that both set `rarity` to an empty string. Silver foil approximates the reflective lettering on Collector’s Rare cards.
 
-| Rarity | `rarity` | `nameFinish` | Name appearance |
-| --- | --- | --- | --- |
-| N Common | `''` | `''` | Plain ink |
-| R Rare | `''` | `silver` | Silver foil |
-| SR Super Rare | `sr` | `''` | Plain ink |
-| UR Ultra Rare | `ur` | `gold` | Gold foil |
-| UTR Ultimate Rare | `utr` | `gold` | Gold foil |
-| CR Collector’s Rare | `cr` | `silver` | Silver foil |
-| SER Secret Rare | `ser` | `silver-prism` | Silver prism |
-| ESR Extra Secret Rare | `esr` | `silver-prism` | Silver prism |
-| PSER Prismatic Secret Rare | `pser` | `silver-prism` | Silver prism |
-| HR Holographic Rare | `hr` | `silver-prism` | Silver prism |
-| GR Gold Rare | `gr` | `gold-prism` | Gold prism |
-| GSER Gold Secret Rare | `gser` | `gold-prism` | Gold prism |
+| Rarity | `rarity` | `nameFinish` | Name appearance | `stamp` |
+| --- | --- | --- | --- | --- |
+| N Common | `''` | `''` | Plain ink | `''` |
+| R Rare | `''` | `silver` | Silver foil | `''` |
+| SR Super Rare | `sr` | `''` | Plain ink | `''` |
+| UR Ultra Rare | `ur` | `gold` | Gold foil | `''` |
+| UTR Ultimate Rare | `utr` | `gold` | Gold foil | `''` |
+| CR Collector’s Rare | `cr` | `silver` | Silver foil | `''` |
+| SER Secret Rare | `ser` | `silver-prism` | Silver prism | `''` |
+| ESR Extra Secret Rare | `esr` | `silver-prism` | Silver prism | `''` |
+| PSER Prismatic Secret Rare | `pser` | `silver-prism` | Silver prism | `''` |
+| HR Holographic Rare | `hr` | `silver-prism` | Silver prism | `''` |
+| GR Gold Rare | `gr` | `gold-prism` | Gold prism | `''` |
+| GSER Gold Secret Rare | `gser` | `gold-prism` | Gold prism | `''` |
+| 20th Secret Rare | `pser` | `red-prism` | Red prism | `'20th'` |
+| 25th Quarter Century Secret Rare | `pser` | `gold-prism` | Gold prism | `'25th'` |
+| 10000SE Ten Thousand Dragon | `pser` | `red-prism` | Red prism | `'10000'` |
+
+For the last three pairings in the Playground, select PSER first, then choose the name finish and stamp shown in the table. Set the full-card foil to **No overlay** (`parallel: ''`).
 
 #### PR and DUEL TERMINAL film pairings {#dt-pairings}
 

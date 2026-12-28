@@ -55,7 +55,9 @@
 
 ### 罕贵度与卡名的搭配
 
-[常规搭配表](../docs/reference/index.md#rarity-pairings)只在用户操作罕贵度下拉框时应用。手动改卡名、选择闪膜或钢印、编辑 JSON、载入示例和调用库的 `setData` 都不会重新套用推荐值。卡面和卡名同一次更新，保留闪膜、钢印、`nameColor` 和流光开关。
+只有操作罕贵度下拉框时，Playground 才会按[搭配表](../docs/reference/index.md#rarity-pairings)应用常规卡名材质。手动改卡名、选择闪膜或钢印、编辑 JSON、载入示例和调用库的 `setData` 都不会重新套用推荐值。卡面和卡名同一次更新，保留闪膜、钢印、`nameColor` 和流光开关。
+
+[OCG 表末的三种纪念搭配](../docs/reference/index.md#ocg-pairings)共用镜碎（`pser`）。选择镜碎时默认搭配银色碎光，用户再按表手动选择卡名材质和钢印，关闭全卡闪膜。
 
 卡名菜单依次列出普通印色、银金蓝红四种光滑箔面和同色碎光。[三语标签](../src/components/card-playground-labels.js)的选项顺序与库中的 [foilFinishes](../packages/src/card/foil.ts) 一致。现代 OCG 的斜钻（`esr`）与银碎、镜碎共用 `silver-prism` 卡名材质。手动改成蓝箔、红箔或蓝色碎光时，罕贵度选择器仍显示斜钻。
 
