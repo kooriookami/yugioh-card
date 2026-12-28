@@ -5,6 +5,7 @@ import skia from 'skia-canvas';
 import { resolveNameFinish, RushDuelCard, YugiohCard, YugiohSeries2Card } from '../../../index.ts';
 import { prepareFoil } from '../foil.ts';
 import { lightFrame, lightProgress } from '../light.ts';
+import { cycle, front, lightLane } from '../rarity-math.ts';
 import { ocgRarities, parallelFilms, rushRarities } from '../rarity-light.ts';
 
 const resourcePath = path.resolve('src/assets/yugioh-card');
@@ -29,7 +30,7 @@ const geometry = title => title.flatItemList.map(({ ruby, rt }) => ({
 const layer = title => title.group.children.find(child => child.tag === 'Canvas');
 const metals = ['silver', 'gold', 'blue', 'red'];
 const prismDensity = {
-  'silver-prism': 0.085, 'gold-prism': 0.15, 'blue-prism': 0.18, 'red-prism': 0.17,
+  'silver-prism': 0.12, 'gold-prism': 0.21, 'blue-prism': 0.26, 'red-prism': 0.24,
 };
 const finishes = [...metals, ...Object.keys(prismDensity)];
 
@@ -144,7 +145,7 @@ test('blue foil turns bright cyan at the peak of the sweep', () => {
   const k = (height / 2 * width + width / 2) * 4;
   paint('blue', 0, 0);
   const green = data[k + 1];
-  paint('blue', lightProgress(4440));
+  paint('blue', (1 + lightLane(520 / 1394, 112 / 2031) - front) % 1);
   const [r, g, b] = data.subarray(k, k + 3);
   assert.ok(g > green && g > 210 && b > 210 && r < 0.7 * g);
 });
@@ -167,8 +168,9 @@ test('static prism fills have no dark band across the strokes', () => {
   }
 });
 
-test('prism highlights brighten scattered facets, linger briefly and loop without a travelling band', () => {
+test('prism highlights stay scattered, brighten under the beam and linger briefly across the loop', () => {
   const { paint, data, width, height } = foilSample();
+  const peak = lightLane(220 / 1394, 142 / 2031) - front;
   // 每四个像素采样，统计相对静态底色亮度增加超过 35 的切面。
   const samples = [];
   for (let y = 12; y < height - 10; y += 4) {
@@ -180,8 +182,9 @@ test('prism highlights brighten scattered facets, linger briefly and loop withou
     paint(mode, 0, 0);
     const still = data.slice();
     paint(mode, 0);
-    const front = data.slice();
+    const first = data.slice();
     let litSamples = 0, flashes = 0, paleHighlights = 0;
+    let nearSamples = 0, nearLit = 0, farSamples = 0, farLit = 0;
     const frames = cycleMs / 50;
     for (let frame = 0; frame <= frames; frame++) {
       paint(mode, frame / frames);
@@ -200,20 +203,30 @@ test('prism highlights brighten scattered facets, linger briefly and loop withou
         }
         sample.lit = lit;
       }
-      assert.ok(strips.every(count => count > 0), `${mode} must sparkle across all four strips`);
+      // 比较光柱经过样片中心时和远离样片时的亮点密度。暗处保留零星独立闪点。
+      const offset = Math.abs(cycle(frame / frames - peak));
+      if (offset < .07) {
+        assert.ok(strips.every(count => count > 0), `${mode} must sparkle across all four strips`);
+        nearSamples += samples.length;
+        nearLit += strips.reduce((sum, n) => sum + n);
+      } else if (offset > .3) {
+        farSamples += samples.length;
+        farLit += strips.reduce((sum, n) => sum + n);
+      }
     }
-    const fraction = litSamples / (frames * samples.length);
+    const fraction = nearLit / nearSamples, dim = farLit / farSamples;
     const duration = litSamples / flashes * (cycleMs / frames);
     assert.ok(Math.abs(fraction - density) < 0.025, `${mode} lit fraction: ${fraction}`);
+    assert.ok(dim > 0 && dim < fraction / 4, `${mode} off-axis fraction: ${dim}`);
     if (mode === 'blue-prism') {
       // 只有少数受光切面的中心接近白色，大部分闪点仍保留青蓝色。
       const ratio = paleHighlights / litSamples;
       assert.ok(ratio > 0.05 && ratio < 0.25, `blue prism highlight ratio: ${ratio}`);
     }
-    assert.ok(duration > 425 && duration < 530, `${mode} average flash: ${duration} ms`);
-    assert.deepEqual(data, front);
+    assert.ok(duration > 350 && duration < 475, `${mode} average flash: ${duration} ms`);
+    assert.deepEqual(data, first);
     paint(mode, 0, 0.5);
-    assert.ok(data.every((value, i) => Math.abs(value - (still[i] + front[i]) / 2) <= 1));
+    assert.ok(data.every((value, i) => Math.abs(value - (still[i] + first[i]) / 2) <= 1));
     paint(mode, 0, 0);
     assert.deepEqual(data, still);
   }
@@ -253,7 +266,7 @@ test('metal sweeps only add light to the static finish and leave the outline and
       }), `${mode} at ${ms} ms`);
     }
     assert.deepEqual(data, lit);
-    paint(mode, 0.3);
+    paint(mode, 0.5);
     assert.deepEqual(data, still);
     paint(mode, 0);
     paint(mode, 0, 0);
@@ -283,13 +296,15 @@ test('metal highlights cross the title from upper left to lower right through th
     return peak;
   };
   for (const mode of metals) {
-    // 主光扫到右端时已跨入下一轮。下移 82 个设计单位约晚 65 毫秒受光。
-    const times = [150, 520, 800, 1120].map(x => peakTime(mode, x, 112));
-    for (const [i, expected] of [3740, 4440, 4960, 560].entries()) {
-      assert.ok(Math.abs(times[i] - expected) <= 100, `${mode} peak ${i} at ${times[i]} ms`);
+    // 卡名和卡面沿同一光轴跨周期移动。下移 82 个设计单位约晚 44 毫秒受光。
+    const positions = [150, 520, 800, 1120];
+    const times = positions.map(x => peakTime(mode, x, 112));
+    for (const [i, x] of positions.entries()) {
+      const expected = lightLane(x / 1394, 112 / 2031) - front;
+      assert.ok(Math.abs(cycle(times[i] / cycleMs - expected)) * cycleMs <= 100, `${mode} peak ${i} at ${times[i]} ms`);
     }
     const delay = peakTime(mode, 520, 194) - times[1];
-    assert.ok(Math.abs(delay - 65) <= 30, `${mode} vertical delay ${delay} ms`);
+    assert.ok(Math.abs(delay - 44) <= 30, `${mode} vertical delay ${delay} ms`);
   }
 });
 

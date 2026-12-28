@@ -1,5 +1,8 @@
 import { noise, cosine } from './foil-math.ts';
-import { addFilmWhite, filmWhite, lightLane, front, cycle, bell, gain, clamp, makeSpectrum, palette, type Film } from './rarity-math.ts';
+import {
+  addFilmWhite, ambientLight, filmLight, filmWhite, lightLane, front, cycle, bell, gain, clamp, makeSpectrum,
+  palette, textureFill, type Film,
+} from './rarity-math.ts';
 import type { polishedFrame } from './rarity-metal.ts';
 
 const color = makeSpectrum(1.72, 0.024);
@@ -34,42 +37,41 @@ export function hologram(w: number, h: number, frame: ReturnType<typeof polished
     return i * stride;
   }
 
-  function illuminate(t: number) {
+  function illuminate(t: number, exposed = true) {
     const time = t + front;
     for (let i = 0; i < n; i++) {
       if (!body[i]) continue;
       const off = i * stride * 4;
-      const s = cycle(light[i] - time), d = cycle(s - 0.008);
-      const white = filmWhite(s);
-      const band = bell(d / 0.218),
-        peak = bell((d - 0.005) / 0.049),
-        shine = bell(s / 0.12),
-        pearl = bell((d + 0.253) / 0.105);
+      const d = cycle(light[i] - time);
+      const white = exposed ? filmWhite(d) : 0;
+      const room = exposed ? ambientLight(d) : 0;
+      const band = bell(d / .148), peak = filmLight(d);
+      const shine = .56 * bell(d / .082) + .44 * peak;
       const angle = 0.368 - 2 * d + hue[i];
       const u = 0.85 * band + 0.125 * shine;
-      const film = clamp(0.33 * u + 0.22 * peak + 0.23 * shine + 0.125 * pearl);
-      const vivid = clamp(0.115 + 0.22 * shine + 0.33 * band + 0.14 * pearl - 0.125 * peak);
+      const film = clamp(.33 * u + .22 * peak + .23 * shine + .67 * textureFill(d));
+      const vivid = clamp(.115 + .22 * shine + .33 * band - .125 * peak);
       for (let c = 0; c < 3; c++) {
         const rgb = color(angle - c / 3);
         const glide = color(angle + 0.23 - c / 3);
         const coat = 0.36 + 0.54 * rgb + 0.1 * glide;
         table[off + c] = 255 * (0.76 * coat + 0.24 + 0.25 * peak);
-        const base = (c === 0 ? 150 : c === 1 ? 167 : 186) + 19 * shine + 26 * pearl + 255 * gain * white;
+        // 全息卡图使用独立银底，淡银反射随中间调显现，不把暗部整片漂白。
+        const base = (c === 0 ? 150 : c === 1 ? 167 : 186) + 19 * shine + 255 * gain * white;
         table[off + c + 4] = base + gain * band * (93 * rgb + 18 * peak - 27);
-        table[off + c + 8] = 12 + gain * (band * (148 * rgb - 21) + pearl * 26 * glide + 12 * peak);
+        table[off + c + 8] = 12 + gain * (band * (148 * rgb - 21) + 12 * peak) + 168 * room;
       }
       table[off + 3] = gain * 255 * (0.026 + 0.49 * film);
       addFilmWhite(table, off, white);
-      table[off + 7] = gain * 255 * clamp(0.24 * shine + 0.69 * band + 0.18 * pearl);
+      table[off + 7] = gain * 255 * clamp(.24 * shine + .69 * band);
       table[off + 11] = 255 * vivid;
     }
-    frame.illuminate(silver, 0, t);
+    frame.illuminate(silver, 0, t, exposed);
     for (let i = 0; i < n; i++) {
       if (rim[i] < 0) continue;
       const base = 4 * (rimBase + i);
-      const d = cycle(light[i] - time - 0.008);
-      const band = bell(d / 0.213),
-        glare = bell((d + 0.086) / 0.021) + 0.6 * bell((d - 0.21) / 0.031);
+      const d = cycle(light[i] - time);
+      const band = bell(d / .145), glare = filmLight(d);
       for (let c = 0; c < 3; c++) {
         const rgb = color(0.368 - 2 * d + hue[i] - c / 3);
         const spectrum = gain * (.60 * band * (163 * rgb - 72) + .32 * 103 * glare);

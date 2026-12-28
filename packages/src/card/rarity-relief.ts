@@ -1,7 +1,10 @@
 import type { YugiohCard } from '../yugioh-card/index.ts';
 import { cosine, noise, sine } from './foil-math.ts';
 import type { Artwork } from './rarity-assets.ts';
-import { clamp, filmWhite, front, gain, lightLane, makeSpectrum, rollingPalette, spot, type LightTable } from './rarity-math.ts';
+import {
+  ambientLight, clamp, filmLight, filmWhite, front, gain, lightLane, makeSpectrum, rollingPalette,
+  spot, textureFill, type LightTable,
+} from './rarity-math.ts';
 import { shardPattern } from './rarity-shards.ts';
 import { artworkSubject } from './rarity-subject.ts';
 
@@ -13,41 +16,45 @@ const rows = Object.keys(row).length;
 const index = (kind: number, phase: number) => kind * steps + (Math.round(phase * steps) & (steps - 1));
 
 // 每个反射分量保留 0..2 的动态范围，先叠加两束反射，再与压纹后的底色混合。
-function reflectionCurves() {
+function reflectionCurves(exposed: boolean) {
   const tint = makeSpectrum(2.1, .027);
   const curves = new Uint8ClampedArray(steps * rows * 4);
   for (let i = 0; i < steps; i++) {
-    const q = i / steps, main = spot(q, .153), strip = spot(q - .008, .048);
-    const echo = spot(q + .117, .063), sharp = spot(q - .006, .017), back = spot(q - .433, .077);
-    const peak = spot(q - .038, .028) + .8 * spot(q + .072, .019) + .43 * spot(q - .416, .029);
+    const q = i / steps, main = spot(q, .104), beam = filmLight(q);
+    const sharp = beam * beam, fill = textureFill(q);
+    // 底层索引保留未偏转的光位，环境光随膜纹深浅变化，不跟着各切面闪烁。
+    const room = exposed ? 255 * ambientLight(q) : 0;
+    for (let j = i; j < rows * steps; j += steps) curves[4 * j + 3] = room;
     const wave = sine(2 * Math.PI * q);
-    const white = filmWhite(q);
+    const white = exposed ? filmWhite(q) : 0;
     for (let channel = 0; channel < 3; channel++) {
       const hue = channel / 3;
       const a = tint(.40 + 2 * q + .076 * wave - hue);
       const c = tint(.14 + 3 * q + .05 * wave - hue);
       const p = tint(.54 + 5 * q - .05 * wave - hue);
       const set = (layer: number, value: number) => { curves[4 * (layer * steps + i) + channel] = value * gain * 127.5; };
-      set(row.film, (.24 * main + .16 * strip + .11 * echo + .06 * back) * (.15 + .85 * c) + .05 * strip + .024 * echo + white);
-      set(row.metal, (.81 * main + .23 * strip + .26 * back + .17 * echo) * (.04 + .96 * a) + .21 * sharp + .06 * echo);
-      set(row.grain, (.24 * main + .19 * strip + .11 * echo + .07 * back) * (.44 + .56 * a) + .21 * peak + .12 * sharp + white);
-      set(row.flash, (1.31 * spot(q, .022) + .39 * spot(q + .18, .021) + .57 * spot(q - .408, .026)) * (.45 + .55 * p)
-        + .24 * main * c + .22 * peak);
-      set(row.glass, (.94 * main + .48 * strip + .39 * back) * (.07 + .93 * p) + .29 * sharp + .49 * peak * c);
-      set(row.gloss, (.44 * sharp + .16 * main + .19 * echo + .19 * back) * (.73 + .27 * a));
-      set(row.grooves, (.62 * main + .31 * strip + .25 * echo + .21 * back) * (.045 + .955 * c) + .33 * sharp + .25 * peak);
-      set(row.outline, (.34 * main + .44 * peak + .23 * back + .29 * strip) * (.25 + .75 * a) + .76 * spot(q, .009));
-      set(row.ring, (.96 * spot(q, .029) + .29 * spot(q, .082)) * (.49 + .51 * tint(.12 + 7 * q - hue))
-        + .29 * spot(q + .02, .012) + .056 * main);
+      set(row.film, (.24 * main + .16 * beam) * (.15 + .85 * c) + .05 * beam + white);
+      set(row.metal, (.81 * main + .23 * beam) * (.04 + .96 * a) + .21 * sharp);
+      set(row.grain, (.24 * main + .19 * beam) * (.44 + .56 * a) + .21 * beam + .12 * sharp + white);
+      set(row.flash, (.52 * sharp + .79 * beam + 1.31 * fill) * (.45 + .55 * p) + .24 * main * c + .22 * beam);
+      set(row.glass, (.94 * main + .48 * beam) * (.07 + .93 * p) + .29 * sharp + .49 * beam * c
+        + 1.44 * fill * (.12 + .88 * p));
+      set(row.gloss, (.44 * sharp + .16 * main) * (.73 + .27 * a));
+      set(row.grooves, (.62 * main + .31 * beam) * (.045 + .955 * c) + .33 * sharp + .25 * beam
+        + 1.13 * fill * (.13 + .87 * c));
+      set(row.outline, (.34 * main + .73 * beam + .78 * fill) * (.25 + .75 * a) + .76 * sharp);
+      set(row.ring, (.96 * beam + .29 * spot(q, .082) + 1.25 * fill) * (.49 + .51 * tint(.12 + 7 * q - hue))
+        + .29 * sharp + .056 * main);
     }
   }
   return new Uint32Array(curves.buffer);
 }
 
-let cachedCurves: Uint32Array | undefined;
+let cachedCurves: Uint32Array | undefined, coveredCurves: Uint32Array | undefined;
 function reflectionTable(): LightTable {
-  const curves = cachedCurves ??= reflectionCurves();
-  return { ...rollingPalette(steps, curves), dualReflection: true };
+  const curves = cachedCurves ??= reflectionCurves(true);
+  const covered = coveredCurves ??= reflectionCurves(false);
+  return { ...rollingPalette(steps, curves, covered), dualReflection: true };
 }
 
 // CR 外沿的细碎晶面比底框的碎片小。最近两颗种子的距离差决定压边，刻线方向在同一晶面内保持不变。
@@ -240,10 +247,12 @@ export function reflectPixels(rgba: Uint8ClampedArray, map: Uint32Array, coverag
     const red = table[p] * a + table[q] * b;
     const green = table[p + 1] * a + table[q + 1] * b;
     const blue = table[p + 2] * a + table[q + 2] * b;
+    const room = table[p + 3] * Math.min(1, detail[k + 3] / 110);
+    const transmittance = 1 - room / 255;
     const ink = 1 - .18 * Math.max(red, green, blue);
-    rgba[k] = detail[k] * ink + red * (231 - .31 * detail[k]);
-    rgba[k + 1] = detail[k + 1] * ink + green * (231 - .31 * detail[k + 1]);
-    rgba[k + 2] = detail[k + 2] * ink + blue * (231 - .31 * detail[k + 2]);
+    rgba[k] = room + transmittance * (detail[k] * ink + red * (231 - .31 * detail[k]));
+    rgba[k + 1] = room + transmittance * (detail[k + 1] * ink + green * (231 - .31 * detail[k + 1]));
+    rgba[k + 2] = room + transmittance * (detail[k + 2] * ink + blue * (231 - .31 * detail[k + 2]));
     rgba[k + 3] = coverage[i];
   }
 }

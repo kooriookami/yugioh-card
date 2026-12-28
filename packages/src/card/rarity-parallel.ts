@@ -1,5 +1,8 @@
 import { cosine, noise } from './foil-math.ts';
-import { addFilmWhite, cycle, filmWhite, lightLane, front, spot, gain, smooth, makeSpectrum, palette, type Film } from './rarity-math.ts';
+import {
+  addAmbient, addFilmWhite, ambientLight, cycle, filmLight, filmWhite, front, gain, lightLane, lightScale, makeSpectrum,
+  palette, smooth, spectralPhase, spot, textureFill, textureLight, type Film,
+} from './rarity-math.ts';
 import { engrave, type Material } from './rarity-metal.ts';
 
 const spectrum = makeSpectrum(2.12, .028);
@@ -14,18 +17,19 @@ const profiles = [
 const stride = profiles.length;
 const glintProfile = profiles.map(([line, , facet, speck]) => .98 * facet + .59 * speck + .05 * line);
 
-// 横带、竖带、槽面和散点的相位各不相同，整轮曲线只生成一次。
+// 十字纹和碎点接受漫反射。膜面连续的底色只跟随主光，避免把纹理间隙一起点亮。
 const steps = 8192;
 const light = new Float32Array(steps * 6);
 for (let i = 0; i < steps; i++) {
   const d = i / steps, j = i * 6;
-  const main = spot(d, .16), beam = spot(d - .008, .053), soft = spot(d + .117, .063);
-  light[j] = .05 + .28 * main + .73 * spot(d - .015, .124) + .24 * soft + .13 * spot(d - .43, .085);
-  light[j + 1] = .04 + .21 * main + .76 * spot(d + .024, .110) + .25 * soft + .10 * spot(d - .43, .11);
-  light[j + 2] = .016 + .098 * main + .112 * beam + .077 * soft;
-  light[j + 3] = .15 + .48 * main + .12 * beam;
+  const body = spot(d, .16 * lightScale);
+  const main = body + textureFill(d), beam = textureLight(d);
+  light[j] = .012 + .13 * main + .933 * beam;
+  light[j + 1] = .012 + .12 * main + .876 * beam;
+  light[j + 2] = .006 + .046 * main + .179 * beam;
+  light[j + 3] = .025 + .16 * main + .565 * beam;
   light[j + 4] = spot(d, .031) + .38 * spot(d - .25, .021) + .24 * spot(d + .183, .026);
-  light[j + 5] = gain * (.11 * main + .089 * beam + .053 * soft);
+  light[j + 5] = gain * (.085 * body + .117 * filmLight(d));
 }
 const sample = (phase: number) => (Math.round(phase * steps) & (steps - 1)) * 6;
 
@@ -106,7 +110,7 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
     table[k + 3] = 255 * combined;
   }
 
-  function illuminate(progress: number) {
+  function illuminate(progress: number, exposed = true) {
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i];
       if (!cell.used) continue;
@@ -116,14 +120,18 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
       const overlap = wx * wy;
       const junction = smooth(.003, .24, overlap);
       const peak = .31 * junction + .45 * smooth(.12, .66, overlap);
-      const glint = light[sample(phase + cell.focus) + 4];
+      const beam = textureLight(phase);
+      const glint = light[sample(phase + cell.focus) + 4] * beam;
       const fill = cell.fill * (light[offset + 2] + .23 * glint);
       const dust = light[offset + 3] + 1.68 * glint;
       const warmth = light[offset + 5];
-      const white = filmWhite(phase);
+      const white = exposed ? filmWhite(phase) : 0;
+      const ambient = exposed ? ambientLight(phase) : 0;
+      const stripes = Math.min(1, .94 * cell.wx + .86 * cell.wy);
+      const hue = spectralPhase(phase, 2);
       for (let c = 0; c < 3; c++) {
-        colour[c] = spectrum(cell.hue + 2 * phase - c / 3);
-        fleck[c] = cell.white + .038 + .43 * spectrum(cell.dotHue + 2 * phase - c / 3) + .48 * colour[c];
+        colour[c] = spectrum(cell.hue + hue - c / 3);
+        fleck[c] = cell.white + .038 + .43 * spectrum(cell.dotHue + hue - c / 3) + .48 * colour[c];
       }
       for (let j = 0; j < stride; j++) {
         const profile = profiles[j];
@@ -144,16 +152,21 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
         table[k + 2] = (base + chroma * colour[2] + spark * fleck[2]) * scale;
         table[k + 3] = 255 * alpha;
         if (junction > 0 || (cell.flake > 0 && glintProfile[j] > 0)) {
-          const point = cell.glintWeight * (.19 + .68 * dust + .26 * cross + .32 * glint);
+          const point = cell.glintWeight * (.035 + .155 * beam + .68 * dust + .26 * cross + .32 * glint);
           const flare = junction * (.105 + .75 * line + .36 * facet + .46 * bead);
           const intensity = gain * (1.62 * point * glintProfile[j] + 1.12 * flare);
           highlight(k, alpha, intensity, .58 * point + peak + .17 * profile[3]);
         }
+        // 槽肩和珠点保留低饱和的环境光。用固定刻纹密度，不跟随碎点的瞬时闪烁。
+        const density = .46 * line + .41 * profile[1] + .36 * facet;
+        const room = ambient * Math.min(1, density * (.52 + .64 * stripes) + .10 * stripes);
         if (cell.rim && cell.metal) {
-          engrave(table, frameStart * 4 + k, k, cell.metal, phase, cell.cut, cell.metalHue,
-            profile[0] * cell.hair, profile[1] * profile[0], speck, cell.coat);
+          const rim = frameStart * 4 + k;
+          engrave(table, rim, k, cell.metal, phase, cell.cut, cell.metalHue,
+            profile[0] * cell.hair, profile[1] * profile[0], speck, cell.coat, exposed);
+          addAmbient(table, rim, room);
         }
-        addFilmWhite(table, k, white);
+        addFilmWhite(table, k, white + room / gain);
       }
     }
   }

@@ -1,4 +1,4 @@
-import { spot } from './rarity-math.ts';
+import { softWhite, whiteBand } from './rarity-math.ts';
 
 // 各色箔面的光晕增量、彩光增量和高光目标值，按 RGB 排列。合成后再限制到 8 位色道。
 const reflections = {
@@ -68,7 +68,7 @@ function updateLights(facets: Facet[], lights: Float32Array, progress: number) {
     }
     // 主光只调制已亮起的闪点，保留每个切面的闪烁时序和未受光笔画的底色。
     const d = lane - progress;
-    const incoming = .82 + .57 * spot(d, .128) + .22 * spot(d - .008, .043) + .10 * spot(d + .117, .05);
+    const incoming = .45 + 1.08 * whiteBand(d) + softWhite(d, .5, .24);
     lights[k] = peak * incoming * weight;
     lights[k + 1] = glow * incoming;
     for (let c = 0; c < 3; c++) {

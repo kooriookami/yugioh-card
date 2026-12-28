@@ -50,11 +50,13 @@ void main() {
   if (dualReflection) {
     int a = int(pairIndex & 65535u), b = int(pairIndex >> 16u);
     vec4 paper = texelFetch(detail, p, 0);
-    vec3 light = texelFetch(palette, ivec2(a % w, a / w), 0).rgb * (2. * lightness)
+    vec4 baseLight = texelFetch(palette, ivec2(a % w, a / w), 0);
+    float room = baseLight.a * min(1., paper.a * (255. / 110.));
+    vec3 light = baseLight.rgb * (2. * lightness)
                + texelFetch(palette, ivec2(b % w, b / w), 0).rgb * (4. * paper.a);
     float ink = 1. - .18 * max(light.r, max(light.g, light.b));
     vec3 reflected = paper.rgb * ink + light * (231. / 255. - .31 * paper.rgb);
-    outputColor = vec4(clamp(reflected, 0., 1.) * opacity, opacity);
+    outputColor = vec4(clamp(mix(reflected, vec3(1.), room), 0., 1.) * opacity, opacity);
     return;
   }
   int i = int(pairIndex);

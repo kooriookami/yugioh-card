@@ -1,5 +1,8 @@
 import { noise } from './foil-math.ts';
-import { addFilmWhite, filmWhite, front, lightLane, spot, gain, clamp, makeSpectrum, palette, type Film } from './rarity-math.ts';
+import {
+  addAmbient, addFilmWhite, ambientLight, clamp, filmLight, filmWhite, front, gain, lightLane, makeSpectrum, palette,
+  spot, textureLight, type Film,
+} from './rarity-math.ts';
 
 interface Point {
   x: number;
@@ -170,38 +173,39 @@ export function shards(w: number, h: number, indices: Uint32Array = new Uint32Ar
   const { cells, faces, lutStart, stride } = shardPattern(w, h, indices);
   const lut = palette(256, lutStart + stride * faces.length);
   const { table } = lut;
-  function illuminate(t: number) {
+  function illuminate(t: number, exposed = true) {
     const progress = (front + t) % 1;
     for (let i = 0; i < cells.length; i++) {
       const d = cells[i] - progress;
-      const wash = 0.098 * spot(d - 0.008, 0.048) + 0.03 * spot(d, 0.153) + 0.04 * spot(d + 0.117, 0.063);
+      const wash = 0.098 * filmLight(d) + 0.03 * spot(d, 0.104);
       const j = i * 4;
       table[j] = 241;
       table[j + 1] = 244;
       table[j + 2] = 248;
       table[j + 3] = 255 * gain * wash;
-      addFilmWhite(table, j, filmWhite(d));
+      if (exposed) addFilmWhite(table, j, filmWhite(d));
     }
     for (let i = 0; i < faces.length; i++) {
       const face = faces[i],
         d = face.lane - progress;
-      const body = spot(d, 0.153),
-        sharp = spot(d - 0.008, 0.048);
-      const film = 0.098 * sharp + 0.03 * body + 0.04 * spot(d + 0.117, 0.063);
+      const body = spot(d, 0.104);
+      const film = 0.098 * filmLight(d) + 0.03 * body;
       const hit = spot(d + face.bias, face.width);
       const echo = spot(d + face.bias * 0.67 + face.echo, 0.035);
       const spec = spot(d + face.bias + 0.012, 0.013);
-      const spread = 0.01 * body + 0.017 * sharp;
-      const base = face.depth * (0.008 + 0.027 * body + 0.81 * hit + 0.2 * echo);
+      const beam = textureLight(d);
+      const spread = 0.01 * body + 0.017 * beam;
+      const base = face.depth * (0.008 + beam * (0.39 + 0.61 * hit + 0.2 * echo));
       const phase = face.key + 2 * d + 0.038 * hit;
-      const white = filmWhite(d);
+      const white = exposed ? filmWhite(d) : 0;
+      const ambient = exposed ? ambientLight(d) : 0;
       for (let j = 0; j < stride; j++) {
         const index = 4 * (lutStart + i * stride + j);
         const position = j >= 2 ? (j - 2) / 5 - 0.5 : 0;
         const tint = phase + face.bend * position;
         const factor = j === 0 ? 0.29 : j === 1 ? 0.94 : 1 + 0.19 * position;
         const spark = (base + spread) * factor;
-        const glint = face.depth * (0.168 * spec + 0.039 * sharp + 0.085 * hit) * (j === 1 ? 1.56 : j === 0 ? 0.3 : 1);
+        const glint = face.depth * beam * (0.168 * spec + 0.072 + 0.085 * hit) * (j === 1 ? 1.56 : j === 0 ? 0.3 : 1);
         const alpha = film + spark + glint;
         for (let z = 0; z < 3; z++) {
           const shade = 0.119 + 0.881 * spectrum(tint - z / 3);
@@ -209,6 +213,9 @@ export function shards(w: number, h: number, indices: Uint32Array = new Uint32Ar
         }
         table[index + 3] = 255 * gain * alpha;
         addFilmWhite(table, index, white);
+        // 仅碎片及其切边反射环境光，透明间隙保持原色。
+        const density = j === 0 ? .12 : j === 1 ? .98 : face.depth * (.46 + .045 * (j - 2));
+        addAmbient(table, index, ambient * density);
       }
     }
   }

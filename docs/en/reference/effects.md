@@ -67,7 +67,7 @@ Cross (`cross`) reproduces the Parallel (PR) finish. It gives a Common card the 
 
 Millennium (`millennium`) covers the card with vertical columns of Egyptian hieroglyphs. The glyphs and dividing lines shine brightest along the moving white highlight. Different colors appear on either side of the highlight, and fine grains sparkle as the light moves. The renderer loads `yugioh/image/parallel-millennium.svg` under `resourcePath` only when you select Millennium.
 
-The film covers names in plain ink, Spell/Trap labels and effect text. Foil names and the security mark sit above the film. The film and the base finish share the same light. The paper gets no additional highlight.
+The film covers names in plain ink, Spell/Trap labels and effect text. Foil names and the security mark sit above the film. The full-card foil and base finish share a single band of light. When you combine them, the renderer applies the shared white highlight once and skips the paper highlight.
 
 Prismatic Secret (`pser`) has a metallic frame and leaves the text box clear. Secret Rare with Cross (`ser` + `cross`) keeps the original frame and adds foil over the text. You can also add Cross to Prismatic Secret (`pser` + `cross`). Removing the foil preserves the Prismatic Secret finish.
 
@@ -145,11 +145,13 @@ await card.ready;
 
 ## Light animation {#animate-light}
 
-`animateLight` controls whether the light moves and defaults to `false`. On Yu-Gi-Oh! and Rush Duel cards with a valid `rarity`, a single fixed light illuminates exposed paper and foil names in static images. Stamps on Yu-Gi-Oh! cards share that light. If `rarity` is empty, these areas receive no extra static highlights. On Series 2 cards, paper and name highlights appear only during animation.
+`animateLight` controls whether the light moves and defaults to `false`. On Yu-Gi-Oh! and Rush Duel cards with a valid `rarity`, exposed paper and foil names share a fixed light direction in static images. Stamps on Yu-Gi-Oh! cards follow the same light. If `rarity` is empty, these areas receive no extra static highlights. On Series 2 cards, paper and name highlights appear only during animation.
 
-In browsers, animated light sweeps down and to the right once every five seconds, even with no rarity selected. The paper highlight peaks at 28% opacity in both static and animated lighting. It skips reflective areas such as film, metallic frames and relief finishes. Foil names and the security mark sit above the paper highlight.
+With animation enabled in a browser, a single broad band of light sweeps down and to the right every five seconds, even with no rarity selected. The band is brightest at the center. A halo and diffuse reflections soften its edges. The white highlight on exposed paper peaks at 28% opacity in both static and animated images.
 
-The film has its own white highlight, calculated separately from the rainbow reflection. It aligns with the center of the paper highlight and appears in both static and animated lighting.
+Foil patterns and sparkles brighten as the light passes. At the edges of the band, diffuse reflections illuminate the pattern at up to 12% of the main light’s intensity. As the band moves away, ambient light at up to 8% keeps patterns such as the Millennium hieroglyphs faintly visible without adding sparkles. The finish, underlying color and film transparency determine the final brightness.
+
+The renderer calculates white highlights on the film separately from rainbow reflections. Paper highlights skip reflective areas such as film, metallic frames and relief finishes. Foil names and the security mark sit above the paper highlights.
 
 On silver, gold, blue and red foil names, only the highlights move. The base color and shading stay fixed. Attribute icons and stars follow the same light as the artwork. Their reflections depend on the [card finish](#relief). Prismatic names keep their base color. Individual facets sparkle at random intervals and shine brighter under the passing light.
 

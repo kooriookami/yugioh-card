@@ -1,8 +1,7 @@
 import type { IImage, ILeafer } from '@leafer-ui/interface';
 import { Canvas } from 'leafer-unified';
-import { cycle, front, gain, lightAxis, lightLane, smooth, spot, whiteBand } from './rarity-math.ts';
+import { front, gain, lightAxis, lightLane, paperWhite, softWhite, whiteBand } from './rarity-math.ts';
 
-const paperPeak = .28;
 type StampLight = ReturnType<typeof createStampLight>;
 
 // 将每行连续的空白段一次性裁入纸面。局部素材还要保留包围盒之外的区域。
@@ -29,7 +28,8 @@ function clipGaps(canvas: Canvas, coverage: Uint8ClampedArray, region = canvas, 
 }
 
 // 预绘两个周期，平移一个周期时首尾相接。局部画布按整卡坐标取光。
-function whiteSweep(canvas: Canvas, w: number, h: number, profile: (d: number) => number, steps = 128) {
+function whiteSweep(canvas: Canvas, w: number, h: number, profile: (d: number) => number) {
+  const steps = 256;
   const ctx = canvas.context;
   const axis = lightAxis(w, h);
   const dx = axis.x / axis.rate, dy = axis.y / axis.rate;
@@ -52,10 +52,7 @@ export function createStampLight(leafer: ILeafer, w: number, h: number, stamp: I
   const x = stamp.x!, y = stamp.y!, width = stamp.width!, height = stamp.height!;
   const canvas = new Canvas({ x, y, width, height, pixelRatio: 1, hittable: false, zIndex: 27 });
   const ctx = canvas.context;
-  const sweep = whiteSweep(canvas, w, h, d => {
-    const tail = 1 - smooth(.09, .14, Math.abs(cycle(d)));
-    return tail * (.10 * spot(d, .096) + .38 * spot(d, .048) + .52 * spot(d, .022));
-  }, 256);
+  const sweep = whiteSweep(canvas, w, h, d => whiteBand(d) + softWhite(d, .5, .24));
   leafer.add(canvas);
   let lastProgress: number | undefined, lastStrength: number | undefined;
   return {
@@ -92,7 +89,7 @@ export function createPaperLight(leafer: ILeafer, w: number, h: number, rounded:
     ctx.clip();
   }
   if (coverage) clipGaps(canvas, coverage);
-  const sweep = whiteSweep(canvas, w, h, d => .25 * spot(d, .151) + .14 * spot(d, .091) + .61 * whiteBand(d));
+  const sweep = whiteSweep(canvas, w, h, paperWhite);
   ctx.globalCompositeOperation = 'copy';
   leafer.add(canvas);
   let lastProgress: number | undefined, lastStrength: number | undefined;
@@ -100,7 +97,7 @@ export function createPaperLight(leafer: ILeafer, w: number, h: number, rounded:
     canvas, coverage, rounded, stamp,
     paint(progress: number, strength: number) {
       if (progress === lastProgress && strength === lastStrength) return;
-      sweep(progress, paperPeak * strength);
+      sweep(progress, strength);
       lastProgress = progress;
       lastStrength = strength;
     },

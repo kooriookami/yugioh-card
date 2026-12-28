@@ -1,11 +1,11 @@
 import { Canvas } from 'leafer-unified';
 import { noise } from './foil-math.ts';
-import { cycle, filmWhite, lightAxis, lightLane, front, spot, gain, makeSpectrum } from './rarity-math.ts';
+import { ambientLight, cycle, filmLight, filmWhite, front, gain, lightAxis, lightLane, makeSpectrum, spot, textureLight } from './rarity-math.ts';
 
 const spectrum = makeSpectrum(2.18);
-const color = (key: number, neutral: number) => {
+const color = (key: number, neutral: number, alpha = 1) => {
   const channel = (s: number) => Math.round(255 * (neutral + (1 - neutral) * spectrum(key + s)));
-  return `rgb(${channel(0)},${channel(-1 / 3)},${channel(1 / 3)})`;
+  return `rgba(${channel(0)},${channel(-1 / 3)},${channel(1 / 3)},${alpha})`;
 };
 
 // 方块边长随光位连续变化，直接绘制矢量轮廓并复用静态透明度蒙版。
@@ -45,34 +45,47 @@ export function prepareSquares(canvas: Canvas, w: number, h: number, coverage: U
     for (const box of cells) {
       const { x, y } = box;
       const d = cycle(box.lane - phase);
-      const core = spot(d, 0.117),
-        key = box.tint + 3 * d + 0.125 * core;
-      const lit = spot(d - 0.011, 0.094),
-        side = spot(d + 0.164, 0.123);
-      const intensity = (0.006 + 0.93 * lit + 0.14 * side) * box.strength;
-      if (intensity < 0.0095) continue;
-      const f = 0.34 + 0.639 * spot(d - 0.008, 0.139);
+      const core = spot(d, 0.08), beam = filmLight(d);
+      const key = box.tint + 3 * d + 0.125 * core;
+      const f = .34 + .43 * spot(d, .095) + .21 * beam;
       const r = pitch * f * 0.5;
-      const edge = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
-      for (let p = 0; p <= 1; p += .25) {
-        edge.addColorStop(p, color(key + (p - .5) * .27 * f, .081 + .073 * lit));
+      // 沿整卡光轴逐段取样，光柱可以只扫亮一条边或一个角。
+      const half = r * (axis.x + axis.y), span = half * axis.rate;
+      const dx = axis.x * half, dy = axis.y * half;
+      const edge = ctx.createLinearGradient(x - dx, y - dy, x + dx, y + dy);
+      const line = ctx.createLinearGradient(x - dx, y - dy, x + dx, y + dy);
+      const ambient = ctx.createLinearGradient(x - dx, y - dy, x + dx, y + dy);
+      const steps = Math.ceil(2 * span * 256);
+      for (let i = 0; i <= steps; i++) {
+        const p = i / steps, phase = d + (2 * p - 1) * span;
+        const lit = textureLight(phase);
+        const intensity = .008 + .98 * lit;
+        edge.addColorStop(p, color(key + (p - .5) * .27 * f, .081 + .073 * lit, intensity));
+        line.addColorStop(p, `rgba(255,255,255,${intensity})`);
+        ambient.addColorStop(p, `rgba(230,245,235,${ambientLight(phase)})`);
       }
       ctx.strokeStyle = edge;
       ctx.fillStyle = edge;
-      ctx.globalAlpha = gain * (0.026 * core + 0.015 * lit);
+      const strength = gain * box.strength;
+      ctx.globalAlpha = gain * (0.026 * core + 0.015 * beam);
       ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
-      ctx.globalAlpha = gain * 0.115 * intensity;
+      ctx.globalAlpha = strength * 0.115;
       ctx.lineWidth = 10.6;
       ctx.strokeRect(x - r, y - r, 2 * r, 2 * r);
-      ctx.globalAlpha = gain * intensity;
+      ctx.globalAlpha = strength;
       ctx.lineWidth = 4.55;
       ctx.strokeRect(x - r, y - r, 2 * r, 2 * r);
-      ctx.globalAlpha = gain * intensity * 0.5;
+      ctx.globalAlpha = strength * 0.5;
       ctx.lineWidth = 1.4;
-      ctx.strokeStyle = 'white';
+      ctx.strokeStyle = line;
+      ctx.strokeRect(x - r, y - r, 2 * r, 2 * r);
+      // 环境光只勾勒轮廓，角上的闪点由主光和漫反射驱动。
+      ctx.strokeStyle = ambient;
+      ctx.globalAlpha = box.strength;
+      ctx.lineWidth = 4.8;
       ctx.strokeRect(x - r, y - r, 2 * r, 2 * r);
       for (const dir of [-1, 1]) {
-        const glow = spot(d - dir * 0.071, 0.048);
+        const glow = textureLight(d + dir * span);
         if (glow < 0.011) continue;
         const sx = x + dir * r,
           sy = y + dir * r,
@@ -98,10 +111,11 @@ export function prepareSquares(canvas: Canvas, w: number, h: number, coverage: U
 
     // 将主光在设计坐标中的斜率投影到渐变轴，避免逐帧读回整张画布。
     const light = ctx.createLinearGradient(0, 0, axis.x / axis.rate, axis.y / axis.rate);
-    for (let i = 0; i <= 128; i++) {
-      const d = i / 128 + lightLane(0, 0) - phase;
-      const shine = gain * (0.038 * spot(d, 0.141) + 0.089 * spot(d - 0.011, 0.044) + 0.026 * spot(d + 0.152, 0.039) + filmWhite(d));
-      light.addColorStop(i / 128, `rgba(239,247,254,${shine})`);
+    const steps = 256;
+    for (let i = 0; i <= steps; i++) {
+      const d = i / steps + lightLane(0, 0) - phase;
+      const shine = gain * (0.038 * spot(d, 0.096) + 0.093 * filmLight(d) + filmWhite(d));
+      light.addColorStop(i / steps, `rgba(239,247,254,${shine})`);
     }
     ctx.globalCompositeOperation = 'destination-over';
     ctx.fillStyle = light;

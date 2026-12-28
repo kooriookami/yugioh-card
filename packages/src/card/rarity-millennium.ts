@@ -1,6 +1,9 @@
 import { type Canvas, ImageManager } from 'leafer-unified';
 import { cosine, sine } from './foil-math.ts';
-import { cycle, front, gain, lightLane, makeSpectrum, rollingPalette, spot, whiteBand, type LightTable } from './rarity-math.ts';
+import {
+  addAmbient, ambientLight, cycle, filmLight, front, gain, lightLane, lightScale, makeSpectrum, rollingPalette,
+  softWhite, spectralPhase, spot, textureFill, type LightTable,
+} from './rarity-math.ts';
 
 const steps = 4096;
 const mask = steps - 1;
@@ -12,16 +15,21 @@ function reflectionCurves() {
   const table = new Uint8ClampedArray(steps * 2 * 4);
   for (let i = 0; i < steps; i++) {
     const d = cycle(i / steps);
-    const core = whiteBand(d), halo = spot(d, .105);
-    const white = .044 + .435 * core + .055 * halo;
+    const beam = filmLight(d), halo = spot(d, .105 * lightScale), fill = textureFill(d);
+    const white = .044 + .435 * beam + .055 * halo;
+    const hue = .408 - spectralPhase(d, 3.16);
     const k = i * 4;
     for (let c = 0; c < 3; c++) {
-      const colour = tint(.408 - 3.16 * d - c / 3);
+      const colour = tint(hue - c / 3);
       table[k + c] = 255 * (white + (1 - white) * colour);
     }
-    table[k + 3] = 255 * gain * (.011 + .665 * halo + .406 * core);
-    table[k + steps * 4] = 255 * gain * (.005 + .031 * halo + .19 * core);
-    table[k + steps * 4 + 1] = 127.5 * gain * (.045 + .518 * halo + .965 * spot(d, .042));
+    // 漫反射激活字形与细颗粒，环境光只留在第一行，透过字形自身的透明度显现。
+    table[k + 3] = 255 * gain * (.011 + .25 * halo + .821 * beam + 1.071 * fill);
+    addAmbient(table, k, ambientLight(d));
+    // 透明膜的平均覆盖率约为一半。只在主光之外补偿微粒衰减，避免两侧比中心更亮。
+    const soft = 2 * (1 - beam) * softWhite(d);
+    table[k + steps * 4] = 255 * (gain * (.005 + .031 * halo + .19 * beam) + soft);
+    table[k + steps * 4 + 1] = 127.5 * gain * (.045 + .23 * halo + 1.253 * beam + 1.483 * fill);
   }
   return new Uint32Array(table.buffer);
 }

@@ -19,6 +19,7 @@ import { registerImageSample } from './resources.ts';
 type Face = YugiohCard | RushDuelCard;
 interface Plate extends LightSurface {
   keys: unknown[];
+  paint(progress: number, strength: number, exposed?: boolean): void;
   destroy: () => void;
 }
 
@@ -294,9 +295,10 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
   let projector: ReturnType<typeof createProjector> | undefined;
   return {
     coverage: coversCard(mode) ? undefined : coverage,
-    paint(progress: number, moving: boolean) {
-      reflection.illuminate(progress);
-      base?.film.illuminate(progress);
+    paint(progress: number, moving: boolean, exposed: boolean) {
+      reflection.illuminate(progress, exposed);
+      // 十字表膜和 55% 彩虹底膜共用一个外表面，底膜只保留分光。
+      base?.film.illuminate(progress, false);
       if (moving && projector === undefined) projector = createProjector(w, h, map, coverage, tone, detail, reflection, base);
       if (!moving || !projector?.draw(canvas.context)) paintPixels();
       canvas.paint();
@@ -313,7 +315,7 @@ function createPlate(card: Face, mode: Rarity, keys: unknown[]): Plate {
   if (patternUrl) registerImageSample(canvas, patternUrl);
   card.leafer.add(canvas);
   let illuminate: ReturnType<typeof prepareFilm> | undefined;
-  let phase = 0, moving = false;
+  let phase = 0, moving = false, exposed = true;
   return {
     keys,
     get coverage() { return illuminate?.coverage; },
@@ -324,13 +326,15 @@ function createPlate(card: Face, mode: Rarity, keys: unknown[]): Plate {
     prepare() {
       if (illuminate || canvas.destroyed) return;
       illuminate = prepareFilm(card, mode, canvas, patternUrl);
-      illuminate.paint(phase, moving);
+      illuminate.paint(phase, moving, exposed);
     },
-    paint(progress, strength) {
-      if (canvas.destroyed || (phase === progress && moving === (strength > 0))) return;
+    paint(progress, strength, outermost = true) {
+      // 切换全卡膜不重建底层，即使光位未变也要刷新原膜的白光。
+      if (canvas.destroyed || (phase === progress && moving === (strength > 0) && exposed === outermost)) return;
       phase = progress;
       moving = strength > 0;
-      illuminate?.paint(phase, moving);
+      exposed = outermost;
+      illuminate?.paint(phase, moving, exposed);
     },
   };
 }
@@ -392,7 +396,7 @@ export function setRarity(card: Face): LightSurface | undefined {
       parallel.prepare();
     },
     paint(progress, strength) {
-      base.paint(progress, strength);
+      base.paint(progress, strength, false);
       parallel.paint(progress, strength);
     },
   };

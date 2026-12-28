@@ -1,7 +1,10 @@
 import { cosine, noise } from './foil-math.ts';
 import { diagonal } from './rarity-diagonal.ts';
 import { hologram } from './rarity-hologram.ts';
-import { addFilmWhite, clamp, filmWhite, front, gain, lightLane, palette, smooth, spot, type Film } from './rarity-math.ts';
+import {
+  addAmbient, addFilmWhite, ambientLight, clamp, filmLight, filmWhite, front, gain, lightLane, palette, smooth,
+  spectralPhase, spot, textureFill, type Film,
+} from './rarity-math.ts';
 import { materialFor, polishedFrame } from './rarity-metal.ts';
 import { parallel } from './rarity-parallel.ts';
 import { shards } from './rarity-shards.ts';
@@ -112,34 +115,35 @@ export function makeFilm(mode: Exclude<Rarity, 'square' | 'millennium' | 'utr' |
   const pearl = new Float64Array(3), ray = new Float64Array(3), glint = new Float64Array(3);
   const film = new Float64Array(3);
   // 在各个切面的中心采样同一束光。光斑只向右下方推进，跨周期无需重新生成随机数。
-  function illuminate(progress: number) {
-    frame?.illuminate(table, frameStart, progress);
+  function illuminate(progress: number, exposed = true) {
+    frame?.illuminate(table, frameStart, progress, exposed);
     const t = (progress + front) % 1;
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i];
       if (!cell.used) continue;
       const { u, a, c, block } = cell;
       const phase = cell.lane - t;
-      const white = filmWhite(phase);
-      const body = spot(phase, .153), strip = spot(phase - .008, .048);
-      const echo = spot(phase + .117, .063), fall = spot(phase + .198, .124);
-      const sheen = .104 * strip + .032 * body + .041 * echo;
+      const white = exposed ? filmWhite(phase) : 0;
+      const ambient = exposed ? ambientLight(phase) : 0;
+      const body = filmLight(phase), strip = body * body;
+      const fill = textureFill(phase);
+      const sheen = .104 * strip + .032 * body;
       const offset = i * count * 4;
       let patch = 0;
       if (dots) {
         const hit = spot(phase + .34 * (a - .5) + .15 * (block - .5), .043);
         const extra = spot(phase + .125 + .27 * (c - .5), .026);
-        patch = cell.dot * (.045 + .38 * body + .33 * hit + .28 * extra);
+        patch = cell.dot * (.022 + (body + fill) * (.403 + .33 * hit + .28 * extra));
       }
-      const smoothFoil = .71 * (.40 * body + .27 * strip + .09 * echo);
-      const hue = .40 + 2 * phase + .10 * body;
-      const tint = .094 + 3 * phase;
+      const smoothFoil = .71 * (.54 * body + .13 * strip + .67 * fill);
+      const dispersion = spectralPhase(phase, 2);
+      const hue = .40 + dispersion + .10 * body;
+      const tint = .094 + spectralPhase(phase, 3);
       for (let channel = 0; channel < 3; channel++) {
         const shift = channel === 0 ? 0 : channel === 1 ? -1 / 3 : 1 / 3;
-        const dispersion = 2 * phase + shift;
         pearl[channel] = channel === 0 ? 1 - .17 * u : channel === 1 ? .965 - .015 * u : .89 + .11 * u;
         ray[channel] = spectrum(hue + shift);
-        if (dots) glint[channel] = spectrum(cell.glint + dispersion);
+        if (dots) glint[channel] = spectrum(cell.glint + dispersion + shift);
         else film[channel] = spectrum(tint + shift) * (.87 - .25 * strip) + pearl[channel] * (.13 + .25 * strip);
       }
       // 同一切面的反射系数由三个色道共用。一次求出各光源的权重，再混合成透明膜。
@@ -154,7 +158,7 @@ export function makeFilm(mode: Exclude<Rarity, 'square' | 'millennium' | 'utr' |
           alpha += amount;
         } else {
           const amount = relief ? .53 : 1;
-          alpha += amount * (.10 * fall + .052 * (1 - body) + .83 * smoothFoil);
+          alpha += amount * (.017 * body + .052 * (1 - body) + .83 * smoothFoil);
           rainbow = amount * smoothFoil;
           if (relief) {
             const glaze = (.24 + .74 * body + .18 * strip) * ((j - 4) / 6.8);
@@ -168,6 +172,8 @@ export function makeFilm(mode: Exclude<Rarity, 'square' | 'millennium' | 'utr' |
         }
         table[k + 3] = 255 * gain * alpha;
         addFilmWhite(table, k, white);
+        const pattern = dots ? facet[j] * (.64 + .36 * cell.dot) : .62;
+        addAmbient(table, k, ambient * pattern);
       }
     }
   }

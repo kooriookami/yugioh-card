@@ -1,5 +1,8 @@
 import { noise, sine } from './foil-math.ts';
-import { addFilmWhite, clamp, filmWhite, front, gain, lightLane, makeSpectrum, palette, spot, type Film } from './rarity-math.ts';
+import {
+  addAmbient, addFilmWhite, ambientLight, clamp, filmLight, filmWhite, front, gain, lightLane, makeSpectrum,
+  palette, spot, textureFill, type Film,
+} from './rarity-math.ts';
 import type { polishedFrame } from './rarity-metal.ts';
 
 const pitch = 19.55, segment = 11;
@@ -67,18 +70,21 @@ export function diagonal(w: number, h: number, frame: ReturnType<typeof polished
     return (metal ? rimStart : 0) + i * stride + level;
   }
 
-  function illuminate(progress: number) {
-    frame.illuminate(silver, 0, progress);
+  function illuminate(progress: number, exposed = true) {
+    frame.illuminate(silver, 0, progress, exposed);
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i];
       if (!cell.used) continue;
       const phase = cell.lane - progress, band = tick(cell.zone - progress);
-      const white = filmWhite(phase);
-      const main = spot(phase, .225), hot = spot(phase - .008, .075);
-      const light = .1 + 1.02 * main + .26 * hot + .20 * spot(phase + .117, .063);
+      const white = exposed ? filmWhite(phase) : 0;
+      const main = spot(phase, .128), hot = spot(phase, .072);
+      const ambient = exposed ? ambientLight(phase) : 0;
+      // 衍射按槽向展开，光柱决定这一段斜纹和颗粒能反射多少光。
+      const light = .06 + .57 * main + .77 * filmLight(phase);
       const shine = .014 + .07 * hot + .12 * bloom[band] * light;
-      const stripe = .018 + 1.1 * beam[band] * light;
-      const fleck = light * (.11 + .19 * beam[band] + 1.21 * spark[tick(phase + cell.offset)]);
+      const pattern = light + 1.34 * textureFill(phase);
+      const stripe = .018 + 1.1 * beam[band] * pattern;
+      const fleck = pattern * (.11 + .19 * beam[band] + 1.21 * spark[tick(phase + cell.offset)]);
       const hue = cell.hue + progress;
       for (let j = 0; j < stride; j++) {
         const glint = j >= 5 ? fleck : 0;
@@ -97,7 +103,13 @@ export function diagonal(w: number, h: number, frame: ReturnType<typeof polished
         }
         table[k + 3] = 255 * opacity;
         addFilmWhite(table, k, white);
-        if (cell.rim) table[4 * rimStart + k + 3] = 255;
+        // 环境光只显出斜槽，槽间独立闪点仍由入射方向决定。
+        const room = ambient * Math.min(1, profiles[j]);
+        addAmbient(table, k, room);
+        if (cell.rim) {
+          table[4 * rimStart + k + 3] = 255;
+          addAmbient(table, 4 * rimStart + k, room);
+        }
       }
     }
   }

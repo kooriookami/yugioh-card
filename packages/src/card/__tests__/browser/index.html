@@ -97,7 +97,7 @@ const options = {
 };
 const a = new ObservedCard({ ...options, view: 'a' });
 const b = new ObservedCard({ ...options, view: 'b', data: { ...options.data, nameFinish: 'silver-prism', rarity: 'pser', level: 8 } });
-// 低帧率下可能整段跳过窄高光。用实际注册的绘制函数采样峰值，后续帧仍由卡片时钟推进。
+// 低帧率下可能跳过光柱中心。用实际注册的绘制函数采样峰值，后续帧仍由卡片时钟推进。
 const updateLight = b.light.update.bind(b.light);
 let samplePeak;
 b.light.update = (data, renderer, ...layers) => {
@@ -171,6 +171,12 @@ async function start() {
     const paperAlpha = (sheet, x, y) => sheet.context.getImageData(x, y, 1, 1).data[3];
     const barePaper = () => sheets().find(node => node.zIndex > b.cardTextNode.zIndex);
     const frontPeak = (paper, x, y) => Math.abs(paperAlpha(paper, x, y) - 255 * .28) < 1;
+    const hasWideLight = paper => {
+      // 固定光位下主光穿过 x=573，两侧各约 305 像素处主光减半，最右侧仍有微弱漫反射。
+      const row = paper.context.getImageData(0, 700, b.cardWidth, 1).data;
+      return [[268, .185], [573, .28], [878, .185], [1373, .04]].every(([x, intensity]) =>
+        Math.abs(row[4 * x + 3] - 255 * intensity) <= 1.5);
+    };
     check(sheets().length === 2 && frontPeak(barePaper(), 167, 1670) && !paperAlpha(barePaper(), 573, 700),
       '首次加载镜碎后，静态纸面高光沿正面光轴分布，避开插画');
     b.setData({ animateLight: true });
@@ -304,6 +310,7 @@ async function start() {
     const normalArt = artPixels();
     check(sheets().length === 1 && frontPeak(barePaper(), 573, 700) && frontPeak(barePaper(), 167, 1670)
       && different(plainArt, normalArt) && !plate(), '平卡 N 的静态纸面光穿过卡图和正文，不自动设置卡名材质');
+    check(hasWideLight(barePaper()), '平卡 N 的单道宽光中心为 28%，两侧对称衰减到漫反射');
     b.setData({ rarity: 'r', nameFinish: 'silver' });
     await b.ready;
     const rareName = namePixels();
@@ -317,8 +324,8 @@ async function start() {
     await b.ready;
     check(rareFoil === plate().canvas.view.toDataURL() && !different(rareName, namePixels()), '关闭流光后银箔卡名恢复正面光');
     // 纸面渐变多一次混合，缩小后的合成图允许两级色道舍入，原始高光仍需命中正面光峰值。
-    check(frontPeak(barePaper(), 573, 700) && frontPeak(barePaper(), 167, 1670) && !different(normalArt, artPixels(), 2),
-      '关闭流光后银字 R 的纸面恢复正面光');
+    check(frontPeak(barePaper(), 167, 1670) && hasWideLight(barePaper())
+      && !different(normalArt, artPixels(), 2), '关闭流光后银字 R 的纸面恢复与平卡 N 一致的单道宽光');
     b.setData({ rarity: '', nameFinish: '' });
     await b.ready;
     check(!sheets().length && !different(plainArt, artPixels()), '从 R 切回无罕贵度后恢复原图');

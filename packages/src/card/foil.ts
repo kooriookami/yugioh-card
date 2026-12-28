@@ -1,6 +1,6 @@
 import { cosine, noise, sine } from './foil-math.ts';
 import { preparePrismLight } from './prism-light.ts';
-import { cycle, front, lightLane, smooth, spot } from './rarity-math.ts';
+import { front, lightLane, softWhite, whiteBand } from './rarity-math.ts';
 
 const metals = ['silver', 'gold', 'blue', 'red'] as const;
 type Metal = typeof metals[number];
@@ -132,21 +132,16 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
       const reflection = cosine(phase);
       let lum, hue, amp;
       if (plain) {
-        // 固定正面光下的金属色和明暗，播放时也保留这层底色。
-        const d = fields[j + 12];
-        const sweep = spot(d - .008, .056);
-        const pin = spot(d - .007 + .003 * sine(fields[j + 1]), .0135);
+        // 底色只保留金属起伏和压边，反射方向由整卡光位决定。
         const face = fields[j + 1] - .26 * reflection;
         const roll = sine(face * .97 - .65);
         const edgeLine = eighth(Math.max(0, cosine(face - 1.74)));
         lum = 157 + 30 * roll + 38 * edgeLine + 8 * cosine(phase * 2.35) + 7 * reflection
-          + 37 * spot(d, .152) + 45 * sweep + 64 * pin + 25 * spot(d + .117, .049)
-          + 13 * spot(d - .44, .079) - 29 * spot(d - .111, .054)
           + 86 * edge + 9 * rise + 9 * grain + 6 * fine;
         // 提亮暗部和中间调，越接近镜面高光，增量越小。
         lum += 18 * ramp((250 - lum) / 82);
-        hue = 3.72 + 3.25 * sweep * sweep;
-        amp = silver ? 6.5 + 5 * (1 - sweep) : 0;
+        hue = 3.72;
+        amp = silver ? 11.5 : 0;
       } else {
         const t = fields[j + 4], colored = fields[j + 5], d = fields[j + 7], chip = fields[j + 10];
         // 碎光固定使用正面光下的金属底色和切面纹理。
@@ -202,27 +197,19 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
   }
 
   function prepareSweep(base: Uint8Array) {
-    // 各色光滑箔面共用光路。只在首次受光时计算每个笔画像素的光位、亮线偏移和反射强度。
-    const surface = new Float32Array(positions.length * 3);
-    for (let i = 0, j = 0; i < surface.length; i += 3, j += stride) {
+    const reflectance = new Float32Array(positions.length);
+    for (let p = 0, j = 0; p < reflectance.length; p++, j += stride) {
       const edge = .36 * fields[j + 2] + .84 * fields[j + 3];
-      surface[i] = fields[j + 12];
-      surface[i + 1] = .003 * sine(fields[j + 1]) - .007;
-      surface[i + 2] = fields[j + 11] * Math.max(.45, Math.min(1.08, 1 + .45 * edge));
+      reflectance[p] = fields[j + 11] * Math.max(.45, Math.min(1.08, 1 + .45 * edge));
     }
     return (mode: Metal, progress: number, strength: number) => {
       for (let p = 0, i = 0; p < positions.length; p++, i += 3) {
-        const d = cycle(surface[i] - progress);
-        const broad = spot(d, .152) * (1 - smooth(.115, .205, Math.abs(d)));
-        const sweep = spot(d - .008, .056);
-        const pin = spot(d + surface[i + 1], .0135);
-        const echo = spot(d + .117, .049);
-        const extra = cycle(d - .44);
-        const back = spot(extra, .079) * (1 - smooth(.04, .092, Math.abs(extra)));
-        const light = .12 * broad + .535 * sweep + .32 * pin + .22 * echo + .115 * back;
-        const glint = Math.fround(Math.min(.97, surface[i + 2] * light)) * strength;
+        const d = fields[p * stride + 12] - progress;
+        const main = whiteBand(d), pin = main * main;
+        const light = main + softWhite(d, .5, .24);
+        const glint = Math.fround(Math.min(.97, reflectance[p] * light)) * strength;
 
-        // 只提亮各色道剩余的亮度空间。蓝箔的窄亮线也保留青色。
+        // 只提亮各色道剩余的亮度空间。蓝箔在光柱中心也保留青色。
         const k = positions[p], r = base[i], g = base[i + 1], b = base[i + 2];
         if (mode === 'silver') {
           data[k] = r + (255 - r) * .98 * glint;
