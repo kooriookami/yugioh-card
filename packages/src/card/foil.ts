@@ -202,7 +202,7 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
   }
 
   function prepareSweep(base: Uint8Array) {
-    // 各色光滑箔面共用光路。只在首次播放时计算每个笔画像素的光位、亮线偏移和反射强度。
+    // 各色光滑箔面共用光路。只在首次受光时计算每个笔画像素的光位、亮线偏移和反射强度。
     const surface = new Float32Array(positions.length * 3);
     for (let i = 0, j = 0; i < surface.length; i += 3, j += stride) {
       const edge = .36 * fields[j + 2] + .84 * fields[j + 3];

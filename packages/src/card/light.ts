@@ -5,7 +5,7 @@ export interface CardLightData {
   animateLight: boolean;
 }
 
-/** 各图层共用单向循环进度和启动强度。静态正面光对应 (0, 0)。 */
+/** 卡片时钟提供光位和动画淡入系数。开启静态高光的图层始终使用完整强度。 */
 export type LightLayer = (progress: number, strength: number) => void;
 
 export interface LightSurface {
@@ -33,7 +33,7 @@ export class CardLight {
     this.#layers = layers.filter(layer => layer !== undefined);
     const play = isBrowser && typeof requestAnimationFrame === 'function' && data.animateLight === true && this.#layers.length > 0;
     if (!play) this.#stop();
-    this.#paint();
+    this.paint();
     if (play && this.#frame === undefined) {
       // 播放期间只做一次限帧。Leafer 自带的间隔限制会丢掉高刷屏上的短帧。
       if (renderer.maxFPS === maxFPS) {
@@ -44,7 +44,7 @@ export class CardLight {
     }
   }
 
-  #paint() {
+  paint() {
     const progress = lightProgress(this.#elapsed);
     // 只在开启动画时淡入，跨过循环起点时保持全强度。
     const strength = Math.min(1, this.#elapsed / 250);
@@ -58,7 +58,7 @@ export class CardLight {
     const elapsed = time - this.#start;
     if (lightFrame(elapsed) > lightFrame(this.#elapsed)) {
       this.#elapsed = elapsed;
-      this.#paint();
+      this.paint();
     }
     if (this.#frame !== undefined) this.#frame = requestAnimationFrame(this.#tick);
   };

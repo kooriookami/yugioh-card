@@ -10,7 +10,7 @@ import { applyControl, rarityChoices, rarityPatch, selectedRarity, stampChoices,
 test('Playground lists rarities in ascending display order and covers all supported finishes', () => {
   const ocg = rarityChoices('yugioh');
   assert.deepEqual(ocg.map(item => item.value), [
-    'n', 'r', 'sr', 'ur', 'gr', 'utr', 'cr', 'ser', 'gser', 'esr', 'hr', 'pser', '20th', '25th', '10000',
+    '', 'n', 'r', 'sr', 'ur', 'gr', 'utr', 'cr', 'ser', 'gser', 'esr', 'hr', 'pser', '20th', '25th', '10000',
   ]);
   assert.deepEqual(new Set(ocg.map(item => item.data.rarity)), new Set(['', ...ocgRarities]));
   assert.deepEqual(rarityChoices('rush-duel').map(item => item.value), rushRarities);
@@ -23,6 +23,9 @@ test('Playground lists rarities in ascending display order and covers all suppor
 
 test('each locale labels the rarity, film and stamp options', () => {
   const ocg = rarityChoices('yugioh');
+  assert.deepEqual(ocg.slice(0, 3).map(item => optionLabel(item, 'zh-CN')), ['无罕贵度', '平卡 · N', '银字 · R']);
+  assert.deepEqual(ocg.slice(0, 3).map(item => optionLabel(item, 'en')), ['No rarity', 'Common · N', 'Rare · R']);
+  assert.deepEqual(ocg.slice(0, 3).map(item => optionLabel(item, 'ja')), ['レアリティなし', 'ノーマル · N', 'レア · R']);
   assert.deepEqual(ocg.slice(-3).map(item => optionLabel(item, 'zh-CN')), ['红碎 · 20th', '金碎 · 25th', '万碎 · 10000']);
   assert.deepEqual(ocg.filter(item => ['sr', 'ur', 'gser'].includes(item.value)).map(item => optionLabel(item, 'zh-CN')),
     ['面闪 · SR', '金闪 · UR', '黄金碎 · GSER']);
@@ -53,11 +56,11 @@ test('selecting a rarity applies the matching name finish', () => {
     'silver-prism': ['ser', 'esr', 'pser', 'hr'],
     'gold-prism': ['gr', 'gser', 'rr'],
   };
-  for (const [type, choices] of [['yugioh', ['n', 'r', ...ocgRarities]], ['rush-duel', rushRarities]]) {
+  for (const [type, choices] of [['yugioh', ocgRarities], ['rush-duel', rushRarities]]) {
     for (const choice of choices) {
       const patch = rarityPatch(choice);
       assert.ok(expected[patch.nameFinish]?.includes(choice), choice);
-      assert.equal(patch.rarity, ['n', 'r'].includes(choice) ? '' : choice);
+      assert.equal(patch.rarity, choice);
       assert.equal(selectedRarity(type, patch.rarity, patch.nameFinish), choice);
     }
   }
@@ -66,6 +69,31 @@ test('selecting a rarity applies the matching name finish', () => {
 
 const ocgChoice = data => selectedRarity('yugioh', data.rarity, data.nameFinish, data.stamp);
 const choose = (data, choice) => applyControl('yugioh', data, rarityPatch(choice, ocgChoice(data)));
+
+test('no rarity, N and R stay distinct when clearing the menu, editing the name or replacing JSON', () => {
+  const original = cardExamples.find(item => item.type === 'yugioh').data;
+  assert.equal(ocgChoice(original), '');
+  const rare = choose(original, 'r');
+  assert.deepEqual(rare, { ...original, rarity: 'r', nameFinish: 'silver' });
+  const common = choose(rare, 'n');
+  assert.deepEqual(common, { ...original, rarity: 'n', nameFinish: '' });
+  assert.deepEqual(choose(common, undefined), choose(common, ''));
+  assert.deepEqual(choose(common, ''), { ...original, rarity: '', nameFinish: '' });
+  for (const rarity of ['', 'n', 'r']) {
+    for (const nameFinish of ['', 'silver', 'blue-prism']) {
+      assert.equal(ocgChoice({ rarity, nameFinish }), rarity);
+    }
+  }
+  const preview = { ...rare, animateLight: true };
+  Object.assign(preview, surfaceData('yugioh', { rarity: 'n' }));
+  assert.equal(ocgChoice(preview), 'n');
+  assert.equal(preview.nameFinish, '');
+  assert.equal(preview.animateLight, false);
+  Object.assign(preview, surfaceData('yugioh', { nameFinish: 'silver' }));
+  assert.equal(preview.rarity, '');
+  assert.equal(ocgChoice(preview), '');
+  assert.equal(surfaceData('rush-duel', {}).rarity, '');
+});
 
 test('switching and clearing any film preserves every OCG rarity and shortcut', () => {
   for (const { value: choice } of rarityChoices('yugioh')) {
@@ -116,7 +144,7 @@ test('changing a film preserves the base and custom name, selecting or clearing 
   for (const parallel of [...parallelFilms, '']) {
     card = applyControl('yugioh', card, { parallel });
     assert.deepEqual(card, { ...custom, parallel });
-    for (const choice of ['n', 'r', ...ocgRarities, '']) {
+    for (const choice of [...ocgRarities, '']) {
       assert.deepEqual(choose(card, choice), { ...custom, ...rarityPatch(choice), parallel: '' });
     }
   }
@@ -132,7 +160,7 @@ test('only the modern OCG example has a stamp and it can be changed independentl
     stamped = applyControl('yugioh', stamped, { stamp });
     assert.deepEqual(stamped, { ...base, stamp });
     assert.deepEqual(surfaceData('yugioh', stamped), stamped);
-    assert.deepEqual(choose(stamped, 'n'), { ...stamped, rarity: '', nameFinish: '', parallel: '' });
+    assert.deepEqual(choose(stamped, 'n'), { ...stamped, rarity: 'n', nameFinish: '', parallel: '' });
     for (const patch of [{ parallel: 'dot' }, { nameFinish: 'gold' }, { animateLight: false }]) {
       assert.deepEqual(applyControl('yugioh', stamped, patch), { ...stamped, ...patch });
     }
@@ -174,7 +202,8 @@ test('manual finishes keep the selected surface and unsupported values stay unse
   }
   assert.equal(selectedRarity('rush-duel', 'rr', ''), 'rr');
   assert.equal(selectedRarity('yugioh', '', 'gold'), '');
-  assert.equal(selectedRarity('yugioh', 'r', ''), '');
+  assert.equal(selectedRarity('rush-duel', 'n', ''), '');
+  assert.equal(selectedRarity('rush-duel', 'r', 'silver'), '');
   assert.equal(selectedRarity('rush-duel', '', 'silver'), '');
   assert.equal(selectedRarity('rush-duel', 'utr', 'gold'), '');
   assert.equal(selectedRarity('rush-duel', 'esr', 'silver-prism'), '');

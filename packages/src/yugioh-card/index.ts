@@ -3,7 +3,7 @@ import { Group, Image, Rect, Text } from 'leafer-unified';
 import { linkDirections, ocgTextBottom, ocgTextBox, pendulumCenters, setArtwork, setStars } from '../card/frame-layout.ts';
 import { nameDefaults, setCardName, type NameFinishData } from '../card/name-finish.ts';
 import { setRarity } from '../card/rarity.ts';
-import { ocgRarities, resolveParallel, type OcgRarity, type Parallel } from '../card/rarity-light.ts';
+import { ocgFilmRarities, ocgRarities, resolveParallel, type OcgRarity, type Parallel } from '../card/rarity-light.ts';
 import { Card, type CardOptions } from '../card/index.ts';
 import type { YugiohStyle } from '../card/style-types.ts';
 import { CompressText } from '../compress-text/index.ts';
@@ -55,6 +55,7 @@ export interface YugiohCardData extends NameFinishData {
   password: string;
   copyrightLanguage: '' | 'sc' | 'jp' | 'en';
   cornerMark: '' | 'laser1' | 'laser2' | 'laser3' | 'laser4';
+  /** 空值不启用静态高光。n 与 r 共用纸面反光，卡名材质由 nameFinish 单独设置。 */
   rarity: OcgRarity;
   /** 全卡闪膜图案，省略或设为空字符串时关闭。 */
   parallel?: Parallel;
@@ -172,7 +173,8 @@ export class YugiohCard extends Card<YugiohCardData> {
     this.drawCornerMark();
     const stamp = this.drawStamp();
     this.applyCardScale();
-    this.setLightLayers(this.data, name, setRarity(this), stamp);
+    const lit = ocgRarities.some(value => value === this.data.rarity);
+    this.setLightLayers(this.data, name, setRarity(this), stamp, lit);
   }
 
   drawCardFrame() {
@@ -437,7 +439,7 @@ export class YugiohCard extends Card<YugiohCardData> {
     this.linkArrowsNode.set({
       visible,
       // 平卡的箭头仍在印字上方，随纸面一起受光。
-      zIndex: this.#hasRarity ? 24 : 31,
+      zIndex: this.#hasFilm ? 24 : 31,
     });
   }
 
@@ -680,8 +682,8 @@ export class YugiohCard extends Card<YugiohCardData> {
     return `${this.resourcePath}/yugioh/image`;
   }
 
-  get #hasRarity() {
-    return ocgRarities.some(mode => mode === this.data.rarity) || !!resolveParallel(this.data);
+  get #hasFilm() {
+    return ocgFilmRarities.some(mode => mode === this.data.rarity) || !!resolveParallel(this.data);
   }
 
   get #languageStyle() {

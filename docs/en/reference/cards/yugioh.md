@@ -60,7 +60,7 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `password` | `string` | `''` | Card password. A string preserves leading zeros |
 | `copyrightLanguage` | `enum` | `''` | `''` Hide the copyright mark, `sc` Simplified Chinese, `jp` Japanese, `en` English |
 | `cornerMark` | `enum` | `''` | `''` No mark, `laser1` Hologram pattern 1, `laser2` Hologram pattern 2, `laser3` Hologram pattern 3, `laser4` Solid-color mark |
-| `rarity` | `enum` | `''` | [Card rarity](../effects.md#rarity). `''` Default finish, <!-- rarity-options:yugioh --> |
+| `rarity` | `enum` | `''` | [Card rarity](../effects.md#rarity). <!-- rarity-options:yugioh --> |
 | `parallel` | `Parallel` | No overlay | [Full-card foil](../effects.md#parallel). <!-- rarity-options:parallel --> |
 | `stamp` | `Stamp` | `''` | [Stamp](../effects.md#stamp). <!-- rarity-options:stamp --> |
 | `roundCorners` | `boolean` | `true` | Round the corners |

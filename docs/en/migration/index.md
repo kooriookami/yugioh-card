@@ -70,6 +70,8 @@ The 2.0 beta field `show20thAnniversaryMark` has been removed. Replace it with [
 
 In the `yugioh/image/` directory under `resourcePath`, update `stamp-20th.svg` and add both `stamp-25th.svg` and `stamp-10000.svg`. Use `stamp: '25th'` for the 25th anniversary stamp or `stamp: '10000'` for the Ten Thousand Dragon stamp.
 
+Existing data with `rarity: ''` uses **No rarity**. To show the static paper highlight on [Common or Rare cards](../reference/effects.md#n-r), set `rarity` to `'n'` or `'r'`. For a silver foil name on Rare cards, also set `nameFinish: 'silver'`. The renderer never infers rarity from the name finish.
+
 Use `rarity` for the base finish and `parallel` for the [full-card foil](../reference/effects.md#parallel) pattern. The renderer no longer converts legacy foil values. The available values for `parallel` are <!-- rarity-options:parallel -->.
 
 To use Millennium foil (`parallel: 'millennium'`), add `yugioh/image/parallel-millennium.svg` under `resourcePath`.
@@ -82,6 +84,8 @@ If the rarity field previously specified the foil, set `rarity` to `''`. If you 
 | --- | --- |
 | `legend` | `showLegendMark` |
 | `rare` | `rarity` |
+
+With a valid `rarity`, static highlights remain visible when [light animation](../reference/effects.md#animate-light) is off and in Node.js exports. The available Rush Duel rarities are unchanged.
 
 ### Yu-Gi-Oh! Card Back {#back}
 

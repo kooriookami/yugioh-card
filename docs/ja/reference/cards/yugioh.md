@@ -60,7 +60,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `password` | `string` | `''` | カードのパスワード。先頭のゼロを保つ文字列 |
 | `copyrightLanguage` | `enum` | `''` | `''` 著作権表記を非表示、`sc` 簡体字中国語、`jp` 日本語、`en` 英語 |
 | `cornerMark` | `enum` | `''` | `''` マークなし、`laser1` ホログラム柄1、`laser2` ホログラム柄2、`laser3` ホログラム柄3、`laser4` 単色マーク |
-| `rarity` | `enum` | `''` | [レアリティ](../effects.md#rarity)。`''` 標準の仕上げ、<!-- rarity-options:yugioh --> |
+| `rarity` | `enum` | `''` | [レアリティ](../effects.md#rarity)。<!-- rarity-options:yugioh --> |
 | `parallel` | `Parallel` | パラレルなし | [全面パラレル加工](../effects.md#parallel)。<!-- rarity-options:parallel --> |
 | `stamp` | `Stamp` | `''` | [刻印](../effects.md#stamp)。<!-- rarity-options:stamp --> |
 | `roundCorners` | `boolean` | `true` | 角を丸める |

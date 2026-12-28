@@ -39,7 +39,7 @@ test('card parameters link to effects and pairing tables match the Playground in
         assert.ok(html.includes(`id="${section}"`), `${lang} effects#${section}`);
       }
       if (!anchor) continue;
-      const expected = rarityChoices(type).map(item => {
+      const expected = rarityChoices(type).filter(item => item.value).map(item => {
         const { rarity, nameFinish, stamp = '' } = rarityPatch(item.value);
         if (rarity && !stamp) assert.ok(card.includes(`<code>${rarity}</code> ${item.names[lang]}`));
         const cells = [optionLabel(item, lang), field(rarity), field(nameFinish)];
@@ -48,6 +48,9 @@ test('card parameters link to effects and pairing tables match the Playground in
       });
       assert.deepEqual(tableRows(html, anchor), expected);
       if (type === 'yugioh') {
+        const [, , , options] = rows.find(([key]) => key === 'rarity');
+        assert.equal(options.split("''").length, 2);
+        assert.ok(options.includes(`'' ${optionLabel(rarityChoices(type)[0], lang)}`));
         for (const film of parallelOptions) assert.ok(card.includes(`<code>${field(film.value)}</code> ${film.names[lang]}`));
         for (const { value } of stampOptions) assert.ok(card.includes(`<code>'${value}'</code>`));
       }

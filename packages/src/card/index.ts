@@ -105,23 +105,33 @@ export class Card<TData extends object = object> {
     // need to be overridden
   }
 
-  protected setLightLayers(data: CardLightData & { roundCorners?: boolean }, name?: LightLayer, surface?: LightSurface, stamp?: IImage) {
-    this._readiness.afterImages = surface?.prepare;
+  protected setLightLayers(data: CardLightData & { roundCorners?: boolean }, name?: LightLayer,
+    surface?: LightSurface, stamp?: IImage, staticLight = false) {
     const leafer = this.leafer!;
     const rounded = !!data.roundCorners;
-    const paper: LightLayer = (progress, strength) => {
-      const image = strength > 0 && stamp?.ready ? stamp.image?.view : undefined;
+    // 首帧可能还没有局部膜的覆盖率或钢印图像。就绪后按当前光位补绘，不依赖下一帧动画。
+    this._readiness.afterImages = surface || stamp ? () => {
+      surface?.prepare();
+      this.light.paint();
+    } : undefined;
+    const reflections: LightLayer = (progress, fade) => {
+      // 罕贵度已有正面光，开启动画只移动光位。闪膜仍用原始动画状态选择 CPU 或 WebGL。
+      const strength = staticLight ? 1 : fade;
+      name?.(progress, strength);
+      // 素材已加载时 Leafer 的图片节点仍可能尚未刷新，按本轮 URL 取已就绪的原图。
+      const source = strength > 0 && stamp?.url ? this._readiness.images.records.get(stamp.url)?.image : undefined;
+      const image = source?.ready ? source.view : undefined;
       if (this.#stamp && this.#stamp.image !== image) {
         this.#stamp.canvas.destroy();
         this.#stamp = undefined;
       }
       if (image && stamp) {
-        this.#stamp ??= createStampLight(leafer, this.cardWidth, this.cardHeight, stamp);
+        this.#stamp ??= createStampLight(leafer, this.cardWidth, this.cardHeight, stamp, image);
         this.#stamp.paint(progress, strength);
       }
       const coverage = surface?.coverage;
-      // 整卡膜和尚未完成取样的局部膜都不绘制纸面。无罕贵度时整张卡受光。
-      const visible = strength > 0 && (!surface || !!coverage);
+      // 整卡膜和尚未完成取样的局部膜都不绘制纸面。N 和 R 直接使用整张纸面。
+      const visible = strength > 0 && (!surface || !!coverage) && (!stamp || !!image);
       if (this.#paper && (!visible || this.#paper.coverage !== coverage || this.#paper.rounded !== rounded || this.#paper.stamp !== this.#stamp)) {
         this.#paper.canvas.destroy();
         this.#paper = undefined;
@@ -130,7 +140,7 @@ export class Card<TData extends object = object> {
       this.#paper ??= createPaperLight(leafer, this.cardWidth, this.cardHeight, rounded, coverage, this.#stamp);
       this.#paper.paint(progress, strength);
     };
-    this.light.update(data, leafer.renderer.config, name, surface?.paint, paper);
+    this.light.update(data, leafer.renderer.config, surface?.paint, reflections);
   }
 
   applyCardScale() {

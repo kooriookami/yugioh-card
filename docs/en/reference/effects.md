@@ -18,11 +18,17 @@ To recreate a printed card, start with the [rarity pairings](#rarity-pairings) a
 
 Use `rarity` to set the base finish. Changing or clearing only `rarity` with `setData()` preserves the name finish, full-card foil and stamp. Selecting a rarity in the Playground applies the [recommended pairing](#rarity-pairings).
 
-Rarity finishes use a fixed reflection multiplier of 85%. Holographic and relief finishes use the brightness of the flat artwork to simulate depth. The descriptions below cover Yu-Gi-Oh! cards. For Rush Duel, see [Rush Duel finishes and pairings](#rush-pairings).
+Foil finishes use a fixed reflection multiplier of 85%. Holographic and relief finishes use the brightness of the flat artwork to simulate depth. The descriptions below cover Yu-Gi-Oh! cards. For Rush Duel, see [Rush Duel finishes and pairings](#rush-pairings).
+
+### No rarity, Common and Rare {#n-r}
+
+The default **No rarity** (`rarity: ''`) lets you export a card without a paper highlight. For a static image with no finishes, turn off light animation and set `rarity`, `nameFinish`, `parallel` and `stamp` to `''`.
+
+Only Yu-Gi-Oh! cards support Common (`n`) and Rare (`r`). Both use the same paper highlight, which stays in place when animation is off. The Playground pairs Common with plain ink and Rare with a silver foil name. In the API, use `card.setData({ rarity: 'r', nameFinish: 'silver' })` to apply both the Rare finish and the silver name.
 
 ### Super, Ultra and Gold Rare {#sr-ur}
 
-The rainbow film on `sr` covers only the visible artwork, attribute, Level and Rank stars, Spell/Trap icons, Pendulum diamonds and active Link Arrows. The name panel, card background, effect text and Pendulum Scale numbers have no rainbow film. With `animateLight` enabled, the exposed paper catches a soft highlight.
+The rainbow film on `sr` covers only the visible artwork, attribute, Level and Rank stars, Spell/Trap icons, Pendulum diamonds and active Link Arrows. The name panel, card background, effect text and Pendulum Scale numbers have no rainbow film.
 
 `ur` uses the same surface as `sr`. `gr` adds smooth gold frames with the same gold base as `gser`.
 
@@ -55,13 +61,13 @@ await card.ready;
 
 ## Full-card foil {#parallel}
 
-Use `parallel` to add one layer of full-card foil over any base rarity on a Yu-Gi-Oh! card. Call `setData({ parallel: '' })` to remove only the foil.
+You can add one layer of full-card foil over any base rarity on a Yu-Gi-Oh! card. Setting `parallel` alone gives the foil a static reflection even when `rarity` is empty. Call `setData({ parallel: '' })` to remove only the foil.
 
 Cross (`cross`) reproduces the Parallel (PR) finish. It gives a Common card the Normal Parallel (NPR) finish. On an Ultra Rare card, the artwork and icons keep their rainbow sheen beneath the crosses. Dots (`dot`), Shards (`shard`) and Squares (`square`) reproduce the staggered dots, irregular shards and hollow squares found on Duel Terminal (DT) cards.
 
 Millennium (`millennium`) covers the card with vertical columns of Egyptian hieroglyphs. The glyphs and dividing lines shine brightest along the moving white highlight. Different colors appear on either side of the highlight, and fine grains sparkle as the light moves. The renderer loads `yugioh/image/parallel-millennium.svg` under `resourcePath` only when you select Millennium.
 
-The film covers names in plain ink, Spell/Trap labels and effect text. Foil names and the security mark sit above the film. With animation enabled, the film and the base finish share the same moving light. The paper gets no additional highlight.
+The film covers names in plain ink, Spell/Trap labels and effect text. Foil names and the security mark sit above the film. The film and the base finish share the same light. The paper gets no additional highlight.
 
 Prismatic Secret (`pser`) has a metallic frame and leaves the text box clear. Secret Rare with Cross (`ser` + `cross`) keeps the original frame and adds foil over the text. You can also add Cross to Prismatic Secret (`pser` + `cross`). Removing the foil preserves the Prismatic Secret finish.
 
@@ -114,7 +120,7 @@ await card.ready;
 card.setData({ nameFinish: '' }); // Plain ink returns while the card surface keeps reflecting light
 await card.ready;
 
-card.setData({ rarity: '' }); // Remove the prismatic finish and keep the paper highlight
+card.setData({ rarity: 'n' }); // Switch to Common and keep the paper highlight
 await card.ready;
 ```
 
@@ -124,7 +130,7 @@ Use `stamp` to select the stamp behind the card text. The available values are <
 
 Changing or clearing the stamp in the Playground preserves `rarity`, the full-card foil, the name finish and the animation setting. The rarity menu displays the [shortcut](#ocg-pairings) that matches the current combination, if any.
 
-All stamps use the same translucent light gray, allowing the paper color and texture to show through. With `animateLight` enabled in a browser, a soft white highlight sweeps over the stamp in sync with the rest of the card. The cutouts stay transparent. With animation off or in Node.js, the stamp shows only its base color and outlines.
+All stamps use the same translucent light gray, allowing the paper color and texture to show through. With a valid rarity, the stamp and card share the same fixed light when animation is off. With animation on, a soft white highlight sweeps over the stamp. The cutouts stay transparent.
 
 ```js
 card.setData({ rarity: 'pser', nameFinish: 'red-prism', stamp: '20th', animateLight: true });
@@ -139,7 +145,9 @@ await card.ready;
 
 ## Light animation {#animate-light}
 
-The `animateLight` option defaults to `false`. In browsers, light sweeps down and to the right across the card once every five seconds. The white highlight on exposed paper peaks at 28% opacity in the center of the band on both plain and foil cards. It skips reflective areas such as film, metallic frames and relief finishes. Foil names and the security mark sit above the paper highlight.
+`animateLight` controls whether the light moves and defaults to `false`. On Yu-Gi-Oh! and Rush Duel cards with a valid `rarity`, a single fixed light illuminates exposed paper and foil names in static images. Stamps on Yu-Gi-Oh! cards share that light. If `rarity` is empty, these areas receive no extra static highlights. On Series 2 cards, paper and name highlights appear only during animation.
+
+In browsers, animated light sweeps down and to the right once every five seconds, even with no rarity selected. The paper highlight peaks at 28% opacity in both static and animated lighting. It skips reflective areas such as film, metallic frames and relief finishes. Foil names and the security mark sit above the paper highlight.
 
 The film has its own white highlight, calculated separately from the rainbow reflection. It aligns with the center of the paper highlight and appears in both static and animated lighting.
 
@@ -155,7 +163,7 @@ Choosing a card rarity in the [Playground](../playground/) writes both `rarity` 
 
 ### Yu-Gi-Oh! {#ocg-pairings}
 
-These pairings are based on Japanese printings and appear in the same order as the Playground, from lowest to highest rarity. Common and Rare both set `rarity` to an empty string. Rare adds a silver foil name. Collector’s Rare also uses silver foil to approximate the reflective lettering.
+These pairings are based on Japanese printings and appear in the same order as the Playground, from lowest to highest rarity. Collector’s Rare uses silver foil to approximate the reflective lettering.
 
 | Rarity | `rarity` | `nameFinish` | `stamp` |
 | --- | --- | --- | --- |

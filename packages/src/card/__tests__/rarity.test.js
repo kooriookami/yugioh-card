@@ -18,7 +18,8 @@ const create = (t, Card, data) => {
   t.after(() => card.leafer.destroy(true));
   return card;
 };
-const plate = card => card.leafer.children.find(node => node.tag === 'Canvas');
+const sheetAt = (card, zIndex) => card.leafer.children.find(node => node.tag === 'Canvas' && node.zIndex === zIndex);
+const plate = card => sheetAt(card, 25) ?? sheetAt(card, 35);
 const alpha = (card, x, y) => plate(card).context.getImageData(x, y, 1, 1).data[3];
 const goldAt = (card, x, y, width, height) => {
   const data = plate(card).context.getImageData(x, y, width, height).data;
@@ -58,6 +59,13 @@ test('distinct surface materials render different Skia exports without legacy ov
       assert.equal(card.nameNode.color, '#215313');
       assert.equal(card.data.nameFinish, '');
       assert.equal(alpha(card, 0, 0), 0);
+      if (mode.rarity) {
+        const stock = sheetAt(card, 35).context;
+        assert.equal(stock.getImageData(573, 700, 1, 1).data[3], 0, mode.rarity);
+        if (mode.rarity !== 'pser' || Card === YugiohCard) {
+          assert.ok(Math.abs(stock.getImageData(167, 1670, 1, 1).data[3] - 255 * .28) < 1, mode.rarity);
+        }
+      }
       const assets = [...collectResources(card).images.keys()];
       for (const url of assets) assert.doesNotMatch(url, /\/(rare-|attribute-rare)/);
       assert.equal(assets.some(url => path.basename(url) === 'parallel-millennium.svg'), mode.parallel === 'millennium');
@@ -112,11 +120,52 @@ test('plain stock has a focused 28% white peak below foil names on all fronts', 
   }
 });
 
+test('N and R share the same static paper without choosing a name finish or adding a film', async t => {
+  const card = create(t, YugiohCard, { nameTextAlign: 'right' });
+  const original = await capture(card);
+  assert.equal(card.data.rarity, '');
+  assert.equal(plate(card), undefined);
+  card.setData({ rarity: 'n' });
+  const normal = await capture(card);
+  assert.ok(!normal.equals(original));
+  assert.equal(setRarity(card), undefined);
+  assert.equal(card.data.nameFinish, '');
+  // 正面光的中心同时穿过插画和正文。纸面无膜时两处均达到峰值。
+  for (const [x, y] of [[573, 700], [167, 1670]]) assert.ok(Math.abs(alpha(card, x, y) - 255 * .28) < 1);
+  assert.equal(alpha(card, 0, 0), 0);
+  card.setData({ rarity: 'r' });
+  assert.ok((await capture(card)).equals(normal));
+  assert.equal(setRarity(card), undefined);
+  assert.equal(card.data.nameFinish, '');
+
+  card.setData({ nameFinish: 'silver' });
+  const silver = await capture(card);
+  const title = card.nameNode.group.children.find(node => node.tag === 'Canvas');
+  const ink = () => title.context.getImageData(0, 0, title.context.canvas.width, title.context.canvas.height).data;
+  const lit = ink();
+  assert.ok(!normal.equals(silver));
+  card.setData({ rarity: 'n', animateLight: true });
+  assert.ok((await capture(card)).equals(silver));
+  card.setData({ rarity: '' });
+  await card.ready;
+  assert.equal(plate(card), undefined);
+  assert.equal(card.data.nameFinish, 'silver');
+  const base = ink();
+  assert.ok(lit.some((v, i) => i % 4 !== 3 && v > base[i] + 10), 'front light also brightens the silver glyphs');
+  card.setData({ nameFinish: '' });
+  assert.ok((await capture(card)).equals(original));
+  card.setData({ rarity: 'invalid' });
+  assert.ok((await capture(card)).equals(original));
+});
+
 test('local finishes keep the same 28% paper peak and soft halo on uncoated pixels', async t => {
   const card = create(t, YugiohCard, { attribute: 'light' });
   for (const rarity of ['sr', 'gr', 'pser', 'esr', 'utr', 'cr']) {
     card.setData({ rarity });
     await card.ready;
+    const stock = sheetAt(card, 35).context;
+    assert.ok(Math.abs(stock.getImageData(167, 1670, 1, 1).data[3] - 255 * .28) < 1, rarity);
+    assert.equal(stock.getImageData(573, 700, 1, 1).data[3], 0, rarity);
     const surface = setRarity(card);
     const paper = createPaperLight(card.leafer, card.cardWidth, card.cardHeight, true, surface.coverage);
     const at = (x, y) => paper.canvas.context.getImageData(x, y, 1, 1).data[3];
@@ -159,12 +208,16 @@ test('switching OCG stamps only requests the selected asset and keeps the other 
   assert.equal(card.stampNode, node);
   assert.ok(node.ready && [plain, twenty, quarter].every(previous => !previous.equals(stamped)));
   assert.ok(node.zIndex < card.cardTextNode.zIndex && node.zIndex < card.battleStatsNode.zIndex);
+  const highlight = sheetAt(card, 27);
+  assert.ok(highlight.context.getImageData(85, 151, 1, 1).data[3] > 0);
+  assert.equal(sheetAt(card, 35).context.getImageData(280, 1716, 1, 1).data[3], 0);
   assert.equal(plate(card), film);
   assert.equal(card.data.nameFinish, 'red-prism');
   card.setData({ animateLight: true });
-  assert.ok((await capture(card)).equals(stamped), 'Node keeps the flat stamp when playback is enabled');
+  assert.ok((await capture(card)).equals(stamped), 'Node keeps the static stamp highlight when playback is enabled');
   card.setData({ rarity: '', parallel: 'cross' });
   await card.ready;
+  assert.ok(highlight.destroyed);
   assert.equal(card.stampNode, node);
   assert.ok(node.zIndex < plate(card).zIndex);
   card.setData({ stamp: '20th', parallel: '', rarity: 'pser' });
@@ -383,14 +436,17 @@ test('ESR keeps the silver rim but leaves the effect box, stats and Pendulum sca
   await card.ready;
   const title = () => card.nameNode.group.children.find(node => node.tag === 'Canvas');
   const silver = title();
-  const ink = () => card.leafer.canvas.context.getImageData(110, 1528, 1170, 380).data;
+  const ink = (context = card.leafer.canvas.context) => context.getImageData(110, 1528, 1170, 380).data;
   const strokes = blackStrokes(ink());
   assert.ok(silver && strokes.length > 1000);
   card.setData({ rarity: 'esr' });
   await card.ready;
   assert.equal(title(), silver);
-  const printed = ink();
-  assert.ok(strokes.every(i => black(printed, i)));
+  // 黑色笔画上只有纸面白光，所以每个色道的值等于该处纸面光的透明度。
+  const printed = ink(), paper = ink(sheetAt(card, 35).context);
+  assert.ok(strokes.some(i => paper[i + 3] > 50));
+  assert.ok(strokes.every(i => printed[i + 3] === 255 && printed[i] === paper[i + 3]
+    && printed[i + 1] === printed[i] && printed[i + 2] === printed[i]));
   for (const y of [12, 357]) {
     assert.ok(!goldAt(card, 210, y, 940, 8));
     assert.ok(alpha(card, 700, y) >= 200);
@@ -442,7 +498,7 @@ test('rarity follows the visible symbols, frame, pendulum opening, and Rush Duel
   await rd.ready;
   assert.equal(alpha(rd, 418, 1400), 0, 'ATK lettering is kept clear');
   assert.ok(alpha(rd, 188, 1390) > 0, 'level badge overlaps the stats background');
-  for (const rarity of ['utr', 'cr', 'esr']) {
+  for (const rarity of ['n', 'r', 'utr', 'cr', 'esr']) {
     rd.setData({ rarity });
     await rd.ready;
     assert.equal(plate(rd), undefined, rarity);
@@ -926,10 +982,11 @@ test('OCG base finish and parallel film can be switched and released independent
   const layers = () => card.leafer.children.filter(node => node.tag === 'Canvas');
   const gold = await capture(card);
   const base = plate(card);
+  const paper = sheetAt(card, 35);
   card.setData({ parallel: 'shard' });
   const shardPng = await capture(card);
   const top = layers().find(node => node !== base);
-  assert.ok(!shardPng.equals(gold));
+  assert.ok(!shardPng.equals(gold) && paper.destroyed && layers().length === 2);
   assert.ok(layers().includes(base) && base.zIndex < card.cardTextNode.zIndex && top.zIndex > card.cardTextNode.zIndex);
   assert.ok(card.nameNode.zIndex > top.zIndex);
   assert.equal(setRarity(card).coverage, undefined);
@@ -949,7 +1006,7 @@ test('OCG base finish and parallel film can be switched and released independent
   assert.ok(layers().includes(cross));
   card.setData({ parallel: '' });
   assert.ok((await capture(card)).equals(gold));
-  assert.ok(cross.destroyed && layers().length === 1);
+  assert.ok(cross.destroyed && layers().length === 2 && sheetAt(card, 35));
   assert.ok(setRarity(card).coverage);
 });
 

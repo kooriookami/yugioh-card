@@ -70,6 +70,8 @@
 
 请在 `resourcePath` 下的 `yugioh/image/` 目录中更新 `stamp-20th.svg`，并添加 `stamp-25th.svg` 和 `stamp-10000.svg`。使用 `stamp: '25th'` 选择 25 周年钢印，使用 `stamp: '10000'` 选择 10000 钢印。
 
+旧数据中的 `rarity: ''` 对应「无罕贵度」。要显示[平卡或银字](../reference/effects.md#n-r)的静态纸面反光，请将 `rarity` 设为 `'n'` 或 `'r'`。银字的银箔卡名需单独设置 `nameFinish: 'silver'`。渲染器不会根据卡名材质推断罕贵度。
+
 用 `rarity` 设置基础罕贵度，用 `parallel` 选择[全卡闪膜](../reference/effects.md#parallel)的图案。旧版闪膜值不再自动转换。`parallel` 的可选值为 <!-- rarity-options:parallel -->。
 
 如需使用千年膜（`parallel: 'millennium'`），请在 `resourcePath` 下添加 `yugioh/image/parallel-millennium.svg`。
@@ -82,6 +84,8 @@
 | --- | --- |
 | `legend` | `showLegendMark` |
 | `rare` | `rarity` |
+
+超速决斗的罕贵度选项保持不变。设置有效的 `rarity` 后，浏览器关闭[流光动画](../reference/effects.md#animate-light)时和 Node.js 导出时都会显示静态高光。
 
 ### 游戏王卡背 {#back}
 

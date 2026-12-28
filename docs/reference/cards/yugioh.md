@@ -60,7 +60,7 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `password` | `string` | `''` | 卡片密码，字符串保留前导零 |
 | `copyrightLanguage` | `enum` | `''` | `''` 隐藏版权标记、`sc` 简体中文、`jp` 日文、`en` 英文 |
 | `cornerMark` | `enum` | `''` | `''` 无角标、`laser1` 全息纹样 1、`laser2` 全息纹样 2、`laser3` 全息纹样 3、`laser4` 纯色角标 |
-| `rarity` | `enum` | `''` | [卡面罕贵度](../effects.md#rarity)。`''` 默认外观、<!-- rarity-options:yugioh --> |
+| `rarity` | `enum` | `''` | [卡面罕贵度](../effects.md#rarity)。<!-- rarity-options:yugioh --> |
 | `parallel` | `Parallel` | 无闪膜 | [全卡闪膜](../effects.md#parallel)。<!-- rarity-options:parallel --> |
 | `stamp` | `Stamp` | `''` | [钢印](../effects.md#stamp)。<!-- rarity-options:stamp --> |
 | `roundCorners` | `boolean` | `true` | 使用圆角 |

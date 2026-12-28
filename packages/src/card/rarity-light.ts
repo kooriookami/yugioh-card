@@ -7,12 +7,14 @@ import { parallel } from './rarity-parallel.ts';
 import { shards } from './rarity-shards.ts';
 
 /** 镭射膜的固定切面与入射光。距离以卡面设计坐标表示，时间以一次单向循环表示。 */
-export const ocgRarities = ['sr', 'ur', 'utr', 'cr', 'ser', 'esr', 'pser', 'gr', 'gser', 'hr'] as const;
+export const ocgFilmRarities = ['sr', 'ur', 'utr', 'cr', 'ser', 'esr', 'pser', 'gr', 'gser', 'hr'] as const;
+// N 和 R 共用纸面光，无需创建闪膜或分配覆盖率图。
+export const ocgRarities = ['n', 'r', ...ocgFilmRarities] as const;
 export const rushRarities = ['sr', 'rr', 'pser'] as const;
 export const parallelFilms = ['cross', 'dot', 'shard', 'square', 'millennium'] as const;
 export type Parallel = '' | typeof parallelFilms[number];
 export type OcgRarity = '' | typeof ocgRarities[number];
-export type Rarity = typeof ocgRarities[number] | typeof rushRarities[number] | typeof parallelFilms[number];
+export type Rarity = typeof ocgFilmRarities[number] | typeof rushRarities[number] | typeof parallelFilms[number];
 
 /** 只从 parallel 读取全卡闪膜图案，空值或无效值不覆膜。 */
 export function resolveParallel({ parallel }: { parallel?: Parallel }): Parallel {

@@ -47,7 +47,7 @@ import 'element-plus/es/components/button/style/css';
 import { createApp, h, ref } from 'vue';
 import { FieldCenterCard, RushDuelCard, YugiohCard } from '/packages/index.ts';
 import { setRarity } from '/packages/src/card/rarity.ts';
-import { ocgRarities, parallelFilms } from '/packages/src/card/rarity-light.ts';
+import { ocgFilmRarities, parallelFilms } from '/packages/src/card/rarity-light.ts';
 import { front, lightLane } from '/packages/src/card/rarity-math.ts';
 import { CompressText } from '/packages/src/compress-text/compress-text.ts';
 import { Leafer } from 'leafer-unified';
@@ -162,19 +162,24 @@ async function start() {
     // 星星顶边在 (291 - 44) × 0.2 = 49.4，预览第 49 行已有星星的抗锯齿像素。
     const namePixels = () => document.querySelector('#b canvas').getContext('2d').getImageData(20, 18, 210, 31).data;
     // 整卡缩至 0.2 倍时，浏览器全量绘制与局部重绘的色道舍入可能相差 1。
-    const different = (left, right) => left.some((value, index) => Math.abs(value - right[index]) > 1);
+    const different = (left, right, tolerance = 1) => left.some((value, index) => Math.abs(value - right[index]) > tolerance);
     const staticName = namePixels(), surface = plate(), group = b.nameNode.group;
     const staticFoil = surface.canvas.view.toDataURL();
     const frameLimit = b.leafer.renderer.config.maxFPS;
-    const sheets = () => b.leafer.children.filter(node => node.tag === 'Canvas');
+    const sheets = (card = b) => card.leafer.children.filter(node => node.tag === 'Canvas');
+    const filmSheet = (card = b) => sheets(card).find(node => node.zIndex === (card.data.parallel ? 35 : 25));
+    const paperAlpha = (sheet, x, y) => sheet.context.getImageData(x, y, 1, 1).data[3];
+    const barePaper = () => sheets().find(node => node.zIndex > b.cardTextNode.zIndex);
+    const frontPeak = (paper, x, y) => Math.abs(paperAlpha(paper, x, y) - 255 * .28) < 1;
+    check(sheets().length === 2 && frontPeak(barePaper(), 167, 1670) && !paperAlpha(barePaper(), 573, 700),
+      '首次加载镜碎后，静态纸面高光沿正面光轴分布，避开插画');
     b.setData({ animateLight: true });
     const animatedReady = b.ready;
     await animatedReady;
     const beforeAnimation = b.drawCount;
     await waitFor(() => different(staticName, namePixels()));
     await waitFor(() => sheets().length === 2);
-    const paper = sheets().find(node => node.zIndex > b.cardTextNode.zIndex);
-    const paperAlpha = (sheet, x, y) => sheet.context.getImageData(x, y, 1, 1).data[3];
+    const paper = barePaper();
     const hasPaperPeak = sheet => {
       samplePeak(700, 1670);
       return Math.abs(paperAlpha(sheet, 700, 1670) - Math.round(255 * .28)) <= 1;
@@ -189,12 +194,13 @@ async function start() {
     await b.ready;
     await new Promise(requestAnimationFrame);
     check(surface.canvas.view.toDataURL() === staticFoil && !different(staticName, namePixels()), '停用流光后恢复正面光下的静态箔面');
-    check(paper.destroyed && sheets().length === 1, '停用流光后移除纸面光，保留原静态膜层');
+    check(sheets().length === 2 && frontPeak(barePaper(), 167, 1670) && !paperAlpha(barePaper(), 573, 700),
+      '镜碎停用流光后恢复固定光位的纸面反光');
     check(b.leafer.renderer.config.maxFPS === frameLimit, '停止播放后恢复引擎原有的帧率设置');
     b.setData({ nameFinish: '', animateLight: true });
     await b.ready;
     check(surface.destroyed && !plate(), '恢复普通印色时释放材质画布');
-    const sheet = b.leafer.children.find(node => node.tag === 'Canvas');
+    const sheet = filmSheet();
     // 在独立画布取样，避免反复回读动画膜层触发浏览器切换合成路径。
     const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     probe.globalCompositeOperation = 'copy';
@@ -213,7 +219,7 @@ async function start() {
     b.setData({ animateLight: false });
     await b.ready;
     const staticBody = artPixels();
-    const sampleFilm = (layer = sheets()[0]) => layer.context.getImageData(400, 700, 220, 210).data;
+    const sampleFilm = (layer = filmSheet()) => layer.context.getImageData(400, 700, 220, 210).data;
     const coldFilm = sampleFilm();
     b.setData({ rarity: '' });
     await b.ready;
@@ -223,7 +229,7 @@ async function start() {
     check(!different(coldFilm, sampleFilm()), '资源就绪后重新创建的静态镜碎与首次加载相同');
     await new Promise(requestAnimationFrame);
     check(artPixels().every((value, i) => Math.abs(value - staticBody[i]) <= 2), '缩小至 0.2 倍的预览画布恢复镜碎，容许两层混合的色道舍入');
-    const alphaAt = (x, y) => b.leafer.children.find(node => node.tag === 'Canvas').context.getImageData(x, y, 1, 1).data[3];
+    const alphaAt = (x, y) => filmSheet().context.getImageData(x, y, 1, 1).data[3];
     check(alphaAt(20, 830) === 255 && alphaAt(0, 0) === 0, '镜碎银底覆盖外边并保留透明圆角');
     check(alphaAt(700, 1511) === 255 && !alphaAt(700, 1670), '镜碎的金属效果框围住未覆膜的正文纸面');
     b.setData({ rarity: 'gser' });
@@ -232,7 +238,7 @@ async function start() {
       '黄金碎覆盖效果框四角的凸起，内凹处仍显示原始纸面');
     // 合成到深色底上再比较，避免低透明度像素转换为非预乘颜色时放大舍入差。
     const composite = (card = b) => {
-      const layer = card.leafer.children.find(node => node.tag === 'Canvas');
+      const layer = filmSheet(card);
       const rush = card instanceof RushDuelCard;
       probe.globalCompositeOperation = 'copy';
       probe.fillStyle = '#222';
@@ -247,7 +253,7 @@ async function start() {
       return probe.getImageData(0, 0, 240, 150).data;
     };
     for (const { rarity, parallel } of [
-      ...ocgRarities.map(rarity => ({ rarity, parallel: '' })),
+      ...ocgFilmRarities.map(rarity => ({ rarity, parallel: '' })),
       ...parallelFilms.map(parallel => ({ rarity: '', parallel })),
     ]) {
       b.setData({ rarity, parallel });
@@ -267,7 +273,7 @@ async function start() {
           `${rarity} 外沿、星星和插画随光位反光，正文纸面没有压纹`);
       }
       if (rarity === 'esr') {
-        const sheet = b.leafer.children.find(node => node.tag === 'Canvas');
+        const sheet = filmSheet();
         check(alphaAt(24, 400) === 255 && hasFilm(sheet.context.getImageData(350, 700, 120, 50).data)
           && !sheet.context.getImageData(110, 1507, 1170, 419).data.some((v, i) => i % 4 === 3 && v),
           '斜钻动画保留银边，插画覆膜，效果框和正文留空');
@@ -292,6 +298,30 @@ async function start() {
     b.setData({ cardLayout: 'monster', rarity: '' });
     await b.ready;
     const plainArt = artPixels();
+    check(!sheets().length, '清空罕贵度时静态导出不带纸面高光');
+    b.setData({ rarity: 'n' });
+    await b.ready;
+    const normalArt = artPixels();
+    check(sheets().length === 1 && frontPeak(barePaper(), 573, 700) && frontPeak(barePaper(), 167, 1670)
+      && different(plainArt, normalArt) && !plate(), '平卡 N 的静态纸面光穿过卡图和正文，不自动设置卡名材质');
+    b.setData({ rarity: 'r', nameFinish: 'silver' });
+    await b.ready;
+    const rareName = namePixels();
+    const rareFoil = plate().canvas.view.toDataURL();
+    check(sheets().length === 1 && !different(normalArt, artPixels()) && plate() && b.nameNode.zIndex > barePaper().zIndex,
+      '银字 R 共用 N 的纸面光，银箔卡名位于高光上方');
+    b.setData({ animateLight: true });
+    await b.ready;
+    await waitFor(() => different(normalArt, artPixels()) && different(rareName, namePixels()));
+    b.setData({ animateLight: false });
+    await b.ready;
+    check(rareFoil === plate().canvas.view.toDataURL() && !different(rareName, namePixels()), '关闭流光后银箔卡名恢复正面光');
+    // 纸面渐变多一次混合，缩小后的合成图允许两级色道舍入，原始高光仍需命中正面光峰值。
+    check(frontPeak(barePaper(), 573, 700) && frontPeak(barePaper(), 167, 1670) && !different(normalArt, artPixels(), 2),
+      '关闭流光后银字 R 的纸面恢复正面光');
+    b.setData({ rarity: '', nameFinish: '' });
+    await b.ready;
+    check(!sheets().length && !different(plainArt, artPixels()), '从 R 切回无罕贵度后恢复原图');
     b.setData({ animateLight: true });
     const paperReady = b.ready;
     await paperReady;
@@ -299,8 +329,8 @@ async function start() {
     await waitFor(() => different(plainArt, artPixels()));
     const plainPaper = sheets()[0];
     check(sheets().length === 1 && plainPaper.zIndex > b.nameNode.zIndex && b.ready === paperReady && b.drawCount === plainDraws,
-      '平卡无需指定卡名和罕贵度即可播放纸面反光，保持排版和就绪周期');
-    check(hasPaperPeak(plainPaper), '平卡纸面高光峰值为 28%');
+      '无罕贵度仍可播放纸面反光，保持排版和就绪周期');
+    check(hasPaperPeak(plainPaper), '无罕贵度播放时纸面高光峰值为 28%');
     b.setData({ rarity: 'sr' });
     await b.ready;
     await waitFor(() => sheets().length === 2);
@@ -375,8 +405,9 @@ async function start() {
     }
     b.setData({ animateLight: false });
     await b.ready;
-    check(lastGloss.destroyed && lastPaper.destroyed && b.stampNode === stamp && stamp.visible,
-      '停用流光后保留钢印素材并移除高光');
+    check(b.stampNode === stamp && stamp.visible && paperAlpha(highlight(), 85, 151) > 0
+      && !paperAlpha(barePaper(), 280, 1716) && frontPeak(barePaper(), 167, 1670),
+      '金闪停用流光后钢印保留静态高光，裸纸与钢印不重复提亮');
     b.setData({ animateLight: true, parallel: 'cross' });
     await b.ready;
     await waitFor(() => highlight());

@@ -6,7 +6,7 @@ import type { LightSurface } from './light.ts';
 import { ocgTextBottom } from './frame-layout.ts';
 import { artworkOpening, sampleArtwork, sampleSymbols, stockPixels } from './rarity-assets.ts';
 import { pendulumArtBottom, sampleFrame } from './rarity-frame.ts';
-import { makeFilm, makeRainbowBase, ocgRarities, resolveParallel, rushRarities, type Rarity } from './rarity-light.ts';
+import { makeFilm, makeRainbowBase, ocgFilmRarities, resolveParallel, rushRarities, type Rarity } from './rarity-light.ts';
 import { forEachMark } from './rarity-marks.ts';
 import { smooth, type LightTable } from './rarity-math.ts';
 import { frameRelief, materialFor } from './rarity-metal.ts';
@@ -367,7 +367,7 @@ function updatePlate(card: Face, previous: Plate | undefined, mode: Rarity | und
 export function setRarity(card: Face): LightSurface | undefined {
   const { leafer, data } = card;
   const ocg = 'rankNode' in card;
-  const mode = (ocg ? ocgRarities : rushRarities).find(value => value === data.rarity);
+  const mode = (ocg ? ocgFilmRarities : rushRarities).find(value => value === data.rarity);
   const film = ocg ? resolveParallel(card.data) : '';
   const previous = plates.get(leafer);
   if (!previous && !mode && !film) return;

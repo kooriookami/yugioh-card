@@ -4,7 +4,7 @@ const code = value => `\`${value || "''"}\``;
 const stampCode = stamp => code(`'${stamp ?? ''}'`);
 
 function pairingRows(type, locale) {
-  return rarityPairings[type].map(item => {
+  return rarityPairings[type].filter(item => item.value).map(item => {
     const { rarity, nameFinish, stamp } = item.data;
     const cells = [optionLabel(item, locale), code(rarity), code(nameFinish)];
     if (type === 'yugioh') cells.push(stampCode(stamp));
@@ -13,7 +13,7 @@ function pairingRows(type, locale) {
 }
 
 function optionList(type, locale) {
-  // 参数表只列实际字段值，N、R 和带钢印的快捷选项只出现在搭配表。
+  // 参数表只列实际字段值，带钢印的快捷选项只出现在搭配表。
   const options = { parallel: parallelOptions, stamp: stampOptions }[type]
     ?? rarityPairings[type].filter(item => item.value === item.data.rarity);
   const format = type === 'stamp' ? stampCode : code;

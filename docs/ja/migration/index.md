@@ -70,6 +70,8 @@ Yugioh Card 2.0 ではカードデータのフィールドを変更しました�
 
 `resourcePath` 配下の `yugioh/image/` ディレクトリで `stamp-20th.svg` を更新し、`stamp-25th.svg` と `stamp-10000.svg` を追加してください。25周年記念刻印には `stamp: '25th'`、「10000」の刻印には `stamp: '10000'` を指定します。
 
+既存のデータの `rarity: ''` は「レアリティなし」に対応します。静止画で[ノーマルやレア](../reference/effects.md#n-r)の紙面に反射を加えるには、`rarity` に `'n'` または `'r'` を指定します。レアでカード名を銀箔にする場合は `nameFinish: 'silver'` も指定します。カード名の加工からレアリティを自動判定することはありません。
+
 基本のレアリティは `rarity` に、[全面パラレル加工](../reference/effects.md#parallel)の柄は `parallel` に指定します。以前の加工の値は自動変換されません。`parallel` には <!-- rarity-options:parallel --> を指定できます。
 
 ミレニアム（`parallel: 'millennium'`）を使う場合は、`resourcePath` 配下に `yugioh/image/parallel-millennium.svg` を追加してください。
@@ -82,6 +84,8 @@ Yugioh Card 2.0 ではカードデータのフィールドを変更しました�
 | --- | --- |
 | `legend` | `showLegendMark` |
 | `rare` | `rarity` |
+
+有効な `rarity` を指定すると、[光のアニメーション](../reference/effects.md#animate-light)を無効にした場合や Node.js で書き出す場合もハイライトが表示されます。ラッシュデュエルで指定できるレアリティは変わりません。
 
 ### 遊戯王カードの裏面 {#back}
 

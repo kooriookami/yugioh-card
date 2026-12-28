@@ -48,9 +48,8 @@ function whiteSweep(canvas: Canvas, w: number, h: number, profile: (d: number) =
   };
 }
 
-export function createStampLight(leafer: ILeafer, w: number, h: number, stamp: IImage) {
+export function createStampLight(leafer: ILeafer, w: number, h: number, stamp: IImage, image = stamp.image!.view) {
   const x = stamp.x!, y = stamp.y!, width = stamp.width!, height = stamp.height!;
-  const image = stamp.image!.view;
   const canvas = new Canvas({ x, y, width, height, pixelRatio: 1, hittable: false, zIndex: 27 });
   const ctx = canvas.context;
   const sweep = whiteSweep(canvas, w, h, d => {
@@ -58,9 +57,11 @@ export function createStampLight(leafer: ILeafer, w: number, h: number, stamp: I
     return tail * (.10 * spot(d, .096) + .38 * spot(d, .048) + .52 * spot(d, .022));
   }, 256);
   leafer.add(canvas);
+  let lastProgress: number | undefined, lastStrength: number | undefined;
   return {
     canvas, image,
     paint(progress: number, strength: number) {
+      if (progress === lastProgress && strength === lastStrength) return;
       // 直接用原图的透明度裁切白光，原图独立保留在下层。
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.globalAlpha = 1;
@@ -68,6 +69,8 @@ export function createStampLight(leafer: ILeafer, w: number, h: number, stamp: I
       ctx.drawImage(image, 0, 0, width, height);
       ctx.globalCompositeOperation = 'source-in';
       sweep(progress, gain * strength);
+      lastProgress = progress;
+      lastStrength = strength;
     },
   };
 }
@@ -92,10 +95,14 @@ export function createPaperLight(leafer: ILeafer, w: number, h: number, rounded:
   const sweep = whiteSweep(canvas, w, h, d => .25 * spot(d, .151) + .14 * spot(d, .091) + .61 * whiteBand(d));
   ctx.globalCompositeOperation = 'copy';
   leafer.add(canvas);
+  let lastProgress: number | undefined, lastStrength: number | undefined;
   return {
     canvas, coverage, rounded, stamp,
     paint(progress: number, strength: number) {
+      if (progress === lastProgress && strength === lastStrength) return;
       sweep(progress, paperPeak * strength);
+      lastProgress = progress;
+      lastStrength = strength;
     },
   };
 }

@@ -113,7 +113,8 @@ export class RushDuelCard extends Card<RushDuelCardData> {
     this.drawLegendMark();
     this.drawCornerMark();
     this.applyCardScale();
-    this.setLightLayers(this.data, name, setRarity(this));
+    const surface = setRarity(this);
+    this.setLightLayers(this.data, name, surface, undefined, !!surface);
   }
 
   drawCardFrame() {

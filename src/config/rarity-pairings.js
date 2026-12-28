@@ -14,8 +14,9 @@ const pser = standard('pser', 'silver-prism', names('镜碎', 'Prismatic Secret'
 
 export const rarityPairings = {
   yugioh: [
-    { value: 'n', code: 'N', names: names('平卡', 'Common', 'ノーマル'), data: { rarity: '', nameFinish: '' } },
-    { value: 'r', code: 'R', names: names('银字', 'Rare', 'レア'), data: { rarity: '', nameFinish: 'silver' } },
+    standard('', '', names('无罕贵度', 'No rarity', 'レアリティなし')),
+    standard('n', '', names('平卡', 'Common', 'ノーマル')),
+    standard('r', 'silver', names('银字', 'Rare', 'レア')),
     sr,
     standard('ur', 'gold', names('金闪', 'Ultra Rare', 'ウルトラ')),
     standard('gr', 'gold-prism', names('黄金', 'Gold Rare', 'ゴールド')),
