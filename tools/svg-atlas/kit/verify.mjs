@@ -32,7 +32,7 @@ const m = await readJson('manifest');
 const all = [...m.assets, ...m.additional].sort((a, b) => a.id - b.id);
 const byId = new Map(all.map(v => [v.id, v]));
 const fileIds = new Map(all.map(t => [t.path, t.id]));
-assert.equal(all.length, 445);
+assert.equal(all.length, 446);
 assert.equal(m.assets.length, 193);
 assert.deepEqual(all.map(t => t.id), all.map((_, i) => i + 1), '素材编号应从 1 开始且连续');
 assert.equal(fileIds.size, all.length, '素材路径重复');
@@ -47,7 +47,7 @@ for (const asset of all) {
   targets.set(target, asset.path);
   counts[asset.family] = (counts[asset.family] ?? 0) + 1;
 }
-assert.deepEqual(counts, { '现代 OCG': 96, '灵摆': 7, '第 2 期': 31, 'Rush Duel': 38, '可组合卡背': 9, '场地中心卡': 26 });
+assert.deepEqual(counts, { '现代 OCG': 97, '灵摆': 7, '第 2 期': 31, 'Rush Duel': 38, '可组合卡背': 9, '场地中心卡': 26 });
 for (const key of ['normal', 'effect', 'ritual', 'fusion', 'spell', 'trap']) {
   assert.equal(targets.get('rush-duel/image/card-' + key + '.svg'), 'frames/rush/' + key + '.svg');
   assert.ok(!targets.has('rush-duel/image/card-mask-' + key + '.svg'));
@@ -68,7 +68,7 @@ const samples = {
   ...await readJson('compositions'),
   ...await readJson('extra-plans'),
 };
-assert.equal(Object.keys(samples).length, 42, '整卡实例数不符');
+assert.equal(Object.keys(samples).length, 43, '整卡实例数不符');
 
 const runtimeRoot = process.argv[2];
 if (runtimeRoot) {
@@ -120,7 +120,7 @@ for (const { id, path } of all) {
     sourceFiles.set(path, doc(path));
   }
 }
-assert.equal(sourceFiles.size, 224);
+assert.equal(sourceFiles.size, 225);
 assert.equal(dependencies.size, 221);
 const rebuild = sharedIconReader(m, path => {
   assert.ok(sourceFiles.has(path), '重建器尝试直接读取衍生成品 ' + path);
@@ -167,7 +167,7 @@ async function checkIndex(name, records, check) {
 }
 
 await checkIndex('grid-index', all, (t, expect) => {
-  const font = t.faces.join(' / ') || (t.state === 'PSD 形状' ? 'PSD 原路径' : '');
+  const font = t.faces.join(' / ') || (t.state === 'PSD 形状' ? t.fit : '');
   expect(0, t.id, t.name, t.path, t.family, t.category, t.bytes, t.new.join(', '),
     t.newBox?.join(', '), t.aa.join(', '), t.texts.join(' ｜ '), font, t.sha256);
 });
@@ -314,9 +314,12 @@ for (const name of ['stars12', 'stars13']) {
 }
 const byPath = new Map(all.map(r => [r.path, r]));
 assert.deepEqual(makePlan(m, { ...presets.spell, stamp: '25th' }), samples['stamp-25th']);
-for (const stamp of ['20th', '25th']) {
+assert.deepEqual(makePlan(m, {
+  family: 'modern', frame: 'effect', att: 'dark', lang: 'jp', count: 10, copy: 'jp', seal: 3, stamp: '10000',
+}), samples['stamp-10000']);
+for (const stamp of ['20th', '25th', '10000']) {
   const rec = byId.get(modern('stamp-' + stamp));
-  const sample = stamp === '20th' ? samples['all-arrows'] : samples['stamp-25th'];
+  const sample = samples[stamp === '20th' ? 'all-arrows' : 'stamp-' + stamp];
   for (const preset of [presets.normal, presets.pendulum]) {
     const plan = makePlan(m, { ...preset, stamp });
     assert.equal(plan.layers[1].id, rec.id);

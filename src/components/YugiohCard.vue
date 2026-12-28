@@ -183,7 +183,7 @@ import * as CardConstructors from 'yugioh-card';
 import JsonEditorVue from 'json-editor-vue';
 import { cardTypes, findExample } from '../assets/demo/examples.js';
 import { cardPlaygroundLabels } from './card-playground-labels.js';
-import { applyControl, rarityChoices, rarityPatch, selectedRarity, surfaceData } from './card-playground-rarity.js';
+import { applyControl, rarityChoices, rarityPatch, selectedRarity, stampChoices, surfaceData } from './card-playground-rarity.js';
 
 const props = defineProps({
   locale: { type: String, default: 'zh-CN' },
@@ -233,7 +233,7 @@ const finish = computed(() => {
     rarity: selectedRarity(type, data.rarity, nameFinish),
     parallel: type === 'yugioh' ? CardConstructors.resolveParallel(data) : '',
     nameFinish,
-    stamp: Object.keys(labels.value.stamps).includes(data.stamp) ? data.stamp : '',
+    stamp: stampChoices.includes(data.stamp) ? data.stamp : '',
     animateLight: data.animateLight,
   };
 });
@@ -244,7 +244,7 @@ const finishPickers = computed(() => {
   return [
     { key: 'parallel', label: parallel, options: options(parallels) },
     namePicker,
-    { key: 'stamp', label: stamp, options: options(stamps) },
+    { key: 'stamp', label: stamp, options: stampChoices.map(value => ({ value, label: stamps[value] })) },
   ];
 });
 const fieldCenter = computed(() => {

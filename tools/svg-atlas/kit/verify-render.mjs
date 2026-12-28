@@ -51,7 +51,7 @@ function* modern() {
   for (const frame of frames.slice(0, 6)) {
     yield { cardLayout: 'pendulum', pendulumFrame: frame + '-pendulum', level: 4, rank: 3, pendulumScale: 8 };
   }
-  for (const stamp of ['20th', '25th']) yield { cardLayout: 'monster', monsterFrame: 'normal', stamp, attribute: '' };
+  for (const stamp of ['20th', '25th', '10000']) yield { cardLayout: 'monster', monsterFrame: 'normal', stamp, attribute: '' };
 }
 
 function* series2() {

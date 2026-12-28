@@ -35241,6 +35241,55 @@
    "basis": "PSD 形状",
    "note": "保留文字、卡片与星芒的矢量轮廓。按原图层坐标正片叠底，动态高光由渲染器绘制。",
    "source": "周年印记 PSD · 25 周年矢量蒙版"
+  },
+  {
+   "id": 446,
+   "name": "10000 钢印",
+   "group": "yugioh",
+   "family": "现代 OCG",
+   "category": "印记与徽标",
+   "path": "assets/yugioh/image/stamp-10000.svg",
+   "new": [
+    195,
+    1565,
+    1011,
+    302
+   ],
+   "key": "stamp-10000",
+   "viewBox": [
+    0,
+    0,
+    1011,
+    302
+   ],
+   "bytes": 1608,
+   "newBox": [
+    1,
+    2,
+    1009,
+    298
+   ],
+   "aa": [
+    0,
+    1,
+    1011,
+    300
+   ],
+   "texts": [
+    "10000"
+   ],
+   "composition": false,
+   "state": "PSD 形状",
+   "art": "",
+   "textGroups": [],
+   "fontIds": [],
+   "fit": "PSD 校准路径",
+   "sha256": "c18e61fe73f1a168978372cb748220b52937503d12856c857cf20807099a0903",
+   "localCategory": "印记与徽标",
+   "faces": [],
+   "basis": "实卡校准",
+   "note": "数字 1 的竖笔与 0 的左右笔画均宽 74 px。四个 0 共用一条轮廓，内孔居中，按 221 px 等距排列。",
+   "source": "周年印记 PSD · 10000SER 矢量蒙版、IGAS-JP000 实卡照片"
   }
  ],
  "variants": [

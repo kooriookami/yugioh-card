@@ -62,14 +62,17 @@ export function startAtlas(m, load) {
   function results(reset=true){
     if(reset) page=1;
     const q=$('query').value.trim().toLowerCase();
-    const tokens=q.split(/\s+/),number=/^(?:(?:#|№|no\.?)\s*)?\d+$/.test(q)?Number(q.replace(/\D/g,'')):null;
+    const tokens=q.split(/\s+/);
+    const number=q.match(/^(?:(?:#|№|no\.?)\s*)?(\d+)$/)?.[1];
+    // 有效编号优先，其余数字仍可匹配钢印等素材的字样。
+    const asset=byId.get(Number(number));
     const f=$('family').value,c=$('category').value;
     const usage = $('usage').value;
     filtered=rows.filter(r=>{
       if (usage && Boolean(targets.get(r.id)) !== (usage === 'runtime')) return false;
       if(scope!=='all' && sub(r)!==scope) return false;
       if((f&&r.family!==f)||(c&&r.category!==c)) return false;
-      return number!==null ? r.id===number : tokens.every(token=>searchMap.get(r.id).includes(token));
+      return asset ? r===asset : tokens.every(token=>searchMap.get(r.id).includes(token));
     });
     size = filtered.length > 30 && filtered.length <= 32 ? 32 : 30;
     const n=Math.ceil(filtered.length/size);
@@ -230,7 +233,7 @@ export function startAtlas(m, load) {
     const detail=$('assetDetails');
     const prev=depth.length?'<button id="backOne" class="text-link">← 返回组合图</button>':'';
     const links=(kit?.layers||[]).map(t=>`<button class="comp-link" data-part="${t.id}">${tile(id(t.id),true)}<strong>${t.role}</strong><small>${num(t.id)}　(${t.x}, ${t.y})</small></button>`).join('');
-    const letters=r.state==='PSD 形状'&&r.texts.length?'<section class="glyph-info"><h3>原始形状 <small>PSD</small></h3><p class="letter-content">'+escape(r.texts.join(' ｜ '))+'</p></section>':r.faces.length?`<section class="glyph-info"><h3>字体轮廓 <small>${escape(r.fit)}</small></h3>
+    const letters=r.state==='PSD 形状'&&r.texts.length?'<section class="glyph-info"><h3>矢量形状 <small>'+escape(r.fit)+'</small></h3><p class="letter-content">'+escape(r.texts.join(' ｜ '))+'</p></section>':r.faces.length?`<section class="glyph-info"><h3>字体轮廓 <small>${escape(r.fit)}</small></h3>
        <p class="letter-content">${escape(r.texts.join(' ｜ '))}</p>
        <p class="note">${escape(r.faces.join('　/　'))}</p></section>`:'';
     const download=escape(r.path);

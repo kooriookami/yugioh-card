@@ -26,7 +26,10 @@ export function createStudio({ $, m, load, save, id, open, tip, num }) {
   let turn=0, artLoad=0;
   const cards=family=>m.additional.filter(t=>t.path.startsWith('frames/'+family+'/')).map(t=>t.key);
   const pick=(data,keys)=>Object.fromEntries(keys.map(k=>[k,data[k]]));
-  const opts=(k,label,data,wide=false)=>`<label class="${wide?'wide':''}">${label}<select id="set-${k}" data-key="${k}">${Object.entries(data).map(([key,caption])=>'<option value="'+key+'" '+(String(current.spec[k]??'')===key?'selected':'')+'>'+caption+'</option>').join('')}</select></label>`;
+  const opts=(k,label,data,wide=false)=>{
+    const entries=Array.isArray(data)?data:Object.entries(data);
+    return `<label class="${wide?'wide':''}">${label}<select id="set-${k}" data-key="${k}">${entries.map(([key,caption])=>'<option value="'+key+'" '+(String(current.spec[k]??'')===key?'selected':'')+'>'+caption+'</option>').join('')}</select></label>`;
+  };
   const check=(k,label,wide=false)=>`<label class="check ${wide?'wide':''}"><input type="checkbox" id="set-${k}" data-key="${k}" ${current.spec[k]?'checked':''}>${label}</label>`;
   const showArt=plan=>{
     const available=plan.family!=='back'&&plan.frame!=='back';
@@ -90,7 +93,7 @@ export function createStudio({ $, m, load, save, id, open, tip, num }) {
       pieces.push(opts('seal','防伪贴',seals,rush));
       pieces.push(check('ball','属性球'));
       if (combat&&!s2)pieces.push(check('stats','攻守标识'));
-      if(!s2&&!rush)pieces.push(opts('stamp','钢印',{ '':'无','20th':'20 周年','25th':'25 周年' },true));
+      if(!s2&&!rush)pieces.push(opts('stamp','钢印',[['','无'],['20th','20 周年'],['25th','25 周年'],['10000','10000']],true));
       if(rush){
         pieces.push(check('legend','LEGEND'));
         if(combat&&s.stats)pieces.push(check('maximum','极限攻击力'));

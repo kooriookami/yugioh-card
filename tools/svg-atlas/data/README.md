@@ -1,6 +1,6 @@
 # 素材与测量数据
 
-[素材库](../index.html)与[拼装台](../index.html#studio)共用同一套 SVG。素材分为 193 件项目对应、32 件透明框、175 件分层部件、24 件补充素材和 21 件中心卡扩展。坐标单位为像素。
+[素材库](../index.html)与[拼装台](../index.html#studio)共用同一套 SVG。素材分为 193 件项目对应、32 件透明框、175 件分层部件、25 件补充素材和 21 件中心卡扩展。坐标单位为像素。
 
 ## 查找与组合
 
@@ -8,7 +8,7 @@
 - [manifest.json](manifest.json) 保存单件素材、分层关系、定位数据与组合规则。assets 为项目对应，additional 为其余素材。按 id 升序合并两组即可得到完整的网格顺序。补充素材可在末尾追加编号。[系列索引](../README.md)列出了各组范围。识别素材来源时请查对应的数组和路径。
 - [positions.csv](positions.csv) 列出项目原图与当前成品的位置、尺寸和差值。[variants.csv](variants.csv) 给出不同条件的落点。独立图片无父级时坐标留空。
 - [components.csv](components.csv) 记录图层顺序和局部位置。[reuse.csv](reuse.csv) 记录制作时使用的源件。各版成品均可单独使用。
-- [compositions.json](compositions.json) 与 [extra-plans.json](extra-plans.json) 合计 42 套整卡实例。`all-arrows` 和 `stamp-25th` 分别含 20 周年、25 周年钢印。[field-center.json](field-center.json) 记录经典中心卡的 PSD 形状、图层与配色。
+- [compositions.json](compositions.json) 与 [extra-plans.json](extra-plans.json) 合计 43 套整卡实例。`all-arrows`、`stamp-25th` 和 `stamp-10000` 分别含 20 周年、25 周年和 10000 钢印。[field-center.json](field-center.json) 记录经典中心卡的 PSD 形状、图层与配色。
 
 ## 字形和检查
 
@@ -20,9 +20,10 @@
 - [surface-audit.csv](surface-audit.csv) 列出纹理与噪声节点。当前资源与图谱的文件摘要由 `pnpm atlas:check` 核对。
 - [sources.csv](sources.csv) 和 [measurements.json](measurements.json) 是扫描与实物测量依据。测量受裁切、透视和印刷影响。实际落版请查 positions 与 variants。
 
-### 周年钢印
+### 钢印
 
 - [115 号](../index.html#asset-115)和 [445 号](../index.html#asset-445)都以 600 ppi 版模落位。25 周年采用 PSD 矢量蒙版的 54 条闭合轮廓，合并为一个奇偶填充路径，保留字样和星芒镂空。
+- [446 号](../index.html#asset-446)取自 PSD 的 `10000SER` 矢量蒙版。以 IGAS-JP000 实卡照片的攻守分隔线为基准，校准数字的位置与尺寸。1 的竖笔和 0 的两侧均为 74 px。四个 0 共用轮廓，宽 202 px，内孔宽 54 px，字间距为 19 px。
 - 图案框与含抗锯齿框分别取 Edge 原大像素中 alpha 至少为 128 和 1 的范围。缩小检查将原 SVG 直接按 1/4、1/8 尺寸四舍五入绘制，等效面积比例以同一引擎原大的平均 alpha 为基准。灰底用中性灰 128。拼装检查对比分层绘制与单文件 SVG，分层时将钢印按正片叠底绘制。
 - 浏览器读取整卡 SVG 时以 `mix-blend-mode: multiply` 叠印。Skia 的 SVG 解码器忽略该模式，拼装时另给出滤镜，按白底上的绿色通道反算等效黑色墨量。此灰度近似仅用于图谱的整卡 SVG，卡片类在两端均直接将钢印作正片叠底。
 

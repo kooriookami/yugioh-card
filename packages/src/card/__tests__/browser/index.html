@@ -334,19 +334,28 @@ async function start() {
       '20 周年钢印高光在正文下，纸面光避开钢印并透过镂空数字');
     await waitFor(() => !paperAlpha(gloss, 100, 100));
     check(b.ready === stampReady && b.drawCount === stampDraws, '钢印随主光恢复原色，不触发重排或新的就绪周期');
-    b.setData({ stamp: '25th' });
-    await b.ready;
-    await waitFor(() => highlight() && highlight() !== gloss);
-    samplePeak(632, 1623);
-    const quarterGloss = highlight(), quarterPaper = sheets().find(node => node.zIndex > b.cardTextNode.zIndex);
-    check(gloss.destroyed && cutPaper.destroyed && b.stampNode === stamp && stamp.ready && sheets().includes(ur)
-      && quarterGloss.x === 532 && quarterGloss.y === 1523 && quarterGloss.width === 372 && quarterGloss.height === 385
-      && paperAlpha(quarterGloss, 100, 100) > 130 && !paperAlpha(quarterPaper, 632, 1623)
-      && !paperAlpha(quarterGloss, 100, 190) && paperAlpha(quarterPaper, 632, 1713) > 0,
-      '流光中切换到 25 周年钢印后按新位置和镂空重新分配反光，保留金闪');
+    let lastGloss = gloss, lastPaper = cutPaper;
+    for (const { value, bounds, solid, cutout } of [
+      { value: '25th', bounds: [532, 1523, 372, 385], solid: [100, 100], cutout: [100, 190] },
+      { value: '10000', bounds: [195, 1565, 1011, 302], solid: [970, 151], cutout: [909, 151] },
+    ]) {
+      const [x, y, w, h] = bounds, [sx, sy] = solid, [cx, cy] = cutout;
+      b.setData({ stamp: value });
+      await b.ready;
+      await waitFor(() => highlight() && highlight() !== lastGloss);
+      samplePeak(x + sx, y + sy);
+      const nextGloss = highlight(), nextPaper = sheets().find(node => node.zIndex > b.cardTextNode.zIndex);
+      check(lastGloss.destroyed && lastPaper.destroyed && b.stampNode === stamp && stamp.ready && sheets().includes(ur)
+        && nextGloss.x === x && nextGloss.y === y && nextGloss.width === w && nextGloss.height === h
+        && paperAlpha(nextGloss, sx, sy) > 130 && !paperAlpha(nextPaper, x + sx, y + sy)
+        && !paperAlpha(nextGloss, cx, cy) && paperAlpha(nextPaper, x + cx, y + cy) > 0,
+        `流光中切换到 ${value} 钢印后按新位置和镂空重新分配反光，保留金闪`);
+      lastGloss = nextGloss;
+      lastPaper = nextPaper;
+    }
     b.setData({ animateLight: false });
     await b.ready;
-    check(quarterGloss.destroyed && quarterPaper.destroyed && b.stampNode === stamp && stamp.visible,
+    check(lastGloss.destroyed && lastPaper.destroyed && b.stampNode === stamp && stamp.visible,
       '停用流光后保留钢印素材并移除高光');
     b.setData({ animateLight: true, parallel: 'pr' });
     await b.ready;

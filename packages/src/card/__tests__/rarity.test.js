@@ -137,10 +137,15 @@ test('switching OCG stamps only requests the selected asset and keeps the other 
   assert.deepEqual(stamps(), ['stamp-20th.svg']);
   assert.ok(node.ready && !plain.equals(twenty));
   card.setData({ stamp: '25th' });
-  const stamped = await capture(card);
+  const quarter = await capture(card);
   assert.deepEqual(stamps(), ['stamp-25th.svg']);
   assert.equal(card.stampNode, node);
-  assert.ok(node.ready && !plain.equals(stamped) && !twenty.equals(stamped));
+  assert.ok(node.ready && !plain.equals(quarter) && !twenty.equals(quarter));
+  card.setData({ stamp: '10000' });
+  const stamped = await capture(card);
+  assert.deepEqual(stamps(), ['stamp-10000.svg']);
+  assert.equal(card.stampNode, node);
+  assert.ok(node.ready && [plain, twenty, quarter].every(previous => !previous.equals(stamped)));
   assert.ok(node.zIndex < card.cardTextNode.zIndex && node.zIndex < card.battleStatsNode.zIndex);
   assert.equal(plate(card), film);
   assert.equal(card.data.nameFinish, 'red-prism');
@@ -156,7 +161,7 @@ test('switching OCG stamps only requests the selected asset and keeps the other 
   assert.ok((await capture(card)).equals(plain));
   assert.ok(node.destroyed);
   assert.deepEqual(stamps(), []);
-  for (const stamp of ['invalid', 'constructor', ['20th']]) {
+  for (const stamp of ['invalid', 'constructor', ['20th'], 10000]) {
     card.setData({ stamp });
     await card.ready;
     assert.deepEqual(stamps(), []);
@@ -166,9 +171,10 @@ test('switching OCG stamps only requests the selected asset and keeps the other 
 const stampSamples = [
   { stamp: '20th', bounds: [472, 1532, 445, 358], solid: [280, 250], cutout: [160, 210] },
   { stamp: '25th', bounds: [532, 1523, 372, 385], solid: [265, 290], cutout: [100, 190] },
+  { stamp: '10000', bounds: [195, 1565, 1011, 302], solid: [310, 151], cutout: [246, 151] },
 ];
 
-test('both stamps multiply the same neutral ink into the stock and leave the digits clear', async t => {
+test('OCG stamps multiply the same neutral ink into the stock and leave cutouts clear', async t => {
   const card = create(t, YugiohCard, { cardLayout: 'spell', cardText: '' });
   await card.ready;
   const pixel = (x, y) => [...card.leafer.canvas.context.getImageData(x, y, 1, 1).data];
@@ -189,6 +195,26 @@ test('both stamps multiply the same neutral ink into the stock and leave the dig
     card.setData({ stamp: '' });
     await card.ready;
   }
+});
+
+test('10000 has a 74 px stem and four evenly spaced zeros with centered openings', async t => {
+  const card = create(t, YugiohCard, { cardLayout: 'spell', cardText: '' });
+  await card.ready;
+  const scan = () => card.leafer.canvas.context.getImageData(0, 1716, card.cardWidth, 1).data;
+  const paper = scan();
+  card.setData({ stamp: '10000' });
+  await card.ready;
+  const ink = scan();
+  const edges = [];
+  let solid = false;
+  for (let x = 0; x < card.cardWidth; x++) {
+    const darker = paper[4 * x] - ink[4 * x] > 6;
+    if (darker !== solid) edges.push(x);
+    solid = darker;
+  }
+  const expected = [246, 320];
+  for (const x of [340, 561, 782, 1003]) expected.push(x, x + 74, x + 74 + 54, x + 202);
+  assert.deepEqual(edges, expected);
 });
 
 for (const { stamp, solid, cutout } of stampSamples) {

@@ -4,10 +4,11 @@ import { foilFinishes } from 'yugioh-card/src/card/foil';
 import { ocgRarities, parallelFilms, resolveParallel, rushRarities } from 'yugioh-card/src/card/rarity-light';
 import { cardExamples } from '../../assets/demo/examples.js';
 import { cardPlaygroundLabels } from '../card-playground-labels.js';
-import { applyControl, rarityChoices, rarityPatch, selectedRarity, surfaceData } from '../card-playground-rarity.js';
+import { applyControl, rarityChoices, rarityPatch, selectedRarity, stampChoices, surfaceData } from '../card-playground-rarity.js';
 
 test('Playground rarity choices cover the supported surfaces and every locale', () => {
   assert.deepEqual(rarityChoices('yugioh'), ['n', 'r', ...ocgRarities]);
+  assert.deepEqual(stampChoices, ['', '20th', '25th', '10000']);
   for (const film of ['npr', ...parallelFilms]) assert.ok(!rarityChoices('yugioh').includes(film));
   assert.deepEqual(rarityChoices('rush-duel'), rushRarities);
   for (const type of ['yugioh-series-2', 'yugioh-back', 'field-center']) {
@@ -20,8 +21,7 @@ test('Playground rarity choices cover the supported surfaces and every locale', 
     assert.ok(Object.values(labels.parallels).every(Boolean));
     assert.deepEqual(Object.keys(labels.finishes), ['', ...foilFinishes]);
     assert.ok(Object.values(labels.finishes).every(Boolean));
-    assert.ok(labels.stamp && Object.values(labels.stamps).every(Boolean));
-    assert.deepEqual(Object.keys(labels.stamps), ['', '20th', '25th']);
+    assert.ok(labels.stamp && stampChoices.every(stamp => labels.stamps[stamp]));
   }
 });
 
@@ -62,7 +62,7 @@ test('only the modern OCG example has a stamp and it can be changed independentl
   }
   const base = { rarity: 'pser', parallel: 'pr', nameFinish: 'red-prism', animateLight: true };
   let stamped = base;
-  for (const stamp of ['20th', '25th']) {
+  for (const stamp of stampChoices.filter(Boolean)) {
     stamped = applyControl('yugioh', stamped, { stamp });
     assert.deepEqual(stamped, { ...base, stamp });
     assert.deepEqual(surfaceData('yugioh', stamped), stamped);

@@ -17,10 +17,11 @@ import astralStyle from './style/astral-style.ts';
 import custom1Style from './style/custom1-style.ts';
 import custom2Style from './style/custom2-style.ts';
 
-// 25th 的星芒向右延伸，按原稿落位可让两款钢印的文字中线对齐。
+// 各款按字形落位，25th 右侧的星芒不参与居中。
 const stampBounds = {
   '20th': { x: 472, y: 1532, width: 445, height: 358 },
   '25th': { x: 532, y: 1523, width: 372, height: 385 },
+  '10000': { x: 195, y: 1565, width: 1011, height: 302 },
 };
 export type Stamp = '' | keyof typeof stampBounds;
 

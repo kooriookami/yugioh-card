@@ -2,6 +2,8 @@ import { ocgRarities, resolveParallel, rushRarities } from 'yugioh-card/src/card
 
 // N 和 R 只在选择器中区分。两者写入 JSON 时都使用空卡面。
 const ocgChoices = ['n', 'r', ...ocgRarities];
+// 对象枚举会把纯数字键排在最前面，钢印选择器始终从“无钢印”开始。
+export const stampChoices = ['', '20th', '25th', '10000'];
 const finishes = {
   n: '', r: 'silver', sr: '',
   ur: 'gold', utr: 'gold', cr: 'silver',

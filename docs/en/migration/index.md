@@ -68,7 +68,7 @@ Remove `gradient`, `gradientColor1` and `gradientColor2`. For 2.0 beta data, als
 
 The 2.0 beta field `show20thAnniversaryMark` has been removed. Replace it with [`stamp: '20th'`](../reference/cards/yugioh.md#stamp) for `true` or `stamp: ''` for `false`. The renderer does not convert the old field automatically.
 
-In the `yugioh/image/` directory under `resourcePath`, update `stamp-20th.svg` and add `stamp-25th.svg`. Use `stamp: '25th'` to select the 25th anniversary stamp.
+In the `yugioh/image/` directory under `resourcePath`, update `stamp-20th.svg` and add both `stamp-25th.svg` and `stamp-10000.svg`. Use `stamp: '25th'` for the 25th anniversary stamp or `stamp: '10000'` for the Ten Thousand Dragon stamp.
 
 Move the [full-card film](../reference/cards/yugioh.md#parallel) to `parallel` and use `rarity` for the base finish. To preserve the original look, use the following values and keep the existing `nameFinish`.
 

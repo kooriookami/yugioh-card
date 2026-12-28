@@ -353,3 +353,5 @@ fc-back-20th,卡片,field-center / back / 20th / silver / egypt-orange,5,edge,0,
 fc-back-20th,卡片,field-center / back / 20th / silver / egypt-orange,5,skia,0,0,0,0,0
 stamp-25th,卡片,modern / spell,6,edge,0,0,9,0,0
 stamp-25th,卡片,modern / spell,6,skia,0.016,0,6,0,0
+stamp-10000,卡片,modern / effect,16,edge,0,0,1,0,0
+stamp-10000,卡片,modern / effect,16,skia,0.059,0,9,0,0

@@ -4270,5 +4270,249 @@
       }
     ],
     "title": "modern / spell"
+  },
+  "stamp-10000": {
+    "w": 1394,
+    "h": 2031,
+    "family": "modern",
+    "frame": "effect",
+    "layers": [
+      {
+        "path": "frames/modern/effect.svg",
+        "x": 0,
+        "y": 0,
+        "w": 1394,
+        "h": 2031,
+        "view": [
+          0,
+          0,
+          1394,
+          2031
+        ],
+        "id": 2
+      },
+      {
+        "path": "assets/yugioh/image/stamp-10000.svg",
+        "x": 195,
+        "y": 1565,
+        "w": 1011,
+        "h": 302,
+        "view": [
+          0,
+          0,
+          1011,
+          302
+        ],
+        "id": 446,
+        "blend": "multiply"
+      },
+      {
+        "path": "assets/yugioh/image/attribute-dark-jp.svg",
+        "x": 1166,
+        "y": 95,
+        "w": 128,
+        "h": 128,
+        "view": [
+          0,
+          0,
+          128,
+          128
+        ],
+        "id": 54
+      },
+      {
+        "path": "assets/yugioh/image/level.svg",
+        "x": 1160,
+        "y": 247,
+        "w": 88,
+        "h": 88,
+        "view": [
+          0,
+          0,
+          88,
+          88
+        ],
+        "id": 77,
+        "key": "level-1"
+      },
+      {
+        "path": "assets/yugioh/image/level.svg",
+        "x": 1068,
+        "y": 247,
+        "w": 88,
+        "h": 88,
+        "view": [
+          0,
+          0,
+          88,
+          88
+        ],
+        "id": 77,
+        "key": "level-2"
+      },
+      {
+        "path": "assets/yugioh/image/level.svg",
+        "x": 976,
+        "y": 247,
+        "w": 88,
+        "h": 88,
+        "view": [
+          0,
+          0,
+          88,
+          88
+        ],
+        "id": 77,
+        "key": "level-3"
+      },
+      {
+        "path": "assets/yugioh/image/level.svg",
+        "x": 884,
+        "y": 247,
+        "w": 88,
+        "h": 88,
+        "view": [
+          0,
+          0,
+          88,
+          88
+        ],
+        "id": 77,
+        "key": "level-4"
+      },
+      {
+        "path": "assets/yugioh/image/level.svg",
+        "x": 791,
+        "y": 247,
+        "w": 88,
+        "h": 88,
+        "view": [
+          0,
+          0,
+          88,
+          88
+        ],
+        "id": 77,
+        "key": "level-5"
+      },
+      {
+        "path": "assets/yugioh/image/level.svg",
+        "x": 699,
+        "y": 247,
+        "w": 88,
+        "h": 88,
+        "view": [
+          0,
+          0,
+          88,
+          88
+        ],
+        "id": 77,
+        "key": "level-6"
+      },
+      {
+        "path": "assets/yugioh/image/level.svg",
+        "x": 607,
+        "y": 247,
+        "w": 88,
+        "h": 88,
+        "view": [
+          0,
+          0,
+          88,
+          88
+        ],
+        "id": 77,
+        "key": "level-7"
+      },
+      {
+        "path": "assets/yugioh/image/level.svg",
+        "x": 515,
+        "y": 247,
+        "w": 88,
+        "h": 88,
+        "view": [
+          0,
+          0,
+          88,
+          88
+        ],
+        "id": 77,
+        "key": "level-8"
+      },
+      {
+        "path": "assets/yugioh/image/level.svg",
+        "x": 422,
+        "y": 247,
+        "w": 88,
+        "h": 88,
+        "view": [
+          0,
+          0,
+          88,
+          88
+        ],
+        "id": 77,
+        "key": "level-9"
+      },
+      {
+        "path": "assets/yugioh/image/level.svg",
+        "x": 330,
+        "y": 247,
+        "w": 88,
+        "h": 88,
+        "view": [
+          0,
+          0,
+          88,
+          88
+        ],
+        "id": 77,
+        "key": "level-10"
+      },
+      {
+        "path": "assets/yugioh/image/atk-def.svg",
+        "x": 110,
+        "y": 1845,
+        "w": 1174,
+        "h": 52,
+        "view": [
+          0,
+          0,
+          1174,
+          52
+        ],
+        "id": 101
+      },
+      {
+        "path": "assets/yugioh/image/copyright-jp-black.svg",
+        "x": 514,
+        "y": 1939,
+        "w": 742,
+        "h": 33,
+        "view": [
+          0,
+          0,
+          742,
+          33
+        ],
+        "id": 107
+      },
+      {
+        "path": "assets/yugioh/image/laser3.svg",
+        "x": 1276,
+        "y": 1913,
+        "w": 70,
+        "h": 70,
+        "view": [
+          0,
+          0,
+          72,
+          72
+        ],
+        "id": 113
+      }
+    ],
+    "title": "modern / effect"
   }
 }

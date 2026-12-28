@@ -4,11 +4,11 @@
 
 ## 资源选择
 
-`pnpm atlas` 中将「全部用途」切到「运行时」，可查看 [路径规则](kit/integration.mjs)选出的 207 件素材。另有 238 件用于制作与对照。「有原图记录」表示留有接入前尺寸记录的 193 件。图谱编号用于浏览，资源按相对路径识别。
+`pnpm atlas` 中将「全部用途」切到「运行时」，可查看 [路径规则](kit/integration.mjs)选出的 208 件素材。另有 238 件用于制作与对照。「有原图记录」表示留有接入前尺寸记录的 193 件。图谱编号用于浏览，资源按相对路径识别。
 
 | 系列 | 运行时数量 | 绘制方式与示例 |
 | --- | ---: | --- |
-| [现代 OCG](../../packages/src/yugioh-card/index.ts) | 96 | 10 种底纸共用一个插画框。通常怪兽用 [011 底纸](assets/yugioh/image/card-normal.svg)、卡图、[021 插画框](assets/yugioh/image/card-mask.svg)。[001 整框](frames/modern/normal.svg)用于对照。 |
+| [现代 OCG](../../packages/src/yugioh-card/index.ts) | 97 | 10 种底纸共用一个插画框。通常怪兽用 [011 底纸](assets/yugioh/image/card-normal.svg)、卡图、[021 插画框](assets/yugioh/image/card-mask.svg)。[001 整框](frames/modern/normal.svg)用于对照。 |
 | 灵摆 | 7 | 6 种底纸共用 [235 罩层](assets/yugioh/image/card-mask-pendulum.svg)。刻度宝石已画在罩层里，刻度数字和说明仍由卡片类绘制。沿用现代 OCG 的属性、星位和文字资源。 |
 | [第 2 期](../../packages/src/yugioh-series-2-card/index.ts) | 31 | 9 种底纸共用 [256 罩层](assets/yugioh-series-2/image/card-mask.svg)。属性球、等级星和魔陷图标按二期尺寸独立导出。 |
 | [Rush Duel](../../packages/src/rush-duel-card/index.ts) | 38 | 6 张异形透明整框（[通常怪兽示例](frames/rush/normal.svg)）和 32 件图标、铭牌等。保留空盾牌与动态等级数字。 |
@@ -27,7 +27,10 @@
 
 - 制作端可按 [配方](kit/compose.mjs)共用轮廓。交付时同一图标按现代、二期、RD 各自的尺寸和目录保留独立 SVG。属性球交付含主字、注音和反光的成品，标准字保留字体提取的轮廓。外伸笔画保留扩展视口，禁止再按球形裁字。
 - 现代属性球按当前语言分支，简繁共用简中成品。繁中补充图和德文样例留在图谱。二期用日文版，RD 用简中与日文版。用户可编辑的卡名、效果、数值和注音继续采用项目排版。
-- 现代 OCG 与灵摆的 `stamp` 默认为空。`'20th'` 使用 [115 号钢印](assets/yugioh/image/stamp-20th.svg)，落版为 (472, 1532, 445, 358)。`'25th'` 使用 [445 号钢印](assets/yugioh/image/stamp-25th.svg)，落版为 (532, 1523, 372, 385)。两者按字样中线对齐，25 周年钢印右侧的星芒不参与居中。两款主体均以 70% 不透明度将 `#eae8e6` 正片叠底到效果文字下方，素材本身不带固定高光。
+- 现代 OCG 与灵摆的 `stamp` 默认为空。三款钢印的主体均以 70% 不透明度将 `#eae8e6` 正片叠底到效果文字下方，素材本身不带固定高光。
+  - `'20th'` 使用 [115 号钢印](assets/yugioh/image/stamp-20th.svg)，落版为 (472, 1532, 445, 358)。
+  - `'25th'` 使用 [445 号钢印](assets/yugioh/image/stamp-25th.svg)，落版为 (532, 1523, 372, 385)。两款周年钢印按字样中线对齐，右侧星芒不参与居中。
+  - `'10000'` 使用 [446 号钢印](assets/yugioh/image/stamp-10000.svg)，落版为 (195, 1565, 1011, 302)。按万物创世龙实卡的攻守分隔线校准位置，四个 0 的下沿略低于分隔线。
 - 场地中心卡正面按 `card-mask-{sc,tc,jp,en}.svg` 选择金框。正面默认 `language: 'sc'`、`background: 'silver'`，英文金框选 `en`。背景用具名色样，主键由 [清单](data/manifest.json) 的 `standard.fieldCenterPSD.backgrounds` 提供。
 - 场地中心卡背面默认普通标志，可选 20 周年。外圈有 18 色，中心有 17 种彩色底纹。用 `standard.fieldCenterPSD.opening` 裁切中心，按顺序叠魔法阵、所选标志和金框。使用 441–444 号部件（[魔法阵](layers/field-center/medallion.svg)、[普通标志](layers/field-center/crest.svg)、[20 周年标志](layers/field-center/crest-20th.svg)、[金框](layers/field-center/frame-edge.svg)），目标放在 `field-center/image/`。正面共 72 种、背面共 612 种组合，按需拼装。
 
