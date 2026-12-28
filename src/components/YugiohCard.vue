@@ -71,7 +71,7 @@
                 value-on-clear=""
                 :teleported="false"
                 :disabled="!!jsonError"
-                @change="patchData(rarityPatch($event))"
+                @change="patchData(rarityPatch($event, finish.rarity))"
               />
               <ElSelect
                 v-for="picker in finishPickers"
@@ -182,6 +182,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowR
 import * as CardConstructors from 'yugioh-card';
 import JsonEditorVue from 'json-editor-vue';
 import { cardTypes, findExample } from '../assets/demo/examples.js';
+import { optionLabel, parallelOptions, stampOptions } from '../config/rarity-pairings.js';
 import { cardPlaygroundLabels } from './card-playground-labels.js';
 import { applyControl, rarityChoices, rarityPatch, selectedRarity, stampChoices, surfaceData } from './card-playground-rarity.js';
 
@@ -222,15 +223,15 @@ const previewScale = computed(() => {
 
 let resizeObserver;
 const cardInstance = shallowRef(null);
-const rarityOptions = computed(() => rarityChoices(selectedExample.value.type)
-  .map(value => ({ value, label: labels.value.rarities[value] })));
+const localizedOptions = items => items.map(item => ({ value: item.value, label: optionLabel(item, props.locale) }));
+const rarityOptions = computed(() => localizedOptions(rarityChoices(selectedExample.value.type)));
 const finish = computed(() => {
   const data = cardInstance.value?.data;
   const type = selectedExample.value.type;
   if (!data || !['yugioh', 'rush-duel', 'yugioh-series-2'].includes(type)) return null;
   const nameFinish = CardConstructors.resolveNameFinish(data);
   return {
-    rarity: selectedRarity(type, data.rarity, nameFinish),
+    rarity: selectedRarity(type, data.rarity, nameFinish, data.stamp),
     parallel: type === 'yugioh' ? CardConstructors.resolveParallel(data) : '',
     nameFinish,
     stamp: stampChoices.includes(data.stamp) ? data.stamp : '',
@@ -238,13 +239,13 @@ const finish = computed(() => {
   };
 });
 const finishPickers = computed(() => {
-  const { parallel, parallels, finish, finishes, stamp, stamps } = labels.value;
+  const { parallel, finish, finishes, stamp } = labels.value;
   const namePicker = { key: 'nameFinish', label: finish, options: options(finishes) };
   if (selectedExample.value.type !== 'yugioh') return [namePicker];
   return [
-    { key: 'parallel', label: parallel, options: options(parallels) },
+    { key: 'parallel', label: parallel, options: localizedOptions(parallelOptions) },
     namePicker,
-    { key: 'stamp', label: stamp, options: stampChoices.map(value => ({ value, label: stamps[value] })) },
+    { key: 'stamp', label: stamp, options: localizedOptions(stampOptions) },
   ];
 });
 const fieldCenter = computed(() => {

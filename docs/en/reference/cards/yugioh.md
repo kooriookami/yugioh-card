@@ -34,7 +34,7 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `name` | `string` | `''` | Card name |
 | `nameColor` | `string` | `''` | Ink color. An empty string uses the frame default |
 | `nameFinish` | `enum` | `''` | [Name finish](../index.md#name-finish). `''`, `silver`, `gold`, `blue`, `red`, `silver-prism`, `gold-prism`, `blue-prism`, `red-prism` |
-| `animateLight` | `boolean` | `false` | Experimental browser animation for [paper, card finishes, stamps and names](../index.md#name-finish). Five seconds per cycle, up to 120 fps |
+| `animateLight` | `boolean` | `false` | Browser animation for [paper, card finishes, stamps and names](../index.md#name-finish). Five seconds per cycle, up to 120 fps |
 | `nameTextAlign` | `enum` | `'left'` | `left` Left, `center` Centered, `right` Right |
 | `cardLayout` | `enum` | `'monster'` | `monster` Monster, `spell` Spell, `trap` Trap, `pendulum` Pendulum |
 | `attribute` | `enum` | `'dark'` | Monster Attributes include `dark` DARK, `light` LIGHT, `earth` EARTH, `water` WATER, `fire` FIRE, `wind` WIND, `divine` DIVINE, `''` Hide the Attribute |
@@ -60,9 +60,9 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `password` | `string` | `''` | Card password. A string preserves leading zeros |
 | `copyrightLanguage` | `enum` | `''` | `''` Hide the copyright mark, `sc` Simplified Chinese, `jp` Japanese, `en` English |
 | `cornerMark` | `enum` | `''` | `''` No mark, `laser1` Hologram pattern 1, `laser2` Hologram pattern 2, `laser3` Hologram pattern 3, `laser4` Solid-color mark |
-| `rarity` | `enum` | `''` | `''` Default finish, `sr` Super Rare, `ur` Ultra Rare, `utr` Ultimate Rare, `cr` Collector’s Rare, `gr` Gold Rare, `hr` Holographic Rare, `ser` Secret Rare, `esr` Extra Secret Rare, `gser` Gold Secret Rare, `pser` Prismatic Secret Rare |
-| `parallel` | `Parallel` | Unset | [Full-card film](#parallel). `''` None, `pr` Cross pattern, `dt-dot` DT Dots, `dt-shard` DT Shards, `dt-square` DT Squares |
-| `stamp` | `Stamp` | `''` | [Stamp](#stamp). `''` None, `'20th'` 20th anniversary, `'25th'` 25th anniversary, `'10000'` Ten Thousand Dragon stamp |
+| `rarity` | `enum` | `''` | `''` Default finish, <!-- rarity-options:yugioh --> |
+| `parallel` | `Parallel` | Unset | [Full-card foil](#parallel). <!-- rarity-options:parallel --> |
+| `stamp` | `Stamp` | `''` | [Stamp](#stamp). <!-- rarity-options:stamp --> |
 | `roundCorners` | `boolean` | `true` | Round the corners |
 | `renderScale` | `number` | `1` | Scale relative to native dimensions |
 
@@ -80,13 +80,13 @@ The rainbow film on `sr` covers only the visible artwork, attribute, Level and R
 
 Both finishes estimate the subject’s outline from the artwork, so results vary by image. Reflections follow the contours of Spell/Trap icons. The adjacent text and ruby keep their original colors. Set the name finish separately with `nameFinish`.
 
-### Full-card parallel films {#parallel}
+### Full-card foil {#parallel}
 
 Use `parallel` to add one film over any base rarity. Applying `pr` to a Common card gives it the Normal Parallel (NPR) finish. On an Ultra Rare card, the same cross pattern spans the entire card while the artwork and icons keep their rainbow sheen. The three Duel Terminal (DT) patterns use staggered dots, irregular shards or hollow squares.
 
 The film covers names in plain ink, Spell/Trap labels and effect text. Foil names and the security mark sit above the film. With animation enabled, the film and the base finish share the same moving light. The paper gets no additional highlight.
 
-Prismatic Secret Rare (`pser`) has a metallic frame and leaves the text box clear. Secret Rare with PR (`ser` + `pr`) keeps the original frame and adds a film over the text. You can also apply PR to `pser`. Removing the film preserves the Prismatic Secret Rare finish.
+Prismatic Secret (`pser`) has a metallic frame and leaves the text box clear. Secret Rare with PR (`ser` + `pr`) keeps the original frame and adds a film over the text. You can also apply PR to `pser`. Removing the film preserves the Prismatic Secret finish.
 
 ```ts
 import { resolveParallel } from 'yugioh-card';
@@ -104,7 +104,7 @@ await card.ready;
 
 `resolveParallel(data)` returns the effective film, or `''` if there is no film or the value is invalid. When `parallel` is absent, it recognizes `npr` and the three DT values in `rarity`. See the [migration guide](../../migration/index.md#ygo).
 
-### Secret Rare variants and Holographic Rare {#secret}
+### Secret Rare variants and the Holographic finish {#secret}
 
 `ser`, `pser` and `gser` have their own rarity presets. They share the cross pattern of `pr` with fine vertical lines in the horizontal bands of light. The descriptions below assume no additional full-card film.
 
@@ -125,7 +125,7 @@ await card.ready;
 
 ### Stamp {#stamp}
 
-Use `stamp` to select the stamp behind the card text. For the 10000 stamp, pass the string `'10000'`. Switching or clearing the stamp in the Playground preserves the rarity, full-card film, name finish and animation setting.
+Use `stamp` to select the stamp behind the card text. For the 10000 stamp, pass the string `'10000'`. Changing or clearing the stamp in the Playground preserves `rarity`, the full-card foil, the name finish and the animation setting. The rarity menu displays the [shortcut](../index.md#ocg-pairings) that matches the current combination, if any.
 
 All stamps use the same translucent light gray, allowing the paper color and texture to show through. With `animateLight` enabled in a browser, a soft white highlight sweeps over the stamp in sync with the rest of the card. The cutouts stay transparent. With animation off or in Node.js, the stamp shows only its base color and outlines.
 

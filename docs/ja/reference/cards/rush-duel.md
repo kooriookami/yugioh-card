@@ -35,7 +35,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `name` | `string` | `''` | カード名 |
 | `nameColor` | `string` | `''` | 通常印刷の色。空文字列で黒を使用 |
 | `nameFinish` | `enum` | `''` | [カード名の加工](../index.md#name-finish)。`''`、`silver`、`gold`、`blue`、`red`、`silver-prism`、`gold-prism`、`blue-prism`、`red-prism` |
-| `animateLight` | `boolean` | `false` | ブラウザ向け実験機能。[紙面・表面加工・カード名の反射](../index.md#name-finish)を 5 秒周期、最大 120 fps で動かす |
+| `animateLight` | `boolean` | `false` | ブラウザで[紙面・表面加工・カード名の反射](../index.md#name-finish)を 5 秒周期、最大 120 fps で動かす |
 | `cardLayout` | `enum` | `'monster'` | `monster` モンスター、`spell` 魔法、`trap` 罠 |
 | `attribute` | `enum` | `'dark'` | モンスターの属性は `dark` 闇、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 風、`divine` 神、`''` 属性を非表示 |
 | `spellTrapIcon` | `enum` | `''` | `''` アイコンなし、`equip` 装備、`field` フィールド、`quick-play` 速攻、`ritual` 儀式、`continuous` 永続、`counter` カウンター |
@@ -55,7 +55,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `password` | `string` | `''` | 保存データ用のパスワード |
 | `showLegendMark` | `boolean` | `false` | LEGEND マークを表示 |
 | `cornerMark` | `enum` | `''` | `''` マークなし、`laser1` ホログラム柄1、`laser2` ホログラム柄2、`laser3` ホログラム柄3、`laser4` 単色マーク |
-| `rarity` | `enum` | `''` | `''` 標準の仕上げ、`sr` スーパーレア、`rr` ラッシュレア、`pser` プリズマティックシークレットレア |
+| `rarity` | `enum` | `''` | `''` 標準の仕上げ、<!-- rarity-options:rush-duel --> |
 | `roundCorners` | `boolean` | `true` | 角を丸める |
 | `renderScale` | `number` | `1` | カードの基準サイズに対する倍率 |
 

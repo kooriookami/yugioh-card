@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitepress';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import packageManifest from '../../packages/package.json' with { type: 'json' };
+import { rarityMarkdown } from './rarity-markdown.js';
 
 const repository = 'https://github.com/kooriookami/yugioh-card';
 const base = '/yugioh-card/';
@@ -55,6 +56,7 @@ const buildLocale = (prefix, lang, label, labels) => {
 export default defineConfig({
   title: 'Yugioh Card',
   base,
+  markdown: { config: rarityMarkdown },
   head: [['link', { rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: `${base}favicon.svg` }]],
   themeConfig: {
     socialLinks: [{ icon: 'github', link: repository, ariaLabel: 'Yugioh Card on GitHub' }],

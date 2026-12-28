@@ -46,11 +46,11 @@
 
 `NameFinish` 的可选值见上表。`resolveNameFinish(data)` 返回实际使用的材质，缺省或无效时返回空字符串。
 
-游戏王和超速决斗用 `rarity` 设置基础罕贵度。罕贵加工的反光强度系数固定为 85%。游戏王的[镜碎](./cards/yugioh.md#secret)使用银色碎纹外边，黄金和黄金碎闪共用金框底色。全息与浮雕效果根据平面卡图的明暗模拟。第 2 期支持卡名材质，无法设置 `rarity`。
+游戏王和超速决斗用 `rarity` 设置基础罕贵度。罕贵加工的反光强度系数固定为 85%。游戏王的[镜碎](./cards/yugioh.md#secret)使用银色碎纹外边，黄金和黄金碎共用金框底色。全息与浮雕效果根据平面卡图的明暗模拟。第 2 期支持卡名材质，无法设置 `rarity`。
 
 仅现代游戏王 OCG 支持 `parallel`，可在基础罕贵度上再加一层 [PR 或 DT 全卡闪膜](./cards/yugioh.md#parallel)。用 `setData({ rarity: '' })` 移除基础罕贵度时，显式设置的闪膜和卡名材质都保留。用 `setData({ parallel: '' })` 单独移除闪膜。
 
-`animateLight` 是浏览器实验功能，默认为 `false`。开启后，光线每五秒向右下方扫过一次。平卡和闪卡的裸露纸面共用一条白色光带，中心峰值不透明度为 28%。闪膜、金属框和浮雕等已有反光的区域不会再叠加纸面高光。箔面卡名和防伪角标位于纸面高光上方。
+`animateLight` 控制流光动画，默认为 `false`。在浏览器中开启后，光线每五秒向右下方扫过一次。平卡和闪卡的裸露纸面共用一条白色光带，中心峰值不透明度为 28%。闪膜、金属框和浮雕等已有反光的区域不会再叠加纸面高光。箔面卡名和防伪角标位于纸面高光上方。
 
 闪膜自身的白色高光与彩虹反射分别计算。白光与纸面光带的中心对齐，在静态正面光和流光中都能看到。
 
@@ -79,56 +79,33 @@ await card.ready;
 
 ### 罕贵度与卡名材质搭配 {#rarity-pairings}
 
-在 [Playground](../playground/) 选择卡面罕贵度时，编辑器会将 `rarity` 和推荐的 `nameFinish` 一起写入 JSON。之后仍可手动调整卡名材质。清空罕贵度会恢复普通印色。上述操作都会保留已选的全卡闪膜和[钢印](./cards/yugioh.md#stamp)。直接编辑 JSON 或调用 `setData()` 时，各字段独立设置。
+在 [Playground](../playground/) 选择卡面罕贵度时，编辑器会将 `rarity` 和推荐的 `nameFinish` 一起写入 JSON。之后仍可手动调整卡名材质。清空罕贵度会恢复普通印色。对 OCG 卡片，选择或清空罕贵度都会移除全卡闪膜（`parallel: ''`），流光开关保持不变。直接编辑 JSON 或调用 `setData()` 时，各字段独立设置。
 
 #### 游戏王 OCG {#ocg-pairings}
 
-下表参考日版实卡。平卡 N 和银字 R 是 Playground 的快捷选项，两者的 `rarity` 都是空字符串。收藏家 CR 用银箔近似实卡卡名的反光。
+下表参考日版实卡，按 Playground 中从低到高的顺序排列。平卡和银字的 `rarity` 都是空字符串，区别在于卡名是否使用银箔。收藏家也用银箔近似实卡卡名的反光。
 
-| 罕贵度 | `rarity` | `nameFinish` | 卡名效果 | `stamp` |
-| --- | --- | --- | --- | --- |
-| N 平卡 | `''` | `''` | 普通印色 | `''` |
-| R 银字 | `''` | `silver` | 银箔 | `''` |
-| SR 面闪 | `sr` | `''` | 普通印色 | `''` |
-| UR 金闪 | `ur` | `gold` | 金箔 | `''` |
-| UTR 立体 | `utr` | `gold` | 金箔 | `''` |
-| CR 收藏家 | `cr` | `silver` | 银箔 | `''` |
-| SER 银碎 | `ser` | `silver-prism` | 银色碎光 | `''` |
-| ESR 斜钻 | `esr` | `silver-prism` | 银色碎光 | `''` |
-| PSER 镜碎 | `pser` | `silver-prism` | 银色碎光 | `''` |
-| HR 全息 | `hr` | `silver-prism` | 银色碎光 | `''` |
-| GR 黄金 | `gr` | `gold-prism` | 金色碎光 | `''` |
-| GSER 黄金碎闪 | `gser` | `gold-prism` | 金色碎光 | `''` |
-| 20th 红碎 | `pser` | `red-prism` | 红色碎光 | `'20th'` |
-| 25th 金碎 | `pser` | `gold-prism` | 金色碎光 | `'25th'` |
-| 10000SE 万碎龙 | `pser` | `red-prism` | 红色碎光 | `'10000'` |
+| 罕贵度 | `rarity` | `nameFinish` | `stamp` |
+| --- | --- | --- | --- |
+<!-- rarity-rows:yugioh -->
 
-在 Playground 中搭配 20th、25th 或万碎龙（万物创世龙）时，先选「镜碎 · PSER」，再按表设置卡名材质和钢印。全卡闪膜选「无闪膜」（`parallel: ''`）。
+表末三项是 Playground 的快捷选项。选择其中一项会自动设置镜碎（`rarity: 'pser'`）、卡名材质和[钢印](./cards/yugioh.md#stamp)。编辑 JSON 时，只有 `rarity`、`nameFinish` 和 `stamp` 都与表中某一行匹配，菜单才会选中对应的快捷选项。
+
+从这三个快捷选项直接切回常规罕贵度时，编辑器会清除配套钢印。如果选「红碎 · 20th」后先把卡名改为蓝色碎光，菜单会显示「镜碎 · PSER」。此时再切换到其他常规罕贵度，20 周年钢印会保留。
 
 #### PR 与 DUEL TERMINAL 闪膜搭配 {#dt-pairings}
 
-在 Playground 的「全卡闪膜」里选择、切换或清空 `parallel` 时，当前罕贵度和卡名材质都会保留。下表列出几种组合，三种 DT 图案可互换。
+在 Playground 中先选罕贵度，再从「全卡闪膜」中选择 PR 或 DT。例如，先选「平卡 · N」，再选「十字 · PR」，就能得到平爆（NPR）。单独切换或清空 `parallel` 会保留当前罕贵度、卡名材质和钢印。下表中的三种 DT 图案可互换。
 
 | 组合示例 | `rarity` | `parallel` | `nameFinish` |
 | --- | --- | --- | --- |
-| N + PR（平爆 NPR） | `''` | `pr` | `''` |
-| SR + PR | `sr` | `pr` | `''` |
-| UR + PR | `ur` | `pr` | `gold` |
-| SER + PR | `ser` | `pr` | `silver-prism` |
-| PSER + PR | `pser` | `pr` | `silver-prism` |
-| DT-N | `''` | `dt-dot` | `''` |
-| DT-R | `''` | `dt-shard` | `silver` |
-| DT-SR | `sr` | `dt-square` | `''` |
-| DT-UR | `ur` | `dt-dot` | `gold` |
-| DT-SER | `ser` | `dt-shard` | `silver-prism` |
+<!-- rarity-rows:parallel -->
 
 #### 超速决斗 {#rush-pairings}
 
-| 罕贵度 | `rarity` | `nameFinish` | 卡名效果 |
-| --- | --- | --- | --- |
-| SR 面闪 | `sr` | `''` | 普通印色 |
-| RR 超速 | `rr` | `gold-prism` | 金色碎光 |
-| PSER 镜碎 | `pser` | `silver-prism` | 银色碎光 |
+| 罕贵度 | `rarity` | `nameFinish` |
+| --- | --- | --- |
+<!-- rarity-rows:rush-duel -->
 
 ## Leafer 导出和销毁 {#export-and-destroy}
 

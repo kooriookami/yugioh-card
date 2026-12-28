@@ -35,7 +35,7 @@ Import `RushDuelCard` from `yugioh-card`. Pass card fields in the constructor's 
 | `name` | `string` | `''` | Card name |
 | `nameColor` | `string` | `''` | Ink color. An empty string uses black |
 | `nameFinish` | `enum` | `''` | [Name finish](../index.md#name-finish). `''`, `silver`, `gold`, `blue`, `red`, `silver-prism`, `gold-prism`, `blue-prism`, `red-prism` |
-| `animateLight` | `boolean` | `false` | Experimental browser animation for [paper, card finishes and names](../index.md#name-finish). Five seconds per cycle, up to 120 fps |
+| `animateLight` | `boolean` | `false` | Browser animation for [paper, card finishes and names](../index.md#name-finish). Five seconds per cycle, up to 120 fps |
 | `cardLayout` | `enum` | `'monster'` | `monster` Monster, `spell` Spell, `trap` Trap |
 | `attribute` | `enum` | `'dark'` | Monster Attributes include `dark` DARK, `light` LIGHT, `earth` EARTH, `water` WATER, `fire` FIRE, `wind` WIND, `divine` DIVINE, `''` Hide the Attribute |
 | `spellTrapIcon` | `enum` | `''` | `''` No icon, `equip` Equip, `field` Field, `quick-play` Quick-Play, `ritual` Ritual, `continuous` Continuous, `counter` Counter |
@@ -55,7 +55,7 @@ Import `RushDuelCard` from `yugioh-card`. Pass card fields in the constructor's 
 | `password` | `string` | `''` | Password field for stored data |
 | `showLegendMark` | `boolean` | `false` | Show the LEGEND mark |
 | `cornerMark` | `enum` | `''` | `''` No mark, `laser1` Hologram pattern 1, `laser2` Hologram pattern 2, `laser3` Hologram pattern 3, `laser4` Solid-color mark |
-| `rarity` | `enum` | `''` | `''` Default finish, `sr` Super Rare, `rr` Rush Rare, `pser` Prismatic Secret Rare |
+| `rarity` | `enum` | `''` | `''` Default finish, <!-- rarity-options:rush-duel --> |
 | `roundCorners` | `boolean` | `true` | Round the corners |
 | `renderScale` | `number` | `1` | Scale relative to native dimensions |
 

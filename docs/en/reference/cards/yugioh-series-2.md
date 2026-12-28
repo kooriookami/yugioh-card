@@ -32,7 +32,7 @@ Import `YugiohSeries2Card` from `yugioh-card`. Pass card fields in the construct
 | `name` | `string` | `''` | Card name |
 | `nameColor` | `string` | `''` | Ink color. An empty string uses the frame default |
 | `nameFinish` | `enum` | `''` | [Name finish](../index.md#name-finish). `''`, `silver`, `gold`, `blue`, `red`, `silver-prism`, `gold-prism`, `blue-prism`, `red-prism` |
-| `animateLight` | `boolean` | `false` | Experimental browser animation for [paper and foil names](../index.md#name-finish). Five seconds per cycle, up to 120 fps |
+| `animateLight` | `boolean` | `false` | Browser animation for [paper and foil names](../index.md#name-finish). Five seconds per cycle, up to 120 fps |
 | `nameTextAlign` | `enum` | `'left'` | `left` Left, `center` Centered, `right` Right |
 | `cardLayout` | `enum` | `'monster'` | `monster` Monster, `spell` Spell, `trap` Trap |
 | `attribute` | `enum` | `'dark'` | Monster Attributes include `dark` DARK, `light` LIGHT, `earth` EARTH, `water` WATER, `fire` FIRE, `wind` WIND, `divine` DIVINE, `''` Hide the Attribute |

@@ -38,16 +38,16 @@
 
 ### 在线编辑器如何管理状态
 
-[外层组件](../docs/.vitepress/components/Playground.vue) 在挂载后读取 `?example=rush-duel` 这样的查询参数，异步加载编辑器。三语界面标签来自 [card-playground-labels.js](../src/components/card-playground-labels.js)。
+[外层组件](../docs/.vitepress/components/Playground.vue) 在挂载后读取 `?example=rush-duel` 这样的查询参数，异步加载编辑器。三语界面标签来自 [card-playground-labels.js](../src/components/card-playground-labels.js)，罕贵度、全卡闪膜和钢印的选项来自[搭配配置](../src/config/rarity-pairings.js)。
 
 | 操作 | [YugiohCard.vue](../src/components/YugiohCard.vue) 中的处理 | 设计原因 |
 | --- | --- | --- |
 | 选择或重置示例 | `changeCard` 取消旧导出状态、销毁旧画布、重建卡片和编辑器状态 | 不让上一张卡的可选字段残留 |
 | 修改 JSON | `updateJson` 要求顶层是对象，排除 `null` 和数组，再调用 `setData` | 语法错误保留上一次预览。合法对象按补丁合并。现代 OCG 根据当前输入重新解析闪膜和钢印。省略 `parallel` 且没有旧闪膜值时清除闪膜，省略 `stamp` 时清除钢印 |
 | 选择场地中心卡语言、底纹和背标 | `centerPickers` 从 [fieldCenterBackgrounds](../packages/src/field-center-card/index.ts) 生成外圈和中心选项。`patchData` 将选项写回 JSON，`fieldCenter` 按当前实例的数据刷新 | 正面显示语言，背面显示中心底纹和普通、20 周年标志。切回正面时保留语言和卡图。两面共用外圈选项 |
-| 选择罕贵度 | [rarityChoices](../src/components/card-playground-rarity.js) 读取库的 [ocgRarities 与 rushRarities](../packages/src/card/rarity-light.ts)。`rarityPatch` 返回卡面与推荐卡名，`patchData` 一次写入 JSON 并调用 `updateJson` | 仅现代 OCG 与超速决斗显示该选择器。清除罕贵度时恢复空卡面和普通印色，保留独立闪膜 |
+| 选择罕贵度 | [rarityChoices](../src/components/card-playground-rarity.js) 按卡种读取 `rarityPairings`。`rarityPatch` 复制选中项的 `data`，按上一次选择处理钢印。`applyControl` 重置现代 OCG 的 `parallel`，`patchData` 一次写入 JSON 并调用 `updateJson` | 仅现代 OCG 与超速决斗显示该选择器。清除罕贵度时恢复空卡面和普通印色，现代 OCG 同时清空闪膜 |
 | 选择全卡闪膜 | 现代 OCG 的 `finishPickers` 为 `parallel` 提供无膜、PR 和三种 DT，`resolveParallel` 回显实际选择 | 选择、切换或清空闪膜均保留基础罕贵度和卡名材质 |
-| 选择钢印 | 仅现代 OCG 的 `finishPickers` 显示钢印选项。[stampChoices](../src/components/card-playground-rarity.js) 固定顺序为 `''`、`'20th'`、`'25th'`、`'10000'`，避免枚举对象时把纯数字键排到首位。`patchData` 只写入 `stamp` | 切换或清除钢印时保留罕贵度、全卡闪膜、卡名材质和流光开关。调整这些选项时也保留已选钢印 |
+| 选择钢印 | 仅现代 OCG 的 `finishPickers` 显示钢印选项。`stampOptions` 在无钢印选项后按搭配顺序列出钢印，`patchData` 只写入 `stamp` | 切换或清除钢印时保留基础罕贵度、全卡闪膜、卡名材质和流光开关。罕贵度菜单根据当前搭配更新显示 |
 | 选择卡名材质或开关流光动画 | 单独更新 `nameFinish` 或 `animateLight`，用 `resolveNameFinish` 和 `selectedRarity` 回显实际字面与卡面 | 现代 OCG、超速决斗和第 2 期均可开启流光。平卡也能预览[纸面反光](name-finish.md#卡面反光)。JSON 无效时禁用控件 |
 | 适应窗口、100%、展开预览 | `ResizeObserver`、`previewScale` 和预览中心定位 | 只改变查看方式，不改 JSON 中的 `renderScale` |
 | 观察加载 | `trackReady` 同时检查实例、Promise 和销毁状态 | 上一轮结果不能关闭新一轮的加载提示 |
@@ -55,9 +55,15 @@
 
 ### 罕贵度与卡名的搭配
 
-只有操作罕贵度下拉框时，Playground 才会按[搭配表](../docs/reference/index.md#rarity-pairings)应用常规卡名材质。手动改卡名、选择闪膜或钢印、编辑 JSON、载入示例和调用库的 `setData` 都不会重新套用推荐值。卡面和卡名同一次更新，保留闪膜、钢印、`nameColor` 和流光开关。
+只有操作罕贵度下拉框时，Playground 才会按[搭配表](../docs/reference/index.md#rarity-pairings)应用推荐的卡名材质。现代 OCG 切换或清空罕贵度时同时写入 `parallel: ''`，保留 `nameColor` 和流光开关。需要叠加 PR 或 DT 时先选罕贵度，再选全卡闪膜。手动改卡名、选择闪膜或钢印、编辑 JSON、载入示例和调用库的 `setData` 都不会重新套用推荐值。
 
-[OCG 表末的三种纪念搭配](../docs/reference/index.md#ocg-pairings)共用镜碎（`pser`）。选择镜碎时默认搭配银色碎光，用户再按表手动选择卡名材质和钢印，关闭全卡闪膜。
+[搭配配置](../src/config/rarity-pairings.js)按罕贵度由低到高排列，特殊工艺的相对顺序只用于展示。`value` 是菜单选项，`data` 是选择时写入的卡片字段。OCG 与超速决斗共用面闪和镜碎的搭配。库中的 [ocgRarities、rushRarities 和 parallelFilms](../packages/src/card/rarity-light.ts) 决定支持的枚举，菜单顺序由配置决定。
+
+[OCG 表末的三种纪念搭配](../docs/reference/index.md#ocg-pairings)共用镜碎卡面，按搭配写入 `nameFinish` 和 `stamp`。钢印菜单直接显示这些搭配的钢印值，只有无钢印选项需要翻译。PR 与三种 DT 在 `parallelOptions` 中独立配置，`examples` 仅选择文档示例。`parallelPairings` 按基础罕贵度顺序组合示例，复用各项的 `data` 并添加 `parallel`。
+
+[VitePress 的 Markdown 规则](../docs/.vitepress/rarity-markdown.js)在解析表格前把 `rarity-rows` 标记展开为搭配行，把 `rarity-options` 标记展开为参数列表。搭配表和菜单共用 `optionLabel`，参数页只列枚举值与简称。生成的表格直接进入静态 HTML 和本地搜索索引。
+
+`selectedRarity` 只在现代 OCG 的 `rarity`、`nameFinish` 和 `stamp` 完整匹配时回显纪念搭配。直接从该选项切到常规罕贵度或清空时，`rarityPatch` 同时清除钢印。自定义卡名或钢印后若不再匹配，菜单回显镜碎，再切换常规罕贵度时保留独立钢印。
 
 卡名菜单依次列出普通印色、银金蓝红四种光滑箔面和同色碎光。[三语标签](../src/components/card-playground-labels.js)的选项顺序与库中的 [foilFinishes](../packages/src/card/foil.ts) 一致。现代 OCG 的斜钻（`esr`）与银碎、镜碎共用 `silver-prism` 卡名材质。手动改成蓝箔、红箔或蓝色碎光时，罕贵度选择器仍显示斜钻。
 
@@ -67,7 +73,7 @@ OCG 菜单的 `n` 和 `r` 是快捷选项。两者都写入 `rarity: ''`，分�
 
 ## 修改时要一起核对什么
 
-- **新增罕贵度**。同步[搭配规则](../src/components/card-playground-rarity.js)、[三语标签](../src/components/card-playground-labels.js)和公共 API 的搭配表。运行[搭配测试](../src/components/__tests__/card-playground-rarity.test.js)，在 Playground 核对选择、手动覆盖、清空和切换卡种后的 JSON 与预览。
+- **新增罕贵度**。在[搭配配置](../src/config/rarity-pairings.js)中指定顺序、三语名称和字段。运行[搭配测试](../src/components/__tests__/card-playground-rarity.test.js)和[三语文档测试](../src/__tests__/rarity-docs.test.js)，在 Playground 核对选择、手动覆盖、清空和切换卡种后的 JSON 与预览。
 - **新增字段**。对照[卡片类型和默认数据](compress-text-refactor.md)、[公共 API](../docs/reference/index.md) 和对应卡种的三语参数页。改变既有字段含义时同步[迁移说明](../docs/migration/index.md)，把转换规则放在调用方能够查到的地方。
 - **更换示例或影响默认卡面**。检查注册表、三语标签和缩略图。更新示例数据后运行 `node --experimental-strip-types tools/docs/generate-thumbnails.mjs`。单改说明文字无需重绘。
 - **新增站点页面**。三个语言目录保持相同的相对路径，更新导航和站内链接。`design/` 供维护者查阅，不参与 VitePress 导航。

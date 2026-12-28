@@ -1,20 +1,11 @@
-import { ocgRarities, resolveParallel, rushRarities } from 'yugioh-card/src/card/rarity-light';
+import { resolveParallel } from 'yugioh-card/src/card/rarity-light';
+import { rarityPairings, stampOptions } from '../config/rarity-pairings.js';
 
-// N 和 R 只在选择器中区分。两者写入 JSON 时都使用空卡面。
-const ocgChoices = ['n', 'r', ...ocgRarities];
-// 对象枚举会把纯数字键排在最前面，钢印选择器始终从“无钢印”开始。
-export const stampChoices = ['', '20th', '25th', '10000'];
-const finishes = {
-  n: '', r: 'silver', sr: '',
-  ur: 'gold', utr: 'gold', cr: 'silver',
-  ser: 'silver-prism', esr: 'silver-prism', pser: 'silver-prism', hr: 'silver-prism',
-  gr: 'gold-prism', gser: 'gold-prism', rr: 'gold-prism',
-};
+const patches = new Map(Object.values(rarityPairings).flat().map(({ value, data }) => [value, data]));
+export const stampChoices = stampOptions.map(option => option.value);
 
 export function rarityChoices(type) {
-  if (type === 'yugioh') return ocgChoices;
-  if (type === 'rush-duel') return rushRarities;
-  return [];
+  return rarityPairings[type] ?? [];
 }
 
 function splitParallel(data) {
@@ -31,20 +22,26 @@ export function surfaceData(type, data) {
 }
 
 export function applyControl(type, data, patch) {
-  const base = type === 'yugioh' && ('rarity' in patch || 'parallel' in patch) ? splitParallel(data) : data;
+  // 先选罕贵度，再叠加全卡闪膜。直接编辑 JSON 时不经过这里。
+  if (type === 'yugioh' && 'rarity' in patch) return { ...data, parallel: '', ...patch };
+  const base = type === 'yugioh' && 'parallel' in patch ? splitParallel(data) : data;
   return { ...base, ...patch };
 }
 
-export function selectedRarity(type, rarity, nameFinish) {
-  if (type === 'yugioh' && !rarity) {
-    if (nameFinish === 'silver') return 'r';
-    if (!nameFinish) return 'n';
-  }
-  if (rarity === 'n' || rarity === 'r') return '';
-  return rarityChoices(type).includes(rarity) ? rarity : '';
+export function selectedRarity(type, rarity = '', nameFinish = '', stamp) {
+  const choices = rarityChoices(type);
+  // 钢印搭配优先。自定义卡名后仍显示基础罕贵度，空卡面则靠卡名区分 N 和 R。
+  const stamped = stamp && choices.find(({ data }) =>
+    data.stamp === stamp && data.rarity === rarity && data.nameFinish === nameFinish);
+  if (stamped) return stamped.value;
+  return choices.find(({ data }) =>
+    !data.stamp && data.rarity === rarity && (rarity || data.nameFinish === nameFinish))?.value ?? '';
 }
 
-export function rarityPatch(choice) {
-  const rarity = choice === 'n' || choice === 'r' ? '' : choice;
-  return { rarity: rarity || '', nameFinish: finishes[choice] ?? '' };
+export function rarityPatch(choice, currentChoice) {
+  const data = patches.get(choice);
+  const patch = data ? { ...data } : { rarity: '', nameFinish: '' };
+  // 只有从完整的纪念搭配切回常规罕贵度时，才一起移除钢印。
+  if (patches.get(currentChoice)?.stamp && !patch.stamp) patch.stamp = '';
+  return patch;
 }

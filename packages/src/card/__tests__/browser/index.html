@@ -227,7 +227,7 @@ async function start() {
     b.setData({ rarity: 'gser' });
     await b.ready;
     check([102, 1290].every(x => alphaAt(x, 1526) === 255 && alphaAt(x, 1902) === 255 && !alphaAt(x, 1540)),
-      '黄金碎闪覆盖效果框四角的凸起，内凹处仍显示原始纸面');
+      '黄金碎覆盖效果框四角的凸起，内凹处仍显示原始纸面');
     // 合成到深色底上再比较，避免低透明度像素转换为非预乘颜色时放大舍入差。
     const composite = (card = b) => {
       const layer = card.leafer.children.find(node => node.tag === 'Canvas');

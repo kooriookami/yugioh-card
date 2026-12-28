@@ -1,7 +1,7 @@
 import { isBrowser } from '../utils/index.ts';
 
 export interface CardLightData {
-  /** 实验功能。在浏览器中播放纸面、罕贵度和卡名反光。未覆膜纸面的白光峰值为 28%。 */
+  /** 在浏览器中播放纸面、罕贵度和卡名反光。未覆膜纸面的白光峰值为 28%。 */
   animateLight: boolean;
 }
 

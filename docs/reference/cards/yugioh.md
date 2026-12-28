@@ -34,7 +34,7 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `name` | `string` | `''` | 卡名 |
 | `nameColor` | `string` | `''` | 普通印色，空字符串使用卡框默认色 |
 | `nameFinish` | `enum` | `''` | [卡名材质](../index.md#name-finish)。`''`、`silver`、`gold`、`blue`、`red`、`silver-prism`、`gold-prism`、`blue-prism`、`red-prism` |
-| `animateLight` | `boolean` | `false` | 浏览器实验功能。[纸面、卡面加工、钢印和卡名的反光](../index.md#name-finish)共用五秒周期，最高 120 帧/秒 |
+| `animateLight` | `boolean` | `false` | 流光动画仅在浏览器中播放。[纸面、卡面加工、钢印和卡名的反光](../index.md#name-finish)共用五秒周期，最高 120 帧/秒 |
 | `nameTextAlign` | `enum` | `'left'` | `left` 左对齐、`center` 居中、`right` 右对齐 |
 | `cardLayout` | `enum` | `'monster'` | `monster` 怪兽、`spell` 魔法、`trap` 陷阱、`pendulum` 灵摆 |
 | `attribute` | `enum` | `'dark'` | 怪兽属性可选 `dark` 暗、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 风、`divine` 神、`''` 隐藏属性 |
@@ -60,9 +60,9 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `password` | `string` | `''` | 卡片密码，字符串保留前导零 |
 | `copyrightLanguage` | `enum` | `''` | `''` 隐藏版权标记、`sc` 简体中文、`jp` 日文、`en` 英文 |
 | `cornerMark` | `enum` | `''` | `''` 无角标、`laser1` 全息纹样 1、`laser2` 全息纹样 2、`laser3` 全息纹样 3、`laser4` 纯色角标 |
-| `rarity` | `enum` | `''` | `''` 默认外观、`sr` 面闪稀有、`ur` 金闪稀有、`utr` 立体稀有、`cr` 收藏家稀有、`gr` 黄金稀有、`hr` 全息稀有、`ser` 银碎稀有、`esr` 斜钻、`gser` 黄金碎闪、`pser` 镜碎稀有 |
-| `parallel` | `Parallel` | 未指定 | [全卡闪膜](#parallel)。`''` 无、`pr` 十字闪、`dt-dot` 圆点闪、`dt-shard` 碎片闪、`dt-square` 方块闪 |
-| `stamp` | `Stamp` | `''` | [钢印](#stamp)。`''` 无、`'20th'` 20 周年、`'25th'` 25 周年、`'10000'` 万物创世龙数字钢印 |
+| `rarity` | `enum` | `''` | `''` 默认外观、<!-- rarity-options:yugioh --> |
+| `parallel` | `Parallel` | 未指定 | [全卡闪膜](#parallel)。<!-- rarity-options:parallel --> |
+| `stamp` | `Stamp` | `''` | [钢印](#stamp)。<!-- rarity-options:stamp --> |
 | `roundCorners` | `boolean` | `true` | 使用圆角 |
 | `renderScale` | `number` | `1` | 卡片原始尺寸的倍率 |
 
@@ -95,7 +95,7 @@ card.setData({ rarity: 'ur', nameFinish: 'gold', parallel: 'pr' });
 await card.ready;
 resolveParallel(card.data); // 'pr'
 
-card.setData({ parallel: 'dt-shard' }); // 改为 DT 碎片闪，保留金闪与金箔卡名
+card.setData({ parallel: 'dt-shard' }); // 改为 DT 碎片图案，保留金闪与金箔卡名
 await card.ready;
 
 card.setData({ parallel: '' }); // 只移除全卡闪膜
@@ -104,7 +104,7 @@ await card.ready;
 
 `resolveParallel(data)` 返回实际使用的闪膜，无闪膜或值无效时返回 `''`。未指定 `parallel` 时，它会识别旧数据中 `rarity` 的 `npr` 和三种 DT 值，详见[迁移说明](../../migration/index.md#ygo)。
 
-### 银碎、镜碎、黄金碎闪、斜钻与全息 {#secret}
+### 银碎、镜碎、黄金碎、斜钻与全息 {#secret}
 
 `ser`、`pser` 和 `gser` 都有独立的罕贵度预设，十字纹与 `pr` 相同，横向光带里能看到细竖纹。以下说明均以未叠加全卡闪膜为准。
 
@@ -125,7 +125,7 @@ await card.ready;
 
 ### 钢印 {#stamp}
 
-`stamp` 控制效果框正文下方的钢印。选择 10000 钢印时，请传入字符串 `'10000'`。在 Playground 中切换或清空钢印时，罕贵度、全卡闪膜、卡名材质和流光开关都会保留。
+`stamp` 控制效果框正文下方的钢印。选择 10000 钢印时，请传入字符串 `'10000'`。在 Playground 中单独切换或清空钢印时，`rarity`、全卡闪膜、卡名材质和流光开关都会保留。罕贵度菜单会根据当前搭配显示相应的[快捷选项](../index.md#ocg-pairings)。
 
 所有钢印使用相同的半透明浅灰底色，能透出纸张的颜色和纹理。在浏览器中开启 `animateLight` 后，柔白高光随卡面光线扫过钢印，镂空部分保持透明。关闭流光或在 Node.js 中渲染时，钢印只显示底色和轮廓。
 
