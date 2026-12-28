@@ -7,8 +7,9 @@ import { createPaperLight, createStampLight } from '../paper-light.ts';
 import { setRarity } from '../rarity.ts';
 import { makeFilm, parallelFilms } from '../rarity-light.ts';
 import { forEachMark } from '../rarity-marks.ts';
-import { ambientLight, front, lightLane, paperWhite, textureFill, textureLight, whiteBand } from '../rarity-math.ts';
+import { ambientLight, filmWhite, front, gain, lightLane, paperWhite, textureFill, textureLight, whiteBand } from '../rarity-math.ts';
 import { polishedFrame } from '../rarity-metal.ts';
+import { millenniumTable } from '../rarity-millennium.ts';
 import { collectResources } from '../resources.ts';
 
 const artwork = path.resolve('src/assets/image/blue-eyes.jpg');
@@ -21,9 +22,10 @@ const create = (t, Card, data) => {
 const sheetAt = (card, zIndex) => card.leafer.children.find(node => node.tag === 'Canvas' && node.zIndex === zIndex);
 const plate = card => sheetAt(card, 25) ?? sheetAt(card, 35);
 const alpha = (card, x, y) => plate(card).context.getImageData(x, y, 1, 1).data[3];
+const whitePeak = .20;
 const checkPaperLight = (peak, readAlpha, label) => {
   // 在实际画布上检查光柱中心、两侧半强度处和主光以外的纸面漫反射。
-  for (const [offset, intensity] of [[0, .28], [-.0782, .185], [.0782, .185], [.22, .036], [.5, 0]]) {
+  for (const [offset, intensity] of [[0, whitePeak], [-.0782, .145], [.0782, .145], [.22, .036], [.5, 0]]) {
     const actual = readAlpha((1 + peak - offset) % 1);
     assert.ok(Math.abs(actual - 255 * intensity) <= 1.5, `${label} paper at ${offset}: ${actual}/255, expected ${intensity}`);
   }
@@ -70,7 +72,7 @@ test('distinct surface materials render different Skia exports without legacy ov
         const stock = sheetAt(card, 35).context;
         assert.equal(stock.getImageData(573, 700, 1, 1).data[3], 0, mode.rarity);
         if (mode.rarity !== 'pser' || Card === YugiohCard) {
-          assert.ok(Math.abs(stock.getImageData(167, 1670, 1, 1).data[3] - 255 * .28) < 1, mode.rarity);
+          assert.ok(Math.abs(stock.getImageData(167, 1670, 1, 1).data[3] - 255 * whitePeak) < 1, mode.rarity);
         }
       }
       const assets = [...collectResources(card).images.keys()];
@@ -115,7 +117,16 @@ test('one broad light illuminates paper and textures with a faint ambient reflec
   assert.ok(Math.abs(fillPeak - .12) < .001);
 });
 
-test('plain stock shares a broad 28% peak with halo and diffuse falloff below foil names on all fronts', async t => {
+test('paper, exposed film and the clear Millennium coating share a 20% white peak', () => {
+  assert.equal(paperWhite(0), whitePeak);
+  assert.equal(gain * filmWhite(0), whitePeak);
+  // 千年膜第二行的红通道存透明膜白光，取样时尚未乘以微粒覆盖率。
+  const film = millenniumTable();
+  film.illuminate(0);
+  assert.equal(film.table[4 * film.columns], 255 * whitePeak);
+});
+
+test('plain stock shares a broad peak with halo and diffuse falloff below foil names on all fronts', async t => {
   for (const Card of [YugiohCard, YugiohSeries2Card, RushDuelCard]) {
     const link = Card === YugiohCard ? { monsterFrame: 'link', linkArrows: [1, 8] } : {};
     const card = create(t, Card, { ...link, animateLight: true, nameFinish: 'silver' });
@@ -136,7 +147,7 @@ test('plain stock shares a broad 28% peak with halo and diffuse falloff below fo
     const white = sample(peak);
     assert.deepEqual(white.slice(0, 3), [255, 255, 255]);
     checkPaperLight(peak, progress => sample(progress)[3], Card.name);
-    assert.ok(Math.abs(sample(peak, .5)[3] - 255 * .14) < 1);
+    assert.ok(Math.abs(sample(peak, .5)[3] - 255 * whitePeak * .5) < 1);
     assert.deepEqual(sample(0), sample(1));
     paper.paint(1 + lightLane(20.5 / w, 20.5 / h) - front, 1);
     assert.equal(alpha(card, 0, 0), 0);
@@ -155,7 +166,7 @@ test('N and R share the same static paper without choosing a name finish or addi
   assert.equal(setRarity(card), undefined);
   assert.equal(card.data.nameFinish, '');
   // 正面光的中心同时穿过插画和正文。纸面无膜时两处均达到峰值。
-  for (const [x, y] of [[573, 700], [167, 1670]]) assert.ok(Math.abs(alpha(card, x, y) - 255 * .28) < 1);
+  for (const [x, y] of [[573, 700], [167, 1670]]) assert.ok(Math.abs(alpha(card, x, y) - 255 * whitePeak) < 1);
   assert.equal(alpha(card, 0, 0), 0);
   card.setData({ rarity: 'r' });
   assert.ok((await capture(card)).equals(normal));
@@ -188,7 +199,7 @@ test('local finishes keep the same broad paper light on uncoated pixels', async 
     card.setData({ rarity });
     await card.ready;
     const stock = sheetAt(card, 35).context;
-    assert.ok(Math.abs(stock.getImageData(167, 1670, 1, 1).data[3] - 255 * .28) < 1, rarity);
+    assert.ok(Math.abs(stock.getImageData(167, 1670, 1, 1).data[3] - 255 * whitePeak) < 1, rarity);
     assert.equal(stock.getImageData(573, 700, 1, 1).data[3], 0, rarity);
     const surface = setRarity(card);
     const paper = createPaperLight(card.leafer, card.cardWidth, card.cardHeight, true, surface.coverage);
@@ -825,7 +836,7 @@ test('silver and gold prismatic frames keep a textured metal base throughout the
 test('the exposed film adds a single neutral highlight without shifting the premultiplied spectrum', () => {
   // 取 ESR 斜槽之间的样点，避开主光下已经饱和的闪点。
   const peak = lightLane(712 / 1394, 900 / 2031) - front;
-  for (const mode of ['sr', 'rr', 'cross', 'esr', 'hr', 'dot', 'shard']) {
+  for (const mode of ['sr', 'rr', 'cross', 'pser', 'esr', 'hr', 'dot', 'shard']) {
     const film = makeFilm(mode, 1394, 2031);
     const k = 4 * film.index(712, 900, false, 0);
     // 在同一光位分别取样底膜与裸露表膜。这样即使材质的光谱发生变化，仍能独立验证白光。
@@ -833,11 +844,11 @@ test('the exposed film adds a single neutral highlight without shifting the prem
     const base = film.table.slice(k, k + 4);
     film.illuminate(peak);
     const { table } = film;
-    // 6% 白光乘 0.85 的增益，主光中心约增加 13/255。三个预乘色道应等量增加。
-    assert.equal(table[k + 3] - base[3], 13, mode);
+    // 主光中心的透明度和三个预乘色道都应增加 20%。
+    assert.equal(table[k + 3] - base[3], 255 * whitePeak, mode);
     for (let c = 0; c < 3; c++) {
       const delta = (table[k + c] * table[k + 3] - base[c] * base[3]) / 255;
-      assert.ok(Math.abs(delta - 13) < .5, mode);
+      assert.ok(Math.abs(delta - 255 * whitePeak) < .5, mode);
     }
   }
 });

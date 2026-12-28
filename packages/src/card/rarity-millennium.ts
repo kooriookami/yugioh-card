@@ -1,8 +1,8 @@
 import { type Canvas, ImageManager } from 'leafer-unified';
 import { cosine, sine } from './foil-math.ts';
 import {
-  addAmbient, ambientLight, cycle, filmLight, front, gain, lightLane, lightScale, makeSpectrum, rollingPalette,
-  softWhite, spectralPhase, spot, textureFill, type LightTable,
+  addAmbient, ambientLight, cycle, filmLight, filmPeakBeforeGain, front, gain, lightLane, lightScale, makeSpectrum,
+  rollingPalette, softWhite, spectralPhase, spot, textureFill, type LightTable,
 } from './rarity-math.ts';
 
 const steps = 4096;
@@ -13,6 +13,9 @@ let curves: Uint32Array | undefined;
 function reflectionCurves() {
   const tint = makeSpectrum(1.18, .04);
   const table = new Uint8ClampedArray(steps * 2 * 4);
+  // 透明膜的底光和光晕也在光轴上叠加，主光只补到公共峰值。
+  const baseWhite = .005, haloWhite = .031;
+  const beamWhite = filmPeakBeforeGain - baseWhite - haloWhite;
   for (let i = 0; i < steps; i++) {
     const d = cycle(i / steps);
     const beam = filmLight(d), halo = spot(d, .105 * lightScale), fill = textureFill(d);
@@ -28,7 +31,7 @@ function reflectionCurves() {
     addAmbient(table, k, ambientLight(d));
     // 透明膜的平均覆盖率约为一半。只在主光之外补偿微粒衰减，避免两侧比中心更亮。
     const soft = 2 * (1 - beam) * softWhite(d);
-    table[k + steps * 4] = 255 * (gain * (.005 + .031 * halo + .19 * beam) + soft);
+    table[k + steps * 4] = 255 * (gain * (baseWhite + haloWhite * halo + beamWhite * beam) + soft);
     table[k + steps * 4 + 1] = 127.5 * gain * (.045 + .23 * halo + 1.253 * beam + 1.483 * fill);
   }
   return new Uint32Array(table.buffer);

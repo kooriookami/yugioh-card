@@ -12,7 +12,11 @@ export const spot = (x: number, width: number) => profile[Math.min(16384, Math.f
 // 一个周期只有一道宽光。由同一光位预计算纸面、表膜和刻纹的入射量，动画时只平移表项。
 const steps = 4096;
 const width = .0782;
-const paperPeak = .28;
+// 纸面直接使用白光峰值，膜层在写入色表时还会乘以 gain。
+const whitePeak = .20;
+export const filmPeakBeforeGain = whitePeak / gain;
+// 柔光补偿和环境光淡出共用固定的参考曲线，独立于表面白光的峰值。
+const referencePeak = .28;
 const direct = new Float32Array(steps);
 const halo = new Float32Array(steps);
 const diffuse = new Float32Array(steps);
@@ -26,13 +30,13 @@ for (let i = 0; i < steps; i++) {
   const main = spot(d, width) * (1 - smooth(.13872, .19176, d));
   const broad = spot(d, 3.6 * width) * (1 - smooth(.33, .5, d));
   // 只补主光之外的亮度。按剩余透光量归一化，避免中心重复涂白。
-  const remaining = (1 - main) / (1 - paperPeak * main);
+  const remaining = (1 - main) / (1 - referencePeak * main);
   direct[i] = main;
   halo[i] = .07 * spot(d, 1.8 * width) * remaining;
   diffuse[i] = .035 * broad * remaining;
   fill[i] = (1 - main) * broad;
   fillPeak = Math.max(fillPeak, fill[i]);
-  ambient[i] = .08 * (1 - smooth(.005, paperPeak, paperPeak * main));
+  ambient[i] = .08 * (1 - smooth(.005, referencePeak, referencePeak * main));
 }
 for (let i = 0; i < steps; i++) fill[i] *= .12 / fillPeak;
 
@@ -49,10 +53,10 @@ export function softWhite(phase: number, haloScale = .8, diffuseScale = .71) {
   return haloScale * halo[i] + diffuseScale * diffuse[i];
 }
 export function paperWhite(phase: number) {
-  const main = paperPeak * whiteBand(phase);
-  return main + (1 - main) * softWhite(phase, 1, 1);
+  const main = whiteBand(phase);
+  return whitePeak * main + (1 - referencePeak * main) * softWhite(phase, 1, 1);
 }
-export const filmWhite = (phase: number) => .06 * whiteBand(phase) + softWhite(phase);
+export const filmWhite = (phase: number) => filmPeakBeforeGain * whiteBand(phase) + softWhite(phase);
 
 // 环境光只沿现有膜纹调制。按普通透明叠色计算，保留已饱和的亮部。
 export function addAmbient(table: Uint8ClampedArray, k: number, amount: number) {

@@ -147,7 +147,7 @@ await card.ready;
 
 `animateLight` controls whether the light moves and defaults to `false`. On Yu-Gi-Oh! and Rush Duel cards with a valid `rarity`, exposed paper and foil names share a fixed light direction in static images. Stamps on Yu-Gi-Oh! cards follow the same light. If `rarity` is empty, these areas receive no extra static highlights. On Series 2 cards, paper and name highlights appear only during animation.
 
-With animation enabled in a browser, a single broad band of light sweeps down and to the right every five seconds, even with no rarity selected. The band is brightest at the center. A halo and diffuse reflections soften its edges. The white highlight on exposed paper peaks at 28% opacity in both static and animated images.
+With animation enabled in a browser, a single broad band of light sweeps down and to the right every five seconds, even with no rarity selected. The band is brightest at the center. A halo and diffuse reflections soften its edges. The white highlight peaks at 20% on both exposed paper and film, in still images and during animation.
 
 Foil patterns and sparkles brighten as the light passes. At the edges of the band, diffuse reflections illuminate the pattern at up to 12% of the main light’s intensity. As the band moves away, ambient light at up to 8% keeps patterns such as the Millennium hieroglyphs faintly visible without adding sparkles. The finish, underlying color and film transparency determine the final brightness.
 
