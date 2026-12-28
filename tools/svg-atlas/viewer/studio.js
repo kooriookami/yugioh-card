@@ -90,7 +90,7 @@ export function createStudio({ $, m, load, save, id, open, tip, num }) {
       pieces.push(opts('seal','防伪贴',seals,rush));
       pieces.push(check('ball','属性球'));
       if (combat&&!s2)pieces.push(check('stats','攻守标识'));
-      if(!s2&&!rush)pieces.push(check('anniversary','20 周年印记',true));
+      if(!s2&&!rush)pieces.push(opts('stamp','钢印',{ '':'无','20th':'20 周年','25th':'25 周年' },true));
       if(rush){
         pieces.push(check('legend','LEGEND'));
         if(combat&&s.stats)pieces.push(check('maximum','极限攻击力'));

@@ -47,7 +47,7 @@
 | 选择场地中心卡语言、底纹和背标 | `centerPickers` 从 [fieldCenterBackgrounds](../packages/src/field-center-card/index.ts) 生成外圈和中心选项。`patchData` 将选项写回 JSON，`fieldCenter` 按当前实例的数据刷新 | 正面显示语言，背面显示中心底纹和普通、20 周年标志。切回正面时保留语言和卡图。两面共用外圈选项 |
 | 选择罕贵度 | [rarityChoices](../src/components/card-playground-rarity.js) 读取库的 [ocgRarities 与 rushRarities](../packages/src/card/rarity-light.ts)。`rarityPatch` 返回卡面与推荐卡名，`patchData` 一次写入 JSON 并调用 `updateJson` | 仅现代 OCG 与超速决斗显示该选择器。清除罕贵度时恢复空卡面和普通印色，保留独立闪膜 |
 | 选择全卡闪膜 | 现代 OCG 的 `finishPickers` 为 `parallel` 提供无膜、PR 和三种 DT，`resolveParallel` 回显实际选择 | 选择、切换或清空闪膜均保留基础罕贵度和卡名材质 |
-| 选择钢印 | 仅现代 OCG 的 `finishPickers` 显示钢印选项，`patchData` 只写入 `stamp`。空字符串为无钢印，`20th` 为 20 周年钢印 | 钢印与罕贵度、全卡闪膜和卡名材质可独立调整。切换其他材质时保留钢印 |
+| 选择钢印 | 仅现代 OCG 的 `finishPickers` 显示钢印选项，`patchData` 只写入 `stamp`。`20th` 和 `25th` 分别选择 20 周年和 25 周年钢印，空字符串清除钢印 | 切换或清除钢印时保留罕贵度、全卡闪膜、卡名材质和流光开关。调整这些选项时也保留已选钢印 |
 | 选择卡名材质或开关流光动画 | 单独更新 `nameFinish` 或 `animateLight`，用 `resolveNameFinish` 和 `selectedRarity` 回显实际字面与卡面 | 现代 OCG、超速决斗和第 2 期均可开启流光。平卡也能预览[纸面反光](name-finish.md#卡面反光)。JSON 无效时禁用控件 |
 | 适应窗口、100%、展开预览 | `ResizeObserver`、`previewScale` 和预览中心定位 | 只改变查看方式，不改 JSON 中的 `renderScale` |
 | 观察加载 | `trackReady` 同时检查实例、Promise 和销毁状态 | 上一轮结果不能关闭新一轮的加载提示 |

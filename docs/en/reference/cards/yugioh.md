@@ -62,7 +62,7 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `cornerMark` | `enum` | `''` | `''` No mark, `laser1` Hologram pattern 1, `laser2` Hologram pattern 2, `laser3` Hologram pattern 3, `laser4` Solid-color mark |
 | `rarity` | `enum` | `''` | `''` Default finish, `sr` Super Rare, `ur` Ultra Rare, `utr` Ultimate Rare, `cr` Collector’s Rare, `gr` Gold Rare, `hr` Holographic Rare, `ser` Secret Rare, `esr` Extra Secret Rare, `gser` Gold Secret Rare, `pser` Prismatic Secret Rare |
 | `parallel` | `Parallel` | Unset | [Full-card film](#parallel). `''` None, `pr` Cross pattern, `dt-dot` DT Dots, `dt-shard` DT Shards, `dt-square` DT Squares |
-| `stamp` | `Stamp` | `''` | [Stamp](#stamp). `''` None, `20th` 20th anniversary stamp |
+| `stamp` | `Stamp` | `''` | [Stamp](#stamp). `''` None, `20th` 20th anniversary, `25th` 25th anniversary |
 | `roundCorners` | `boolean` | `true` | Round the corners |
 | `renderScale` | `number` | `1` | Scale relative to native dimensions |
 
@@ -125,12 +125,15 @@ await card.ready;
 
 ### Stamp {#stamp}
 
-Set `stamp: '20th'` to display the 20th anniversary stamp behind the card text. Selecting or clearing the stamp in the Playground preserves the rarity, full-card film and name finish.
+Set `stamp` to `'20th'` or `'25th'` to display the corresponding anniversary stamp behind the card text. Switching or clearing the stamp in the Playground preserves the rarity, full-card film, name finish and animation setting.
 
-The stamp has no fixed highlight. With `animateLight` enabled in a browser, a soft white highlight sweeps over the stamp in sync with the rest of the card. The cutouts stay transparent. With animation off or in Node.js, the stamp shows only its base color and outlines.
+Both stamps use the same translucent light gray, allowing the paper color and texture to show through. With `animateLight` enabled in a browser, a soft white highlight sweeps over the stamp in sync with the rest of the card. The cutouts stay transparent. With animation off or in Node.js, the stamp shows only its base color and outlines.
 
 ```js
 card.setData({ rarity: 'pser', nameFinish: 'red-prism', stamp: '20th', animateLight: true });
+await card.ready;
+
+card.setData({ stamp: '25th' }); // Change only the stamp
 await card.ready;
 
 card.setData({ stamp: '' }); // Remove only the stamp, keeping the PSER finish and red prism name

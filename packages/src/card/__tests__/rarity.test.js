@@ -124,17 +124,23 @@ test('paper only lights uncoated pixels even as the original reflections move', 
   }
 });
 
-test('20th is an independent OCG stamp that only requests the asset when selected', async t => {
+test('switching OCG stamps only requests the selected asset and keeps the other finishes', async t => {
   const card = create(t, YugiohCard, { rarity: 'pser', nameFinish: 'red-prism', cardText: '钢印上方的正文' });
-  const hasStamp = () => [...collectResources(card).images.keys()].some(url => url.endsWith('/stamp-20th.svg'));
+  const stamps = () => [...collectResources(card).images.keys()].map(url => path.basename(url)).filter(file => file.startsWith('stamp-'));
   const plain = await capture(card);
   assert.equal(card.data.stamp, '');
-  assert.equal(hasStamp(), false);
+  assert.deepEqual(stamps(), []);
   const film = plate(card);
   card.setData({ stamp: '20th' });
-  const stamped = await capture(card);
+  const twenty = await capture(card);
   const node = card.stampNode;
-  assert.ok(hasStamp() && node.ready && !plain.equals(stamped));
+  assert.deepEqual(stamps(), ['stamp-20th.svg']);
+  assert.ok(node.ready && !plain.equals(twenty));
+  card.setData({ stamp: '25th' });
+  const stamped = await capture(card);
+  assert.deepEqual(stamps(), ['stamp-25th.svg']);
+  assert.equal(card.stampNode, node);
+  assert.ok(node.ready && !plain.equals(stamped) && !twenty.equals(stamped));
   assert.ok(node.zIndex < card.cardTextNode.zIndex && node.zIndex < card.battleStatsNode.zIndex);
   assert.equal(plate(card), film);
   assert.equal(card.data.nameFinish, 'red-prism');
@@ -144,41 +150,76 @@ test('20th is an independent OCG stamp that only requests the asset when selecte
   await card.ready;
   assert.equal(card.stampNode, node);
   assert.ok(node.zIndex < plate(card).zIndex);
-  card.setData({ stamp: '', parallel: '', rarity: 'pser' });
+  card.setData({ stamp: '20th', parallel: '', rarity: 'pser' });
+  assert.ok((await capture(card)).equals(twenty));
+  card.setData({ stamp: '' });
   assert.ok((await capture(card)).equals(plain));
-  assert.ok(node.destroyed && !hasStamp());
-  card.setData({ stamp: 'invalid' });
-  await card.ready;
-  assert.equal(hasStamp(), false);
-});
-
-test('the stamp uses the card light axis and its own alpha, leaving cutouts to the paper', async t => {
-  const card = create(t, YugiohCard, { stamp: '20th' });
-  await card.ready;
-  const { leafer, cardWidth: w, cardHeight: h, stampNode: node } = card;
-  const light = createStampLight(leafer, w, h, node);
-  const paper = createPaperLight(leafer, w, h, true, undefined, light);
-  assert.ok(light.canvas.zIndex > node.zIndex && light.canvas.zIndex < card.cardTextNode.zIndex);
-  const at = (x, y) => [...light.canvas.context.getImageData(x, y, 1, 1).data];
-  const paperAt = (x, y) => paper.canvas.context.getImageData(node.x + x, node.y + y, 1, 1).data[3];
-  for (const [x, y] of [[100, 100], [280, 250]]) {
-    const peak = lightLane((node.x + x + .5) / w, (node.y + y + .5) / h) - front;
-    light.paint(peak, 1);
-    paper.paint(peak, 1);
-    const white = at(x, y);
-    assert.deepEqual(white.slice(0, 3), [255, 255, 255]);
-    assert.ok(Math.abs(white[3] - 255 * .70 * .85) < 2);
-    assert.equal(paperAt(x, y), 0);
-    for (const [cx, cy] of [[160, 210], [0, 0]]) {
-      assert.equal(at(cx, cy)[3], 0);
-      assert.ok(paperAt(cx, cy) > 0);
-    }
-    light.paint(peak + .5, 1);
-    assert.equal(at(x, y)[3], 0);
-    light.paint(peak, .5);
-    assert.ok(Math.abs(at(x, y)[3] - white[3] / 2) < 2);
+  assert.ok(node.destroyed);
+  assert.deepEqual(stamps(), []);
+  for (const stamp of ['invalid', 'constructor', ['20th']]) {
+    card.setData({ stamp });
+    await card.ready;
+    assert.deepEqual(stamps(), []);
   }
 });
+
+const stampSamples = [
+  { stamp: '20th', bounds: [472, 1532, 445, 358], solid: [280, 250], cutout: [160, 210] },
+  { stamp: '25th', bounds: [532, 1523, 372, 385], solid: [265, 290], cutout: [100, 190] },
+];
+
+test('both stamps multiply the same neutral ink into the stock and leave the digits clear', async t => {
+  const card = create(t, YugiohCard, { cardLayout: 'spell', cardText: '' });
+  await card.ready;
+  const pixel = (x, y) => [...card.leafer.canvas.context.getImageData(x, y, 1, 1).data];
+  for (const { stamp, bounds, cutout } of stampSamples) {
+    const [x, y] = bounds;
+    const body = () => pixel(x + 100, y + 100);
+    const digit = () => pixel(x + cutout[0], y + cutout[1]);
+    const paper = body(), gap = digit();
+    card.setData({ stamp });
+    await card.ready;
+    const node = card.stampNode;
+    assert.deepEqual([node.x, node.y, node.width, node.height], bounds);
+    const actual = body();
+    for (const [i, ink] of [0xea, 0xe8, 0xe6].entries()) {
+      assert.ok(Math.abs(actual[i] - paper[i] * (.3 + .7 * ink / 255)) < 2, stamp);
+    }
+    assert.deepEqual(digit(), gap);
+    card.setData({ stamp: '' });
+    await card.ready;
+  }
+});
+
+for (const { stamp, solid, cutout } of stampSamples) {
+  test(`${stamp} uses the card light axis and its own alpha, leaving cutouts to the paper`, async t => {
+    const card = create(t, YugiohCard, { stamp });
+    await card.ready;
+    const { leafer, cardWidth: w, cardHeight: h, stampNode: node } = card;
+    const light = createStampLight(leafer, w, h, node);
+    const paper = createPaperLight(leafer, w, h, true, undefined, light);
+    assert.ok(light.canvas.zIndex > node.zIndex && light.canvas.zIndex < card.cardTextNode.zIndex);
+    const at = (x, y) => [...light.canvas.context.getImageData(x, y, 1, 1).data];
+    const paperAt = (x, y) => paper.canvas.context.getImageData(node.x + x, node.y + y, 1, 1).data[3];
+    for (const [x, y] of [[100, 100], solid]) {
+      const peak = lightLane((node.x + x + .5) / w, (node.y + y + .5) / h) - front;
+      light.paint(peak, 1);
+      paper.paint(peak, 1);
+      const white = at(x, y);
+      assert.deepEqual(white.slice(0, 3), [255, 255, 255]);
+      assert.ok(Math.abs(white[3] - 255 * .70 * .85) < 2);
+      assert.equal(paperAt(x, y), 0);
+      for (const [cx, cy] of [cutout, [0, 0]]) {
+        assert.equal(at(cx, cy)[3], 0);
+        assert.ok(paperAt(cx, cy) > 0);
+      }
+      light.paint(peak + .5, 1);
+      assert.equal(at(x, y)[3], 0);
+      light.paint(peak, .5);
+      assert.ok(Math.abs(at(x, y)[3] - white[3] / 2) < 2);
+    }
+  });
+}
 
 test('OCG SR and UR share the same foil and light cycle without choosing a name finish', async t => {
   const sr = create(t, YugiohCard, { rarity: 'sr', attribute: 'light' });

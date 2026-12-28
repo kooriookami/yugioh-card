@@ -130,7 +130,10 @@ export function makePlan(manifest, options) {
   const combat = !['spell', 'trap'].includes(frame);
   const rank = frame === 'xyz', link = frame === 'link';
   place('frames/' + family + '/' + frame + '.svg');
-  if (spec.anniversary && !s2 && !rush) put('stamp-20th');
+  if (spec.stamp && !s2 && !rush) {
+    put('stamp-' + spec.stamp);
+    layers.at(-1).blend = 'multiply';
+  }
   const ball = combat ? att : frame;
   if (ball && spec.ball !== false) {
     const code = 'attribute-' + ball;
@@ -359,7 +362,16 @@ export async function compose(plan, readSvg) {
       defs.push('<clipPath id="' + clip + '"><path clip-rule="evenodd" fill-rule="evenodd" d="' + l.clip + '"/></clipPath>');
       tile = '<g clip-path="url(#' + clip + ')">' + tile + '</g>';
     }
-    layers.push('<g transform="' + move + '">' + tile + '</g>');
+    let blend = '';
+    if (l.blend === 'multiply') {
+      // 浏览器以 CSS 正片叠底。Skia 的 SVG 解码器忽略混合模式，按灰度把浅灰钢印转成等效黑色透明度。
+      const id = 'ink-' + layers.length;
+      defs.push('<filter id="' + id + '" color-interpolation-filters="sRGB">' +
+        '<feFlood flood-color="white" result="white"/><feComposite in="SourceGraphic" in2="white" operator="over"/>' +
+        '<feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1 0 0 1"/></filter>');
+      blend = ' style="mix-blend-mode:multiply;filter:none" filter="url(#' + id + ')"';
+    }
+    layers.push('<g transform="' + move + '"' + blend + '>' + tile + '</g>');
   }
   const box = plan.outerView || [0, 0, plan.w, plan.h];
   const transform = contentTransform(plan);

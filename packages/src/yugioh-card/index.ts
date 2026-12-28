@@ -17,7 +17,12 @@ import astralStyle from './style/astral-style.ts';
 import custom1Style from './style/custom1-style.ts';
 import custom2Style from './style/custom2-style.ts';
 
-export type Stamp = '' | '20th';
+// 25th 的星芒向右延伸，按原稿落位可让两款钢印的文字中线对齐。
+const stampBounds = {
+  '20th': { x: 472, y: 1532, width: 445, height: 358 },
+  '25th': { x: 532, y: 1523, width: 372, height: 385 },
+};
+export type Stamp = '' | keyof typeof stampBounds;
 
 export interface YugiohCardData extends NameFinishData {
   language: 'sc' | 'tc' | 'jp' | 'kr' | 'en' | 'astral';
@@ -656,16 +661,16 @@ export class YugiohCard extends Card<YugiohCardData> {
 
   drawStamp() {
     const { stamp } = this.data;
-    if (stamp !== '20th') {
+    if (!stamp || typeof stamp !== 'string' || !Object.hasOwn(stampBounds, stamp)) {
       this.stampNode?.destroy();
       this.stampNode = null;
       return;
     }
     if (!this.stampNode) {
-      this.stampNode = new Image({ x: 472, y: 1532, width: 445, height: 358, zIndex: 26 });
+      this.stampNode = new Image({ blendMode: 'multiply', zIndex: 26 });
       this.leafer.add(this.stampNode);
     }
-    this.stampNode.url = `${this.baseImage}/stamp-${stamp}.svg`;
+    this.stampNode.set({ ...stampBounds[stamp], url: `${this.baseImage}/stamp-${stamp}.svg` });
     return this.stampNode;
   }
 

@@ -2142,7 +2142,8 @@
           445,
           358
         ],
-        "id": 115
+        "id": 115,
+        "blend": "multiply"
       },
       {
         "path": "assets/yugioh/image/attribute-dark-astral.svg",
@@ -4174,5 +4175,100 @@
       }
     ],
     "title": "field-center / back / 20th / silver / egypt-orange"
+  },
+  "stamp-25th": {
+    "w": 1394,
+    "h": 2031,
+    "family": "modern",
+    "frame": "spell",
+    "layers": [
+      {
+        "path": "frames/modern/spell.svg",
+        "x": 0,
+        "y": 0,
+        "w": 1394,
+        "h": 2031,
+        "view": [
+          0,
+          0,
+          1394,
+          2031
+        ],
+        "id": 9
+      },
+      {
+        "path": "assets/yugioh/image/stamp-25th.svg",
+        "x": 532,
+        "y": 1523,
+        "w": 372,
+        "h": 385,
+        "view": [
+          0,
+          0,
+          372,
+          385
+        ],
+        "id": 445,
+        "blend": "multiply"
+      },
+      {
+        "path": "assets/yugioh/image/attribute-spell-jp.svg",
+        "x": 1166,
+        "y": 95,
+        "w": 128,
+        "h": 128,
+        "view": [
+          0,
+          0,
+          128,
+          128
+        ],
+        "id": 67
+      },
+      {
+        "path": "assets/yugioh/image/icon-field.svg",
+        "x": 1156,
+        "y": 262,
+        "w": 72,
+        "h": 72,
+        "view": [
+          0,
+          0,
+          72,
+          72
+        ],
+        "id": 81,
+        "key": "jp"
+      },
+      {
+        "path": "assets/yugioh/image/copyright-jp-black.svg",
+        "x": 514,
+        "y": 1939,
+        "w": 742,
+        "h": 33,
+        "view": [
+          0,
+          0,
+          742,
+          33
+        ],
+        "id": 107
+      },
+      {
+        "path": "assets/yugioh/image/laser2.svg",
+        "x": 1276,
+        "y": 1913,
+        "w": 70,
+        "h": 70,
+        "view": [
+          0,
+          0,
+          72,
+          72
+        ],
+        "id": 112
+      }
+    ],
+    "title": "modern / spell"
   }
 }

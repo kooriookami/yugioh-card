@@ -62,7 +62,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `cornerMark` | `enum` | `''` | `''` マークなし、`laser1` ホログラム柄1、`laser2` ホログラム柄2、`laser3` ホログラム柄3、`laser4` 単色マーク |
 | `rarity` | `enum` | `''` | `''` 標準の仕上げ、`sr` スーパーレア、`ur` ウルトラレア、`utr` アルティメットレア、`cr` コレクターズレア、`gr` ゴールドレア、`hr` ホログラフィックレア、`ser` シークレットレア、`esr` エクストラシークレットレア、`gser` ゴールドシークレットレア、`pser` プリズマティックシークレットレア |
 | `parallel` | `Parallel` | 未指定 | [全面パラレル加工](#parallel)。`''` なし、`pr` 十字模様、`dt-dot` DT ドット、`dt-shard` DT 破片、`dt-square` DT スクエア |
-| `stamp` | `Stamp` | `''` | [刻印](#stamp)。`''` なし、`20th` 20周年記念刻印 |
+| `stamp` | `Stamp` | `''` | [刻印](#stamp)。`''` なし、`20th` 20周年、`25th` 25周年 |
 | `roundCorners` | `boolean` | `true` | 角を丸める |
 | `renderScale` | `number` | `1` | カードの基準サイズに対する倍率 |
 
@@ -125,12 +125,15 @@ await card.ready;
 
 ### 刻印 {#stamp}
 
-`stamp: '20th'` を指定すると、テキスト欄の背景に20周年記念刻印が入ります。Playground で刻印を選択・解除しても、レアリティ、全面パラレル加工、カード名の加工は変わりません。
+`stamp` に `'20th'` または `'25th'` を指定すると、テキスト欄の背景にそれぞれの周年記念刻印が入ります。Playground で刻印を切り替えたり解除したりしても、レアリティ、全面パラレル加工、カード名の加工、光のアニメーションの設定は変わりません。
 
-刻印の素材には固定のハイライトがありません。ブラウザで `animateLight` を有効にすると、カードに当たる光に合わせて刻印に柔らかな白い光が走ります。くり抜いた部分は透明なままです。アニメーションを無効にした場合と Node.js で描画する場合は、刻印の地色と輪郭だけが表示されます。
+どちらの刻印も同じ半透明のライトグレーで、紙の色や質感が透けて見えます。ブラウザで `animateLight` を有効にすると、カードに当たる光に合わせて刻印に柔らかな白い光が走ります。くり抜いた部分は透明なままです。アニメーションを無効にした場合と Node.js で描画する場合は、刻印の地色と輪郭だけが表示されます。
 
 ```js
 card.setData({ rarity: 'pser', nameFinish: 'red-prism', stamp: '20th', animateLight: true });
+await card.ready;
+
+card.setData({ stamp: '25th' }); // 刻印だけを変更
 await card.ready;
 
 card.setData({ stamp: '' }); // PSER と赤色プリズムのカード名を残し、刻印だけを解除

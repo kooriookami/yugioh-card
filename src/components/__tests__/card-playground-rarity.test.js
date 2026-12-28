@@ -21,7 +21,7 @@ test('Playground rarity choices cover the supported surfaces and every locale', 
     assert.deepEqual(Object.keys(labels.finishes), ['', ...foilFinishes]);
     assert.ok(Object.values(labels.finishes).every(Boolean));
     assert.ok(labels.stamp && Object.values(labels.stamps).every(Boolean));
-    assert.deepEqual(Object.keys(labels.stamps), ['', '20th']);
+    assert.deepEqual(Object.keys(labels.stamps), ['', '20th', '25th']);
   }
 });
 
@@ -61,14 +61,17 @@ test('only the modern OCG example has a stamp and it can be changed independentl
     assert.equal(data.stamp, type === 'yugioh' ? '' : undefined);
   }
   const base = { rarity: 'pser', parallel: 'pr', nameFinish: 'red-prism', animateLight: true };
-  const stamped = applyControl('yugioh', base, { stamp: '20th' });
-  assert.deepEqual(stamped, { ...base, stamp: '20th' });
-  assert.deepEqual(applyControl('yugioh', stamped, { stamp: '' }), { ...base, stamp: '' });
-  for (const patch of [rarityPatch('n'), { parallel: 'dt-dot' }, { nameFinish: 'gold' }, { animateLight: false }]) {
-    assert.deepEqual(applyControl('yugioh', stamped, patch), { ...stamped, ...patch });
+  let stamped = base;
+  for (const stamp of ['20th', '25th']) {
+    stamped = applyControl('yugioh', stamped, { stamp });
+    assert.deepEqual(stamped, { ...base, stamp });
+    assert.deepEqual(surfaceData('yugioh', stamped), stamped);
+    for (const patch of [rarityPatch('n'), { parallel: 'dt-dot' }, { nameFinish: 'gold' }, { animateLight: false }]) {
+      assert.deepEqual(applyControl('yugioh', stamped, patch), { ...stamped, ...patch });
+    }
   }
+  assert.deepEqual(applyControl('yugioh', stamped, { stamp: '' }), { ...base, stamp: '' });
   const preview = surfaceData('yugioh', stamped);
-  assert.deepEqual(preview, stamped);
   Object.assign(preview, surfaceData('yugioh', base));
   assert.deepEqual(preview, { ...base, stamp: '' });
 });

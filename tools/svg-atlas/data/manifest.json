@@ -14215,7 +14215,7 @@
    "instances": 0,
    "basis": "版模",
    "source": "周年印记 PSD · PNG",
-   "note": "20th 和三行小字均取自字体。外圈与底面使用半透明纯色，保留镂空，动态高光由渲染器绘制。",
+   "note": "20th 和三行小字均取自字体。外圈与底面使用半透明纯色，正片叠底，动态高光由渲染器绘制。",
    "oldBox": [
     1,
     1,
@@ -14223,10 +14223,10 @@
     357
    ],
    "newBox": [
-    12,
-    12,
-    422,
-    335
+    1,
+    1,
+    444,
+    357
    ],
    "aa": [
     0,
@@ -14234,7 +14234,7 @@
     445,
     358
    ],
-   "bytes": 84823,
+   "bytes": 84828,
    "viewBox": [
     0,
     0,
@@ -14244,10 +14244,10 @@
    "moved": false,
    "resized": false,
    "inkDelta": [
+    0,
+    0,
     11,
-    11,
-    -11,
-    -22
+    0
    ],
    "texts": [
     "YU-GI-OH!",
@@ -14269,7 +14269,7 @@
     49
    ],
    "fit": "近似字体",
-   "sha256": "b4318c1a34807dc9becdae406f414c12e7ae6f37e859481f17b68579432f692d",
+   "sha256": "716c0eb21adf0bb339a66742a3f940987027582cf49b94af4e61c0bccb5ea53b",
    "localCategory": "印记与徽标",
    "faces": [
     "StoneSerif-Semibold",
@@ -35189,6 +35189,58 @@
    "basis": "PSD 形状",
    "note": "卡背独立金框，与经典正面共用轮廓。",
    "source": "经典卡背 PSD · 图层 137"
+  },
+  {
+   "id": 445,
+   "name": "25 周年印记",
+   "group": "yugioh",
+   "family": "现代 OCG",
+   "category": "印记与徽标",
+   "path": "assets/yugioh/image/stamp-25th.svg",
+   "new": [
+    532,
+    1523,
+    372,
+    385
+   ],
+   "key": "stamp-25th",
+   "viewBox": [
+    0,
+    0,
+    372,
+    385
+   ],
+   "bytes": 23383,
+   "newBox": [
+    6,
+    7,
+    357,
+    371
+   ],
+   "aa": [
+    5,
+    6,
+    361,
+    373
+   ],
+   "texts": [
+    "YU-GI-OH!",
+    "CARD GAME",
+    "25th",
+    "QUARTER CENTURY"
+   ],
+   "composition": false,
+   "state": "PSD 形状",
+   "art": "",
+   "textGroups": [],
+   "fontIds": [],
+   "fit": "PSD 原路径",
+   "sha256": "895d88c7126b5ea01bbe60bc06e46218e7864017aa1cddf2f38985db15be25a0",
+   "localCategory": "印记与徽标",
+   "faces": [],
+   "basis": "PSD 形状",
+   "note": "保留文字、卡片与星芒的矢量轮廓。按原图层坐标正片叠底，动态高光由渲染器绘制。",
+   "source": "周年印记 PSD · 25 周年矢量蒙版"
   }
  ],
  "variants": [

@@ -62,7 +62,7 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `cornerMark` | `enum` | `''` | `''` 无角标、`laser1` 全息纹样 1、`laser2` 全息纹样 2、`laser3` 全息纹样 3、`laser4` 纯色角标 |
 | `rarity` | `enum` | `''` | `''` 默认外观、`sr` 面闪稀有、`ur` 金闪稀有、`utr` 立体稀有、`cr` 收藏家稀有、`gr` 黄金稀有、`hr` 全息稀有、`ser` 银碎稀有、`esr` 斜钻、`gser` 黄金碎闪、`pser` 镜碎稀有 |
 | `parallel` | `Parallel` | 未指定 | [全卡闪膜](#parallel)。`''` 无、`pr` 十字闪、`dt-dot` 圆点闪、`dt-shard` 碎片闪、`dt-square` 方块闪 |
-| `stamp` | `Stamp` | `''` | [钢印](#stamp)。`''` 无、`20th` 20 周年钢印 |
+| `stamp` | `Stamp` | `''` | [钢印](#stamp)。`''` 无、`20th` 20 周年、`25th` 25 周年 |
 | `roundCorners` | `boolean` | `true` | 使用圆角 |
 | `renderScale` | `number` | `1` | 卡片原始尺寸的倍率 |
 
@@ -125,12 +125,15 @@ await card.ready;
 
 ### 钢印 {#stamp}
 
-`stamp: '20th'` 在效果框内显示 20 周年钢印，正文绘制在钢印上方。在 Playground 中选择或清空钢印时，罕贵度、全卡闪膜和卡名材质都会保留。
+将 `stamp` 设为 `'20th'` 或 `'25th'`，即可在效果框的正文下方显示对应的周年钢印。在 Playground 中切换或清空钢印时，罕贵度、全卡闪膜、卡名材质和流光开关都会保留。
 
-钢印素材本身没有固定反光。在浏览器中开启 `animateLight` 后，柔白高光随卡面光线扫过钢印，镂空部分保持透明。关闭流光或在 Node.js 中渲染时，钢印只显示底色和轮廓。
+两款钢印使用相同的半透明浅灰底色，能透出纸张的颜色和纹理。在浏览器中开启 `animateLight` 后，柔白高光随卡面光线扫过钢印，镂空部分保持透明。关闭流光或在 Node.js 中渲染时，钢印只显示底色和轮廓。
 
 ```js
 card.setData({ rarity: 'pser', nameFinish: 'red-prism', stamp: '20th', animateLight: true });
+await card.ready;
+
+card.setData({ stamp: '25th' }); // 只切换钢印
 await card.ready;
 
 card.setData({ stamp: '' }); // 只移除钢印，保留镜碎和红色碎光卡名

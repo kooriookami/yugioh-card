@@ -113,7 +113,7 @@
 112,防伪贴 · 2,现代 OCG,assets/yugioh/image/laser2.svg,19,2,YU-GI-O ｜ H! YU-,近似字体,,ec1775ce74668a51409c9ad95a24758966a919f530044976e410b2b9ac52bfe4
 113,防伪贴 · 3,现代 OCG,assets/yugioh/image/laser3.svg,19,2,YU-GI-O ｜ H! YU-,近似字体,,958c263d33ece328d1687596139c843297c9f3c25b07178bc6568afd84b73a54
 114,防伪贴 · 4,现代 OCG,assets/yugioh/image/laser4.svg,0,,,,,c5900eb233b051c13db0c5633d8983ef2745f2d6e521f98b652ace5e7fed2998
-115,20 周年印记,现代 OCG,assets/yugioh/image/stamp-20th.svg,76,"28,49",YU-GI-OH! ｜ OFFICIAL CARD GAME ｜ 20th ｜ ANNIVERSARY,近似字体,,b4318c1a34807dc9becdae406f414c12e7ae6f37e859481f17b68579432f692d
+115,20 周年印记,现代 OCG,assets/yugioh/image/stamp-20th.svg,76,"28,49",YU-GI-OH! ｜ OFFICIAL CARD GAME ｜ 20th ｜ ANNIVERSARY,近似字体,,716c0eb21adf0bb339a66742a3f940987027582cf49b94af4e61c0bccb5ea53b
 116,OCG 卡背合成,现代 OCG,assets/yugioh/image/card-back.svg,14,"36,47",オフィシャルカードゲーム ｜ TM,近似字体,KONAMI、遊戯王、红色连笔 YU-GI-OH! 和石纹标志,7ca80d2432e227b23cebd19dd76bb0a9d99a6e3532f4a619ebf90fb6a4353726
 117,正面出血,现代 OCG,assets/yugioh/image/card-bleed.svg,0,,,,,2ee55d967ac261aad37ec65eb0c57225e1e46f85b3ff654f014ba15d90dfb7d5
 118,卡背出血,现代 OCG,assets/yugioh/image/card-back-bleed.svg,0,,,,,243b133ed36e43f7cd776a68c589e7290d2e6603064e0f2697812f312920a2b5
@@ -443,3 +443,4 @@
 442,经典卡背标志 · 普通版,场地中心卡,layers/field-center/crest.svg,1,,YU-GI-OH! ｜ OFFICIAL CARD GAME,PSD 原路径,原生矢量标志,28df9100b564009e1e1f2d4fb0cfd244f682b589432a6ab9a7562748271ec50c
 443,经典卡背标志 · 20 周年版,场地中心卡,layers/field-center/crest-20th.svg,1,,YU-GI-OH! ｜ OFFICIAL CARD GAME ｜ 20th ｜ ANNIVERSARY,PSD 原路径,原生矢量标志,542735f2def54d85336f1d988d9f6f3f0cc41ab3cf17aeb2671c1013242ca044
 444,经典卡背金框,场地中心卡,layers/field-center/frame-edge.svg,0,,,,,25dc8ff568f4c300cc0133a7a365a1535e2616b9575050dac6497da3c8aec81d
+445,25 周年印记,现代 OCG,assets/yugioh/image/stamp-25th.svg,1,,YU-GI-OH! ｜ CARD GAME ｜ 25th ｜ QUARTER CENTURY,PSD 原路径,原生矢量标志,895d88c7126b5ea01bbe60bc06e46218e7864017aa1cddf2f38985db15be25a0

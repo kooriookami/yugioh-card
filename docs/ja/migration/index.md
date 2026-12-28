@@ -66,7 +66,9 @@ Yugioh Card 2.0 ではカードデータのフィールドを変更しました�
 | `rare` | `rarity` |
 | `twentieth: true / false` | `stamp: '20th' / ''` |
 
-2.0 ベータ版の `show20thAnniversaryMark` は廃止されました。`true` の場合は [`stamp: '20th'`](../reference/cards/yugioh.md#stamp)、`false` の場合は `stamp: ''` に置き換えてください。旧フィールドは自動変換されません。20周年記念刻印を使う場合は、`resourcePath` 配下の `yugioh/image/stamp-20th.svg` も更新してください。
+2.0 ベータ版の `show20thAnniversaryMark` は廃止されました。`true` の場合は [`stamp: '20th'`](../reference/cards/yugioh.md#stamp)、`false` の場合は `stamp: ''` に置き換えてください。旧フィールドは自動変換されません。
+
+`resourcePath` 配下の `yugioh/image/` ディレクトリで `stamp-20th.svg` を更新し、`stamp-25th.svg` を追加してください。25周年記念刻印を使う場合は `stamp: '25th'` を指定します。
 
 [全面パラレル加工](../reference/cards/yugioh.md#parallel) は `parallel` に移し、`rarity` には基本のレアリティを指定します。元の仕上がりを保つには、下表のとおりに変換し、`nameFinish` はそのままにします。
 

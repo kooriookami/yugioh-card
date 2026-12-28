@@ -19,7 +19,7 @@ export function startAtlas(m, load) {
   const id = n => byId.get(Number(n));
   const num = n => String(n).padStart(3,'0');
   const escape = value => String(value).replace(/[&<>"']/g, x => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[x]);
-  const sub = r => r.fieldCenterPSD && !r.original && r.path.startsWith('assets/') ? 'classic' : r.path.split('/')[0];
+  const sub = r => !r.original && r.path.startsWith('assets/') ? (r.fieldCenterPSD ? 'classic' : 'extras') : r.path.split('/')[0];
   const searchMap=new Map(rows.map(r=>[r.id,[
     num(r.id),r.name,r.category,r.localCategory,r.key,r.path,r.family,
     r.art,...r.texts,...r.faces,r.inner?.word,r.glyphRD?'FOT-キアロ Std B.ttf':'',
@@ -230,7 +230,7 @@ export function startAtlas(m, load) {
     const detail=$('assetDetails');
     const prev=depth.length?'<button id="backOne" class="text-link">← 返回组合图</button>':'';
     const links=(kit?.layers||[]).map(t=>`<button class="comp-link" data-part="${t.id}">${tile(id(t.id),true)}<strong>${t.role}</strong><small>${num(t.id)}　(${t.x}, ${t.y})</small></button>`).join('');
-    const letters=r.fieldCenterPSD&&r.texts.length?'<section class="glyph-info"><h3>原始形状 <small>PSD</small></h3><p class="letter-content">'+escape(r.texts.join(' ｜ '))+'</p></section>':r.faces.length?`<section class="glyph-info"><h3>字体轮廓 <small>${escape(r.fit)}</small></h3>
+    const letters=r.state==='PSD 形状'&&r.texts.length?'<section class="glyph-info"><h3>原始形状 <small>PSD</small></h3><p class="letter-content">'+escape(r.texts.join(' ｜ '))+'</p></section>':r.faces.length?`<section class="glyph-info"><h3>字体轮廓 <small>${escape(r.fit)}</small></h3>
        <p class="letter-content">${escape(r.texts.join(' ｜ '))}</p>
        <p class="note">${escape(r.faces.join('　/　'))}</p></section>`:'';
     const download=escape(r.path);
