@@ -1,5 +1,5 @@
 import { noise, cosine } from './foil-math.ts';
-import { lightLane, front, cycle, bell, gain, clamp, makeSpectrum, palette, type Film } from './rarity-math.ts';
+import { addFilmWhite, filmWhite, lightLane, front, cycle, bell, gain, clamp, makeSpectrum, palette, type Film } from './rarity-math.ts';
 import type { polishedFrame } from './rarity-metal.ts';
 
 const color = makeSpectrum(1.72, 0.024);
@@ -40,6 +40,7 @@ export function hologram(w: number, h: number, frame: ReturnType<typeof polished
       if (!body[i]) continue;
       const off = i * stride * 4;
       const s = cycle(light[i] - time), d = cycle(s - 0.008);
+      const white = filmWhite(s);
       const band = bell(d / 0.218),
         peak = bell((d - 0.005) / 0.049),
         shine = bell(s / 0.12),
@@ -53,11 +54,12 @@ export function hologram(w: number, h: number, frame: ReturnType<typeof polished
         const glide = color(angle + 0.23 - c / 3);
         const coat = 0.36 + 0.54 * rgb + 0.1 * glide;
         table[off + c] = 255 * (0.76 * coat + 0.24 + 0.25 * peak);
-        const base = (c === 0 ? 150 : c === 1 ? 167 : 186) + 19 * shine + 26 * pearl;
+        const base = (c === 0 ? 150 : c === 1 ? 167 : 186) + 19 * shine + 26 * pearl + 255 * gain * white;
         table[off + c + 4] = base + gain * band * (93 * rgb + 18 * peak - 27);
         table[off + c + 8] = 12 + gain * (band * (148 * rgb - 21) + pearl * 26 * glide + 12 * peak);
       }
       table[off + 3] = gain * 255 * (0.026 + 0.49 * film);
+      addFilmWhite(table, off, white);
       table[off + 7] = gain * 255 * clamp(0.24 * shine + 0.69 * band + 0.18 * pearl);
       table[off + 11] = 255 * vivid;
     }

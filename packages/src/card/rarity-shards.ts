@@ -1,5 +1,5 @@
 import { noise } from './foil-math.ts';
-import { front, lightLane, spot, gain, clamp, makeSpectrum, palette, type Film } from './rarity-math.ts';
+import { addFilmWhite, filmWhite, front, lightLane, spot, gain, clamp, makeSpectrum, palette, type Film } from './rarity-math.ts';
 
 interface Point {
   x: number;
@@ -180,6 +180,7 @@ export function shards(w: number, h: number, indices: Uint32Array = new Uint32Ar
       table[j + 1] = 244;
       table[j + 2] = 248;
       table[j + 3] = 255 * gain * wash;
+      addFilmWhite(table, j, filmWhite(d));
     }
     for (let i = 0; i < faces.length; i++) {
       const face = faces[i],
@@ -193,6 +194,7 @@ export function shards(w: number, h: number, indices: Uint32Array = new Uint32Ar
       const spread = 0.01 * body + 0.017 * sharp;
       const base = face.depth * (0.008 + 0.027 * body + 0.81 * hit + 0.2 * echo);
       const phase = face.key + 2 * d + 0.038 * hit;
+      const white = filmWhite(d);
       for (let j = 0; j < stride; j++) {
         const index = 4 * (lutStart + i * stride + j);
         const position = j >= 2 ? (j - 2) / 5 - 0.5 : 0;
@@ -206,6 +208,7 @@ export function shards(w: number, h: number, indices: Uint32Array = new Uint32Ar
           table[index + z] = (255 * ((0.956 + z * 0.009) * film + glint + shade * spark)) / Math.max(0.00001, alpha);
         }
         table[index + 3] = 255 * gain * alpha;
+        addFilmWhite(table, index, white);
       }
     }
   }

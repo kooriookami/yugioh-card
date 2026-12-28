@@ -1,8 +1,8 @@
 import type { IImage, ILeafer } from '@leafer-ui/interface';
 import { Canvas } from 'leafer-unified';
-import { cycle, front, gain, lightAxis, lightLane, smooth, spot } from './rarity-math.ts';
+import { cycle, front, gain, lightAxis, lightLane, smooth, spot, whiteBand } from './rarity-math.ts';
 
-const paperPeak = .12;
+const paperPeak = .28;
 type StampLight = ReturnType<typeof createStampLight>;
 
 // 将每行连续的空白段一次性裁入纸面。局部素材还要保留包围盒之外的区域。
@@ -89,7 +89,7 @@ export function createPaperLight(leafer: ILeafer, w: number, h: number, rounded:
     ctx.clip();
   }
   if (coverage) clipGaps(canvas, coverage);
-  const sweep = whiteSweep(canvas, w, h, d => .58 * spot(d, .151) + .32 * spot(d, .091) + .10 * spot(d, .044));
+  const sweep = whiteSweep(canvas, w, h, d => .25 * spot(d, .151) + .14 * spot(d, .091) + .61 * whiteBand(d));
   ctx.globalCompositeOperation = 'copy';
   leafer.add(canvas);
   return {

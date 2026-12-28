@@ -1,5 +1,5 @@
 import { cosine, noise } from './foil-math.ts';
-import { cycle, lightLane, front, spot, gain, smooth, makeSpectrum, palette, type Film } from './rarity-math.ts';
+import { addFilmWhite, cycle, filmWhite, lightLane, front, spot, gain, smooth, makeSpectrum, palette, type Film } from './rarity-math.ts';
 import { engrave, type Material } from './rarity-metal.ts';
 
 const spectrum = makeSpectrum(2.12, .028);
@@ -120,6 +120,7 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
       const fill = cell.fill * (light[offset + 2] + .23 * glint);
       const dust = light[offset + 3] + 1.68 * glint;
       const warmth = light[offset + 5];
+      const white = filmWhite(phase);
       for (let c = 0; c < 3; c++) {
         colour[c] = spectrum(cell.hue + 2 * phase - c / 3);
         fleck[c] = cell.white + .038 + .43 * spectrum(cell.dotHue + 2 * phase - c / 3) + .48 * colour[c];
@@ -152,6 +153,7 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
           engrave(table, frameStart * 4 + k, k, cell.metal, phase, cell.cut, cell.metalHue,
             profile[0] * cell.hair, profile[1] * profile[0], speck, cell.coat);
         }
+        addFilmWhite(table, k, white);
       }
     }
   }

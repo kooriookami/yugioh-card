@@ -50,7 +50,9 @@ Yu-Gi-Oh! and Rush Duel use `rarity` to set the base finish. The reflection mult
 
 Only modern Yu-Gi-Oh! OCG cards support `parallel`. Use it to add a [PR or DT film](./cards/yugioh.md#parallel) over the entire card. Calling `setData({ rarity: '' })` removes the base finish and keeps any explicit film and name finish. Calling `setData({ parallel: '' })` removes only the film.
 
-The experimental `animateLight` option defaults to `false`. In browsers, light sweeps down and to the right across the card once every five seconds. On plain cards, a soft white highlight passes over the paper at a peak opacity of 12%. The paper highlight skips reflective areas such as film, metallic frames and relief finishes. Foil names and the security mark sit above the paper highlight.
+The experimental `animateLight` option defaults to `false`. In browsers, light sweeps down and to the right across the card once every five seconds. The white highlight on exposed paper peaks at 28% opacity in the center of the band on both plain and foil cards. It skips reflective areas such as film, metallic frames and relief finishes. Foil names and the security mark sit above the paper highlight.
+
+The film has its own white highlight, calculated separately from the rainbow reflection. It aligns with the center of the paper highlight and appears in both static and animated lighting.
 
 On silver, gold, blue and red foil names, only the highlights move. The base color and shading stay fixed. Attribute icons and stars follow the same light as the artwork. Their reflections depend on the [card finish](./cards/yugioh.md#relief). Prismatic names keep their base color. Individual facets sparkle at random intervals and shine brighter under the passing light.
 

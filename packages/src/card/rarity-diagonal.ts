@@ -1,5 +1,5 @@
 import { noise, sine } from './foil-math.ts';
-import { clamp, front, gain, lightLane, makeSpectrum, palette, spot, type Film } from './rarity-math.ts';
+import { addFilmWhite, clamp, filmWhite, front, gain, lightLane, makeSpectrum, palette, spot, type Film } from './rarity-math.ts';
 import type { polishedFrame } from './rarity-metal.ts';
 
 const pitch = 19.55, segment = 11;
@@ -73,6 +73,7 @@ export function diagonal(w: number, h: number, frame: ReturnType<typeof polished
       const cell = cells[i];
       if (!cell.used) continue;
       const phase = cell.lane - progress, band = tick(cell.zone - progress);
+      const white = filmWhite(phase);
       const main = spot(phase, .225), hot = spot(phase - .008, .075);
       const light = .1 + 1.02 * main + .26 * hot + .20 * spot(phase + .117, .063);
       const shine = .014 + .07 * hot + .12 * bloom[band] * light;
@@ -95,6 +96,7 @@ export function diagonal(w: number, h: number, frame: ReturnType<typeof polished
           }
         }
         table[k + 3] = 255 * opacity;
+        addFilmWhite(table, k, white);
         if (cell.rim) table[4 * rimStart + k + 3] = 255;
       }
     }

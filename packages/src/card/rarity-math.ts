@@ -8,6 +8,22 @@ export const cycle = (x: number) => x - Math.floor(x + .5);
 const profile = new Float32Array(16385);
 for (let i = 0; i < profile.length; i++) profile[i] = 2 ** -((i / 4096) ** 2);
 export const spot = (x: number, width: number) => profile[Math.min(16384, Math.floor(Math.abs(cycle(x)) * 4096 / width + .5))];
+
+// 闪膜与纸面共用光带中心，白光强度独立于各材质的分光和闪点。
+export const whiteBand = (phase: number) => spot(phase, .036);
+export const filmWhite = (phase: number) => .06 * whiteBand(phase);
+
+// 给预乘 RGB 和 Alpha 增加等量白光，保留色道差。颜色表仍存直通色。
+export function addFilmWhite(table: Uint8ClampedArray, k: number, white: number) {
+  if (white < .5 / (255 * gain)) return;
+  const alpha = table[k + 3];
+  if (alpha === 255) return;
+  const extra = Math.min(255 - alpha, Math.round(255 * gain * white));
+  const ratio = extra / (alpha + extra);
+  for (let c = k; c < k + 3; c++) table[c] += (255 - table[c]) * ratio;
+  table[k + 3] = alpha + extra;
+}
+
 // 全息分光在同一张强度表中按 1/1024 采样。
 export const bell = (x: number) => profile[4 * Math.min(4096, Math.floor(Math.abs(x) * 1024 + .5))];
 

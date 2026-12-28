@@ -1,7 +1,7 @@
 import type { YugiohCard } from '../yugioh-card/index.ts';
 import { cosine, noise, sine } from './foil-math.ts';
 import type { Artwork } from './rarity-assets.ts';
-import { clamp, front, gain, lightLane, makeSpectrum, palette, spot, type LightTable } from './rarity-math.ts';
+import { clamp, filmWhite, front, gain, lightLane, makeSpectrum, palette, spot, type LightTable } from './rarity-math.ts';
 import { shardPattern } from './rarity-shards.ts';
 import { artworkSubject } from './rarity-subject.ts';
 
@@ -21,15 +21,16 @@ function reflectionCurves() {
     const echo = spot(q + .117, .063), sharp = spot(q - .006, .017), back = spot(q - .433, .077);
     const peak = spot(q - .038, .028) + .8 * spot(q + .072, .019) + .43 * spot(q - .416, .029);
     const wave = sine(2 * Math.PI * q);
+    const white = filmWhite(q);
     for (let channel = 0; channel < 3; channel++) {
       const hue = channel / 3;
       const a = tint(.40 + 2 * q + .076 * wave - hue);
       const c = tint(.14 + 3 * q + .05 * wave - hue);
       const p = tint(.54 + 5 * q - .05 * wave - hue);
       const set = (layer: number, value: number) => { curves[4 * (layer * steps + i) + channel] = value * gain * 127.5; };
-      set(row.film, (.24 * main + .16 * strip + .11 * echo + .06 * back) * (.15 + .85 * c) + .05 * strip + .024 * echo);
+      set(row.film, (.24 * main + .16 * strip + .11 * echo + .06 * back) * (.15 + .85 * c) + .05 * strip + .024 * echo + white);
       set(row.metal, (.81 * main + .23 * strip + .26 * back + .17 * echo) * (.04 + .96 * a) + .21 * sharp + .06 * echo);
-      set(row.grain, (.24 * main + .19 * strip + .11 * echo + .07 * back) * (.44 + .56 * a) + .21 * peak + .12 * sharp);
+      set(row.grain, (.24 * main + .19 * strip + .11 * echo + .07 * back) * (.44 + .56 * a) + .21 * peak + .12 * sharp + white);
       set(row.flash, (1.31 * spot(q, .022) + .39 * spot(q + .18, .021) + .57 * spot(q - .408, .026)) * (.45 + .55 * p)
         + .24 * main * c + .22 * peak);
       set(row.glass, (.94 * main + .48 * strip + .39 * back) * (.07 + .93 * p) + .29 * sharp + .49 * peak * c);

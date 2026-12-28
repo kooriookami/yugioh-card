@@ -1,7 +1,7 @@
 import { cosine, noise } from './foil-math.ts';
 import { diagonal } from './rarity-diagonal.ts';
 import { hologram } from './rarity-hologram.ts';
-import { clamp, front, gain, lightLane, palette, smooth, spot, type Film } from './rarity-math.ts';
+import { addFilmWhite, clamp, filmWhite, front, gain, lightLane, palette, smooth, spot, type Film } from './rarity-math.ts';
 import { materialFor, polishedFrame } from './rarity-metal.ts';
 import { parallel } from './rarity-parallel.ts';
 import { shards } from './rarity-shards.ts';
@@ -121,6 +121,7 @@ export function makeFilm(mode: Exclude<Rarity, 'dt-square' | 'utr' | 'cr'>, widt
       if (!cell.used) continue;
       const { u, a, c, block } = cell;
       const phase = cell.lane - t;
+      const white = filmWhite(phase);
       const body = spot(phase, .153), strip = spot(phase - .008, .048);
       const echo = spot(phase + .117, .063), fall = spot(phase + .198, .124);
       const sheen = .104 * strip + .032 * body + .041 * echo;
@@ -167,6 +168,7 @@ export function makeFilm(mode: Exclude<Rarity, 'dt-square' | 'utr' | 'cr'>, widt
           table[k + n] = scale * (soft * pearl[n] + light * ray[n] + sparkle * glint[n] + rainbow * film[n]);
         }
         table[k + 3] = 255 * gain * alpha;
+        addFilmWhite(table, k, white);
       }
     }
   }

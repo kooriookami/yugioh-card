@@ -75,7 +75,7 @@ test('distinct surface materials render different Skia exports without overlay a
   }
 });
 
-test('plain stock follows the shared light with a 12% white peak below foil names on all fronts', async t => {
+test('plain stock has a focused 28% white peak below foil names on all fronts', async t => {
   for (const Card of [YugiohCard, YugiohSeries2Card, RushDuelCard]) {
     const link = Card === YugiohCard ? { monsterFrame: 'link', linkArrows: [1, 8] } : {};
     const card = create(t, Card, { ...link, animateLight: true, nameFinish: 'silver' });
@@ -95,17 +95,18 @@ test('plain stock follows the shared light with a 12% white peak below foil name
     };
     const white = sample(peak);
     assert.deepEqual(white.slice(0, 3), [255, 255, 255]);
-    assert.ok(Math.abs(white[3] - 255 * .12) < 1);
-    assert.ok(Math.abs(sample(peak, .5)[3] - 255 * .06) < 1);
+    assert.ok(Math.abs(white[3] - 255 * .28) < 1);
+    assert.ok(Math.abs(sample(peak, .5)[3] - 255 * .14) < 1);
+    assert.ok(Math.abs(sample(peak + .1)[3] - 18) <= 1, 'the broad halo stays soft');
     assert.equal(sample(peak + .5)[3], 0);
     assert.deepEqual(sample(0), sample(1));
-    paper.paint(1 + lightLane(0, 0) - front, 1);
+    paper.paint(1 + lightLane(20.5 / w, 20.5 / h) - front, 1);
     assert.equal(alpha(card, 0, 0), 0);
     assert.ok(Math.abs(alpha(card, 20, 20) - white[3]) <= 1);
   }
 });
 
-test('paper only lights uncoated pixels even as the original reflections move', async t => {
+test('local finishes keep the same 28% paper peak and soft halo on uncoated pixels', async t => {
   const card = create(t, YugiohCard, { attribute: 'light' });
   for (const rarity of ['sr', 'gr', 'pser', 'esr', 'utr', 'cr']) {
     card.setData({ rarity });
@@ -113,6 +114,11 @@ test('paper only lights uncoated pixels even as the original reflections move', 
     const surface = setRarity(card);
     const paper = createPaperLight(card.leafer, card.cardWidth, card.cardHeight, true, surface.coverage);
     const at = (x, y) => paper.canvas.context.getImageData(x, y, 1, 1).data[3];
+    const peak = lightLane(740.5 / card.cardWidth, 1790.5 / card.cardHeight) - front;
+    paper.paint(peak, 1);
+    assert.ok(Math.abs(at(740, 1790) - 255 * .28) < 1, rarity);
+    paper.paint(peak + .1, 1);
+    assert.ok(Math.abs(at(740, 1790) - 18) <= 1, rarity);
     for (const progress of [.02, .1]) {
       paper.paint(progress, 1);
       assert.ok(at(740, 1790) > 0, rarity);
@@ -727,6 +733,32 @@ test('silver and gold prismatic frames keep a textured metal base throughout the
     }
     assert.deepEqual(samples[0], samples.at(-1));
     assert.notDeepEqual(samples[0], samples[1]);
+  }
+});
+
+test('the narrow film highlight adds neutral light without shifting the premultiplied spectrum', () => {
+  // 同一设计坐标处，各表膜原有的分光与闪点取样值（直通 RGBA）。
+  const samples = {
+    sr: [241, 179, 140, 120], rr: [233, 188, 155, 77], pr: [226, 255, 141, 47],
+    esr: [141, 254, 154, 82], hr: [197, 255, 254, 87],
+    'dt-dot': [195, 229, 224, 30], 'dt-shard': [241, 244, 248, 28],
+  };
+  const peak = lightLane(700 / 1394, 900 / 2031) - front;
+  for (const [mode, base] of Object.entries(samples)) {
+    const film = makeFilm(mode, 1394, 2031);
+    const k = 4 * film.index(700, 900, false, 0);
+    film.illuminate(peak);
+    const { table } = film;
+    // 6% 白光乘 0.85 的增益，峰值约为 13/255。三个预乘色道应等量增加。
+    assert.equal(table[k + 3] - base[3], 13, mode);
+    for (let c = 0; c < 3; c++) {
+      const delta = (table[k + c] * table[k + 3] - base[c] * base[3]) / 255;
+      assert.ok(Math.abs(delta - 13) < .5, mode);
+    }
+    if (mode === 'sr') {
+      film.illuminate(peak + .19);
+      assert.deepEqual([...table.slice(k, k + 4)], [42, 87, 105, 57]);
+    }
   }
 });
 

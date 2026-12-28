@@ -1,6 +1,6 @@
 import { Canvas } from 'leafer-unified';
 import { noise } from './foil-math.ts';
-import { cycle, lightAxis, lightLane, front, spot, gain, makeSpectrum } from './rarity-math.ts';
+import { cycle, filmWhite, lightAxis, lightLane, front, spot, gain, makeSpectrum } from './rarity-math.ts';
 
 const spectrum = makeSpectrum(2.18);
 const color = (key: number, neutral: number) => {
@@ -100,7 +100,7 @@ export function prepareSquares(canvas: Canvas, w: number, h: number, coverage: U
     const light = ctx.createLinearGradient(0, 0, axis.x / axis.rate, axis.y / axis.rate);
     for (let i = 0; i <= 128; i++) {
       const d = i / 128 + lightLane(0, 0) - phase;
-      const shine = gain * (0.038 * spot(d, 0.141) + 0.089 * spot(d - 0.011, 0.044) + 0.026 * spot(d + 0.152, 0.039));
+      const shine = gain * (0.038 * spot(d, 0.141) + 0.089 * spot(d - 0.011, 0.044) + 0.026 * spot(d + 0.152, 0.039) + filmWhite(d));
       light.addColorStop(i / 128, `rgba(239,247,254,${shine})`);
     }
     ctx.globalCompositeOperation = 'destination-over';
