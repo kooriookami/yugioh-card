@@ -1,6 +1,6 @@
 import { Canvas } from 'leafer-unified';
 import { isBrowser } from '../utils/index.ts';
-import { beamWidth, clamp, front, lightLane, smooth, spot, steps, whiteBand, whitePeak } from './rarity-math.ts';
+import { beamWidth, clamp, front, lightLane, phaseIndex, smooth, spot, steps, whiteBand, whitePeak } from './rarity-math.ts';
 
 // 主光中心只保留 7% 连续白光，另 13% 由颗粒的倾角和密度决定。
 const base = new Float32Array(steps);
@@ -36,7 +36,7 @@ function makeGrain(width: number, height: number) {
     const slope = .49 * (z[j + 1] - z[j - 1]) + .21 * (z[j + width] - z[j - width]);
     const texture = .25 * (z[j + 1] + z[j - 1] + z[j + width] + z[j - width]);
     const phase = lightLane((i % width + .5) / width, (Math.floor(i / width) + .5) / height) - front;
-    lane[i] = Math.round(steps * phase) & (steps - 1);
+    lane[i] = phaseIndex(phase);
     tilted[i] = (lane[i] + Math.round(125 * (.82 * noise() + .53 * slope))) & (steps - 1);
     density[i] = clamp(.54 + .337 * z[j] + .244 * texture + .119 * noise());
   }
@@ -72,5 +72,5 @@ export function paperGrain(w: number, h: number, progress: number) {
     shared?.canvas.destroy();
     shared = makeGrain(width, height);
   }
-  return shared.render(Math.round(progress * steps) & (steps - 1));
+  return shared.render(phaseIndex(progress));
 }

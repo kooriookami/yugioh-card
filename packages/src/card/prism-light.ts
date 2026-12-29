@@ -1,6 +1,6 @@
 import {
   ambientLight, clamp, cycle, diffractionOrder, diffractionWhite, litChannel, softWhite, spot,
-  textureFill, wavelengths, whiteBand,
+  spectralWidth, textureFill, whiteBand,
 } from './rarity-math.ts';
 
 // 彩光和闪点按 RGB 着色。银底较亮，分光时要为色差留出更多空间。
@@ -82,7 +82,7 @@ function updateLights(facets: Facet[], lights: Float32Array, mode: Prism, progre
     const incidence = Math.abs(q) + 286 * pitch;
     const shoulder = .075 * spot(q, .033);
     for (let c = 0; c < 3; c++) {
-      const band = diffractionOrder(incidence, pitch, c, width * wavelengths[c] / 532);
+      const band = diffractionOrder(incidence, pitch, c, spectralWidth(width, c));
       const fine = glow ? .27 * glow * clamp(.15 + .85 * Math.cos(tint - c * tau / 3)) : 0;
       lights[k + 3 + c] = intensity * (shoulder + 1.16 * band) + fine;
     }

@@ -2,8 +2,8 @@ import type { YugiohCard } from '../yugioh-card/index.ts';
 import { cosine, noise, sine } from './foil-math.ts';
 import type { Artwork } from './rarity-assets.ts';
 import {
-  ambientLight, clamp, cycle, diffractionOrder, diffractionWhite, front, lightLane, litChannel, makeSpectrum,
-  rollingPalette, spot, textureFill, wavelengths, whiteBand, type LightTable,
+  ambientLight, clamp, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionWhite, front, lightLane, litChannel,
+  makeSpectrum, phaseIndex, rollingPalette, spectralWidth, spot, textureFill, whiteBand, type LightTable,
 } from './rarity-math.ts';
 import { shardPattern } from './rarity-shards.ts';
 import { artworkSubject } from './rarity-subject.ts';
@@ -25,7 +25,8 @@ const profiles = [
   [.000176, .0130, 1.29, .93],
 ];
 export const reliefLightRow = profiles.length;
-const index = (kind: number, phase: number) => kind * steps + (Math.round(phase * steps) & (steps - 1));
+export const reliefMix = { scale: 127.5, ambientDepth: 1.16, ambientWhite: .25 } as const;
+const index = (kind: number, phase: number) => kind * steps + phaseIndex(phase, steps);
 
 // RGB 以 0..2 存各面反射能量。最后一行记录未偏转的光位，限制侧向反射。
 function reflectionCurves(exposed: boolean) {
@@ -46,9 +47,10 @@ function reflectionCurves(exposed: boolean) {
       const main = gloss * spot(angle, width * (j === row.flash ? 2 : 2.6));
       const diffuse = (base ? .13 : .27) * beam + (base ? .32 : 1.24) * fill;
       for (let c = 0; c < 3; c++) {
-        const order = diffractionOrder(angle + pitch * 282, pitch, c, width * wavelengths[c] / wavelengths[1]);
+        const order = diffractionOrder(angle + pitch * 282, pitch, c, spectralWidth(width, c));
         const colour = tint(.13 + .094 * j + 4 * d - c / 3);
-        curves[k + c] = 127.5 * (main + diffuse * colour * (1 - .64 * order) + peak * energy * order);
+        const reflected = diffractionEnergy(diffuse * colour, peak * energy, order, diffractionLoss.relief);
+        curves[k + c] = reliefMix.scale * (main + reflected);
       }
     }
   }
@@ -237,7 +239,7 @@ export function prepareRelief(card: YugiohCard, mode: 'utr' | 'cr', image: Artwo
       detail[k] = src[at] * shade + ambient;
       detail[k + 1] = src[at + 1] * shade + ambient;
       detail[k + 2] = src[at + 2] * shade + ambient;
-      detail[k + 3] = 127.5 * b;
+      detail[k + 3] = reliefMix.scale * b;
     }
   }
   return reflectionTable();
@@ -249,12 +251,12 @@ export function reflectPixels(rgba: Uint8ClampedArray, map: Uint32Array, coverag
     if (!coverage[i]) continue;
     const k = i * 4, p = (map[i] & 65535) * 4, q = (map[i] >>> 16) * 4;
     const lane = (reliefLightRow * steps + (map[i] & (steps - 1))) * 4;
-    const a = tone[i] / 255, depth = detail[k + 3] / 127.5;
+    const a = tone[i] / 255, depth = detail[k + 3] / reliefMix.scale;
     const b = depth * table[lane] / 255;
-    const room = table[lane + 1] / 255 * Math.min(1, depth * 1.16);
-    const white = a * table[lane + 2] / 255 + .25 * room;
+    const room = table[lane + 1] / 255 * Math.min(1, depth * reliefMix.ambientDepth);
+    const white = a * table[lane + 2] / 255 + reliefMix.ambientWhite * room;
     for (let c = 0; c < 3; c++) {
-      const energy = (a * table[p + c] + b * table[q + c]) / 127.5 + room;
+      const energy = (a * table[p + c] + b * table[q + c]) / reliefMix.scale + room;
       rgba[k + c] = litChannel(detail[k + c], white, energy);
     }
     rgba[k + 3] = coverage[i];

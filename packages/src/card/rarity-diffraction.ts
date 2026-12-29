@@ -1,9 +1,10 @@
-import { litChannel, patternScale, type LightTable } from './rarity-math.ts';
+import { crossScale, litChannel, patternScale, type LightTable } from './rarity-math.ts';
 import { crossStride } from './rarity-parallel.ts';
 import type { makeRainbowBase } from './rarity-rainbow.ts';
 
 // 珠点只照亮同一刻槽的近邻。复用底图已采完的 alpha 存八邻域权重，逐帧只查一次珠心颜色。
 const center = crossStride - 1;
+export const crossGlint = { threshold: 190, gain: .00069, limit: .18, weightScale: 64 } as const;
 export function prepareGlints(width: number, map: Uint32Array, coverage: Uint8ClampedArray,
   tone: Uint8ClampedArray | null, detail: Uint8ClampedArray) {
   const row = width * 2;
@@ -15,7 +16,7 @@ export function prepareGlints(width: number, map: Uint32Array, coverage: Uint8Cl
     for (let t = 0; t < offsets.length; t++) {
       const p = i + offsets[t];
       if (!coverage[p] || map[p] < start || map[p] >= map[i]) continue;
-      detail[p * 4 + 3] += (t === 0 || t === 2 || t === 5 || t === 7 ? .39 : 1) * 64 * coverage[i] / 255;
+      detail[p * 4 + 3] += (t === 0 || t === 2 || t === 5 || t === 7 ? .39 : 1) * crossGlint.weightScale * coverage[i] / 255;
     }
   }
 }
@@ -50,7 +51,7 @@ export function reflectDiffraction(rgba: Uint8ClampedArray, k: number, index: nu
   const j = 4 * index;
   const white = table[j + 3] * weight / 255;
   // 十字的珠点保留超亮能量，平滑彩虹膜将整个字节用于 0 到 1 的连续色阶。
-  const cross = kind === 'cross', scale = cross ? 100 : kind === 'rainbow' ? 255 : patternScale;
+  const cross = kind === 'cross', scale = cross ? crossScale : kind === 'rainbow' ? 255 : patternScale;
   let r = table[j] * weight / scale, g = table[j + 1] * weight / scale, b = table[j + 2] * weight / scale;
   if (!cross) {
     const shadow = kind === 'rush' ? table[j + 4] * weight / 255 : 0;
@@ -69,9 +70,10 @@ export function reflectDiffraction(rgba: Uint8ClampedArray, k: number, index: nu
   let gr = 0, gg = 0, gb = 0;
   if (detail[k + 3]) {
     const q = (index - index % crossStride + center) * 4;
-    const peak = Math.max(table[q], table[q + 1], table[q + 2]) * 2.55 * weight;
-    if (peak > 190) {
-      const amount = Math.min(.18, (peak - 190) * .00069) * detail[k + 3] / (64 * 100);
+    const peak = Math.max(table[q], table[q + 1], table[q + 2]) * (255 / crossScale) * weight;
+    if (peak > crossGlint.threshold) {
+      const glow = Math.min(crossGlint.limit, (peak - crossGlint.threshold) * crossGlint.gain);
+      const amount = glow * detail[k + 3] / (crossGlint.weightScale * crossScale);
       gr = table[q] * amount;
       gg = table[q + 1] * amount;
       gb = table[q + 2] * amount;

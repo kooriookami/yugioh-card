@@ -1,6 +1,6 @@
 import { cosine, noise, sine } from './foil-math.ts';
 import { preparePrismLight } from './prism-light.ts';
-import { front, lightLane, litChannel, steps } from './rarity-math.ts';
+import { front, lightLane, litChannel, phaseIndex } from './rarity-math.ts';
 import { makeSweepTable } from './smooth-light.ts';
 
 const metals = ['silver', 'gold', 'blue', 'red'] as const;
@@ -218,7 +218,7 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
       const table = sweepTables[mode] ??= makeSweepTable(reflections[mode]);
       for (let p = 0, i = 0, j = 0; p < positions.length; p++, i += 3, j += stride) {
         const d = fields[j + 12] - progress;
-        const offset = 4 * (Math.round(d * steps) & (steps - 1));
+        const offset = 4 * phaseIndex(d);
         const k = positions[p], slope = reflectance[p];
         const white = table[offset] * slope;
         // 在能量合成之后混合覆盖率和淡入强度，半透明笔画保留原有的压边。

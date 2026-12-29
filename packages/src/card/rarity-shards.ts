@@ -1,7 +1,7 @@
 import { noise } from './foil-math.ts';
 import {
-  ambientLight, clamp, cycle, diffractionOrder, diffractionWhite, front, lightLane, makeSpectrum,
-  palette, patternScale, spot, textureFill, whiteBand, type Film,
+  ambientLight, clamp, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionWhite, facetMap, front, lightLane,
+  makeSpectrum, palette, patternScale, spot, textureFill, whiteBand, type Film,
 } from './rarity-math.ts';
 
 interface Point {
@@ -90,7 +90,7 @@ function pattern(w: number, h: number) {
 }
 
 // 一次性把多边形切边、边缘高光和内部渐变写进主索引，动画不再扫描三角形。
-export function shardPattern(w: number, h: number, indices: Uint32Array) {
+export function shardPattern(w: number, h: number, target?: Uint32Array) {
   const faces: Facet[] = [];
   const step = 23,
     cols = Math.ceil(w / step),
@@ -98,13 +98,15 @@ export function shardPattern(w: number, h: number, indices: Uint32Array) {
   const cells = Array.from({ length: cols * rows }, (_, i) =>
     lightLane((((i % cols) + 0.5) * step) / w, ((Math.floor(i / cols) + 0.5) * step) / h),
   );
+  const lutStart = cols * rows, stride = 8;
+  const triangles = pattern(w, h);
+  // 每个三角形最多占一组表项。CR 在同一张图上继续写入两层压纹，沿用传入的 32 位缓冲区。
+  const indices = target ?? facetMap(w * h, lutStart + triangles.length * stride);
   for (let y = 0; y < h; y++) {
     const row = Math.floor(y / step) * cols;
     for (let x = 0; x < w; x++) indices[y * w + x] = row + Math.floor(x / step);
   }
-  const lutStart = cols * rows;
-  const stride = 8;
-  for (const f of pattern(w, h)) {
+  for (const f of triangles) {
     let { a, b, c } = f;
     if (orient(a, b, c) < 0) [a, b] = [b, a];
     const cx = (a.x + b.x + c.x) / 3,
@@ -167,11 +169,11 @@ export function shardPattern(w: number, h: number, indices: Uint32Array) {
       }
     }
   }
-  return { cells, faces, lutStart, stride };
+  return { cells, faces, lutStart, stride, indices };
 }
 
-export function shards(w: number, h: number, indices: Uint32Array = new Uint32Array(w * h)): Film {
-  const { cells, faces, lutStart, stride } = shardPattern(w, h, indices);
+export function shards(w: number, h: number): Film {
+  const { cells, faces, lutStart, stride, indices } = shardPattern(w, h);
   const lut = palette(256, lutStart + stride * faces.length);
   const { table } = lut;
   function illuminate(progress: number, exposed = true) {
@@ -206,11 +208,11 @@ export function shards(w: number, h: number, indices: Uint32Array = new Uint32Ar
           const band = diffractionOrder(angle, pitch, c, .013 + face.width * .18);
           const tint = facetSpectrum(phase + face.bend * position - c / 3);
           const energy = base * factor * (.16 + .88 * tint) + (.32 + .76 * tint) * room;
-          table[k + c] = patternScale * (energy * (1 - .62 * band) + strength * band + .57 * shine);
+          table[k + c] = patternScale * (diffractionEnergy(energy, strength, band, diffractionLoss.shard) + .57 * shine);
         }
       }
     }
   }
   const index = (x: number, y: number) => indices[Math.floor(y) * w + Math.floor(x)];
-  return { ...lut, index, illuminate, diffraction: 'pattern' };
+  return { ...lut, indices, index, illuminate, diffraction: 'pattern' };
 }

@@ -1,7 +1,7 @@
 import type { IImage, ILeafer } from '@leafer-ui/interface';
 import { Canvas } from 'leafer-unified';
 import { isBrowser } from '../utils/index.ts';
-import { front, lightLane, litChannel, steps } from './rarity-math.ts';
+import { front, lightLane, litChannel, phaseIndex, steps } from './rarity-math.ts';
 import { makeSweepTable } from './smooth-light.ts';
 
 // 底材、眼纹、字母、星纹与素面各自反射，图案边界和透明度直接取自角标 SVG。
@@ -43,7 +43,7 @@ export function createCornerLight(leafer: ILeafer, w: number, h: number, node: I
     materials[i] = t;
     const u = (x + (i % cols + .5) / scale) / w;
     const v = (y + (Math.floor(i / cols) + .5) / scale) / h;
-    lanes[i] = Math.round((lightLane(u, v) - front) * steps) & (steps - 1);
+    lanes[i] = phaseIndex(lightLane(u, v) - front);
     for (let c = 0; c < 3; c++) stock[k + c] = data[k + c] * surfaces[t].base;
     // 第四通道缓存纹样反射率，抗锯齿边缘逐渐过渡。原图 Alpha 在输出中保持不变。
     stock[k + 3] = t === 0 || t === 4 ? 1 : Math.min(1, (level - substrate) / (126 - substrate));
@@ -54,7 +54,7 @@ export function createCornerLight(leafer: ILeafer, w: number, h: number, node: I
   return {
     canvas, image,
     paint(progress: number, strength: number) {
-      const tick = Math.round(progress * steps) & (steps - 1);
+      const tick = phaseIndex(progress);
       if (tick === lastTick && strength === lastStrength) return;
       for (let i = 0, k = 0; i < count; i++, k += 4) {
         const table = tables[materials[i]], j = ((lanes[i] - tick) & (steps - 1)) * 4;

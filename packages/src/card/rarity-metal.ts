@@ -1,6 +1,6 @@
 import { noise } from './foil-math.ts';
 import type { Rarity } from './rarity-light.ts';
-import { front, gain, lightLane, litChannel, makeSpectrum, steps, whiteBand } from './rarity-math.ts';
+import { front, gain, lightLane, litChannel, makeSpectrum, phaseIndex, steps, whiteBand } from './rarity-math.ts';
 import { makeSweepTable } from './smooth-light.ts';
 
 type Metal = 'gold' | 'silver';
@@ -52,7 +52,6 @@ export function frameRelief(x: number, y: number, w: number, h: number, edgeWidt
   return 128 + Math.max(-125, Math.min(125, bevel + (noise(x, y, 143) - .5) * 8 + (noise(x, 12, 75) - .5) * 3));
 }
 
-const mask = steps - 1;
 const tint = makeSpectrum(1.85);
 
 const metals = {
@@ -90,10 +89,10 @@ function metalCurve(colour: Metal, exposed: boolean) {
 export function polishedFrame(w: number, h: number, colour: Metal) {
   return {
     count: steps,
-    index: (x: number, y: number) => Math.round((lightLane(x / w, y / h) - front) * steps) & mask,
+    index: (x: number, y: number) => phaseIndex(lightLane(x / w, y / h) - front),
     illuminate(table: Uint8ClampedArray, offset: number, progress: number, exposed = true) {
       const fields = metalCurve(colour, exposed);
-      const tick = (Math.round(steps * progress) & mask) * 4;
+      const tick = phaseIndex(progress) * 4;
       const split = fields.length - tick;
       table.set(fields.subarray(split), offset * 4);
       table.set(fields.subarray(0, split), offset * 4 + tick);
@@ -106,7 +105,7 @@ export function engrave(table: Uint8ClampedArray, dest: number, source: number, 
   phase: number, focus: number, hue: number, hair: number, core: number, speck: number, coat: number, exposed: boolean) {
   const yellow = metal === 'gold';
   const finish = metals[metal], fields = metalCurve(metal, exposed);
-  const k = (Math.round(steps * phase) & mask) * 4;
+  const k = phaseIndex(phase) * 4;
   const main = whiteBand(phase), rim = main * main;
   const face = .075 + .78 * main, beam = .09 + .73 * main + .43 * rim, flare = .98 * rim;
   const streak = whiteBand(phase + focus);

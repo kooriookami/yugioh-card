@@ -2,12 +2,12 @@ import { noise } from './foil-math.ts';
 import { diagonal } from './rarity-diagonal.ts';
 import { hologram } from './rarity-hologram.ts';
 import {
-  ambientLight, clamp, cycle, diffractionOrder, diffractionWhite, front,
+  ambientLight, clamp, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionWhite, facetMap, front,
   lightLane, palette, patternScale, smooth, spectralPhase, spot, textureFill, whiteBand, type Film,
 } from './rarity-math.ts';
 import { materialFor, polishedFrame } from './rarity-metal.ts';
 import { parallel } from './rarity-parallel.ts';
-import { rainbowFilm, rainbowSpread } from './rarity-rainbow.ts';
+import { rainbowFilm, rainbowOptics } from './rarity-rainbow.ts';
 import { facetSpectrum, shards } from './rarity-shards.ts';
 
 /** 镭射膜的固定切面与入射光。距离以卡面设计坐标表示，时间以一次单向循环表示。 */
@@ -28,15 +28,26 @@ export function resolveParallel({ parallel }: { parallel?: Parallel }): Parallel
 // 圆点图案的中心、肩部和外缘分别取样。
 const facet = [0, .36, .76, 1];
 
+export function prepareFilmMap(mode: Rarity, width: number, height: number, pendulum = false) {
+  const pixels = width * height;
+  if (mode === 'square') return { film: null, map: null };
+  if (mode === 'millennium' || mode === 'utr' || mode === 'cr') return { film: null, map: new Uint32Array(pixels) };
+  const film = makeFilm(mode, width, height, { pendulum });
+  // SR、UR 可由坐标恢复表项。GR 同时有金框，RR 则按插画坡度取样，仍需独立索引。
+  if (mode === 'sr' || mode === 'ur') return { film, map: null };
+  const map = film.indices ?? (mode === 'dot' ? facetMap(pixels, film.table.length / 4) : new Uint32Array(pixels));
+  return { film, map };
+}
+
 export function makeFilm(mode: Exclude<Rarity, 'square' | 'millennium' | 'utr' | 'cr'>, width: number, height: number,
-  { pendulum = false, map }: { pendulum?: boolean; map?: Uint32Array } = {}): Film {
+  { pendulum = false }: { pendulum?: boolean } = {}): Film {
   const material = materialFor(mode);
   if (material?.film === 'cross') return parallel(width, height, material, pendulum);
   const frame = material?.frame ? polishedFrame(width, height, material.frame) : null;
   if (material?.film === 'rainbow' && !material.artworkRelief) return rainbowFilm(width, height, frame);
   if (material?.film === 'diagonal' && frame) return diagonal(width, height, frame);
   if (material?.film === 'hologram' && frame) return hologram(width, height, frame);
-  if (mode === 'shard') return shards(width, height, map);
+  if (mode === 'shard') return shards(width, height);
 
   if (mode === 'dot' || mode === 'rr') return facetFilm(mode, width, height);
   throw new Error(`Missing film for ${mode}`);
@@ -138,15 +149,15 @@ function lightDot(table: Uint8ClampedArray, start: number, cell: Cell, d: number
       const band = diffractionOrder(incidence, pitch, channel, .012 + .006 * b);
       const tint = facetSpectrum(hue - channel / 3);
       const base = strength * (.17 + .80 * tint) + room * (.32 + .75 * tint);
-      table[k + channel] = patternScale * (base * (1 - .61 * band) + flash * band);
+      table[k + channel] = patternScale * diffractionEnergy(base, flash, band, diffractionLoss.dot);
     }
   }
 }
 
 function lightRush(table: Uint8ClampedArray, start: number, cell: Cell, d: number, exposed: boolean) {
   const beam = whiteBand(d), fill = textureFill(d);
-  const white = exposed ? diffractionWhite(d, beam, 3.5) : 0;
-  const room = exposed ? .62 * ambientLight(d) : 0;
+  const white = exposed ? diffractionWhite(d, beam, rainbowOptics.whitePower) : 0;
+  const room = exposed ? rainbowOptics.ambient * ambientLight(d) : 0;
   const tilt = .005 * (cell.block - .5);
   const background = .165 * beam + .56 * fill + 1.16 * room;
   const pitch = .000256 * (1 + .039 * (cell.u - .5) + .017 * (cell.c - .5));
@@ -155,15 +166,17 @@ function lightRush(table: Uint8ClampedArray, start: number, cell: Cell, d: numbe
     const slope = (j - 4) * .25, k = start + 8 * j;
     const q = cycle(d - tilt - .062 * slope);
     const ledge = spot(q, .047), step = spot(q - .017, .023);
-    const hue = .094 + spectralPhase(q, 3);
+    const hue = rainbowOptics.hue(q);
     const energy = (.267 + .44 * beam + .74 * fill) * (.9 + .27 * slope) * (q < 0 ? 1 : .71);
     const raised = Math.max(0, slope), recessed = Math.max(0, -slope);
     for (let c = 0; c < 3; c++) {
-      const band = diffractionOrder(Math.abs(q) + .069, pitch, c, rainbowSpread[c]);
+      const band = rainbowOptics.band(q, pitch, c);
       const tint = facetSpectrum(hue - c / 3);
-      table[k + c] = patternScale * (background * tint * (1 - .37 * band) + energy * band + .17 * ledge * raised);
+      const reflected = diffractionEnergy(background * tint, energy, band, diffractionLoss.rush);
+      table[k + c] = patternScale * (reflected + .17 * ledge * raised);
     }
-    table[k + 3] = 255 * (white * (1 - .51 * recessed) + .15 * room + raised * (.054 + .26 * ledge + .1 * step));
+    table[k + 3] = 255 * (white * (1 - .51 * recessed) + rainbowOptics.ambientWhite * room
+      + raised * (.054 + .26 * ledge + .1 * step));
     // 相邻表项另存背光面的衰减，在叠加反射能量之前按原图的亮度压暗。
     table[k + 4] = 255 * recessed * (.068 + .214 * beam + .114 * ledge);
   }

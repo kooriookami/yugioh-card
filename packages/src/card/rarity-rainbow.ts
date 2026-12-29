@@ -1,13 +1,27 @@
 import {
-  ambientLight, cycle, diffractionOrder, diffractionWhite, front, lightLane, makeSpectrum, palette,
-  spectralPhase, textureFill, whiteBand, type Film,
+  ambientLight, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionWhite, front, lightLane, makeSpectrum,
+  palette, spectralPhase, textureFill, whiteBand, type Film,
 } from './rarity-math.ts';
 import type { polishedFrame } from './rarity-metal.ts';
 
 const spectrum = makeSpectrum(2.06, .015);
 const response = [.87, .89, .90];
-export const rainbowSpread = [.024, .020, .018] as const;
-export const rainbowBaseSize = 8;
+const spread = [.024, .020, .018] as const;
+
+// 平面与超速浮雕共用白光、环境光和分光间距。色相取平面光位或浮雕坡度修正后的光位。
+export const rainbowOptics = {
+  whitePower: 3.5, ambient: .62, ambientWhite: .15,
+  hue: (phase: number) => .094 + spectralPhase(phase, 3),
+  band: (angle: number, pitch: number, channel: number) =>
+    diffractionOrder(Math.abs(angle) + .069, pitch, channel, spread[channel]),
+} as const;
+export const rainbowSize = 4, rainbowBaseSize = 8;
+
+// 按整卡行宽恢复像素坐标，末尾不足一格时也保持每行从第 0 列开始。
+export function rainbowIndex(pixel: number, width: number, columns: number, size: number) {
+  const y = Math.floor(pixel / width), x = pixel - y * width;
+  return Math.floor(y / size) * columns + Math.floor(x / size);
+}
 
 // 底膜沿用连续彩虹膜的分光。只存逐像素的透光率，规则网格的表项由整卡坐标直接算出。
 export function makeRainbowBase(width: number, height: number, strength: number) {
@@ -21,14 +35,13 @@ export function makeRainbowBase(width: number, height: number, strength: number)
       if (alpha) film.index(x + .5, y + .5, false, 0);
     },
     offset(pixel: number) {
-      const y = Math.floor(pixel / width), x = pixel - y * width;
-      return 4 * (Math.floor(y / rainbowBaseSize) * film.columns + Math.floor(x / rainbowBaseSize));
+      return 4 * rainbowIndex(pixel, width, film.columns, rainbowBaseSize);
     },
   };
 }
 
 // 主膜以 4 × 4 取样，十字纹下的底膜以 8 × 8 取样。金属框使用独立表项。
-export function rainbowFilm(width: number, height: number, frame: ReturnType<typeof polishedFrame> | null, size = 4): Film {
+export function rainbowFilm(width: number, height: number, frame: ReturnType<typeof polishedFrame> | null, size = rainbowSize): Film {
   const columns = Math.ceil(width / size), count = columns * Math.ceil(height / size);
   const lut = palette(columns, count + (frame?.count ?? 0));
   const { table } = lut;
@@ -53,20 +66,19 @@ export function rainbowFilm(width: number, height: number, frame: ReturnType<typ
     for (let i = 0; i < count; i++) {
       if (!pitch[i]) continue;
       const d = cycle(lane[i] - progress), angle = cycle(d - tilt[i]);
-      const main = whiteBand(d), fill = textureFill(d), room = exposed ? .62 * ambientLight(d) : 0;
-      const white = exposed ? diffractionWhite(d, main, 3.5) : 0;
-      const hue = .094 + spectralPhase(d, 3);
+      const main = whiteBand(d), fill = textureFill(d), room = exposed ? rainbowOptics.ambient * ambientLight(d) : 0;
+      const white = exposed ? diffractionWhite(d, main, rainbowOptics.whitePower) : 0;
+      const hue = rainbowOptics.hue(d);
       const background = .23 * main + .79 * fill + 1.3 * room;
       // 白光仍在共同光轴上。两侧分光峰的色序相反，强度随入射方向变化。
-      const incidence = Math.abs(angle) + .069;
       const intensity = (.44 + .52 * main + .71 * fill) * (angle < 0 ? 1 : .66);
       const k = 4 * i;
       for (let c = 0; c < 3; c++) {
-        const band = diffractionOrder(incidence, pitch[i], c, rainbowSpread[c]);
+        const band = rainbowOptics.band(angle, pitch[i], c);
         const tint = spectrum(hue - c / 3);
-        table[k + c] = 255 * ((1 - .34 * band) * background * tint + intensity * response[c] * band);
+        table[k + c] = 255 * diffractionEnergy(background * tint, intensity * response[c], band, diffractionLoss.rainbow);
       }
-      table[k + 3] = 255 * (white + .15 * room);
+      table[k + 3] = 255 * (white + rainbowOptics.ambientWhite * room);
     }
   }
 

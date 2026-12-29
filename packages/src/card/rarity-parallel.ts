@@ -1,7 +1,7 @@
 import { cosine, noise } from './foil-math.ts';
 import {
-  addAmbient, ambientLight, cycle, diffractionOrder, diffractionWhite, filmLight, front, gain, lightLane,
-  lightScale, makeSpectrum, palette, smooth, spectralPhase, spot, textureFill, textureLight, type Film,
+  addAmbient, ambientLight, crossScale, cycle, diffractionOrder, diffractionWhite, front, gain, lightLane,
+  lightScale, makeSpectrum, palette, phaseIndex, smooth, spectralPhase, spot, textureFill, textureLight, whiteBand, type Film,
 } from './rarity-math.ts';
 import { engrave, type Material } from './rarity-metal.ts';
 
@@ -29,9 +29,9 @@ for (let i = 0; i < steps; i++) {
   light[j + 2] = .006 + .046 * main + .179 * beam;
   light[j + 3] = .025 + .16 * main + .565 * beam;
   light[j + 4] = spot(d, .031) + .38 * spot(d - .25, .021) + .24 * spot(d + .183, .026);
-  light[j + 5] = gain * (.085 * body + .117 * filmLight(d));
+  light[j + 5] = gain * (.085 * body + .117 * whiteBand(d));
 }
-const sample = (phase: number) => (Math.round(phase * steps) & (steps - 1)) * 6;
+const sample = (phase: number) => phaseIndex(phase, steps) * 6;
 
 // 同一设计坐标始终指向同一刻线。图标与框不会从各自的左上角重排纹理。
 export function parallel(w: number, h: number, material: Material, pendulum: boolean): Film {
@@ -127,7 +127,7 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
       const fill = cell.fill * (light[offset + 2] + .23 * glint);
       const dust = light[offset + 3] + 1.68 * glint;
       const warmth = light[offset + 5];
-      const narrow = exposed ? diffractionWhite(phase, filmLight(phase), 5) : 0;
+      const narrow = exposed ? diffractionWhite(phase, whiteBand(phase), 5) : 0;
       const ambient = exposed ? ambientLight(phase) : 0;
       const stripes = Math.min(1, .94 * cell.wx + .86 * cell.wy);
       const hue = spectralPhase(phase, 2);
@@ -191,7 +191,7 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
         // RGB 每 100 级为一份反射能量，保留超过 1 的亮点。第四通道仅存白光。
         for (let c = 0; c < 3; c++) {
           const reflected = 1.21 * cut * Math.max(0, colour[c] * 1.10 - .073) + point * pearl[c];
-          table[k + c] = 100 * (reflected * borrow + firstOrder * order[c] + bounce * .33 + pin);
+          table[k + c] = crossScale * (reflected * borrow + firstOrder * order[c] + bounce * .33 + pin);
         }
         table[k + 3] = 255 * white;
       }

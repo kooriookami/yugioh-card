@@ -1,11 +1,16 @@
 import { noise, cosine } from './foil-math.ts';
 import {
-  ambientLight, bell, clamp, cycle, diffractionOrder, diffractionWhite, front, lightLane, makeSpectrum,
-  palette, textureFill, whiteBand, type Film,
+  ambientLight, bell, clamp, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionWhite, front, lightLane,
+  makeSpectrum, palette, textureFill, whiteBand, type Film,
 } from './rarity-math.ts';
 import type { polishedFrame } from './rarity-metal.ts';
 
 const color = makeSpectrum(2.05, .023);
+// 静态和动画共用全息底色、浮雕深度和明暗响应。
+export const hologramMix = {
+  silver: [11, 14, 17], relief: .10, reliefGain: .19,
+  white: .18, whiteLight: .77, whiteMid: .20, energyMid: .84, energyLight: .32,
+} as const;
 
 // 每个单元的三个相邻色值分别保存表膜、全息底色和光谱。银框单独叠加同一位置的分光。
 export function hologram(w: number, h: number, frame: ReturnType<typeof polishedFrame>): Film {
@@ -54,7 +59,7 @@ export function hologram(w: number, h: number, frame: ReturnType<typeof polished
       for (let c = 0; c < 3; c++) {
         const tint = color(angle - c / 3);
         const order = diffractionOrder(incidence, .000286, c, .024 - .002 * c);
-        const energy = base * tint * (1 - .32 * order) + intensity * order;
+        const energy = diffractionEnergy(base * tint, intensity, order, diffractionLoss.hologram);
         table[k + c] = 255 * (.78 * energy + .26 * room * tint);
         table[k + 4 + c] = 170 + 15 * c + 12 * shine + band * (35 * tint - 13);
         table[k + 8 + c] = 255 * (1.09 * energy + .58 * room * tint);

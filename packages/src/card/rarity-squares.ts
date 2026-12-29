@@ -2,8 +2,8 @@ import type { Canvas } from 'leafer-unified';
 import { noise } from './foil-math.ts';
 import { writeLit } from './rarity-diffraction.ts';
 import {
-  ambientLight, clamp, cycle, diffractionOrder, diffractionPeak, diffractionShoulder, front, lightLane, litChannel,
-  makeSpectrum, spectralPhase, spot, steps, textureLight, whiteBand,
+  ambientLight, clamp, cycle, diffractionOrder, diffractionPeak, diffractionShoulder, front, inkProtection,
+  lightLane, litChannel, makeSpectrum, phaseIndex, spectralPhase, spot, steps, textureLight, whiteBand,
 } from './rarity-math.ts';
 
 const mask = steps - 1;
@@ -47,7 +47,7 @@ export function prepareSquares(canvas: Canvas, w: number, h: number, coverage: U
   const cells: { x: number; y: number; lane: number; tilt: number; shift: number; strength: number }[] = [];
   for (let y = 0, p = 0; y < h; y++) {
     for (let x = 0; x < w; x++, p++) {
-      lanes[p] = Math.round(steps * (lightLane((x + .5) / w, (y + .5) / h) - front)) & mask;
+      lanes[p] = phaseIndex(lightLane((x + .5) / w, (y + .5) / h) - front);
     }
   }
   for (let row = 0; row <= Math.ceil(h / pitch); row++) {
@@ -72,14 +72,13 @@ export function prepareSquares(canvas: Canvas, w: number, h: number, coverage: U
   }
 
   function transmission(p: number) {
-    const k = p * 4, level = stock[k] + 2 * stock[k + 1] + stock[k + 2];
-    return coverage[p] / 255 * (.28 + .72 * Math.min(1, level / 120));
+    return coverage[p] / 255 * inkProtection(stock, p * 4, .28);
   }
 
   // 轮廓线宽 10.6、4.55 和 1.4 个设计单位。额外半像素用于边缘抗锯齿。
   const scale = w / 1394, outer = 5.3 * scale + .5, middle = 2.275 * scale + .5, inner = .70 * scale + .5;
   function paint(phase: number) {
-    const tick = Math.round(phase * steps);
+    const tick = phaseIndex(phase);
     for (let p = 0, k = 0; p < lanes.length; p++, k += 4) {
       rgba[k] = rgba[k + 1] = rgba[k + 2] = 255;
       rgba[k + 3] = gloss[(lanes[p] - tick) & mask] * coverage[p];
@@ -108,7 +107,7 @@ export function prepareSquares(canvas: Canvas, w: number, h: number, coverage: U
         }
       }
       for (const sign of [-1, 1]) {
-        const q = Math.round((d + sign * radius * spanRate) * steps) & mask;
+        const q = phaseIndex(d + sign * radius * spanRate);
         const glow = textureLight(q / steps);
         if (glow < .011) continue;
         const sx = box.x + sign * radius, sy = box.y + sign * radius;

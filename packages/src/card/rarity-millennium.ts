@@ -3,12 +3,16 @@ import { cosine, sine } from './foil-math.ts';
 import { writeDiffraction } from './rarity-diffraction.ts';
 import {
   ambientLight, cycle, diffractionOrder, diffractionPeak, diffractionShoulder, front, gain, lightLane, lightScale,
-  makeSpectrum, patternScale, rollingPalette, spectralPhase, spot, steps, textureFill, whiteBand, whitePeak, type LightTable,
+  inkProtection, makeSpectrum, patternScale, phaseIndex, rollingPalette, spectralPhase, spot, steps, textureFill,
+  whiteBand, whitePeak, type LightTable,
 } from './rarity-math.ts';
 import { edgeSpectrum } from './rarity-squares.ts';
 
 // 原色取样不含普通墨字，最亮的字形和闪点也要让底下的笔画透出来。
-export const millenniumOpacity = .82;
+export const millenniumMix = {
+  opacity: .82, inkFloor: .30, inkScale: 224, inkBoost: .34,
+  direct: .49, ambient: .67, sparkle: .49, pigment: .72, grain: .72,
+} as const;
 const mask = steps - 1;
 let curves: Uint32Array | undefined;
 
@@ -94,7 +98,7 @@ export function sampleMillennium(x: number, y: number, u: number, v: number, p: 
   let hash = Math.imul(x, 2654435761) ^ Math.imul(y, 2246822519);
   hash = Math.imul(hash ^ (hash >>> 13), 1597334677);
   const noise = (hash >>> 0) / 4294967296;
-  const lane = Math.round((lightLane(u, v) - front) * steps) & mask;
+  const lane = phaseIndex(lightLane(u, v) - front);
   u -= .5;
   const dispersion = Math.round(28 * sine(7 * u + 4.5 * v) + 11 * cosine(11 * u - 7 * v) + 4 * (noise - .5));
   const micro = Math.round(100 * (noise - .5));
@@ -106,7 +110,7 @@ export function sampleMillennium(x: number, y: number, u: number, v: number, p: 
   const edge = k >= 4 && k + 4 < pattern.length ? Math.abs(pattern[k + 4] - pattern[k - 4]) / 255 : 0;
   const surface = .91 + .09 * cosine(31 * u + 9 * v) * cosine(14 * v - 5 * u);
   const ink = Math.min(1.11, glyph * (.89 + .35 * (1 - glyph) + .29 * edge));
-  tone[p] = 224 * surface * ink * (1 - .68 * l * l - .085 * l) * (.58 + .42 * Math.min(1, l * 6));
+  tone[p] = millenniumMix.inkScale * surface * ink * (1 - .68 * l * l - .085 * l) * (.58 + .42 * Math.min(1, l * 6));
 }
 
 // 输出透明表膜。用底图补偿彩色反光的透光量，保留下面的印字和独立动画层。
@@ -128,15 +132,16 @@ export function reflectMillennium(rgba: Uint8ClampedArray, map: Uint32Array, cov
     const hue = ((2 * local - lane) & mask) * 4;
     const micro = (lane + (packed >>> 24) - 128) & mask;
     const q = (2 * steps + micro) * 4;
-    const protect = .30 + .70 * Math.min(1, (pixels[k] + 2 * pixels[k + 1] + pixels[k + 2]) / 120);
-    const ink = protect * mark / 224 * (1 + .34 * (1 - mark / 255));
+    const protect = inkProtection(pixels, k, millenniumMix.inkFloor);
+    const ink = protect * mark / millenniumMix.inkScale * (1 + millenniumMix.inkBoost * (1 - mark / 255));
     const sparkle = protect * dot * table[(steps + micro) * 4 + 1] / (255 * 127.5);
-    const white = Math.min(whitePeak, gloss + ink * (.49 * table[j + 2] + .67 * table[j + 3]) / 255) + .49 * sparkle;
-    const pigment = ink * (table[lane * 4 + 3] + .72 * table[j + 3]) / (255 * patternScale);
-    const spark = .72 * sparkle / patternScale;
+    const inkWhite = millenniumMix.direct * table[j + 2] + millenniumMix.ambient * table[j + 3];
+    const white = Math.min(whitePeak, gloss + ink * inkWhite / 255) + millenniumMix.sparkle * sparkle;
+    const pigment = ink * (table[lane * 4 + 3] + millenniumMix.pigment * table[j + 3]) / (255 * patternScale);
+    const spark = millenniumMix.grain * sparkle / patternScale;
     writeDiffraction(rgba, k, pixels, white,
       pigment * table[hue] + spark * table[q],
       pigment * table[hue + 1] + spark * table[q + 1],
-      pigment * table[hue + 2] + spark * table[q + 2], 0, millenniumOpacity);
+      pigment * table[hue + 2] + spark * table[q + 2], 0, millenniumMix.opacity);
   }
 }

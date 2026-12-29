@@ -289,6 +289,19 @@ async function start() {
         check(alphaAt(24, 400) === 255 && hasFilm(sheet.context.getImageData(350, 700, 120, 50).data)
           && !sheet.context.getImageData(110, 1507, 1170, 419).data.some((v, i) => i % 4 === 3 && v),
           '斜钻动画保留银边，插画覆膜，效果框和正文留空');
+        // 先用原卡图画过动画帧，再换图。固定光位，检查复用的投影器是否读到新的底色。
+        b.setData({ artwork: '' });
+        await b.ready;
+        film.paint(.04, 0);
+        const blank = composite();
+        film.paint(.04, 1);
+        check(filmSheet() === sheet && different(blank, reference, 3) && !different(blank, composite(), 3),
+          '斜钻清空卡图后复用膜层，动画和静态都按新的底色反光');
+        b.setData({ artwork: options.data.artwork });
+        await b.ready;
+        film.paint(.04, 1);
+        check(filmSheet() === sheet && !different(reference, composite(), 3),
+          '斜钻恢复原卡图后，同一光位的动画颜色也恢复');
       }
       film.paint(.54, 1);
       check(different(reference, composite()) && alphaAt(0, 0) === 0, `${rarity || parallel} 光位改变像素并保留圆角`);

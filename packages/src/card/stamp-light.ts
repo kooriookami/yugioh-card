@@ -2,7 +2,7 @@ import type { IImage, ILeafer } from '@leafer-ui/interface';
 import { Canvas } from 'leafer-unified';
 import { isBrowser } from '../utils/index.ts';
 import { writeDiffraction } from './rarity-diffraction.ts';
-import { front, gain, lightLane, steps } from './rarity-math.ts';
+import { front, gain, lightLane, phaseIndex, steps } from './rarity-math.ts';
 import { makeSweepTable } from './smooth-light.ts';
 
 let silver: Float32Array | undefined;
@@ -32,7 +32,7 @@ export function createStampLight(leafer: ILeafer, w: number, h: number, stamp: I
     coverage[i] = a;
     for (let c = 0; c < 3; c++) base[k + c] *= 1 + a / 255 * (ink[k + c] / 255 - 1);
     const u = (x + i % width + .5) / w, v = (y + Math.floor(i / width) + .5) / h;
-    lanes[i] = Math.round(steps * (lightLane(u, v) - front)) & (steps - 1);
+    lanes[i] = phaseIndex(lightLane(u, v) - front);
   }
   const table = silver ??= makeSweepTable({
     white: 1.5, body: [.55, .59, .63], peak: [.68, .72, .76], shift: [.122, -.012, -.143],
@@ -44,7 +44,7 @@ export function createStampLight(leafer: ILeafer, w: number, h: number, stamp: I
   return {
     canvas, image, stock, coverage,
     paint(progress: number, strength: number) {
-      const tick = Math.round(progress * steps) & (steps - 1);
+      const tick = phaseIndex(progress);
       if (tick === lastTick && strength === lastStrength) return;
       // 正片叠底仍由原钢印完成。反算透明反射层，让底色只参与一次合成。
       for (let i = 0, k = 0; i < coverage.length; i++, k += 4) {

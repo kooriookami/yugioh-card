@@ -21,7 +21,9 @@ const halo = new Float32Array(steps);
 const diffuse = new Float32Array(steps);
 const fill = new Float32Array(steps);
 const ambient = new Float32Array(steps);
-const sample = (phase: number) => Math.round(phase * steps) & (steps - 1);
+
+// 周期表的长度都为 2 的幂。先按各自精度取整，再将负相位和周期末尾折回表内。
+export const phaseIndex = (phase: number, count = steps) => Math.round(phase * count) & (count - 1);
 
 let fillPeak = 0;
 for (let i = 0; i < steps; i++) {
@@ -39,21 +41,22 @@ for (let i = 0; i < steps; i++) {
 }
 for (let i = 0; i < steps; i++) fill[i] *= .12 / fillPeak;
 
-export const whiteBand = (phase: number) => direct[sample(phase)];
-export const filmLight = whiteBand;
-export const textureFill = (phase: number) => fill[sample(phase)];
+export const whiteBand = (phase: number) => direct[phaseIndex(phase)];
+export const textureFill = (phase: number) => fill[phaseIndex(phase)];
 export function textureLight(phase: number) {
-  const i = sample(phase);
+  const i = phaseIndex(phase);
   return direct[i] + fill[i];
 }
-export const ambientLight = (phase: number) => ambient[sample(phase)];
+export const ambientLight = (phase: number) => ambient[phaseIndex(phase)];
 export function softWhite(phase: number, haloScale = .8, diffuseScale = .71) {
-  const i = sample(phase);
+  const i = phaseIndex(phase);
   return haloScale * halo[i] + diffuseScale * diffuse[i];
 }
 
 // 先按原光位收窄中性高光，再单独对各色道计算局部入射角。刻面倾角不能移动白光。
 export const wavelengths = [645, 532, 450] as const;
+export const spectralWidth = (greenWidth: number, channel: number) => greenWidth * wavelengths[channel] / wavelengths[1];
+export const crossScale = 100;
 export const patternScale = 128;
 type PeakPower = 3.5 | 4 | 5;
 export function diffractionPeak(beam: number, power: PeakPower) {
@@ -66,11 +69,27 @@ export const diffractionWhite = (d: number, beam: number, power: PeakPower) =>
 export const diffractionOrder = (incidence: number, pitch: number, channel: number, width: number) =>
   spot(incidence - pitch * wavelengths[channel], width);
 
+// 逐色道从原反射中扣除一部分能量，再加上该色道的分光峰。十字纹按三色最大峰统一扣减。
+export const diffractionLoss = {
+  hologram: .32, rainbow: .34, rush: .37,
+  dot: .61, shard: .62, relief: .64,
+} as const;
+export const diffractionEnergy = (base: number, peak: number, order: number, loss: number) =>
+  base * (1 - loss * order) + peak * order;
+
 // 色光按能量合成。白光只占用剩余亮度，暗部和亮部均保留原色差。
+export const stockAttenuation = .18;
 export function litChannel(stock: number, white: number, energy: number) {
   const paper = stock + (255 - stock) * white;
-  const ray = energy * (255 - .18 * stock);
+  const ray = energy * (255 - stockAttenuation * stock);
   return Math.min(255, Math.sqrt(paper * paper + ray * ray));
+}
+
+// 保护暗色墨字。方块和千年膜按同一亮度衰减，各自保留最低反射比例。
+export const inkThreshold = 120;
+export function inkProtection(pixels: Uint8ClampedArray, k: number, floor: number) {
+  const level = pixels[k] + 2 * pixels[k + 1] + pixels[k + 2];
+  return floor + (1 - floor) * Math.min(1, level / inkThreshold);
 }
 
 // 环境光只沿现有膜纹调制。按普通透明叠色计算，保留已饱和的亮部。
@@ -133,7 +152,16 @@ export interface LightTable {
   hologramEntries?: number;
 }
 
+export type FilmMap = Uint16Array | Uint32Array;
+
+// 单索引切面在写入前按可寻址表项的上界选位宽。双层压纹和复合标记始终用 32 位。
+export function facetMap(pixels: number, entries: number): FilmMap {
+  return entries <= 65536 ? new Uint16Array(pixels) : new Uint32Array(pixels);
+}
+
 export interface Film extends LightTable {
+  // 碎片生成几何时已填好索引，可直接用于合成。
+  indices?: FilmMap;
   index(x: number, y: number, rim: boolean, slope: number): number;
 }
 
@@ -151,7 +179,7 @@ export function rollingPalette(steps: number, curves: Uint32Array, covered = cur
     ...lut,
     illuminate(progress, exposed = true) {
       const source = exposed ? curves : covered;
-      const tick = Math.round(progress * steps) & (steps - 1);
+      const tick = phaseIndex(progress, steps);
       for (let start = 0; start < colours.length; start += steps) {
         colours.set(source.subarray(start + steps - tick, start + steps), start);
         colours.set(source.subarray(start, start + steps - tick), start + tick);

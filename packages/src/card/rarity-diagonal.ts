@@ -1,12 +1,11 @@
 import { noise, sine } from './foil-math.ts';
 import {
-  ambientLight, clamp, cycle, diffractionWhite, front, lightLane, makeSpectrum, palette, patternScale, smooth,
-  spot, steps, textureFill, wavelengths, whiteBand, type Film,
+  ambientLight, clamp, cycle, diffractionWhite, front, lightLane, makeSpectrum, palette, patternScale,
+  phaseIndex, smooth, spot, steps, stockAttenuation, textureFill, wavelengths, whiteBand, type Film,
 } from './rarity-math.ts';
 import type { polishedFrame } from './rarity-metal.ts';
 
 const pitch = 19.55, segment = 11;
-const tick = (phase: number) => Math.round(phase * steps) & (steps - 1);
 
 // 一组宽窄不等的衍射亮带扫过固定的斜槽。槽间的散点按各自的入射角闪亮。
 function diffraction() {
@@ -80,14 +79,14 @@ export function diagonal(w: number, h: number, frame: ReturnType<typeof polished
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i];
       if (!cell.used) continue;
-      const d = cycle(cell.lane - progress), band = tick(cell.zone - progress);
+      const d = cycle(cell.lane - progress), band = phaseIndex(cell.zone - progress);
       const main = whiteBand(d), fill = textureFill(d);
       const room = exposed ? ambientLight(d) : 0;
       const white = exposed ? diffractionWhite(d, main, 5) : 0;
       // 斜槽的位置不动，跨过主光时平滑调换红、蓝色峰，周期边界回到同一色序。
       const flip = smooth(-.024, .024, d) * (1 - smooth(.38, .5, Math.abs(d)));
       const light = .025 + .44 * spot(d, .128) + .84 * main + 1.39 * fill;
-      const fleck = light * (.057 + .14 * beam[band] + 1.34 * spark[tick(d + cell.offset)]);
+      const fleck = light * (.057 + .14 * beam[band] + 1.34 * spark[phaseIndex(d + cell.offset)]);
       for (let c = 0; c < 3; c++) {
         const q = 3 * band + c, peak = negative[q] + flip * (positive[q] - negative[q]);
         const hue = cell.hue + progress - c / 3;
@@ -102,7 +101,7 @@ export function diagonal(w: number, h: number, frame: ReturnType<typeof polished
           const energy = width * lineColor[c] + (j >= 5 ? fleckColor[c] : 0);
           table[k + c] = patternScale * energy;
           if (cell.rim) {
-            const metal = silver[cell.metal + c], ray = energy * (232 - .18 * metal);
+            const metal = silver[cell.metal + c], ray = energy * (232 - stockAttenuation * metal);
             table[rim + c] = Math.sqrt(metal * metal + ray * ray) + 130 * room * density;
           }
         }

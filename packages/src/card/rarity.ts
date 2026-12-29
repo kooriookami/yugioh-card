@@ -7,12 +7,13 @@ import { ocgTextBottom } from './frame-layout.ts';
 import { artworkOpening, sampleArtwork, sampleSymbols, stockPixels } from './rarity-assets.ts';
 import { prepareGlints, reflectDiffraction } from './rarity-diffraction.ts';
 import { pendulumArtBottom, sampleFrame } from './rarity-frame.ts';
-import { makeFilm, ocgFilmRarities, resolveParallel, rushRarities, type Rarity } from './rarity-light.ts';
+import { hologramMix } from './rarity-hologram.ts';
+import { ocgFilmRarities, prepareFilmMap, resolveParallel, rushRarities, type Rarity } from './rarity-light.ts';
 import { forEachMark } from './rarity-marks.ts';
 import { litChannel, smooth, type LightTable } from './rarity-math.ts';
 import { frameRelief, materialFor } from './rarity-metal.ts';
 import { millenniumPattern, millenniumTable, reflectMillennium, sampleMillennium } from './rarity-millennium.ts';
-import { makeRainbowBase } from './rarity-rainbow.ts';
+import { makeRainbowBase, rainbowIndex, rainbowSize } from './rarity-rainbow.ts';
 import { prepareRelief, reflectPixels, surface } from './rarity-relief.ts';
 import { prepareSquares } from './rarity-squares.ts';
 import { createProjector } from './rarity-webgl.ts';
@@ -78,9 +79,9 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
   const body = material?.scope === 'body';
   const full = body || fixedSymbols;
   const opacity = paperOpacity(mode, rush);
-  const map = new Uint32Array(mode === 'square' ? 0 : w * h);
   const reliefMode = mode === 'utr' || mode === 'cr';
-  const film = mode === 'square' || mode === 'millennium' || reliefMode ? null : makeFilm(mode, w, h, { pendulum, map });
+  const { film, map } = prepareFilmMap(mode, w, h, pendulum);
+  const wideMap = map instanceof Uint32Array ? map : null;
   const wholeStock = wholeCard || diagonal;
   let light: LightTable | null = mode === 'millennium' ? millenniumTable() : film;
   const base = material?.rainbowBase ? makeRainbowBase(w, h, material.rainbowBase) : null;
@@ -100,7 +101,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
     const mask = wholeStock || empty ? null : artworkOpening(card, scratch, openingBottom);
     const symbols = wholeCard ? null : sampleSymbols(card, scratch, coverage, fixedSymbols);
     // 内框先占用尚未写入的切面索引。取完颜色后原位替换为光照索引。
-    const frame = (metal || reliefMode) && !rush ? new Uint8ClampedArray(map.buffer) : null;
+    const frame = (metal || reliefMode) && !rush ? new Uint8ClampedArray(wideMap!.buffer) : null;
     if (frame && !rush) sampleFrame(scratch, card.artworkMaskNode!, card.cardFrameNode!, pendulum, !hr, frame);
     if (rainbow && symbols) {
       detail = stockPixels(card, scratch, [
@@ -135,12 +136,12 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
         if (data.roundCorners && dx < 24 && dy < 24 && (23.5 - dx) ** 2 + (23.5 - dy) ** 2 > 24 ** 2) continue;
         if (wholeCard) {
           if (pattern) {
-            sampleMillennium(x, y, (x + .5) / w, (y + .5) / h, p, pattern, detail!, map, coverage, tone!);
+            sampleMillennium(x, y, (x + .5) / w, (y + .5) / h, p, pattern, detail!, wideMap!, coverage, tone!);
             continue;
           }
           const white = detail ? Math.min(detail[k], detail[k + 1], detail[k + 2]) / 255 : 0;
           coverage[p] = 255 * (1 - .53 * smooth(.62, .975, white));
-          map[p] = film!.index(x + .5, y + .5, false, 0);
+          wideMap![p] = film!.index(x + .5, y + .5, false, 0);
           continue;
         }
         // 箭头盖住纸面、图框和卡图。先按完整轮廓扣除下层，红色内芯最后单独覆膜。
@@ -148,7 +149,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
         coverage[p] = 0;
         const arrow = rush ? 0 : occluded;
         if (arrow === 255 && !fixedSymbols) {
-          map[p] = 0;
+          if (map) map[p] = 0;
           continue;
         }
         const edge = dx < edgeWidth || dy < edgeWidth;
@@ -163,7 +164,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
           const effectFrame = !outer && !pendulum && y >= 1490;
           // 非灵摆效果框保留原色时，按素材轮廓留出框线和四角的凸起。
           if (effectFrame && material?.effect === null) {
-            map[p] = 0;
+            wideMap![p] = 0;
             continue;
           }
           // 外边使用金属底。内框用原图的明暗保留压纹，银色图框透出下方的斜面。
@@ -173,7 +174,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
           const silver = material?.frame === 'silver' && !effectFrame;
           coverage[p] = outer ? 255 : trim * (hr ? .94 : silver ? .83 : 1) * (1 - arrow / 255);
           tone![p] = frameRelief(x, y, w, h, outer ? edgeWidth : 0, pendulum, relief);
-          map[p] = film!.index(x + .5, y + .5, true, relief);
+          wideMap![p] = film!.index(x + .5, y + .5, true, relief);
           continue;
         }
         const text = rush ? y >= 1463 && y < 1902
@@ -185,7 +186,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
         const icon = icons && x >= icons.x && x < icons.x + icons.width ? symbols!.pixels[symbolIndex + 3] / 255 : 0;
         const artAlpha = inBox && mask ? (1 - mask[artRow + x] / 255) * (1 - icon) : 0;
         if (reliefMode) {
-          if (trim) map[p] = 0;
+          if (trim) wideMap![p] = 0;
           // tone 在分区阶段暂存工艺类型，预计算完成后复用为第一束反射的强度。
           const illustration = inBox && !trim;
           tone![p] = edge ? surface.edge : trim ? (artRim ? surface.rim : surface.effect)
@@ -228,7 +229,11 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
         const weight = (full ? paper * (1 - artAlpha - icon) : 0) + (icon * iconOpen + artAlpha * open);
         // 整卡纹理在箭头表面保持一致，不随下方的金属边或插画开口变色。
         coverage[p] = (tone?.[p] ? artAlpha * artworkAlpha : weight) * exposed + (fixedSymbols ? arrow * symbolOpacity : 0);
-        if (film && mode !== 'shard') map[p] = film.index(x + .5, y + .5, false, slope);
+        if (film && mode !== 'shard') {
+          // 无索引的规则网格仍需登记用到的单元，逐像素的边缘透明度保留在 coverage 中。
+          const index = film.index(x + .5, y + .5, false, slope);
+          if (map) map[p] = index;
+        }
       }
     }
     if (mode === 'square') return { ...prepareSquares(canvas, w, h, coverage, detail!), coverage: undefined };
@@ -247,12 +252,13 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
         const stock = kind === 'icon' ? coverage[p] * (1 - ink[k + 3] / 255) : 0;
         const reflection = alpha * filmExposure(ink, k);
         coverage[p] = reflection + stock;
-        map[p] = film!.index(x + .5, y + .5, false, 0);
+        const index = film!.index(x + .5, y + .5, false, 0);
+        if (map) map[p] = index;
         base?.cover(x, y, reflection);
       });
     }
-    if (reliefMode && !rush) light = prepareRelief(card, mode, image, map, coverage, tone!, detail!);
-    if (film?.diffraction === 'cross') prepareGlints(w, map, coverage, tone, detail!);
+    if (reliefMode && !rush) light = prepareRelief(card, mode, image, wideMap!, coverage, tone!, detail!);
+    if (film?.diffraction === 'cross') prepareGlints(w, wideMap!, coverage, tone, detail!);
   } finally {
     scratch.destroy();
   }
@@ -265,18 +271,18 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
   function paintPixels() {
     const rgba = buffer.data;
     if (reflection.millennium) {
-      reflectMillennium(rgba, map, coverage, tone!, detail!, table);
+      reflectMillennium(rgba, wideMap!, coverage, tone!, detail!, table);
       canvas.context.putImageData(buffer, 0, 0);
       return;
     }
     if (reflection.dualReflection) {
-      reflectPixels(rgba, map, coverage, tone!, detail!, table);
+      reflectPixels(rgba, wideMap!, coverage, tone!, detail!, table);
       canvas.context.putImageData(buffer, 0, 0);
       return;
     }
     for (let i = 0; i < pixels.length; i++) {
       if (!coverage[i]) continue;
-      const k = i * 4, j = map[i];
+      const k = i * 4, j = map ? map[i] : rainbowIndex(i, w, reflection.columns, rainbowSize);
       if (tone && tone[i] && j >= hologramEntries) {
         const relief = tone[i] - 128;
         for (let c = 0; c < 3; c++) rgba[k + c] = table[j * 4 + c] + relief;
@@ -284,11 +290,11 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
       } else if (tone && tone[i] && detail) {
         const q = j * 4, y = tone[i] / 255, middle = 4 * y * (1 - y);
         const vivid = table[q + 11] / 255;
-        const relief = (detail[k + 3] - 128) * (.10 + .19 * table[q + 7] / 255);
-        const white = table[q + 3] / 255 * (.18 + .77 * y + .20 * middle);
-        const reflect = (.84 * middle + .32 * y) / 255;
+        const relief = (detail[k + 3] - 128) * (hologramMix.relief + hologramMix.reliefGain * table[q + 7] / 255);
+        const white = table[q + 3] / 255 * (hologramMix.white + hologramMix.whiteLight * y + hologramMix.whiteMid * middle);
+        const reflect = (hologramMix.energyMid * middle + hologramMix.energyLight * y) / 255;
         for (let c = 0; c < 3; c++) {
-          const silver = (11 + 3 * c) * (1 - y) + y * table[q + 4 + c];
+          const silver = hologramMix.silver[c] * (1 - y) + y * table[q + 4 + c];
           const v = Math.max(0, silver + (detail[k + c] - silver) * vivid + relief);
           rgba[k + c] = litChannel(v, white, table[q + 8 + c] * reflect);
         }
@@ -315,8 +321,10 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
         const image = sampleArtwork(card, scratch, { whole: true, pad: 0, bottom: h });
         detail = image?.pixels ?? new Uint8ClampedArray(w * h * 4).fill(128);
         artwork = card.data.artwork;
-        projector?.destroy();
-        projector = undefined;
+        if (!projector?.updateDetail(detail)) {
+          projector?.destroy();
+          projector = undefined;
+        }
         return true;
       } finally {
         scratch.destroy();

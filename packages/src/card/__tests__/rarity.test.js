@@ -6,12 +6,12 @@ import { resolveParallel, RushDuelCard, YugiohCard, YugiohSeries2Card } from '..
 import { createPaperLight } from '../paper-light.ts';
 import { createStampLight } from '../stamp-light.ts';
 import { setRarity } from '../rarity.ts';
-import { makeFilm, ocgRarities, parallelFilms, rushRarities } from '../rarity-light.ts';
+import { makeFilm, ocgRarities, parallelFilms, prepareFilmMap, rushRarities } from '../rarity-light.ts';
 import { forEachMark } from '../rarity-marks.ts';
-import { ambientLight, diffractionWhite, front, lightAxis, lightLane, textureFill, textureLight, whiteBand } from '../rarity-math.ts';
+import { ambientLight, diffractionWhite, front, lightAxis, lightLane, phaseIndex, textureFill, textureLight, whiteBand } from '../rarity-math.ts';
 import { materialFor, polishedFrame } from '../rarity-metal.ts';
 import { millenniumTable } from '../rarity-millennium.ts';
-import { makeRainbowBase } from '../rarity-rainbow.ts';
+import { makeRainbowBase, rainbowIndex, rainbowSize } from '../rarity-rainbow.ts';
 import { collectResources } from '../resources.ts';
 import { hasMattePeak, samplePaper } from './paper-sample.js';
 
@@ -106,6 +106,15 @@ test('distinct surface materials render different Skia exports without legacy ov
     assert.equal(card.data.nameFinish, 'gold-prism');
     card.setData({ nameFinish: '', cardText: '' });
     assert.ok((await capture(card)).equals(plain));
+  }
+});
+
+test('relief, smooth and cross light tables wrap at the nearest step across the cycle boundary', () => {
+  for (const count of [2048, 4096, 8192]) {
+    assert.equal(phaseIndex(-.51 / count, count), count - 1);
+    assert.equal(phaseIndex(-.5 / count, count), 0);
+    assert.equal(phaseIndex(1 - .5 / count, count), 0);
+    assert.equal(phaseIndex(1 + .5 / count, count), 1);
   }
 });
 
@@ -729,6 +738,35 @@ test('single-film attributes and stars sample the artwork film at full strength 
         }
       }
     }
+  }
+});
+
+test('SR and UR address the full 4 × 4 rainbow grid without a pixel index map', () => {
+  const w = 1394, h = 2031;
+  for (const mode of ['sr', 'ur']) {
+    const { film, map } = prepareFilmMap(mode, w, h);
+    assert.equal(map, null);
+    // 检查网格分界、末列换行和最末单元。整卡的 4 × 4 色表超过 16 位索引上限。
+    for (const [x, y] of [[0, 0], [3, 3], [4, 3], [w - 1, 3], [0, 4], [w - 1, h - 1]]) {
+      const cell = Math.floor(y / 4) * Math.ceil(w / 4) + Math.floor(x / 4);
+      assert.equal(film.index(x + .5, y + .5, false, 0), cell);
+      assert.equal(rainbowIndex(y * w + x, w, film.columns, rainbowSize), cell);
+    }
+  }
+});
+
+test('dot and shard maps use 16 bits on a standard card and preserve larger indices on oversized sheets', () => {
+  for (const mode of ['dot', 'shard']) {
+    const standard = prepareFilmMap(mode, 1394, 2031);
+    assert.ok(standard.map instanceof Uint16Array, mode);
+    assert.equal(standard.map.byteLength, 1394 * 2031 * 2);
+    // 狭长画布用较少像素触发超过 65536 个表项的情形，检查实际写入的高位没有截断。
+    const w = 4, h = 420000;
+    const { film, map } = prepareFilmMap(mode, w, h);
+    assert.ok(map instanceof Uint32Array, mode);
+    // 碎片在创建时已写入全部多边形，圆点在取样时逐像素写入。
+    if (mode === 'dot') map[map.length - 1] = film.index(w - .5, h - .5, false, 0);
+    assert.ok(map.some(i => i > 65535 && i < film.table.length / 4), mode);
   }
 });
 
@@ -1576,7 +1614,7 @@ test('hologram stock stays visible through the outer antialiasing of a spell ico
   assert.ok(alpha(card, 1198, 262) >= .8 * stock);
 });
 
-test('GR follows active Link Arrows and spell symbols while leaving the surrounding stock clear', async t => {
+test('GR follows active Link Arrows and matches SR on antialiased spell symbols', async t => {
   const card = create(t, YugiohCard, { rarity: 'gr', monsterFrame: 'link', linkArrows: [1] });
   await card.ready;
   assert.ok(alpha(card, 695, 338) > 0);
@@ -1592,6 +1630,14 @@ test('GR follows active Link Arrows and spell symbols while leaving the surround
   const pixels = plate(card).context.getImageData(icon.x, icon.y, 72, 72).data;
   assert.ok(pixels.some((v, i) => i % 4 === 3 && v > 0));
   assert.equal(alpha(card, 695, 288), 0);
+  // SR 直接按坐标取色，GR 保留金框与卡图的混合索引。魔法图标的抗锯齿边缘必须一致。
+  card.setData({ rarity: 'sr' });
+  await card.ready;
+  assert.deepEqual(plate(card).context.getImageData(icon.x, icon.y, 72, 72).data, pixels);
+  const coverage = setRarity(card).coverage;
+  const p = 262 * card.cardWidth + 1176;
+  assert.equal(coverage[p], 0);
+  assert.ok(coverage[p + 3] > 0 && coverage[p + 3] < 255);
 });
 
 test('GSER covers both Synchro backgrounds while GR keeps the white stock', async t => {
