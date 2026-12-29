@@ -1,6 +1,7 @@
 import type { ICanvasContext2D } from '@leafer-ui/interface';
 import type { makeRainbowBase } from './rarity-light.ts';
 import type { LightTable } from './rarity-math.ts';
+import { crossStride } from './rarity-parallel.ts';
 
 // 只在动画时加速最后的查色与混合。蒙版、切面和当前光向的颜色表与静态绘制共用。
 const vertex = `#version 300 es
@@ -22,10 +23,44 @@ uniform highp sampler2D basePalette;
 uniform float baseStrength;
 uniform int hologramEntries;
 uniform bool embossed;
-uniform bool parallelFilm;
+uniform bool diffraction;
 uniform bool dualReflection;
 uniform bool millennium;
 out vec4 outputColor;
+
+vec3 rainbow(ivec2 p) {
+  if (baseStrength == 0.) return vec3(0.);
+  uint sampleIndex = texelFetch(baseFacets, p, 0).r;
+  if (sampleIndex == 0u) return vec3(0.);
+  int j = int(sampleIndex >> 8u);
+  int cols = textureSize(basePalette, 0).x;
+  vec4 under = texelFetch(basePalette, ivec2(j % cols, j / cols), 0);
+  float power = 1.49 * under.a * float(sampleIndex & 255u) / 255. * baseStrength;
+  return (under.rgb - .92 * min(under.r, min(under.g, under.b))) * power;
+}
+
+// 与 reflectDiffraction 共用切面、底色和珠点权重。直接输出预乘颜色。
+vec4 diffract(ivec2 p, ivec2 cell, vec4 light, float opacity) {
+  vec4 stock = texelFetch(detail, p, 0);
+  vec3 energy = light.rgb * (2.55 * opacity) + rainbow(p);
+  float white = light.a * opacity;
+  vec3 glow = vec3(0.);
+  if (stock.a > 0.) {
+    const int stride = ${crossStride};
+    int x = cell.x - cell.x % stride + stride - 1;
+    vec3 pearl = texelFetch(palette, ivec2(x, cell.y), 0).rgb * 2.55;
+    float peak = max(pearl.r, max(pearl.g, pearl.b)) * 255. * opacity;
+    glow = pearl * clamp((peak - 190.) * .00069, 0., .18) * (stock.a * 255. / 64.);
+  }
+  vec3 paper = mix(stock.rgb, vec3(1.), white);
+  vec3 ray = energy * (1. - .18 * stock.rgb);
+  vec3 lit = min(vec3(1.), sqrt(paper * paper + ray * ray));
+  lit = mix(lit, vec3(1.), glow);
+  vec3 total = energy + glow;
+  float alpha = min(baseStrength > 0. ? 1. : opacity, white + max(total.r, max(total.g, total.b)));
+  return vec4(clamp(lit - stock.rgb * (1. - alpha), vec3(0.), vec3(alpha)), alpha);
+}
+
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   p.y = textureSize(facets, 0).y - 1 - p.y;
@@ -73,22 +108,12 @@ void main() {
     float light = relief * (.35 + base.a) + base.a * (8. + 16. * lightness) / 255.;
     vec3 plate = mix(base.rgb * lightness + band, art.rgb * .96 + band * .29, spectrum.a);
     color = vec4(clamp(vec3(16., 19., 22.) / 255. + plate + light, 0., 1.), 1.);
-  } else if (parallelFilm && color.a > 1. / 255.) {
-    vec3 ground = texelFetch(detail, p, 0).rgb;
-    color.rgb = mix(color.rgb, vec3(1.), ground * (.55 + .43 * ground.g));
+  } else if (diffraction) {
+    outputColor = diffract(p, cell, color, opacity);
+    return;
   }
   color.a *= opacity;
   outputColor = vec4(color.rgb * color.a, color.a);
-  if (baseStrength > 0.) {
-    uint packedCell = texelFetch(baseFacets, p, 0).r;
-    if (packedCell != 0u) {
-      int j = int(packedCell >> 8u);
-      int cols = textureSize(basePalette, 0).x;
-      vec4 under = texelFetch(basePalette, ivec2(j % cols, j / cols), 0);
-      float alpha = round(under.a * float(packedCell & 255u)) / 255. * baseStrength * (1. - color.a);
-      outputColor += vec4(under.rgb * alpha, alpha);
-    }
-  }
 }`;
 
 function setup(width: number, height: number) {
@@ -117,7 +142,7 @@ function setup(width: number, height: number) {
     view, gl, limit: gl.getParameter(gl.MAX_TEXTURE_SIZE),
     hologramEntries: gl.getUniformLocation(program, 'hologramEntries'),
     embossed: gl.getUniformLocation(program, 'embossed'),
-    parallelFilm: gl.getUniformLocation(program, 'parallelFilm'),
+    diffraction: gl.getUniformLocation(program, 'diffraction'),
     dualReflection: gl.getUniformLocation(program, 'dualReflection'),
     millennium: gl.getUniformLocation(program, 'millennium'),
     baseFacets: gl.getUniformLocation(program, 'baseFacets'),
@@ -133,7 +158,7 @@ export function createProjector(width: number, height: number, map: Uint32Array,
   tone: Uint8ClampedArray | null, detail: Uint8ClampedArray | undefined, film: LightTable, base: ReturnType<typeof makeRainbowBase> | null) {
   if (shared === undefined) shared = setup(width, height);
   if (!shared) return null;
-  const { view, gl, hologramEntries, embossed, parallelFilm, dualReflection, millennium, baseFacets, basePalette, baseStrength, limit } = shared;
+  const { view, gl, hologramEntries, embossed, diffraction, dualReflection, millennium, baseFacets, basePalette, baseStrength, limit } = shared;
   if (view.width !== width || view.height !== height || gl.isContextLost()) return null;
   const inputs = [map, coverage, tone, detail ?? null, film];
   if (base) inputs.push(base.map, base.film);
@@ -178,7 +203,7 @@ export function createProjector(width: number, height: number, map: Uint32Array,
       }
       gl.uniform1i(hologramEntries, film.hologramEntries ?? 0);
       gl.uniform1i(embossed, tone ? 1 : 0);
-      gl.uniform1i(parallelFilm, detail && !tone ? 1 : 0);
+      gl.uniform1i(diffraction, film.diffraction ? 1 : 0);
       gl.uniform1i(dualReflection, film.dualReflection ? 1 : 0);
       gl.uniform1i(millennium, film.millennium ? 1 : 0);
       // 单膜复用已有的同类型采样器，不分配额外纹理。

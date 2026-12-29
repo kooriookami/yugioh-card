@@ -37,22 +37,11 @@ const facet = [0, .36, .76, 1];
 export function makeRainbowBase(width: number, height: number, strength: number) {
   const film = makeFilm('sr', width, height);
   const map = new Uint32Array(width * height);
-  const { table } = film;
   return {
     film, map, strength,
     cover(x: number, y: number, coverage: number) {
       const alpha = Math.round(coverage);
       map[y * width + x] = alpha ? (film.index(x + .5, y + .5, false, 0) << 8) | alpha : 0;
-    },
-    // 十字膜在上。底膜只透过表膜未遮住的部分，输出仍是 ImageData 的非预乘颜色。
-    blend(rgba: Uint8ClampedArray, k: number, sample: number) {
-      const j = (sample >>> 8) * 4;
-      const top = rgba[k + 3];
-      const bottom = Math.round(table[j + 3] * (sample & 255) / 255) * strength * (1 - top / 255);
-      if (!bottom) return;
-      const ratio = bottom / (top + bottom);
-      for (let c = 0; c < 3; c++) rgba[k + c] += (table[j + c] - rgba[k + c]) * ratio;
-      rgba[k + 3] = top + bottom;
     },
   };
 }

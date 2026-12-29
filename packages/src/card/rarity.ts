@@ -5,6 +5,7 @@ import type { YugiohCard } from '../yugioh-card/index.ts';
 import type { LightSurface } from './light.ts';
 import { ocgTextBottom } from './frame-layout.ts';
 import { artworkOpening, sampleArtwork, sampleSymbols, stockPixels } from './rarity-assets.ts';
+import { prepareGlints, reflectDiffraction } from './rarity-diffraction.ts';
 import { pendulumArtBottom, sampleFrame } from './rarity-frame.ts';
 import { makeFilm, makeRainbowBase, ocgFilmRarities, resolveParallel, rushRarities, type Rarity } from './rarity-light.ts';
 import { forEachMark } from './rarity-marks.ts';
@@ -97,14 +98,14 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
     // 内框先占用尚未写入的切面索引。取完颜色后原位替换为光照索引。
     const frame = (metal || reliefMode) && !rush ? new Uint8ClampedArray(map.buffer) : null;
     if (frame && !rush) sampleFrame(scratch, card.artworkMaskNode!, card.cardFrameNode!, pendulum, !hr, frame);
-    if (reliefMode && !rush) detail = stockPixels(card, scratch);
+    if (reliefMode || base) detail = stockPixels(card, scratch);
     const pattern = patternUrl ? millenniumPattern(scratch, patternUrl, w, h) : null;
     const image = diagonal ? undefined : sampleArtwork(card, scratch, {
       whole: wholeCard, hologram: hr, bottom: openingBottom, pad: artworkRelief ? 3 : reliefMode ? 1 : 0,
     });
     if (wholeCard || hr) detail = image?.pixels;
     // 无法回读跨域卡图时，保留独立的纹样和光位，用中性灰估计底色。
-    if (pattern && !detail) detail = new Uint8ClampedArray(w * h * 4).fill(128);
+    if ((pattern || film?.diffraction) && !detail) detail = new Uint8ClampedArray(w * h * 4).fill(128);
     const local = !full && !metal && !wholeCard;
     for (let y = 0; y < h; y++) {
       const icons = symbols?.icons.find(box => y >= box.y && y < box.y + box.height);
@@ -192,7 +193,11 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
         if (artAlpha && image) {
           const l = lightness(image.pixels, k);
           open = filmExposure(image.pixels, k, l);
-          if (hr && tone) {
+          if (base && detail) {
+            // 在底纸与符号的采样上补入实际可见的卡图。原画 alpha 仍单独决定 SR 底膜范围。
+            const amount = artAlpha * artworkAlpha;
+            for (let c = 0; c < 3; c++) detail[p * 4 + c] += (image.pixels[k + c] - detail[p * 4 + c]) * amount;
+          } else if (hr && tone) {
             tone[p] = 1 + 254 * smooth(.012, .986, l);
             // 复用原画 alpha 通道保存浮雕的高度差，RGB 用于还原受光处的原色。
             const relief = 2 * l - lightness(image.pixels, k - 8 * w) - lightness(image.pixels, k - 8);
@@ -240,6 +245,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
       });
     }
     if (reliefMode && !rush) light = prepareRelief(card, mode, image, map, coverage, tone!, detail!);
+    if (film?.diffraction) prepareGlints(w, map, coverage, tone, detail!);
   } finally {
     scratch.destroy();
   }
@@ -268,6 +274,8 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
         const relief = tone[i] - 128;
         for (let c = 0; c < 3; c++) rgba[k + c] = table[j * 4 + c] + relief;
         rgba[k + 3] = coverage[i];
+      } else if (reflection.diffraction) {
+        reflectDiffraction(rgba, k, j, coverage[i] / 255, detail!, table, base);
       } else if (tone && tone[i] && detail) {
         const q = j * 4, y = tone[i] / 255, roll = 4 * y * (1 - y);
         const relief = (detail[k + 3] - 128) * .21;
@@ -282,11 +290,6 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
       } else {
         pixels[i] = colours[j];
         rgba[k + 3] = rgba[k + 3] * coverage[i] / 255;
-        if (base && base.map[i]) base.blend(rgba, k, base.map[i]);
-        if (wholeCard && detail && rgba[k + 3] > 1) {
-          const light = (.55 + .43 * detail[k + 1] / 255) / 255;
-          for (let c = k; c < k + 3; c++) rgba[c] += (255 - rgba[c]) * detail[c] * light;
-        }
       }
     }
     canvas.context.putImageData(buffer, 0, 0);

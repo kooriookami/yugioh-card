@@ -1,7 +1,7 @@
 import { cosine, noise } from './foil-math.ts';
 import {
-  addAmbient, addFilmWhite, ambientLight, cycle, filmLight, filmWhite, front, gain, lightLane, lightScale, makeSpectrum,
-  palette, smooth, spectralPhase, spot, textureFill, textureLight, type Film,
+  addAmbient, ambientLight, cycle, filmLight, front, gain, lightLane, lightScale, makeSpectrum,
+  palette, smooth, softWhite, spectralPhase, spot, textureFill, textureLight, whitePeak, type Film,
 } from './rarity-math.ts';
 import { engrave, type Material } from './rarity-metal.ts';
 
@@ -14,7 +14,7 @@ const profiles = [
   [.24, .24, .29, 0], [.48, .48, .63, .25], [.76, .76, .91, .68],
   [1, 1, .70, .28], [1, 1, 1, 1],
 ];
-const stride = profiles.length;
+export const crossStride = profiles.length;
 const glintProfile = profiles.map(([line, , facet, speck]) => .98 * facet + .59 * speck + .05 * line);
 
 // 十字纹和碎点接受漫反射。膜面连续的底色只跟随主光，避免把纹理间隙一起点亮。
@@ -36,8 +36,8 @@ const sample = (phase: number) => (Math.round(phase * steps) & (steps - 1)) * 6;
 // 同一设计坐标始终指向同一刻线。图标与框不会从各自的左上角重排纹理。
 export function parallel(w: number, h: number, material: Material, pendulum: boolean): Film {
   const cols = Math.ceil(w / pitchX) + 1, rows = Math.ceil(h / pitchY) + 1;
-  const frameStart = cols * rows * stride;
-  const lut = palette(cols * stride, frameStart * (material.frame ? 2 : 1));
+  const frameStart = cols * rows * crossStride;
+  const lut = palette(cols * crossStride, frameStart * (material.frame ? 2 : 1));
   const { table } = lut;
   const lines = Array.from({ length: cols }, (_, col) => {
     const u = (col - .12) * pitchX / w, ax = cycle(2.85 * u + .247);
@@ -89,14 +89,16 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
     cell.used = true;
     if (rim && cell.metal) {
       cell.rim = true;
-      return frameStart + i * stride + j;
+      return frameStart + i * crossStride + j;
     }
-    return i * stride + j;
+    return i * crossStride + j;
   }
 
   const colour = new Float64Array(3), fleck = new Float64Array(3);
 
-  // 在表膜上叠加局部亮光。峰值向白色过渡，保留原色中更亮的分量。
+  const pearl = new Float64Array(3), order = new Float64Array(3);
+
+  // 在金属底上叠加局部亮光，保留原色中更亮的分量。
   function highlight(k: number, alpha: number, intensity: number, peak: number) {
     const opacity = 1 - 1 / (1 + intensity + .5 * intensity * intensity);
     const under = alpha * (1 - opacity);
@@ -125,51 +127,78 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
       const fill = cell.fill * (light[offset + 2] + .23 * glint);
       const dust = light[offset + 3] + 1.68 * glint;
       const warmth = light[offset + 5];
-      const white = exposed ? filmWhite(phase) : 0;
+      const narrow = exposed ? whitePeak * filmLight(phase) ** 5 + .32 * gain * softWhite(phase) : 0;
       const ambient = exposed ? ambientLight(phase) : 0;
       const stripes = Math.min(1, .94 * cell.wx + .86 * cell.wy);
       const hue = spectralPhase(phase, 2);
+      const glintHue = cell.hue + hue + .34 * (cell.dotHue - .5);
+      const glintGain = cell.glintWeight * (.009 + .135 * beam + .60 * dust + .17 * (wx + wy) + .61 * glint);
+      const shimmer = glintGain * gain * (.62 + .38 * cell.vertical);
+      // 用局部倾角与槽距近似两侧的一阶分光。各色峰移开时，从原反射中扣除对应亮度。
+      const tilt = .18 * (cell.hue - .25) + .020 * (cell.facet - .64) + .012 * (cell.dotHue - .52);
+      const distance = Math.abs(cycle(phase - tilt));
+      const pitch = .000138 * (1 + .16 * (cell.fill - .67) + .055 * (cell.vertical - .94));
+      const width = .013 + .005 * cell.facet;
+      order[0] = spot(distance - 645 * pitch, width);
+      order[1] = spot(distance - 532 * pitch, width);
+      order[2] = spot(distance - 450 * pitch, width);
+      const strength = .64 + .36 * beam;
+      const borrow = 1 - .79 * Math.max(order[0], order[1], order[2]);
       for (let c = 0; c < 3; c++) {
         colour[c] = spectrum(cell.hue + hue - c / 3);
-        fleck[c] = cell.white + .038 + .43 * spectrum(cell.dotHue + hue - c / 3) + .48 * colour[c];
+        pearl[c] = Math.max(0, 1.10 * spectrum(glintHue - c / 3) - .075);
+        if (cell.rim) fleck[c] = cell.white + .038 + .43 * spectrum(cell.dotHue + hue - c / 3) + .48 * colour[c];
       }
-      for (let j = 0; j < stride; j++) {
+      for (let j = 0; j < crossStride; j++) {
         const profile = profiles[j];
         const line = profile[0] * cell.vertical, bead = profile[1] * cell.vertical, facet = profile[2] * cell.facet;
         const speck = profile[3] * cell.flake + .051 * facet;
         const cross = wx * (.104 + .86 * line + .14 * facet) + wy * (.09 + .47 * facet + .62 * bead);
         const reflection = gain * (1.01 * cross + .91 * fill * (.69 * bead + .34 * facet));
         const flash = gain * speck * (dust + .52 * cross);
-        // 颜色表存直通色与覆盖率。透明底保留图案，窄峰能接近白色。
-        const alpha = Math.min(1, .006 + .93 * reflection + 1.35 * flash + .85 * warmth);
-        const dim = Math.min(.80, .66 * reflection + .25 * flash + .54 * warmth);
-        const base = 145 * (alpha - dim) + 253 * (.08 * reflection + .33 * warmth);
-        const chroma = 253 * (.96 * reflection + .67 * warmth);
-        const spark = 253 * flash, scale = 1 / alpha;
-        const k = 4 * (i * stride + j);
-        table[k] = (base + chroma * colour[0] + spark * fleck[0]) * scale;
-        table[k + 1] = (base + chroma * colour[1] + spark * fleck[1]) * scale;
-        table[k + 2] = (base + chroma * colour[2] + spark * fleck[2]) * scale;
-        table[k + 3] = 255 * alpha;
-        if (junction > 0 || (cell.flake > 0 && glintProfile[j] > 0)) {
-          const point = cell.glintWeight * (.035 + .155 * beam + .68 * dust + .26 * cross + .32 * glint);
-          const flare = junction * (.105 + .75 * line + .36 * facet + .46 * bead);
-          const intensity = gain * (1.62 * point * glintProfile[j] + 1.12 * flare);
-          highlight(k, alpha, intensity, .58 * point + peak + .17 * profile[3]);
-        }
-        // 槽肩和珠点保留低饱和的环境光。用固定刻纹密度，不跟随碎点的瞬时闪烁。
+        const k = 4 * (i * crossStride + j);
         const density = .46 * line + .41 * profile[1] + .36 * facet;
-        const room = ambient * Math.min(1, density * (.52 + .64 * stripes) + .10 * stripes);
         if (cell.rim && cell.metal) {
+          // 金属压纹仍以常规 RGBA 着色，在复用这个表项记录透射膜的能量前完成刻线。
+          const alpha = Math.min(1, .006 + .93 * reflection + 1.35 * flash + .85 * warmth);
+          const dim = Math.min(.80, .66 * reflection + .25 * flash + .54 * warmth);
+          const base = 145 * (alpha - dim) + 253 * (.08 * reflection + .33 * warmth);
+          const chroma = 253 * (.96 * reflection + .67 * warmth);
+          const spark = 253 * flash, scale = 1 / alpha;
+          table[k] = (base + chroma * colour[0] + spark * fleck[0]) * scale;
+          table[k + 1] = (base + chroma * colour[1] + spark * fleck[1]) * scale;
+          table[k + 2] = (base + chroma * colour[2] + spark * fleck[2]) * scale;
+          table[k + 3] = 255 * alpha;
+          if (junction > 0 || (cell.flake > 0 && glintProfile[j] > 0)) {
+            const point = cell.glintWeight * (.035 + .155 * beam + .68 * dust + .26 * cross + .32 * glint);
+            const flare = junction * (.105 + .75 * line + .36 * facet + .46 * bead);
+            const intensity = gain * (1.62 * point * glintProfile[j] + 1.12 * flare);
+            highlight(k, alpha, intensity, .58 * point + peak + .17 * profile[3]);
+          }
           const rim = frameStart * 4 + k;
           engrave(table, rim, k, cell.metal, phase, cell.cut, cell.metalHue,
             profile[0] * cell.hair, profile[1] * profile[0], speck, cell.coat, exposed);
-          addAmbient(table, rim, room);
+          addAmbient(table, rim, ambient * Math.min(1, density * (.52 + .64 * stripes) + .10 * stripes));
         }
-        addFilmWhite(table, k, white + room / gain);
+
+        // 刻槽和珠点分别反射。间隙只留少量窄白光，环境光随纹理密度淡出。
+        const grooves = wx * (.96 * line + .21 * facet) + wy * (.50 * facet + .76 * bead);
+        const cut = gain * (1.48 * grooves + 1.22 * fill * (.6 * bead + .47 * facet) + .55 * junction * (line + .85 * bead));
+        const point = 1.44 * flash + 1.34 * shimmer * (1.14 * facet + .80 * profile[3] + .065 * line + .16 * bead);
+        const grain = Math.min(1, .55 * line * line + .38 * facet + .52 * profile[3]);
+        const white = narrow * (.155 + .845 * grain * grain) + ambient * Math.min(1, density * (.52 + .64 * stripes));
+        const pin = Math.min(.74, Math.max(0, cut + point - 1.71) * .25) * (profile[3] + .13);
+        const firstOrder = strength * (1.18 * cut + 1.34 * point + 1.15 * cell.glintWeight * (facet + .48 * bead + .36 * profile[3]) + 1.1 * grooves);
+        const bounce = Math.min(.15, shimmer * .13) * (profile[0] + .46 * facet);
+        // RGB 每 100 级为一份反射能量，保留超过 1 的亮点。第四通道仅存白光。
+        for (let c = 0; c < 3; c++) {
+          const reflected = 1.21 * cut * Math.max(0, colour[c] * 1.10 - .073) + point * pearl[c];
+          table[k + c] = 100 * (reflected * borrow + firstOrder * order[c] + bounce * .33 + pin);
+        }
+        table[k + 3] = 255 * white;
       }
     }
   }
 
-  return { ...lut, index, illuminate };
+  return { ...lut, index, illuminate, diffraction: true };
 }

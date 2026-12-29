@@ -10,10 +10,10 @@ for (let i = 0; i < profile.length; i++) profile[i] = 2 ** -((i / 4096) ** 2);
 export const spot = (x: number, width: number) => profile[Math.min(16384, Math.floor(Math.abs(cycle(x)) * 4096 / width + .5))];
 
 // 一个周期只有一道宽光。由同一光位预计算纸面、表膜和刻纹的入射量，动画时只平移表项。
-const steps = 4096;
-const width = .0782;
-// 纸面直接使用白光峰值，膜层在写入色表时还会乘以 gain。
-const whitePeak = .20;
+export const steps = 4096;
+export const beamWidth = .0782;
+// 纸面峰值包含局部颗粒的反光，膜层在写入色表时还会乘以 gain。
+export const whitePeak = .20;
 export const filmPeakBeforeGain = whitePeak / gain;
 // 柔光补偿和环境光淡出共用固定的参考曲线，独立于表面白光的峰值。
 const referencePeak = .28;
@@ -27,12 +27,12 @@ const sample = (phase: number) => Math.round(phase * steps) & (steps - 1);
 let fillPeak = 0;
 for (let i = 0; i < steps; i++) {
   const d = Math.min(i, steps - i) / steps;
-  const main = spot(d, width) * (1 - smooth(.13872, .19176, d));
-  const broad = spot(d, 3.6 * width) * (1 - smooth(.33, .5, d));
+  const main = spot(d, beamWidth) * (1 - smooth(.13872, .19176, d));
+  const broad = spot(d, 3.6 * beamWidth) * (1 - smooth(.33, .5, d));
   // 只补主光之外的亮度。按剩余透光量归一化，避免中心重复涂白。
   const remaining = (1 - main) / (1 - referencePeak * main);
   direct[i] = main;
-  halo[i] = .07 * spot(d, 1.8 * width) * remaining;
+  halo[i] = .07 * spot(d, 1.8 * beamWidth) * remaining;
   diffuse[i] = .035 * broad * remaining;
   fill[i] = (1 - main) * broad;
   fillPeak = Math.max(fillPeak, fill[i]);
@@ -51,10 +51,6 @@ export const ambientLight = (phase: number) => ambient[sample(phase)];
 export function softWhite(phase: number, haloScale = .8, diffuseScale = .71) {
   const i = sample(phase);
   return haloScale * halo[i] + diffuseScale * diffuse[i];
-}
-export function paperWhite(phase: number) {
-  const main = whiteBand(phase);
-  return whitePeak * main + (1 - referencePeak * main) * softWhite(phase, 1, 1);
 }
 export const filmWhite = (phase: number) => filmPeakBeforeGain * whiteBand(phase) + softWhite(phase);
 
@@ -94,7 +90,7 @@ export function spectralPhase(phase: number, frequency: number) {
   return d * (turns + (Math.round(turns) - turns) * smooth(.32, .5, Math.abs(d)));
 }
 
-// 纸面和方块图案的画布渐变使用设计单位。还原宽高比后，光轴向右下约 23°。
+// 钢印和方块图案的画布渐变使用设计单位。还原宽高比后，光轴向右下约 23°。
 export function lightAxis(width: number, height: number) {
   const dx = spanX / width, dy = spanY / height;
   const rate = Math.hypot(dx, dy);
@@ -122,6 +118,7 @@ export interface LightTable {
   // 叠膜时只在最外层绘制公共白光。
   illuminate(progress: number, exposed?: boolean): void;
   dualReflection?: boolean;
+  diffraction?: boolean;
   millennium?: boolean;
   // 全息卡图占据表头，每个采样点使用三个相邻表项。金属框只取一项。
   hologramEntries?: number;

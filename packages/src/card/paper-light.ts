@@ -1,6 +1,7 @@
 import type { IImage, ILeafer } from '@leafer-ui/interface';
 import { Canvas } from 'leafer-unified';
-import { front, gain, lightAxis, lightLane, paperWhite, softWhite, whiteBand } from './rarity-math.ts';
+import { paperGrain } from './paper-grain.ts';
+import { front, gain, lightAxis, lightLane, softWhite, whiteBand } from './rarity-math.ts';
 
 type StampLight = ReturnType<typeof createStampLight>;
 
@@ -28,7 +29,7 @@ function clipGaps(canvas: Canvas, coverage: Uint8ClampedArray, region = canvas, 
 }
 
 // 预绘两个周期，平移一个周期时首尾相接。局部画布按整卡坐标取光。
-function whiteSweep(canvas: Canvas, w: number, h: number, profile: (d: number) => number) {
+function stampSweep(canvas: Canvas, w: number, h: number) {
   const steps = 256;
   const ctx = canvas.context;
   const axis = lightAxis(w, h);
@@ -36,7 +37,7 @@ function whiteSweep(canvas: Canvas, w: number, h: number, profile: (d: number) =
   const light = ctx.createLinearGradient(0, 0, 2 * dx, 2 * dy);
   for (let i = 0; i <= 2 * steps; i++) {
     const d = i / steps + lightLane(0, 0) - front;
-    light.addColorStop(i / (2 * steps), `rgba(255,255,255,${profile(d)})`);
+    light.addColorStop(i / (2 * steps), `rgba(255,255,255,${whiteBand(d) + softWhite(d, .5, .24)})`);
   }
   ctx.fillStyle = light;
   return (progress: number, strength: number) => {
@@ -52,7 +53,7 @@ export function createStampLight(leafer: ILeafer, w: number, h: number, stamp: I
   const x = stamp.x!, y = stamp.y!, width = stamp.width!, height = stamp.height!;
   const canvas = new Canvas({ x, y, width, height, pixelRatio: 1, hittable: false, zIndex: 27 });
   const ctx = canvas.context;
-  const sweep = whiteSweep(canvas, w, h, d => whiteBand(d) + softWhite(d, .5, .24));
+  const sweep = stampSweep(canvas, w, h);
   leafer.add(canvas);
   let lastProgress: number | undefined, lastStrength: number | undefined;
   return {
@@ -89,7 +90,7 @@ export function createPaperLight(leafer: ILeafer, w: number, h: number, rounded:
     ctx.clip();
   }
   if (coverage) clipGaps(canvas, coverage);
-  const sweep = whiteSweep(canvas, w, h, paperWhite);
+  ctx.imageSmoothingEnabled = false;
   ctx.globalCompositeOperation = 'copy';
   leafer.add(canvas);
   let lastProgress: number | undefined, lastStrength: number | undefined;
@@ -97,7 +98,9 @@ export function createPaperLight(leafer: ILeafer, w: number, h: number, rounded:
     canvas, coverage, rounded, stamp,
     paint(progress: number, strength: number) {
       if (progress === lastProgress && strength === lastStrength) return;
-      sweep(progress, strength);
+      ctx.globalAlpha = strength;
+      ctx.drawImage(paperGrain(w, h, progress), 0, 0, w, h);
+      canvas.paint();
       lastProgress = progress;
       lastStrength = strength;
     },

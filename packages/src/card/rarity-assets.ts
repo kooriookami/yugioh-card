@@ -27,11 +27,11 @@ function decorations(card: Face) {
     : [card.cardFrameNode, card.attributeNode, card.maximumAtkNode, card.battleStatsNode, card.levelNode, card.legendMarkNode];
 }
 
-// 压纹需要纸面原色，平爆需要整张底图的明暗。普通墨字不参与这两种取样。
-export function stockPixels(card: YugiohCard, canvas: Canvas) {
+// 压纹与十字分光需要纸面原色。普通墨字不参与取样。
+export function stockPixels(card: Face, canvas: Canvas) {
   const { cardWidth: w, cardHeight: h } = card;
   canvas.context.clearRect(0, 0, w, h);
-  drawNodes(canvas, [card.cardFrameNode, ...decorations(card)]);
+  drawNodes(canvas, ['artworkPaperNode' in card ? card.artworkPaperNode : card.cardFrameNode, ...decorations(card)]);
   return canvas.context.getImageData(0, 0, w, h).data;
 }
 
