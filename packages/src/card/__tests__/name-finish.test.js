@@ -30,7 +30,7 @@ const geometry = title => title.flatItemList.map(({ ruby, rt }) => ({
 const layer = title => title.group.children.find(child => child.tag === 'Canvas');
 const metals = ['silver', 'gold', 'blue', 'red'];
 const prismDensity = {
-  'silver-prism': 0.12, 'gold-prism': 0.21, 'blue-prism': 0.26, 'red-prism': 0.24,
+  'silver-prism': 0.10, 'gold-prism': 0.21, 'blue-prism': 0.53, 'red-prism': 0.49,
 };
 const finishes = [...metals, ...Object.keys(prismDensity)];
 
@@ -168,31 +168,40 @@ test('static prism fills have no dark band across the strokes', () => {
   }
 });
 
-test('prism highlights stay scattered, brighten under the beam and linger briefly across the loop', () => {
+test('prism facets change color under the beam, preserve the off-axis stock and loop cleanly', () => {
   const { paint, data, width, height } = foilSample();
   const peak = lightLane(220 / 1394, 142 / 2031) - front;
-  // 每四个像素采样，统计相对静态底色亮度增加超过 35 的切面。
-  const samples = [];
-  for (let y = 12; y < height - 10; y += 4) {
-    for (let x = 12; x < width - 10; x += 4) {
-      samples.push({ k: (y * width + x) * 4, strip: Math.floor(y * 4 / height), lit: false });
-    }
-  }
   for (const [mode, density] of Object.entries(prismDensity)) {
+    // 每四个像素采样，跟踪同一位置在不同光位的色差与亮度。
+    const samples = [];
+    for (let y = 12; y < height - 10; y += 4) {
+      for (let x = 12; x < width - 10; x += 4) {
+        samples.push({ k: (y * width + x) * 4, strip: Math.floor(y * 4 / height), lit: false, green: false, blue: false });
+      }
+    }
     paint(mode, 0, 0);
     const still = data.slice();
     paint(mode, 0);
     const first = data.slice();
     let litSamples = 0, flashes = 0, paleHighlights = 0;
-    let nearSamples = 0, nearLit = 0, farSamples = 0, farLit = 0;
+    let nearSamples = 0, nearLit = 0, farSamples = 0, farChange = 0;
     const frames = cycleMs / 50;
     for (let frame = 0; frame <= frames; frame++) {
       paint(mode, frame / frames);
       const strips = [0, 0, 0, 0];
+      const offset = Math.abs(cycle(frame / frames - peak));
       for (const sample of samples) {
         const { k, strip } = sample;
         const r = data[k] - still[k], g = data[k + 1] - still[k + 1], b = data[k + 2] - still[k + 2];
-        assert.ok(r >= 0 && g >= 0 && b >= 0 && data[k + 3] === still[k + 3]);
+        assert.equal(data[k + 3], still[k + 3]);
+        if (offset < .07) {
+          // 扣除底色后，绿、蓝色峰应随角度先后经过同一笔画，单纯的白光增强不会交换色序。
+          if (g - b > 20) sample.green = true;
+          if (b - g > 20) sample.blue = true;
+        } else if (offset > .3) {
+          farChange += Math.abs(r) + Math.abs(g) + Math.abs(b);
+          farSamples++;
+        }
         const lit = 0.2126 * r + 0.7152 * g + 0.0722 * b > 35;
         if (lit) strips[strip]++;
         // 以第 0 帧为初始状态，最后一帧计入跨周期的闪光。
@@ -203,27 +212,24 @@ test('prism highlights stay scattered, brighten under the beam and linger briefl
         }
         sample.lit = lit;
       }
-      // 比较光柱经过样片中心时和远离样片时的亮点密度。暗处保留零星独立闪点。
-      const offset = Math.abs(cycle(frame / frames - peak));
       if (offset < .07) {
         assert.ok(strips.every(count => count > 0), `${mode} must sparkle across all four strips`);
         nearSamples += samples.length;
         nearLit += strips.reduce((sum, n) => sum + n);
-      } else if (offset > .3) {
-        farSamples += samples.length;
-        farLit += strips.reduce((sum, n) => sum + n);
       }
     }
-    const fraction = nearLit / nearSamples, dim = farLit / farSamples;
+    const fraction = nearLit / nearSamples, drift = farChange / (3 * farSamples);
+    const shifted = samples.filter(sample => sample.green && sample.blue).length / samples.length;
     const duration = litSamples / flashes * (cycleMs / frames);
     assert.ok(Math.abs(fraction - density) < 0.025, `${mode} lit fraction: ${fraction}`);
-    assert.ok(dim > 0 && dim < fraction / 4, `${mode} off-axis fraction: ${dim}`);
+    assert.ok(shifted > 0.7, `${mode} color shift fraction: ${shifted}`);
+    assert.ok(drift > 0 && drift < 4, `${mode} off-axis channel drift: ${drift}`);
     if (mode === 'blue-prism') {
       // 只有少数受光切面的中心接近白色，大部分闪点仍保留青蓝色。
       const ratio = paleHighlights / litSamples;
       assert.ok(ratio > 0.05 && ratio < 0.25, `blue prism highlight ratio: ${ratio}`);
     }
-    assert.ok(duration > 350 && duration < 475, `${mode} average flash: ${duration} ms`);
+    assert.ok(duration > 120 && duration < 275, `${mode} average flash: ${duration} ms`);
     assert.deepEqual(data, first);
     paint(mode, 0, 0.5);
     assert.ok(data.every((value, i) => Math.abs(value - (still[i] + first[i]) / 2) <= 1));

@@ -157,7 +157,9 @@ The shared white highlight peaks at 20% and is calculated separately from colore
 
 Paper highlights skip reflective areas such as film, metallic frames and relief finishes. Foil names and the security mark sit above the paper highlights.
 
-On silver, gold, blue and red foil names, only the highlights move. The base color and shading stay fixed. Attribute icons and stars follow the same light as the artwork. Their reflections depend on the [card finish](#relief). Prismatic names keep their base color. Individual facets sparkle at random intervals and shine brighter under the passing light.
+On silver, gold, blue and red foil names, only the highlights move. The base color and shading stay fixed. On prismatic names, individual facets sparkle at different times and reflect different colors as the angle of the light changes. Silver shows the full rainbow. Gold favors warmer tones, while red and blue retain their red and cyan-blue bases.
+
+Attribute icons and stars follow the same light as the artwork. Their reflections depend on the [card finish](#relief).
 
 The animation follows the browser’s refresh rate up to 120 fps. Dropped frames do not change the speed. Turning it off restores static front lighting. Await `card.ready` after changing settings. Animation frames reuse the same readiness promise.
 
