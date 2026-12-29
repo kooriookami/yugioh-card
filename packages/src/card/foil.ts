@@ -1,12 +1,44 @@
 import { cosine, noise, sine } from './foil-math.ts';
 import { preparePrismLight } from './prism-light.ts';
-import { front, lightLane, softWhite, whiteBand } from './rarity-math.ts';
+import {
+  cycle, diffractionOrder, diffractionWhite, front, lightLane, litChannel, softWhite, spot, steps, wavelengths, whiteBand,
+} from './rarity-math.ts';
 
 const metals = ['silver', 'gold', 'blue', 'red'] as const;
 type Metal = typeof metals[number];
 export const foilFinishes = [...metals, ...metals.map(color => `${color}-prism` as const)] as const;
 export type Foil = typeof foilFinishes[number];
 const isPlain = (mode: Foil): mode is Metal => !mode.endsWith('-prism');
+
+// 光滑箔面的中性光权重、宽光与中心的 RGB 能量，以及光带两侧的偏色量。
+const reflections = {
+  silver: { white: .90, body: [.545, .562, .600], peak: [.647, .670, .688], shift: [.102, -.012, -.123] },
+  gold: { white: .67, body: [.775, .575, .173], peak: [.788, .795, .707], shift: [.102, -.069, -.156] },
+  blue: { white: .54, body: [.060, .808, .910], peak: [.346, .959, .918], shift: [.094, -.073, .107] },
+  red: { white: .52, body: [.895, .124, .169], peak: [.961, .548, .603], shift: [.016, .053, -.092] },
+} as const;
+
+// 同色箔面共用一轮反光，每个光位存中性光和三路彩光。首次受光时才建表。
+const sweepTables: Partial<Record<Metal, Float32Array>> = {};
+function makeSweepTable(mode: Metal) {
+  const { white, body, peak, shift } = reflections[mode];
+  const table = new Float32Array(steps * 4);
+  const pitch = .00019;
+  const center = pitch * (wavelengths[0] + wavelengths[2]) * .5;
+  for (let i = 0, k = 0; i < steps; i++, k += 4) {
+    const d = cycle(i / steps), main = whiteBand(d);
+    const sheen = main + .80 * softWhite(d, .5, .24);
+    const core = spot(d, .0265);
+    // 红蓝两峰围绕主光对称，取差后中心偏色为零，光带两侧平滑变色。
+    const split = 2.1 * (diffractionOrder(d + center, pitch, 0, .052) - diffractionOrder(d + center, pitch, 2, .052));
+    table[k] = white * diffractionWhite(d, main, 4);
+    for (let c = 0; c < 3; c++) {
+      const energy = body[c] * sheen + (peak[c] - body[c]) * core + shift[c] * split;
+      table[k + 1 + c] = Math.max(0, energy);
+    }
+  }
+  return table;
+}
 
 // 三种正面卡片共用 1394 × 2031 设计稿，卡名纹理以卡名栏左上角为原点。
 export const foilOrigin = { x: 70, y: 78 } as const;
@@ -200,32 +232,21 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
     const reflectance = new Float32Array(positions.length);
     for (let p = 0, j = 0; p < reflectance.length; p++, j += stride) {
       const edge = .36 * fields[j + 2] + .84 * fields[j + 3];
-      reflectance[p] = fields[j + 11] * Math.max(.45, Math.min(1.08, 1 + .45 * edge));
+      reflectance[p] = Math.max(.45, Math.min(1.08, 1 + .45 * edge));
     }
     return (mode: Metal, progress: number, strength: number) => {
-      for (let p = 0, i = 0; p < positions.length; p++, i += 3) {
-        const d = fields[p * stride + 12] - progress;
-        const main = whiteBand(d), pin = main * main;
-        const light = main + softWhite(d, .5, .24);
-        const glint = Math.fround(Math.min(.97, reflectance[p] * light)) * strength;
-
-        // 只提亮各色道剩余的亮度空间。蓝箔在光柱中心也保留青色。
-        const k = positions[p], r = base[i], g = base[i + 1], b = base[i + 2];
-        if (mode === 'silver') {
-          data[k] = r + (255 - r) * .98 * glint;
-          data[k + 1] = g + (255 - g) * .99 * glint;
-          data[k + 2] = b + (255 - b) * glint;
-        } else if (mode === 'blue') {
-          data[k] = r + (255 - r) * (.035 + .17 * pin) * glint;
-          data[k + 1] = g + (255 - g) * (.96 + .06 * pin) * glint;
-          data[k + 2] = b + (255 - b) * Math.min(1, glint * 1.15);
-        } else {
-          const primary = Math.min(1, glint * 1.22);
-          const secondary = (.15 + .34 * glint + .35 * pin) * glint;
-          const green = mode === 'gold' ? (.84 + .13 * pin) * glint : secondary;
-          data[k] = r + (255 - r) * primary;
-          data[k + 1] = g + (255 - g) * green;
-          data[k + 2] = b + (255 - b) * secondary;
+      const table = sweepTables[mode] ??= makeSweepTable(mode);
+      for (let p = 0, i = 0, j = 0; p < positions.length; p++, i += 3, j += stride) {
+        const d = fields[j + 12] - progress;
+        const offset = 4 * (Math.round(d * steps) & (steps - 1));
+        const k = positions[p], slope = reflectance[p];
+        const white = table[offset] * slope;
+        // 在能量合成之后混合覆盖率和淡入强度，半透明笔画保留原有的压边。
+        const amount = fields[j + 11] * strength;
+        for (let c = 0; c < 3; c++) {
+          const value = base[i + c];
+          const lit = litChannel(value, white, table[offset + 1 + c] * slope);
+          data[k + c] = mix(value, lit, amount);
         }
       }
     };

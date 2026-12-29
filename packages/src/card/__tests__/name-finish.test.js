@@ -139,15 +139,33 @@ test('red and blue foils keep their dominant stroke color with and without prism
   }
 });
 
-test('blue foil turns bright cyan at the peak of the sweep', () => {
-  // 在卡面 (520, 112) 取笔画中心，主光扫过时绿、蓝两色接近，红色仍明显较低。
+test('smooth foils retain their color at the peak and shift hue across the shoulders', () => {
+  // 同一笔画像素在主光到达前后各 0.04 周期取样。比较色道差，排除单纯的明暗变化。
   const { paint, data, width, height } = foilSample(520 - 70 - 14, 112 - 78 - 14, 28, 28);
   const k = (height / 2 * width + width / 2) * 4;
-  paint('blue', 0, 0);
-  const green = data[k + 1];
-  paint('blue', (1 + lightLane(520 / 1394, 112 / 2031) - front) % 1);
-  const [r, g, b] = data.subarray(k, k + 3);
-  assert.ok(g > green && g > 210 && b > 210 && r < 0.7 * g);
+  const peak = lightLane(520.5 / 1394, 112.5 / 2031) - front;
+  for (const mode of metals) {
+    const sample = offset => {
+      paint(mode, (1 + peak + offset) % 1);
+      return data.slice(k, k + 3);
+    };
+    const tint = ([r, g, b]) => {
+      if (mode === 'red') return g - b; // 朱红转玫红
+      if (mode === 'blue') return b - g; // 冰蓝转青色
+      return r - b; // 银箔与金箔由暖转冷
+    };
+    const shift = tint(sample(-0.04)) - tint(sample(0.04));
+    assert.ok(shift > 40 && shift < 95, `${mode} shoulder color shift: ${shift}`);
+
+    paint(mode, 0, 0);
+    const green = data[k + 1];
+    const [r, g, b] = sample(0);
+    assert.ok(g > green, mode);
+    if (mode === 'silver') assert.ok(r > 200 && r < g && g < b && b - r > 8 && b - r < 30);
+    if (mode === 'gold') assert.ok(r > g && g > 210 && g - b > 30);
+    if (mode === 'red') assert.ok(r > 230 && r - Math.max(g, b) > 75);
+    if (mode === 'blue') assert.ok(g > 210 && b > 210 && r < 0.7 * g);
+  }
 });
 
 test('static prism fills have no dark band across the strokes', () => {
@@ -263,6 +281,7 @@ test('metal sweeps only add light to the static finish and leave the outline and
     const lit = data.slice();
     paint(mode, 0, 0.5);
     assert.ok(data.some((v, i) => still[i] < v && v < lit[i]));
+    assert.ok(data.every((v, i) => Math.abs(v - (still[i] + lit[i]) / 2) <= 1), mode);
     for (let ms = 0; ms <= cycleMs; ms += 50) {
       paint(mode, ms / cycleMs);
       // 样片只有实心笔画完全不透明。压边、投影和所有像素的 alpha 都应保持原值。

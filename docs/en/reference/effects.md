@@ -157,7 +157,9 @@ The shared white highlight peaks at 20% and is calculated separately from colore
 
 Paper highlights skip reflective areas such as film, metallic frames and relief finishes. Foil names and the security mark sit above the paper highlights.
 
-On silver, gold, blue and red foil names, only the highlights move. The base color and shading stay fixed. On prismatic names, individual facets sparkle at different times and reflect different colors as the angle of the light changes. Silver shows the full rainbow. Gold favors warmer tones, while red and blue retain their red and cyan-blue bases.
+On silver, gold, blue and red foil names, highlights sweep smoothly across the letters. The metallic color and shading remain visible in the bright areas. The hue shifts slightly across the band of light. Gold foil, for example, shifts from amber to pale gold.
+
+On prismatic names, individual facets sparkle at different times and reflect different colors as the angle of the light changes. Silver shows the full rainbow. Gold favors warmer tones, while red and blue retain their red and cyan-blue bases.
 
 Attribute icons and stars follow the same light as the artwork. Their reflections depend on the [card finish](#relief).
 
