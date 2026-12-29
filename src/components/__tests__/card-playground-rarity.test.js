@@ -5,7 +5,7 @@ import { ocgRarities, parallelFilms, rushRarities } from 'yugioh-card/src/card/r
 import { cardExamples } from '../../assets/demo/examples.js';
 import { optionLabel, parallelOptions, stampOptions } from '../../config/rarity-pairings.js';
 import { cardPlaygroundLabels } from '../card-playground-labels.js';
-import { applyControl, rarityChoices, rarityPatch, selectedRarity, stampChoices, surfaceData } from '../card-playground-rarity.js';
+import { applyControl, finishPickers, rarityChoices, rarityPatch, rarityValue, selectedRarity, stampChoices, surfaceData } from '../card-playground-rarity.js';
 
 test('Playground lists rarities in ascending display order and covers all supported finishes', () => {
   const ocg = rarityChoices('yugioh');
@@ -42,10 +42,31 @@ test('each locale labels the rarity, film and stamp options', () => {
     for (const item of [...ocg, ...rarityChoices('rush-duel'), ...parallelOptions]) {
       assert.ok(item.names[locale]?.trim(), `${locale}: ${item.value}`);
     }
-    assert.ok(labels.effects && labels.parallel && labels.stamp);
-    assert.deepEqual(Object.keys(labels.finishes), ['', ...foilFinishes]);
+    assert.ok(labels.effects && labels.animate.label && labels.animate.hint);
+    assert.deepEqual(Object.keys(labels.finishes), foilFinishes);
     assert.ok(Object.values(labels.finishes).every(Boolean));
   }
+});
+
+test('effect pickers use localized placeholders instead of empty menu options', () => {
+  for (const locale of Object.keys(cardPlaygroundLabels)) {
+    const pickers = finishPickers('yugioh', locale);
+    assert.deepEqual(pickers.map(item => item.key), ['rarity', 'parallel', 'nameFinish', 'stamp']);
+    for (const { label, placeholder, options } of pickers) {
+      assert.ok(label && placeholder && label !== placeholder);
+      assert.ok(options.every(item => item.value && item.label));
+    }
+    const [rarity, parallel, finish, stamp] = pickers;
+    assert.deepEqual(rarity.options.map(item => item.value.choice), rarityChoices('yugioh').map(item => item.value).filter(Boolean));
+    assert.deepEqual(parallel.options.map(item => item.value), parallelFilms);
+    assert.deepEqual(finish.options.map(item => item.value), foilFinishes);
+    assert.deepEqual(stamp.options.map(item => item.value), ['20th', '25th', '10000']);
+    assert.deepEqual(finishPickers('rush-duel', locale).map(item => item.key), ['rarity', 'nameFinish']);
+    assert.deepEqual(finishPickers('yugioh-series-2', locale), [finish]);
+    assert.deepEqual(finishPickers('field-center', locale), []);
+    assert.deepEqual(finishPickers('yugioh-back', locale), []);
+  }
+  assert.equal(rarityValue('', { nameFinish: 'silver' }), undefined);
 });
 
 test('selecting a rarity applies the matching name finish', () => {

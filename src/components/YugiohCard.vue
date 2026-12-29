@@ -60,42 +60,51 @@
               role="group"
               :aria-label="labels.effects"
             >
-              <ElSelect
-                v-if="rarityOptions.length"
-                class="finish-picker rarity-picker"
-                :model-value="finish.rarity"
-                value-key="choice"
-                :placeholder="labels.rarity"
-                :options="rarityOptions"
-                :aria-label="labels.rarity"
-                :clearable="!!finish.rarity?.choice"
-                :teleported="false"
-                :disabled="!!jsonError"
-                @change="patchData(rarityPatch($event?.choice))"
-              />
-              <ElSelect
-                v-for="picker in finishPickers"
-                :key="picker.key"
-                class="finish-picker"
-                :model-value="finish[picker.key]"
-                :placeholder="picker.label"
-                :options="picker.options"
-                :aria-label="picker.label"
-                :empty-values="[null, undefined]"
-                :clearable="!!finish[picker.key]"
-                :teleported="false"
-                :disabled="!!jsonError"
-                @change="patchData({ [picker.key]: $event ?? '' })"
-              />
-              <label class="light-control">
-                <ElSwitch
-                  :model-value="finish.animateLight"
-                  :aria-label="labels.animate"
+              <div v-for="picker in effectPickers" :key="picker.key" class="finish-field">
+                <label :for="`${effectId}-${picker.key}`">
+                  <ElTooltip
+                    v-if="picker.hint"
+                    :content="picker.hint"
+                    placement="top"
+                    :teleported="!previewExpanded"
+                  >
+                    <span>{{ picker.label }}</span>
+                  </ElTooltip>
+                  <template v-else>{{ picker.label }}</template>
+                </label>
+                <ElSelect
+                  :id="`${effectId}-${picker.key}`"
+                  class="finish-picker"
+                  :class="{ 'rarity-picker': picker.key === 'rarity' }"
+                  :model-value="finish[picker.key]"
+                  :value-key="picker.key === 'rarity' ? 'choice' : undefined"
+                  :placeholder="picker.placeholder"
+                  :options="picker.options"
+                  :aria-label="picker.hint || picker.label"
+                  clearable
+                  value-on-clear=""
+                  :teleported="false"
                   :disabled="!!jsonError"
-                  @change="patchData({ animateLight: $event })"
+                  @change="patchData(picker.key === 'rarity' ? rarityPatch($event?.choice) : { [picker.key]: $event })"
                 />
-                <span>{{ labels.animate }}</span>
-              </label>
+              </div>
+              <div class="light-control">
+                <label :for="`${effectId}-light`">{{ labels.animate.label }}</label>
+                <ElTooltip
+                  :content="labels.animate.hint"
+                  placement="top"
+                  :teleported="!previewExpanded"
+                  :popper-style="{ maxWidth: 'min(280px, 85vw)' }"
+                >
+                  <ElSwitch
+                    :id="`${effectId}-light`"
+                    :model-value="finish.animateLight"
+                    :aria-label="labels.animate.name"
+                    :disabled="!!jsonError"
+                    @change="patchData({ animateLight: $event })"
+                  />
+                </ElTooltip>
+              </div>
             </div>
             <div
               v-if="fieldCenter"
@@ -173,18 +182,18 @@
 </template>
 
 <script setup>
-import { ElButton, ElSelect, ElSwitch } from 'element-plus';
+import { ElButton, ElSelect, ElSwitch, ElTooltip } from 'element-plus';
 import 'element-plus/es/components/button/style/css';
 import 'element-plus/es/components/select/style/css';
 import 'element-plus/es/components/switch/style/css';
+import 'element-plus/es/components/tooltip/style/css';
 import 'element-plus/theme-chalk/dark/css-vars.css';
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, triggerRef } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, triggerRef, useId } from 'vue';
 import * as CardConstructors from 'yugioh-card';
 import JsonEditorVue from 'json-editor-vue';
 import { cardTypes, findExample } from '../assets/demo/examples.js';
-import { optionLabel, parallelOptions, stampOptions } from '../config/rarity-pairings.js';
 import { cardPlaygroundLabels } from './card-playground-labels.js';
-import { applyControl, rarityChoices, rarityPatch, selectedRarity, stampChoices, surfaceData } from './card-playground-rarity.js';
+import { applyControl, finishPickers, rarityPatch, rarityValue, selectedRarity, stampChoices, surfaceData } from './card-playground-rarity.js';
 
 const props = defineProps({
   locale: { type: String, default: 'zh-CN' },
@@ -223,36 +232,21 @@ const previewScale = computed(() => {
 
 let resizeObserver;
 const cardInstance = shallowRef(null);
-const localizedOptions = items => items.map(item => ({ value: item.value, label: optionLabel(item, props.locale) }));
-// 按 choice 回显菜单项，按完整搭配判断变化。手动改过钢印后重选同一项也能恢复推荐搭配。
-const rarityValue = (choice, { nameFinish = '', parallel = '', stamp = '' }) => ({ choice, nameFinish, parallel, stamp });
-const rarityOptions = computed(() => rarityChoices(selectedExample.value.type).map(item => ({
-  value: rarityValue(item.value, item.data),
-  label: optionLabel(item, props.locale),
-})));
+const effectId = useId();
+const effectPickers = computed(() => finishPickers(selectedExample.value.type, props.locale));
 const finish = computed(() => {
   const data = cardInstance.value?.data;
   const type = selectedExample.value.type;
-  if (!data || !['yugioh', 'rush-duel', 'yugioh-series-2'].includes(type)) return null;
+  if (!data || !effectPickers.value.length) return null;
   const nameFinish = CardConstructors.resolveNameFinish(data);
   const choice = selectedRarity(type, data.rarity, nameFinish, data.stamp);
   return {
-    rarity: choice || type === 'yugioh' ? rarityValue(choice, data) : undefined,
+    rarity: rarityValue(choice, data),
     parallel: type === 'yugioh' ? CardConstructors.resolveParallel(data) : '',
     nameFinish,
     stamp: stampChoices.includes(data.stamp) ? data.stamp : '',
     animateLight: data.animateLight,
   };
-});
-const finishPickers = computed(() => {
-  const { parallel, finish, finishes, stamp } = labels.value;
-  const namePicker = { key: 'nameFinish', label: finish, options: options(finishes) };
-  if (selectedExample.value.type !== 'yugioh') return [namePicker];
-  return [
-    { key: 'parallel', label: parallel, options: localizedOptions(parallelOptions) },
-    namePicker,
-    { key: 'stamp', label: stamp, options: localizedOptions(stampOptions) },
-  ];
 });
 const fieldCenter = computed(() => {
   const data = cardInstance.value?.data;
@@ -650,49 +644,69 @@ onBeforeUnmount(() => {
   font-size: 13px;
 }
 
-.finish-picker {
-  flex: 1 1 188px;
+.finish-field {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 8px;
+  flex: 1 1 210px;
   min-width: 0;
-  max-width: 260px;
+  max-width: 300px;
 }
 
-.rarity-picker {
-  flex-basis: 145px;
-  max-width: 212px;
+.has-parallel {
+  display: grid;
+  grid-template-columns: repeat(4, max-content minmax(0, 1fr)) auto;
 }
 
-.has-parallel .finish-picker {
-  flex-basis: 144px;
+.has-parallel .finish-field {
+  grid-column: span 2;
+  grid-template-columns: subgrid;
+  max-width: none;
 }
 
-@container (max-width: 850px) {
+.finish-field label {
+  justify-self: end;
+}
+
+@container (max-width: 960px) {
   .has-parallel {
-    display: grid;
+    grid-template-columns: repeat(2, max-content minmax(0, 1fr)) auto;
+  }
+
+  .has-parallel .light-control {
+    grid-area: 1 / -2 / 3 / -1;
+  }
+}
+
+@container (max-width: 575px) {
+  .has-parallel {
+    grid-template-columns: repeat(2, max-content minmax(0, 1fr));
+  }
+
+  .has-parallel .light-control {
+    grid-area: auto / 1 / auto / -1;
+  }
+}
+
+@container (364px <= width <= 495px) {
+  .has-parallel {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .has-parallel .finish-picker {
-    max-width: none;
-  }
-
-  .has-parallel .light-control {
-    grid-column: 1 / -1;
-  }
-}
-
-@container (560px <= width <= 850px) {
-  .has-parallel {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
-  }
-
-  .has-parallel .light-control {
-    grid-area: 1 / 3 / 3 / 4;
-  }
-}
-
-@container (max-width: 326px) {
-  .has-parallel {
+  .has-parallel .finish-field {
+    grid-column: auto;
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .finish-field label {
+    justify-self: start;
+  }
+}
+
+@container (width < 364px) {
+  .has-parallel {
+    grid-template-columns: max-content minmax(0, 1fr);
   }
 }
 

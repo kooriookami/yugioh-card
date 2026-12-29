@@ -22,7 +22,7 @@ Holographic and relief finishes use the brightness of the flat artwork to simula
 
 ### No rarity, Common and Rare {#n-r}
 
-The default **No rarity** (`rarity: ''`) lets you export a card without a paper highlight. For a static image with no finishes, turn off light animation and set `rarity`, `nameFinish`, `parallel` and `stamp` to `''`.
+The Playground leaves **Rarity** empty by default (`rarity: ''`) so you can export a card without a paper highlight. Use the clear button in the field to return to **Select rarity**. For a static image with no finishes, turn off light animation and set `rarity`, `nameFinish`, `parallel` and `stamp` to `''`.
 
 Only Yu-Gi-Oh! cards support Common (`n`) and Rare (`r`). Both use the same paper highlight, which stays in place when animation is off. The Playground pairs Common with plain ink and Rare with a silver foil name. In the API, use `card.setData({ rarity: 'r', nameFinish: 'silver' })` to apply both the Rare finish and the silver name.
 

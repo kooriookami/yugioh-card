@@ -22,7 +22,7 @@ outline: [2, 3]
 
 ### 无罕贵度、平卡与银字 {#n-r}
 
-默认的「无罕贵度」（`rarity: ''`）适合导出不带纸面高光的卡片。要得到完全未加工的静态图，请关闭流光，并将 `rarity`、`nameFinish`、`parallel` 和 `stamp` 都设为 `''`。
+Playground 默认不选罕贵度（`rarity: ''`），适合导出不带纸面高光的卡片。点击「罕贵」框中的清除按钮即可恢复「请选择罕贵」提示。要得到完全未加工的静态图，请关闭流光，并将 `rarity`、`nameFinish`、`parallel` 和 `stamp` 都设为 `''`。
 
 平卡（`n`）和银字（`r`）仅适用于游戏王。两者共用纸面反光，关闭流光后仍能看到固定的高光。Playground 为平卡搭配普通印色，为银字搭配银箔。直接调用库时，用 `card.setData({ rarity: 'r', nameFinish: 'silver' })` 同时指定银字和银箔卡名。
 
