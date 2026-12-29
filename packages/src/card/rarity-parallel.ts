@@ -1,7 +1,7 @@
 import { cosine, noise } from './foil-math.ts';
 import {
-  addAmbient, ambientLight, cycle, filmLight, front, gain, lightLane, lightScale, makeSpectrum,
-  palette, smooth, softWhite, spectralPhase, spot, textureFill, textureLight, whitePeak, type Film,
+  addAmbient, ambientLight, cycle, diffractionOrder, diffractionWhite, filmLight, front, gain, lightLane,
+  lightScale, makeSpectrum, palette, smooth, spectralPhase, spot, textureFill, textureLight, type Film,
 } from './rarity-math.ts';
 import { engrave, type Material } from './rarity-metal.ts';
 
@@ -127,7 +127,7 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
       const fill = cell.fill * (light[offset + 2] + .23 * glint);
       const dust = light[offset + 3] + 1.68 * glint;
       const warmth = light[offset + 5];
-      const narrow = exposed ? whitePeak * filmLight(phase) ** 5 + .32 * gain * softWhite(phase) : 0;
+      const narrow = exposed ? diffractionWhite(phase, filmLight(phase), 5) : 0;
       const ambient = exposed ? ambientLight(phase) : 0;
       const stripes = Math.min(1, .94 * cell.wx + .86 * cell.wy);
       const hue = spectralPhase(phase, 2);
@@ -139,9 +139,7 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
       const distance = Math.abs(cycle(phase - tilt));
       const pitch = .000138 * (1 + .16 * (cell.fill - .67) + .055 * (cell.vertical - .94));
       const width = .013 + .005 * cell.facet;
-      order[0] = spot(distance - 645 * pitch, width);
-      order[1] = spot(distance - 532 * pitch, width);
-      order[2] = spot(distance - 450 * pitch, width);
+      for (let c = 0; c < 3; c++) order[c] = diffractionOrder(distance, pitch, c, width);
       const strength = .64 + .36 * beam;
       const borrow = 1 - .79 * Math.max(order[0], order[1], order[2]);
       for (let c = 0; c < 3; c++) {

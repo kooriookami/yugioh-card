@@ -12,7 +12,7 @@ export const spot = (x: number, width: number) => profile[Math.min(16384, Math.f
 // 一个周期只有一道宽光。由同一光位预计算纸面、表膜和刻纹的入射量，动画时只平移表项。
 export const steps = 4096;
 export const beamWidth = .0782;
-// 纸面峰值包含局部颗粒的反光，膜层在写入色表时还会乘以 gain。
+// 纸面峰值包含颗粒反光。分光表直接用这个峰值，直通色底膜的白光另做增益补偿。
 export const whitePeak = .20;
 export const filmPeakBeforeGain = whitePeak / gain;
 // 柔光补偿和环境光淡出共用固定的参考曲线，独立于表面白光的峰值。
@@ -54,6 +54,27 @@ export function softWhite(phase: number, haloScale = .8, diffuseScale = .71) {
 }
 export const filmWhite = (phase: number) => filmPeakBeforeGain * whiteBand(phase) + softWhite(phase);
 
+// 先按原光位收窄中性高光，再单独对各色道计算局部入射角。刻面倾角不能移动白光。
+export const wavelengths = [645, 532, 450] as const;
+export const patternScale = 128;
+type PeakPower = 3.5 | 4 | 5;
+export function diffractionPeak(beam: number, power: PeakPower) {
+  const squared = beam * beam;
+  return whitePeak * squared * (power === 3.5 ? beam * Math.sqrt(beam) : power === 5 ? squared * beam : squared);
+}
+export const diffractionShoulder = (d: number) => .32 * gain * softWhite(d);
+export const diffractionWhite = (d: number, beam: number, power: PeakPower) =>
+  diffractionPeak(beam, power) + diffractionShoulder(d);
+export const diffractionOrder = (incidence: number, pitch: number, channel: number, width: number) =>
+  spot(incidence - pitch * wavelengths[channel], width);
+
+// 色光按能量合成。白光只占用剩余亮度，暗部和亮部均保留原色差。
+export function litChannel(stock: number, white: number, energy: number) {
+  const paper = stock + (255 - stock) * white;
+  const ray = energy * (255 - .18 * stock);
+  return Math.min(255, Math.sqrt(paper * paper + ray * ray));
+}
+
 // 环境光只沿现有膜纹调制。按普通透明叠色计算，保留已饱和的亮部。
 export function addAmbient(table: Uint8ClampedArray, k: number, amount: number) {
   if (amount < .5 / 255) return;
@@ -90,7 +111,7 @@ export function spectralPhase(phase: number, frequency: number) {
   return d * (turns + (Math.round(turns) - turns) * smooth(.32, .5, Math.abs(d)));
 }
 
-// 钢印和方块图案的画布渐变使用设计单位。还原宽高比后，光轴向右下约 23°。
+// 钢印的画布渐变使用设计单位。还原宽高比后，光轴向右下约 23°。
 export function lightAxis(width: number, height: number) {
   const dx = spanX / width, dy = spanY / height;
   const rate = Math.hypot(dx, dy);
@@ -119,7 +140,7 @@ export interface LightTable {
   illuminate(progress: number, exposed?: boolean): void;
   dualReflection?: boolean;
   // 分光表的 RGB 存反射能量，第四通道存中性光。金属框仍为普通 RGBA。
-  diffraction?: 'cross' | 'rainbow';
+  diffraction?: 'cross' | 'rainbow' | 'pattern' | 'rush';
   millennium?: boolean;
   // 全息卡图占据表头，每个采样点使用三个相邻表项。金属框只取一项。
   hologramEntries?: number;

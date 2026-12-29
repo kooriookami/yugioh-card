@@ -5,10 +5,10 @@ import skia from 'skia-canvas';
 import { resolveParallel, RushDuelCard, YugiohCard, YugiohSeries2Card } from '../../../index.ts';
 import { createPaperLight, createStampLight } from '../paper-light.ts';
 import { setRarity } from '../rarity.ts';
-import { makeFilm, makeRainbowBase, parallelFilms } from '../rarity-light.ts';
+import { makeFilm, makeRainbowBase, ocgRarities, parallelFilms, rushRarities } from '../rarity-light.ts';
 import { forEachMark } from '../rarity-marks.ts';
-import { ambientLight, filmWhite, front, gain, lightLane, textureFill, textureLight, whiteBand } from '../rarity-math.ts';
-import { polishedFrame } from '../rarity-metal.ts';
+import { ambientLight, diffractionWhite, front, lightAxis, lightLane, textureFill, textureLight, whiteBand } from '../rarity-math.ts';
+import { materialFor, polishedFrame } from '../rarity-metal.ts';
 import { millenniumTable } from '../rarity-millennium.ts';
 import { collectResources } from '../resources.ts';
 import { hasMattePeak, samplePaper } from './paper-sample.js';
@@ -127,7 +127,14 @@ test('one broad light illuminates paper and textures with a faint ambient reflec
 });
 
 test('exposed film and the clear Millennium coating share a 20% white peak', () => {
-  assert.equal(gain * filmWhite(0), whitePeak);
+  for (const power of [3.5, 4, 5]) {
+    assert.equal(diffractionWhite(0, whiteBand(0), power), whitePeak);
+    for (const offset of [.04, .08, .2]) {
+      const left = diffractionWhite(-offset, whiteBand(-offset), power);
+      assert.ok(left > 0 && left < whitePeak);
+      assert.equal(diffractionWhite(offset, whiteBand(offset), power), left);
+    }
+  }
   // 千年膜第二行的红通道存透明膜白光，取样时尚未乘以微粒覆盖率。
   const film = millenniumTable();
   film.illuminate(0);
@@ -474,26 +481,35 @@ test('ESR reflects in rising diagonal stripes on blank stock and repeats after o
   assert.ok(patch().equals(still));
 });
 
-test('ESR covers the entire artwork without sampling its pixels and reuses the film when the artwork changes', async t => {
-  const card = create(t, YugiohCard, {});
-  await card.ready;
-  const context = Object.getPrototypeOf(new skia.Canvas(1, 1).getContext('2d'));
-  const read = t.mock.method(context, 'getImageData');
-  card.setData({ rarity: 'esr' });
+test('ESR refreshes the reflected colour but keeps continuous coverage and the same grooves on artwork changes', async t => {
+  const card = create(t, YugiohCard, { rarity: 'esr' });
   await card.ready;
   const { x, y, width, height } = card.artworkNode;
-  assert.ok(read.mock.calls.every(({ arguments: [, , w, h] }) => w * h < width * height));
-  read.mock.restore();
   const layer = plate(card);
+  const mask = setRarity(card).coverage;
+  const original = mask.slice();
+  for (let row = y; row < y + height; row++) {
+    const start = row * card.cardWidth + x;
+    assert.ok(mask.subarray(start, start + width).every(weight => weight > 0));
+  }
   const artworkFilm = () => Buffer.from(plate(card).context.getImageData(x, y, width, height).data);
   const printed = artworkFilm();
+  let blank;
   for (const artwork of [await new skia.Canvas(8, 8).toDataURL(), '']) {
     card.setData({ artwork });
     await card.ready;
     assert.equal(plate(card), layer);
-    assert.ok(artworkFilm().equals(printed));
+    assert.equal(setRarity(card).coverage, mask);
+    assert.deepEqual(mask, original);
+    const reflected = artworkFilm();
+    assert.ok(!reflected.equals(printed));
+    if (blank) assert.ok(reflected.equals(blank));
+    blank = reflected;
   }
-  // 独立重建空卡的膜层，确保初次有图时也没有按主体或明暗留出空洞。
+  card.setData({ artwork });
+  await card.ready;
+  assert.ok(artworkFilm().equals(printed));
+  // 重建后的膜层应与换图时复用的斜纹及原色完全一致。
   card.setData({ rarity: '' });
   await card.ready;
   card.setData({ rarity: 'esr' });
@@ -527,13 +543,15 @@ test('ESR keeps the silver rim but leaves the effect box, stats and Pendulum sca
   };
   clear(110, 1507, 1170, 419);
   for (const x of [86, 1305]) clear(x, 1512, 5, 410);
-  assert.ok(alpha(card, 700, 1495) > 0 && alpha(card, 700, 1940) > 0);
+  // 斜槽间的透明间隙可以没有反光，覆膜几何仍应延伸到效果框的上下沿。
+  const coated = (x, y) => setRarity(card).coverage[y * card.cardWidth + x] > 0;
+  assert.ok(coated(700, 1495) && coated(700, 1940));
   card.setData({ cardLayout: 'pendulum', pendulumScale: 8, pendulumEffect: '灵摆效果' });
   await card.ready;
   clear(110, 1528, 1170, 372);
   clear(215, 1278, 970, 225);
   for (const x of [116, 1218]) clear(x, 1400, 60, 80);
-  assert.ok(alpha(card, 150, 1350) > 0 && alpha(card, 1244, 1350) > 0);
+  assert.ok(coated(150, 1350) && coated(1244, 1350));
 });
 
 test('rarity follows the visible symbols, frame, pendulum opening, and Rush Duel stat strip', async t => {
@@ -655,19 +673,14 @@ test('single-film attributes and stars sample the artwork film at full strength 
           const actual = plate(card).context.getImageData(x, y, 1, 1).data;
           const expected = film.table.subarray(indices[i], indices[i] + 4);
           const at = `${rarity} at ${x},${y} phase ${progress}`;
-          if (['sr', 'ur', 'gr'].includes(rarity)) {
-            // 彩虹膜的色表存反射能量和表面白光。与真实星面、属性底色合成后再验证。
-            for (let c = 0; c < 3; c++) {
-              const v = stock[i][c];
-              const lit = Math.hypot(v + (255 - v) * expected[3] / 255, expected[c] * (1 - .18 * v / 255));
-              const seen = over(actual, c, v);
-              assert.ok(Math.abs(seen - Math.min(255, lit)) <= 2, `${at} channel ${c}: ${seen}, expected ${lit}`);
-            }
-            continue;
+          // 表内是分光能量与中性光。对真实星面、属性底色合成后再核对明暗。
+          const scale = rarity === 'rr' || rarity === 'esr' ? 128 : 255;
+          for (let c = 0; c < 3; c++) {
+            const v = stock[i][c];
+            const lit = Math.hypot(v + (255 - v) * expected[3] / 255, expected[c] * (255 - .18 * v) / scale);
+            const seen = over(actual, c, v);
+            assert.ok(Math.abs(seen - Math.min(255, lit)) <= 2, `${at} channel ${c}: ${seen}, expected ${lit}`);
           }
-          assert.equal(actual[3], expected[3], at);
-          // 以预乘颜色比较，容许画布在透明度很低时的色道舍入。
-          for (let c = 0; c < 3; c++) assert.ok(Math.abs(actual[c] - expected[c]) * actual[3] <= 255, at);
         }
       }
     }
@@ -907,38 +920,70 @@ test('silver and gold prismatic frames keep a textured metal base throughout the
   }
 });
 
-test('the exposed film adds a single neutral highlight without shifting the premultiplied spectrum', () => {
-  // 取 ESR 斜槽之间的样点，避开主光下已经饱和的闪点。
-  const peak = lightLane(712 / 1394, 900 / 2031) - front;
-  for (const mode of ['rr', 'esr', 'hr', 'dot', 'shard']) {
-    const film = makeFilm(mode, 1394, 2031);
-    const k = 4 * film.index(712, 900, false, 0);
-    // 在同一光位分别取样底膜与裸露表膜。这样即使材质的光谱发生变化，仍能独立验证白光。
-    film.illuminate(peak, false);
-    const base = film.table.slice(k, k + 4);
-    film.illuminate(peak);
-    const { table } = film;
-    // 主光中心的透明度和三个预乘色道都应增加 20%。
-    assert.equal(table[k + 3] - base[3], 255 * whitePeak, mode);
-    for (let c = 0; c < 3; c++) {
-      const delta = (table[k + c] * table[k + 3] - base[c] * base[3]) / 255;
-      assert.ok(Math.abs(delta - 255 * whitePeak) < .5, mode);
+test('every configured film has a rendering path and each facet can split the incident light', () => {
+  // Playground 的选项与库枚举另有一致性测试。新增材质必须在这里确认使用哪条渲染路径。
+  const modes = new Set([...ocgRarities, ...rushRarities, ...parallelFilms]);
+  const lookup = {
+    sr: 'rainbow', ur: 'rainbow', gr: 'rainbow', hr: 'rainbow', rr: 'rush',
+    ser: 'cross', pser: 'cross', gser: 'cross', cross: 'cross',
+    esr: 'pattern', dot: 'pattern', shard: 'pattern',
+  };
+  // 纸面、双层刻纹、动态方框和千年字形独立绘制，其余材质走切面查表。
+  assert.deepEqual(modes, new Set(['n', 'r', 'utr', 'cr', 'square', 'millennium', ...Object.keys(lookup)]));
+  for (const mode of ['utr', 'cr']) assert.equal(materialFor(mode).film, 'relief');
+  assert.equal(materialFor('millennium').film, 'millennium');
+  for (const [mode, route] of Object.entries(lookup)) {
+    const film = makeFilm(mode, 320, 466);
+    assert.equal(film.diffraction, route, mode);
+    // 取一片切面，避免绑定特定颗粒。至少有一处在扫光时分别出现红、绿、蓝占优的时刻。
+    const samples = Array.from({ length: 256 }, (_, i) =>
+      4 * film.index(88 + i % 16 * 9, 161 + Math.floor(i / 16) * 9, false, 0));
+    const peaks = new Uint8Array(samples.length);
+    const center = lightLane(.5, .5) - front;
+    for (let j = -12; j <= 12; j++) {
+      film.illuminate((1 + center + j / 100) % 1);
+      const { table } = film;
+      for (const [i, k] of samples.entries()) {
+        const r = table[k], g = table[k + 1], b = table[k + 2];
+        if (r > Math.max(g, b) + 12) peaks[i] |= 1;
+        if (g > Math.max(r, b) + 12) peaks[i] |= 2;
+        if (b > Math.max(r, g) + 12) peaks[i] |= 4;
+      }
     }
+    assert.ok(peaks.includes(7), mode);
   }
 });
 
-test('a full-card coating takes over the soft halo and diffuse white light from the base film', () => {
+test('exposed patterns keep the 20% highlight on the texture and leave gaps clear', () => {
+  // 在相邻位置取斜槽、圆点和碎片间隙。白光存放在第四通道，独立于前三个色道的反射能量。
+  for (const [mode, x, amount] of [['rr', 700, 1], ['hr', 700, 1], ['esr', 700, 1], ['dot', 712, 1],
+    ['esr', 712, .13], ['dot', 700, .14], ['shard', 712, .16]]) {
+    const film = makeFilm(mode, 1394, 2031);
+    const k = 4 * film.index(x, 900, false, 0);
+    const peak = lightLane(x / 1394, 900 / 2031) - front;
+    film.illuminate(peak);
+    const rgb = film.table.slice(k, k + 3);
+    assert.equal(rgb.some(v => v > 0), amount === 1, mode);
+    assert.equal(film.table[k + 3], Math.round(255 * whitePeak * amount), mode);
+    film.illuminate(peak, false);
+    assert.deepEqual(film.table.slice(k, k + 3), rgb, mode);
+    assert.equal(film.table[k + 3], 0, mode);
+  }
+});
+
+test('a full-card coating takes over the soft halo and ambient light from the base film', () => {
   const peak = lightLane(700 / 1394, 900 / 2031) - front;
   for (const mode of ['esr', 'hr']) {
     const film = makeFilm(mode, 1394, 2031);
-    const k = 4 * film.index(700, 900, false, 0) + 3;
-    // 比较同一切面覆膜前后的白光差值，排除底层分光和闪点随光位变化的影响。
-    for (const offset of [-.08, .08, .2]) {
+    const k = 4 * film.index(700, 900, false, 0);
+    for (const offset of [-.08, .08, .2, .5]) {
       const progress = (1 + peak - offset) % 1;
-      film.illuminate(progress, false);
-      const covered = film.table[k];
       film.illuminate(progress);
-      assert.ok(covered > 0 && film.table[k] > covered, `${mode} at ${offset}`);
+      const white = film.table[k + 3];
+      assert.ok(white > 0 && white < 255 * whitePeak, `${mode} at ${offset}`);
+      film.illuminate(progress, false);
+      assert.equal(film.table[k + 3], 0, mode);
+      if (Math.abs(offset) === .08) assert.ok(film.table.slice(k, k + 3).some(v => v > 0), mode);
     }
   }
 });
@@ -976,6 +1021,10 @@ test('smooth rainbow foil follows local tilt while only the exposed surface refl
 });
 
 test('UR and HR light the same diagonal together while keeping their own spectra', () => {
+  const axis = lightAxis(1394, 2031);
+  assert.ok(Math.abs(Math.atan2(axis.y, axis.x) * 180 / Math.PI - 22.70217) < .001);
+  assert.ok(Math.abs(lightLane(1, 0) - lightLane(0, 0) - .357) < 1e-6);
+  assert.ok(Math.abs(lightLane(0, 1) - lightLane(0, 0) - .2176) < 1e-6);
   // 同一条受光线向右 300 个设计单位时向上约 717 个单位。
   const points = [[450, 430], [750, 430], [450, 1147], [750, 1147]];
   for (const mode of ['ur', 'hr']) {
@@ -1113,18 +1162,16 @@ test('full-card patterns are repeatable films with no metal frame or separate sy
     assert.ok(layer.zIndex < card.cornerMarkNode.zIndex, parallel);
     const printed = text();
     assert.ok(ink.some(i => !black(printed, i)), `${parallel} reflects over the printed text`);
-    if (parallel === 'cross') {
-      // 同一位置有字与无字的合成结果应保持反差，最强的闪点也不能抹掉黑色笔画。
-      card.setData({ cardText: '' });
-      await card.ready;
-      const blank = text();
-      const brightness = (rgba, i) => .2126 * rgba[i] + .7152 * rgba[i + 1] + .0722 * rgba[i + 2];
-      assert.ok(ink.some(i => brightness(printed, i) > 130));
-      assert.ok(ink.every(i => brightness(blank, i) - brightness(printed, i) > 40));
-      card.setData({ cardText: '正文' });
-      await card.ready;
-      assert.equal(plate(card), layer);
-    }
+    // 同一位置有字与无字的合成结果应保持反差，最强的闪点也不能抹掉黑色笔画。
+    card.setData({ cardText: '' });
+    await card.ready;
+    const blank = text();
+    const brightness = (rgba, i) => .2126 * rgba[i] + .7152 * rgba[i + 1] + .0722 * rgba[i + 2];
+    if (parallel === 'cross') assert.ok(ink.some(i => brightness(printed, i) > 130));
+    assert.ok(ink.every(i => brightness(blank, i) - brightness(printed, i) > 40), parallel);
+    card.setData({ cardText: '正文' });
+    await card.ready;
+    assert.equal(plate(card), layer);
     const still = area(390, 560, 410, 313);
     for (const [x, y] of [[0, 500], [1170, 264], [1198, 130]]) {
       const data = area(x, y, 40);
@@ -1190,7 +1237,8 @@ test('Millennium glyphs and their clear surroundings peak on the same diagonal w
   for (const [i, { gloss, glyph }] of center.entries()) {
     assert.ok(glyph > 1.5 * gloss && gloss > 0);
     assert.ok(gloss > 1.3 * Math.max(before[i].gloss, after[i].gloss));
-    assert.ok(glyph > 1.1 * Math.max(before[i].glyph, after[i].glyph));
+    // 透明度会受印字保护上限限制，用两侧的相对峰位检查字形和底膜同步。
+    assert.ok(glyph > Math.max(before[i].glyph, after[i].glyph));
     assert.ok(before[i].warmth > 0 && after[i].warmth < 0);
     assert.ok(dim[i].glyph > dim[i].gloss + 4 && dim[i].glyph < glyph / 5);
   }
@@ -1379,7 +1427,8 @@ test('UTR, CR and ESR preserve the ink of a compressed Japanese spell label abov
   const card = create(t, YugiohCard, { language: 'jp', cardLayout: 'spell', spellTrapIcon: 'field', artwork: '' });
   await card.ready;
   // 只比较图标左侧的标签及注音。
-  const label = context => context.getImageData(786, 232, 364, 100).data;
+  const left = 786, top = 232, width = 364;
+  const label = context => context.getImageData(left, top, width, 100).data;
   const strokes = blackStrokes(label(card.leafer.canvas.context));
   assert.ok(strokes.length > 1000);
   for (const rarity of ['utr', 'cr', 'esr']) {
@@ -1387,9 +1436,12 @@ test('UTR, CR and ESR preserve the ink of a compressed Japanese spell label abov
     await card.ready;
     const layer = plate(card);
     assert.ok(card.spellTrapIconNode.zIndex < layer.zIndex && layer.zIndex < card.spellTrapLabelNode.zIndex, rarity);
-    const stock = label(layer.context);
+    const { coverage } = setRarity(card);
     const result = label(card.leafer.canvas.context);
-    assert.ok(strokes.every(i => stock[i + 3] > 0), `${rarity} stock continues under the ink`);
+    assert.ok(strokes.every(i => {
+      const x = left + i / 4 % width, y = top + Math.floor(i / (4 * width));
+      return coverage[y * card.cardWidth + x] > 0;
+    }), `${rarity} stock continues under the ink`);
     assert.ok(strokes.every(i => black(result, i)), `${rarity} ink remains intact`);
   }
 });
@@ -1509,8 +1561,8 @@ test('HR adds a shifting spectrum to the shared polished silver on the border an
       return [0, 1, 2].map(c => film.table[i + c] - base[j + c]);
     };
     assert.ok(difference(.5).every(delta => Math.abs(delta) <= 2));
-    const lit = difference(.12);
-    assert.ok(Math.max(...lit) - Math.min(...lit) > 45);
+    const green = difference(-.075), red = difference(.105);
+    assert.ok(green[1] > green[0] + 30 && red[0] > red[1] + 40);
   }
 });
 

@@ -1,13 +1,12 @@
 import {
-  ambientLight, cycle, front, gain, lightLane, makeSpectrum, palette, softWhite, spectralPhase, spot,
-  textureFill, whiteBand, whitePeak, type Film,
+  ambientLight, cycle, diffractionOrder, diffractionWhite, front, lightLane, makeSpectrum, palette,
+  spectralPhase, textureFill, whiteBand, type Film,
 } from './rarity-math.ts';
 import type { polishedFrame } from './rarity-metal.ts';
 
 const spectrum = makeSpectrum(2.06, .015);
-const wavelength = [645, 532, 450];
 const response = [.87, .89, .90];
-const spread = [.024, .020, .018];
+export const rainbowSpread = [.024, .020, .018] as const;
 const size = 4;
 
 // SR、UR 和 GR 的连续彩虹膜。金属框使用独立表项，不受彩虹膜的角度和透光率影响。
@@ -37,7 +36,7 @@ export function rainbowFilm(width: number, height: number, frame: ReturnType<typ
       if (!pitch[i]) continue;
       const d = cycle(lane[i] - progress), angle = cycle(d - tilt[i]);
       const main = whiteBand(d), fill = textureFill(d), room = exposed ? .62 * ambientLight(d) : 0;
-      const white = exposed ? whitePeak * main ** 3 * Math.sqrt(main) + .32 * gain * softWhite(d) : 0;
+      const white = exposed ? diffractionWhite(d, main, 3.5) : 0;
       const hue = .094 + spectralPhase(d, 3);
       const background = .23 * main + .79 * fill + 1.3 * room;
       // 白光仍在共同光轴上。两侧分光峰的色序相反，强度随入射方向变化。
@@ -45,7 +44,7 @@ export function rainbowFilm(width: number, height: number, frame: ReturnType<typ
       const intensity = (.44 + .52 * main + .71 * fill) * (angle < 0 ? 1 : .66);
       const k = 4 * i;
       for (let c = 0; c < 3; c++) {
-        const band = spot(incidence - wavelength[c] * pitch[i], spread[c]);
+        const band = diffractionOrder(incidence, pitch[i], c, rainbowSpread[c]);
         const tint = spectrum(hue - c / 3);
         table[k + c] = 255 * ((1 - .34 * band) * background * tint + intensity * response[c] * band);
       }

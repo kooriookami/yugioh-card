@@ -1,7 +1,7 @@
 import { noise } from './foil-math.ts';
 import {
-  addAmbient, addFilmWhite, ambientLight, clamp, filmLight, filmWhite, front, gain, lightLane, makeSpectrum, palette,
-  spot, textureLight, type Film,
+  ambientLight, clamp, cycle, diffractionOrder, diffractionWhite, front, lightLane, makeSpectrum,
+  palette, patternScale, spot, textureFill, whiteBand, type Film,
 } from './rarity-math.ts';
 
 interface Point {
@@ -21,7 +21,8 @@ interface Facet {
   bend: number;
 }
 
-const spectrum = makeSpectrum(2.25, 0.032);
+// 碎片、圆点和超速浮雕共用切面的宽谱底色。
+export const facetSpectrum = makeSpectrum(2.13, .015);
 const norm = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const orient = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 function triangle(a: Vertex, b: Vertex, c: Vertex) {
@@ -173,52 +174,43 @@ export function shards(w: number, h: number, indices: Uint32Array = new Uint32Ar
   const { cells, faces, lutStart, stride } = shardPattern(w, h, indices);
   const lut = palette(256, lutStart + stride * faces.length);
   const { table } = lut;
-  function illuminate(t: number, exposed = true) {
-    const progress = (front + t) % 1;
+  function illuminate(progress: number, exposed = true) {
+    // 三角面之间的透明空隙只保留少量表面光。
     for (let i = 0; i < cells.length; i++) {
-      const d = cells[i] - progress;
-      const wash = 0.098 * filmLight(d) + 0.03 * spot(d, 0.104);
-      const j = i * 4;
-      table[j] = 241;
-      table[j + 1] = 244;
-      table[j + 2] = 248;
-      table[j + 3] = 255 * gain * wash;
-      if (exposed) addFilmWhite(table, j, filmWhite(d));
+      const d = cycle(cells[i] - front - progress);
+      table[4 * i + 3] = exposed ? 255 * .16 * diffractionWhite(d, whiteBand(d), 4) : 0;
     }
     for (let i = 0; i < faces.length; i++) {
-      const face = faces[i],
-        d = face.lane - progress;
-      const body = spot(d, 0.104);
-      const film = 0.098 * filmLight(d) + 0.03 * body;
-      const hit = spot(d + face.bias, face.width);
-      const echo = spot(d + face.bias * 0.67 + face.echo, 0.035);
-      const spec = spot(d + face.bias + 0.012, 0.013);
-      const beam = textureLight(d);
-      const spread = 0.01 * body + 0.017 * beam;
-      const base = face.depth * (0.008 + beam * (0.39 + 0.61 * hit + 0.2 * echo));
-      const phase = face.key + 2 * d + 0.038 * hit;
-      const white = exposed ? filmWhite(d) : 0;
+      const face = faces[i], d = cycle(face.lane - front - progress);
+      const beam = whiteBand(d), sun = beam + textureFill(d);
+      const white = exposed ? diffractionWhite(d, beam, 4) : 0;
       const ambient = exposed ? ambientLight(d) : 0;
+      const hit = spot(d + face.bias, face.width);
+      const echo = spot(d + face.bias * .67 + face.echo, .035);
+      const spec = spot(d + face.bias + .012, .013);
+      const pitch = .000163 * (1 + .12 * (face.depth - .57) + face.bend * .86);
+      const base = face.depth * (.008 + sun * (.57 + .74 * hit + .29 * echo));
+      const phase = face.key + 2 * d + .038 * hit;
+      // 前两项是半透明外缘和高亮切边，余下六项沿同一切面的弯曲方向连续分光。
       for (let j = 0; j < stride; j++) {
-        const index = 4 * (lutStart + i * stride + j);
-        const position = j >= 2 ? (j - 2) / 5 - 0.5 : 0;
-        const tint = phase + face.bend * position;
-        const factor = j === 0 ? 0.29 : j === 1 ? 0.94 : 1 + 0.19 * position;
-        const spark = (base + spread) * factor;
-        const glint = face.depth * beam * (0.168 * spec + 0.072 + 0.085 * hit) * (j === 1 ? 1.56 : j === 0 ? 0.3 : 1);
-        const alpha = film + spark + glint;
-        for (let z = 0; z < 3; z++) {
-          const shade = 0.119 + 0.881 * spectrum(tint - z / 3);
-          table[index + z] = (255 * ((0.956 + z * 0.009) * film + glint + shade * spark)) / Math.max(0.00001, alpha);
-        }
-        table[index + 3] = 255 * gain * alpha;
-        addFilmWhite(table, index, white);
-        // 仅碎片及其切边反射环境光，透明间隙保持原色。
+        const k = 4 * (lutStart + i * stride + j);
+        const position = j < 2 ? 0 : (j - 2) / 5 - .5;
+        const angle = Math.abs(cycle(d + face.bias * .62 + position * face.bend));
+        const factor = j === 0 ? .29 : j === 1 ? 1.10 : 1 + .19 * position;
         const density = j === 0 ? .12 : j === 1 ? .98 : face.depth * (.46 + .045 * (j - 2));
-        addAmbient(table, index, ambient * density);
+        const room = ambient * density;
+        const shine = face.depth * sun * (.195 * spec + .025 + .082 * hit) * (j === 1 ? 1.56 : j === 0 ? .3 : 1);
+        const strength = (.15 + .79 * sun + .25 * hit) * (.24 + .76 * face.depth) * factor;
+        table[k + 3] = 255 * (white * (.18 + .82 * Math.min(1, factor * face.depth)) + shine * .41 + .24 * room);
+        for (let c = 0; c < 3; c++) {
+          const band = diffractionOrder(angle, pitch, c, .013 + face.width * .18);
+          const tint = facetSpectrum(phase + face.bend * position - c / 3);
+          const energy = base * factor * (.16 + .88 * tint) + (.32 + .76 * tint) * room;
+          table[k + c] = patternScale * (energy * (1 - .62 * band) + strength * band + .57 * shine);
+        }
       }
     }
   }
   const index = (x: number, y: number) => indices[Math.floor(y) * w + Math.floor(x)];
-  return { ...lut, index, illuminate };
+  return { ...lut, index, illuminate, diffraction: 'pattern' };
 }

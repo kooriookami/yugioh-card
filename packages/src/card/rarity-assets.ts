@@ -173,14 +173,14 @@ export interface Artwork extends Box {
   pixels: Uint8ClampedArray;
 }
 
-// 使用原图的 cover / top 取景。浮雕需要卡图边缘以外的邻近像素，平爆与全息需要整卡颜色纹理。
-interface Crop { whole: boolean; hologram: boolean; pad: number; bottom: number }
+// 使用原图的 cover / top 取景。浮雕需要卡图边缘以外的邻近像素，连续覆膜需要整卡原色。
+interface Crop { whole: boolean; pad: number; bottom: number }
 
-export function sampleArtwork(card: Face, canvas: Canvas, { whole, hologram, pad, bottom }: Crop): Artwork | undefined {
+export function sampleArtwork(card: Face, canvas: Canvas, { whole, pad, bottom }: Crop): Artwork | undefined {
   const { artworkNode: art, cardWidth: w, cardHeight: h } = card;
   if (!whole && !art?.visible) return;
   // 主体估计使用完整原画，普通覆膜只读到灵摆文字栏上沿。
-  const box = whole || hologram ? { x: 0, y: 0, width: w, height: h }
+  const box = whole ? { x: 0, y: 0, width: w, height: h }
     : { x: art!.x! - pad, y: art!.y! - pad, width: art!.width! + 2 * pad, height: pad ? art!.height! + 2 * pad : bottom - art!.y! };
   const ctx = canvas.context;
   ctx.clearRect(box.x, box.y, box.width, box.height);

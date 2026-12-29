@@ -2,13 +2,13 @@ import { cosine, noise } from './foil-math.ts';
 import { diagonal } from './rarity-diagonal.ts';
 import { hologram } from './rarity-hologram.ts';
 import {
-  addAmbient, addFilmWhite, ambientLight, clamp, filmLight, filmWhite, front, gain, lightLane, palette, smooth,
-  spectralPhase, spot, textureFill, type Film,
+  addAmbient, addFilmWhite, ambientLight, clamp, cycle, diffractionOrder, diffractionWhite, filmWhite, front, gain,
+  lightLane, palette, patternScale, smooth, spectralPhase, spot, textureFill, whiteBand, type Film,
 } from './rarity-math.ts';
 import { materialFor, polishedFrame } from './rarity-metal.ts';
 import { parallel } from './rarity-parallel.ts';
-import { rainbowFilm } from './rarity-rainbow.ts';
-import { shards } from './rarity-shards.ts';
+import { rainbowFilm, rainbowSpread } from './rarity-rainbow.ts';
+import { facetSpectrum, shards } from './rarity-shards.ts';
 
 /** 镭射膜的固定切面与入射光。距离以卡面设计坐标表示，时间以一次单向循环表示。 */
 export const ocgFilmRarities = ['sr', 'ur', 'utr', 'cr', 'ser', 'esr', 'pser', 'gr', 'gser', 'hr'] as const;
@@ -57,20 +57,33 @@ export function makeFilm(mode: Exclude<Rarity, 'square' | 'millennium' | 'utr' |
   if (material?.film === 'hologram' && frame) return hologram(width, height, frame);
   if (mode === 'shard') return shards(width, height, map);
 
-  return facetFilm(mode === 'dot' ? 'dot' : 'rr', width, height);
+  if (mode === 'dot' || mode === 'rr') return facetFilm(mode, width, height);
+  throw new Error(`Missing film for ${mode}`);
 }
 
-// 十字膜的彩虹底色、超速浮雕和圆点都按切面的直通色与透明度合成。
+interface Cell {
+  u: number;
+  a: number;
+  b: number;
+  c: number;
+  block: number;
+  lane: number;
+  glint: number;
+  dot: number;
+  used: number;
+}
+
+// 三种膜共用固定切面网格。光位在切面中心取样，只有局部的分光角度随图案变化。
 function facetFilm(mode: 'base' | 'rr' | 'dot', width: number, height: number): Film {
   const dots = mode === 'dot';
   const relief = mode === 'rr';
   const pitchX = dots ? 20.7 : 8, pitchY = dots ? 22.2 : 8;
   const cols = Math.ceil((width + 4) / pitchX) + 2;
   const rows = Math.ceil((height + 1) / pitchY);
-  const count = dots ? facet.length : relief ? 9 : 1;
-  const columns = cols * count;
-  const { table } = palette(columns, columns * rows);
-  const cells = Array.from({ length: cols * rows }, (_, i) => {
+  const count = dots ? facet.length : relief ? 9 * 2 : 1;
+  const lut = palette(relief ? 1024 : cols * count, cols * rows * count);
+  const { table } = lut;
+  const cells: Cell[] = Array.from({ length: cols * rows }, (_, i) => {
     const x = i % cols - 1, y = Math.floor(i / cols);
     const u = (x + .5) * pitchX / width, v = (y + .5) * pitchY / height;
     const a = noise(x, y, 13), b = noise(x, y, 31), c = noise(x, y, 97);
@@ -80,7 +93,7 @@ function facetFilm(mode: 'base' | 'rr' | 'dot', width: number, height: number): 
       u, a, b, c, block, lane: lightLane(u, v),
       glint: .75 + hue + .42 * (a - .5),
       dot: smooth(.45, .62, a * .59 + .41 * block),
-      used: false,
+      used: 0,
     };
   });
 
@@ -92,8 +105,13 @@ function facetFilm(mode: 'base' | 'rr' | 'dot', width: number, height: number): 
     const i = row * cols + col + 1;
     const cell = cells[i];
     const base = i * count;
-    cell.used = true;
-    if (relief) return base + Math.round(8 * clamp(.5 + .85 * slope));
+    if (relief) {
+      // 只更新该切面实际使用的浮雕坡度。
+      const level = Math.round(8 * clamp(.5 + .85 * slope));
+      cell.used |= 1 << level;
+      return base + 2 * level;
+    }
+    cell.used = 1;
     if (!dots) return base;
     const dx = qx - col - .5 + (cell.b - .5) * .118;
     const dy = qy - row - .5 + (cell.c - .5) * .118;
@@ -105,70 +123,93 @@ function facetFilm(mode: 'base' | 'rr' | 'dot', width: number, height: number): 
     return base + 3;
   }
 
-  const pearl = new Float64Array(3), ray = new Float64Array(3), glint = new Float64Array(3);
-  const film = new Float64Array(3);
-  // 在各个切面的中心采样同一束光。光斑只向右下方推进，跨周期无需重新生成随机数。
   function illuminate(progress: number, exposed = true) {
-    const t = (progress + front) % 1;
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i];
       if (!cell.used) continue;
-      const { u, a, c, block } = cell;
-      const phase = cell.lane - t;
-      const white = exposed ? filmWhite(phase) : 0;
-      const ambient = exposed ? ambientLight(phase) : 0;
-      const body = filmLight(phase), strip = body * body;
-      const fill = textureFill(phase);
-      const sheen = .104 * strip + .032 * body;
-      const offset = i * count * 4;
-      let patch = 0;
-      if (dots) {
-        const hit = spot(phase + .34 * (a - .5) + .15 * (block - .5), .043);
-        const extra = spot(phase + .125 + .27 * (c - .5), .026);
-        patch = cell.dot * (.022 + (body + fill) * (.403 + .33 * hit + .28 * extra));
-      }
-      const smoothFoil = .71 * (.54 * body + .13 * strip + .67 * fill);
-      const dispersion = spectralPhase(phase, 2);
-      const hue = .40 + dispersion + .10 * body;
-      const tint = .094 + spectralPhase(phase, 3);
-      for (let channel = 0; channel < 3; channel++) {
-        const shift = channel === 0 ? 0 : channel === 1 ? -1 / 3 : 1 / 3;
-        pearl[channel] = channel === 0 ? 1 - .17 * u : channel === 1 ? .965 - .015 * u : .89 + .11 * u;
-        ray[channel] = spectrum(hue + shift);
-        if (dots) glint[channel] = spectrum(cell.glint + dispersion + shift);
-        else film[channel] = spectrum(tint + shift) * (.87 - .25 * strip) + pearl[channel] * (.13 + .25 * strip);
-      }
-      // 同一切面的反射系数由三个色道共用。一次求出各光源的权重，再混合成透明膜。
-      for (let j = 0; j < count; j++) {
-        const light = sheen * .17;
-        let alpha = sheen, soft = sheen * .83;
-        let sparkle = 0, rainbow = 0;
-        if (dots) {
-          const amount = patch * facet[j];
-          sparkle = amount * .73;
-          soft += amount * .27;
-          alpha += amount;
-        } else {
-          const amount = relief ? .53 : 1;
-          alpha += amount * (.017 * body + .052 * (1 - body) + .83 * smoothFoil);
-          rainbow = amount * smoothFoil;
-          if (relief) {
-            const glaze = (.24 + .74 * body + .18 * strip) * ((j - 4) / 6.8);
-            soft += Math.max(0, glaze) * .63;
-            alpha += Math.abs(glaze) * .68;
-          }
-        }
-        const k = offset + j * 4, scale = 255 / Math.max(.0001, alpha);
-        for (let n = 0; n < 3; n++) {
-          table[k + n] = scale * (soft * pearl[n] + light * ray[n] + sparkle * glint[n] + rainbow * film[n]);
-        }
-        table[k + 3] = 255 * gain * alpha;
-        addFilmWhite(table, k, white);
-        const pattern = dots ? facet[j] * (.64 + .36 * cell.dot) : .62;
-        addAmbient(table, k, ambient * pattern);
-      }
+      const k = 4 * i * count, d = cycle(cell.lane - front - progress);
+      if (dots) lightDot(table, k, cell, d, exposed);
+      else if (relief) lightRush(table, k, cell, d, exposed);
+      else lightBase(table, k, cell.u, d, exposed);
     }
   }
 
-  return { index, illuminate, table, columns };
+  const diffraction = dots ? 'pattern' : relief ? 'rush' : undefined;
+  return { ...lut, index, illuminate, diffraction };
+}
+
+// 十字膜下的彩虹底色使用独立的直通色和透明度，分光由上层十字膜负责。
+function lightBase(table: Uint8ClampedArray, k: number, u: number, d: number, exposed: boolean) {
+  const body = whiteBand(d), strip = body * body;
+  const sheen = .104 * strip + .032 * body;
+  const rainbow = .71 * (.54 * body + .13 * strip + .67 * textureFill(d));
+  const hue = .40 + spectralPhase(d, 2) + .10 * body;
+  const tint = .094 + spectralPhase(d, 3);
+  const alpha = sheen + (.017 * body + .052 * (1 - body) + .83 * rainbow);
+  const scale = 255 / Math.max(.0001, alpha);
+  for (let c = 0; c < 3; c++) {
+    const shift = c === 0 ? 0 : c === 1 ? -1 / 3 : 1 / 3;
+    const pearl = c === 0 ? 1 - .17 * u : c === 1 ? .965 - .015 * u : .89 + .11 * u;
+    const film = spectrum(tint + shift) * (.87 - .25 * strip) + pearl * (.13 + .25 * strip);
+    table[k + c] = scale * (sheen * .83 * pearl + sheen * .17 * spectrum(hue + shift) + rainbow * film);
+  }
+  table[k + 3] = 255 * gain * alpha;
+  if (exposed) {
+    addFilmWhite(table, k, filmWhite(d));
+    addAmbient(table, k, ambientLight(d) * .62);
+  }
+}
+
+function lightDot(table: Uint8ClampedArray, start: number, cell: Cell, d: number, exposed: boolean) {
+  const { a, b, c, block, dot } = cell;
+  const beam = whiteBand(d), sun = beam + textureFill(d);
+  const white = exposed ? diffractionWhite(d, beam, 4) : 0;
+  const ambient = exposed ? ambientLight(d) : 0;
+  const shift = .34 * (a - .5) + .15 * (block - .5);
+  const hit = spot(d + shift, .043), echo = spot(d + .125 + .27 * (c - .5), .026);
+  const energy = dot * (.017 + sun * (.53 + .57 * hit + .45 * echo));
+  const hue = cell.glint + spectralPhase(d, 2);
+  const pitch = .000162 * (1 + .14 * (b - .5) + .10 * (block - .5));
+  const tilt = .46 * shift + .029 * (c - .5);
+  // 空隙只留白光，外缘到圆心按弧面倾角逐级分光。
+  table[start + 3] = 255 * .14 * white;
+  for (let j = 1; j < facet.length; j++) {
+    const k = start + 4 * j, f = facet[j];
+    const incidence = Math.abs(cycle(d + tilt + .011 * (1 - f)));
+    const strength = energy * f, room = ambient * f * (.30 + .62 * dot);
+    const flash = f * (.22 + .78 * dot) * (.15 + .93 * sun + .21 * hit);
+    table[k + 3] = 255 * (white * (.14 + .86 * f * f) + room * .34);
+    for (let channel = 0; channel < 3; channel++) {
+      const band = diffractionOrder(incidence, pitch, channel, .012 + .006 * b);
+      const tint = facetSpectrum(hue - channel / 3);
+      const base = strength * (.17 + .80 * tint) + room * (.32 + .75 * tint);
+      table[k + channel] = patternScale * (base * (1 - .61 * band) + flash * band);
+    }
+  }
+}
+
+function lightRush(table: Uint8ClampedArray, start: number, cell: Cell, d: number, exposed: boolean) {
+  const beam = whiteBand(d), fill = textureFill(d);
+  const white = exposed ? diffractionWhite(d, beam, 3.5) : 0;
+  const room = exposed ? .62 * ambientLight(d) : 0;
+  const tilt = .005 * (cell.block - .5);
+  const background = .165 * beam + .56 * fill + 1.16 * room;
+  const pitch = .000256 * (1 + .039 * (cell.u - .5) + .017 * (cell.c - .5));
+  for (let j = 0; j < 9; j++) {
+    if (!(cell.used & (1 << j))) continue;
+    const slope = (j - 4) * .25, k = start + 8 * j;
+    const q = cycle(d - tilt - .062 * slope);
+    const ledge = spot(q, .047), step = spot(q - .017, .023);
+    const hue = .094 + spectralPhase(q, 3);
+    const energy = (.267 + .44 * beam + .74 * fill) * (.9 + .27 * slope) * (q < 0 ? 1 : .71);
+    const raised = Math.max(0, slope), recessed = Math.max(0, -slope);
+    for (let c = 0; c < 3; c++) {
+      const band = diffractionOrder(Math.abs(q) + .069, pitch, c, rainbowSpread[c]);
+      const tint = facetSpectrum(hue - c / 3);
+      table[k + c] = patternScale * (background * tint * (1 - .37 * band) + energy * band + .17 * ledge * raised);
+    }
+    table[k + 3] = 255 * (white * (1 - .51 * recessed) + .15 * room + raised * (.054 + .26 * ledge + .1 * step));
+    // 相邻表项另存背光面的衰减，在叠加反射能量之前按原图的亮度压暗。
+    table[k + 4] = 255 * recessed * (.068 + .214 * beam + .114 * ledge);
+  }
 }

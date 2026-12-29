@@ -1,129 +1,141 @@
-import { Canvas } from 'leafer-unified';
+import type { Canvas } from 'leafer-unified';
 import { noise } from './foil-math.ts';
-import { ambientLight, cycle, filmLight, filmWhite, front, gain, lightAxis, lightLane, makeSpectrum, spot, textureLight } from './rarity-math.ts';
+import { writeLit } from './rarity-diffraction.ts';
+import {
+  ambientLight, clamp, cycle, diffractionOrder, diffractionPeak, diffractionShoulder, front, lightLane, litChannel,
+  makeSpectrum, spectralPhase, spot, steps, textureLight, whiteBand,
+} from './rarity-math.ts';
 
-const spectrum = makeSpectrum(2.18);
-const color = (key: number, neutral: number, alpha = 1) => {
-  const channel = (s: number) => Math.round(255 * (neutral + (1 - neutral) * spectrum(key + s)));
-  return `rgba(${channel(0)},${channel(-1 / 3)},${channel(1 / 3)},${alpha})`;
-};
+const mask = steps - 1;
+let spectrum: Float32Array | undefined;
 
-// 方块边长随光位连续变化，直接绘制矢量轮廓并复用静态透明度蒙版。
-export function prepareSquares(canvas: Canvas, w: number, h: number, coverage: Uint8ClampedArray) {
-  const ctx = canvas.context;
-  const mask = new Canvas({ width: w, height: h, pixelRatio: 1 });
-  const image = mask.context.createImageData(w, h);
-  for (let i = 0; i < coverage.length; i++) image.data[i * 4 + 3] = coverage[i];
-  mask.context.putImageData(image, 0, 0);
-  const pitch = w / 8.02;
-  const axis = lightAxis(w, h);
-  const cells: { x: number; y: number; lane: number; tint: number; tilt: number; strength: number }[] = [];
-  for (let row = -1; row < Math.ceil(h / pitch) + 1; row++) {
-    for (let col = -1; col < 9; col++) {
-      const x = (col + 0.49) * pitch,
-        y = (row + 0.39) * pitch;
-      const u = x / w,
-        v = y / h;
-      const lane = lightLane(u, v);
-      cells.push({
-        x,
-        y,
-        lane,
-        tint: 0.28 + 0.191 * col + 0.167 * row - 3 * lane,
-        tilt: 0.5 + 0.5 * u - 0.5 * v,
-        strength: 0.8 + 0.2 * noise(col, row, 54),
-      });
+// 方块的压边和千年膜的细颗粒共用同一条分光曲线。
+export function edgeSpectrum() {
+  if (spectrum) return spectrum;
+  const tint = makeSpectrum(2.12, .024);
+  spectrum = new Float32Array(4 * steps);
+  for (let i = 0; i < steps; i++) {
+    const d = cycle(i / steps), hue = .32 + spectralPhase(d, 3.4);
+    for (let c = 0; c < 3; c++) {
+      const band = diffractionOrder(Math.abs(d) + .058, .000218, c, .016 - .0019 * c);
+      spectrum[i * 4 + c] = (.68 - .30 * band) * tint(hue - c / 3) + band * (d < 0 ? 1.06 : .91);
+    }
+  }
+  return spectrum;
+}
+
+function reflectionCurves() {
+  const room = new Float32Array(steps), direct = new Float32Array(steps);
+  const gloss = new Float32Array(steps), sweep = new Float32Array(steps);
+  for (let i = 0; i < steps; i++) {
+    const d = cycle(i / steps), light = textureLight(d);
+    room[i] = ambientLight(d);
+    direct[i] = diffractionPeak(whiteBand(d), 4);
+    gloss[i] = .32 * direct[i] + diffractionShoulder(d);
+    sweep[i] = .52 * Math.sqrt(light) + .48 * light;
+  }
+  return { room, direct, gloss, sweep, edge: edgeSpectrum() };
+}
+let curves: ReturnType<typeof reflectionCurves> | undefined;
+
+// 方块边长随光位连续变化。只预存每个像素的光位，逐帧在缓冲区内合成细框和亮角。
+export function prepareSquares(canvas: Canvas, w: number, h: number, coverage: Uint8ClampedArray, stock: Uint8ClampedArray) {
+  const { room, direct, gloss, sweep, edge } = curves ??= reflectionCurves();
+  const image = canvas.context.createImageData(w, h);
+  const rgba = image.data, lanes = new Uint16Array(w * h);
+  const pitch = w / 8.02, spanRate = lightLane(1 / w, 1 / h) - lightLane(0, 0);
+  const cells: { x: number; y: number; lane: number; tilt: number; shift: number; strength: number }[] = [];
+  for (let y = 0, p = 0; y < h; y++) {
+    for (let x = 0; x < w; x++, p++) {
+      lanes[p] = Math.round(steps * (lightLane((x + .5) / w, (y + .5) / h) - front)) & mask;
+    }
+  }
+  for (let row = 0; row <= Math.ceil(h / pitch); row++) {
+    for (let col = 0; col <= 8; col++) {
+      const x = (col + .49) * pitch, y = (row + .39) * pitch;
+      const lane = lightLane(x / w, y / h), tilt = .5 + .5 * x / w - .5 * y / h;
+      const tint = .28 + .191 * col + .167 * row - 3 * lane;
+      const shift = .042 * Math.sin(2 * Math.PI * tint) + .025 * (tilt - .5);
+      cells.push({ x, y, lane, tilt, shift: Math.round(steps * shift), strength: .8 + .2 * noise(col, row, 54) });
     }
   }
 
-  function paint(t: number) {
-    const phase = (t + front) % 1;
-    ctx.save();
-    ctx.clearRect(0, 0, w, h);
-    ctx.lineJoin = 'miter';
-    ctx.lineCap = 'round';
-    for (const box of cells) {
-      const { x, y } = box;
-      const d = cycle(box.lane - phase);
-      const core = spot(d, 0.08), beam = filmLight(d);
-      const key = box.tint + 3 * d + 0.125 * core;
-      const f = .34 + .43 * spot(d, .095) + .21 * beam;
-      const r = pitch * f * 0.5;
-      // 沿整卡光轴逐段取样，光柱可以只扫亮一条边或一个角。
-      const half = r * (axis.x + axis.y), span = half * axis.rate;
-      const dx = axis.x * half, dy = axis.y * half;
-      const edge = ctx.createLinearGradient(x - dx, y - dy, x + dx, y + dy);
-      const line = ctx.createLinearGradient(x - dx, y - dy, x + dx, y + dy);
-      const ambient = ctx.createLinearGradient(x - dx, y - dy, x + dx, y + dy);
-      const steps = Math.ceil(2 * span * 256);
-      for (let i = 0; i <= steps; i++) {
-        const p = i / steps, phase = d + (2 * p - 1) * span;
-        const lit = textureLight(phase);
-        const intensity = .008 + .98 * lit;
-        edge.addColorStop(p, color(key + (p - .5) * .27 * f, .081 + .073 * lit, intensity));
-        line.addColorStop(p, `rgba(255,255,255,${intensity})`);
-        ambient.addColorStop(p, `rgba(230,245,235,${ambientLight(phase)})`);
-      }
-      ctx.strokeStyle = edge;
-      ctx.fillStyle = edge;
-      const strength = gain * box.strength;
-      ctx.globalAlpha = gain * (0.026 * core + 0.015 * beam);
-      ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
-      ctx.globalAlpha = strength * 0.115;
-      ctx.lineWidth = 10.6;
-      ctx.strokeRect(x - r, y - r, 2 * r, 2 * r);
-      ctx.globalAlpha = strength;
-      ctx.lineWidth = 4.55;
-      ctx.strokeRect(x - r, y - r, 2 * r, 2 * r);
-      ctx.globalAlpha = strength * 0.5;
-      ctx.lineWidth = 1.4;
-      ctx.strokeStyle = line;
-      ctx.strokeRect(x - r, y - r, 2 * r, 2 * r);
-      // 环境光只勾勒轮廓，角上的闪点由主光和漫反射驱动。
-      ctx.strokeStyle = ambient;
-      ctx.globalAlpha = box.strength;
-      ctx.lineWidth = 4.8;
-      ctx.strokeRect(x - r, y - r, 2 * r, 2 * r);
-      for (const dir of [-1, 1]) {
-        const glow = textureLight(d + dir * span);
-        if (glow < 0.011) continue;
-        const sx = x + dir * r,
-          sy = y + dir * r,
-          dx = dir * pitch * (0.083 + 0.238 * glow),
-          dy = dx * (0.83 + 0.075 * box.tilt);
-        const tip = ctx.createLinearGradient(sx, sy, sx - dx, sy - dy);
-        tip.addColorStop(0, color(key + dir * 0.11, 0.98));
-        tip.addColorStop(0.4, color(key + dir * 0.079, 0.36));
-        tip.addColorStop(0.85, color(key + dir * 0.063, 0.12));
-        tip.addColorStop(1, 'rgba(224,247,250,0)');
-        ctx.fillStyle = tip;
-        ctx.globalAlpha = glow * 0.97 * gain;
-        ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(sx - dx * 0.76, sy - dy * 0.41);
-        ctx.lineTo(sx - dx, sy - dy);
-        ctx.lineTo(sx - dx * 0.54, sy - dy * 0.79);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-    ctx.globalAlpha = 1;
+  // 亮角会压在细框上，先还原同一帧此处已受光的颜色，再按原底色反算透明膜。
+  function reflect(p: number, j: number, white: number, energy: number, tint = 0) {
+    const k = p * 4, alpha = rgba[k + 3] / 255;
+    const r = stock[k] + alpha * (rgba[k] - stock[k]);
+    const g = stock[k + 1] + alpha * (rgba[k + 1] - stock[k + 1]);
+    const b = stock[k + 2] + alpha * (rgba[k + 2] - stock[k + 2]);
+    const red = energy * (edge[j] + tint), green = energy * (edge[j + 1] + tint), blue = energy * (edge[j + 2] + tint);
+    writeLit(rgba, k, stock, litChannel(r, white, red), litChannel(g, white, green), litChannel(b, white, blue),
+      alpha + (1 - alpha) * (white + Math.max(red, green, blue)), coverage[p] / 255);
+  }
 
-    // 将主光在设计坐标中的斜率投影到渐变轴，避免逐帧读回整张画布。
-    const light = ctx.createLinearGradient(0, 0, axis.x / axis.rate, axis.y / axis.rate);
-    const steps = 256;
-    for (let i = 0; i <= steps; i++) {
-      const d = i / steps + lightLane(0, 0) - phase;
-      const shine = gain * (0.038 * spot(d, 0.096) + 0.093 * filmLight(d) + filmWhite(d));
-      light.addColorStop(i / steps, `rgba(239,247,254,${shine})`);
+  function transmission(p: number) {
+    const k = p * 4, level = stock[k] + 2 * stock[k + 1] + stock[k + 2];
+    return coverage[p] / 255 * (.28 + .72 * Math.min(1, level / 120));
+  }
+
+  // 轮廓线宽 10.6、4.55 和 1.4 个设计单位。额外半像素用于边缘抗锯齿。
+  const scale = w / 1394, outer = 5.3 * scale + .5, middle = 2.275 * scale + .5, inner = .70 * scale + .5;
+  function paint(phase: number) {
+    const tick = Math.round(phase * steps);
+    for (let p = 0, k = 0; p < lanes.length; p++, k += 4) {
+      rgba[k] = rgba[k + 1] = rgba[k + 2] = 255;
+      rgba[k + 3] = gloss[(lanes[p] - tick) & mask] * coverage[p];
     }
-    ctx.globalCompositeOperation = 'destination-over';
-    ctx.fillStyle = light;
-    ctx.fillRect(0, 0, w, h);
-    ctx.globalCompositeOperation = 'destination-in';
-    ctx.drawImage(mask.context.canvas, 0, 0);
-    ctx.restore();
+    for (const box of cells) {
+      const d = cycle(box.lane - front - phase);
+      const radius = pitch * (.34 + .43 * spot(d, .095) + .21 * whiteBand(d)) / 2;
+      const left = Math.max(0, Math.floor(box.x - radius - outer)), right = Math.min(w, Math.ceil(box.x + radius + outer));
+      const top = Math.max(0, Math.floor(box.y - radius - outer)), bottom = Math.min(h, Math.ceil(box.y + radius + outer));
+      // 四边的分光角各不相同，每个像素的白光和明暗只取决于共同光位。
+      for (let y = top; y < bottom; y++) {
+        const dy = y + .5 - box.y, ay = Math.abs(dy);
+        for (let x = left; x < right; x++) {
+          const dx = x + .5 - box.x, ax = Math.abs(dx);
+          const dist = Math.abs(Math.max(ax, ay) - radius);
+          if (dist >= outer) continue;
+          const p = y * w + x, lane = (lanes[p] - tick) & mask;
+          const offset = ax > ay ? (dx < 0 ? -123 : -64) : (dy < 0 ? 72 : 124);
+          const j = ((lane + box.shift + offset) & mask) * 4;
+          const mid = clamp(middle - dist), rim = .095 * clamp(outer - dist);
+          const hair = Math.min(1.4 * scale, clamp(inner - dist));
+          const base = transmission(p) * box.strength;
+          const intensity = base * ((mid + rim) * (sweep[lane] + .68 * room[lane]) + .20 * hair * sweep[lane]);
+          const white = base * (.75 * mid * room[lane] + hair * (.68 * direct[lane] + .055 * sweep[lane]));
+          reflect(p, j, white, intensity);
+        }
+      }
+      for (const sign of [-1, 1]) {
+        const q = Math.round((d + sign * radius * spanRate) * steps) & mask;
+        const glow = textureLight(q / steps);
+        if (glow < .011) continue;
+        const sx = box.x + sign * radius, sy = box.y + sign * radius;
+        const dx = pitch * (.083 + .238 * glow), dy = dx * (.83 + .075 * box.tilt);
+        const x0 = Math.max(0, Math.floor(sx - (sign > 0 ? dx : 0)));
+        const x1 = Math.min(w, Math.ceil(sx + (sign < 0 ? dx : 0)));
+        const y0 = Math.max(0, Math.floor(sy - (sign > 0 ? dy : 0)));
+        const y1 = Math.min(h, Math.ceil(sy + (sign < 0 ? dy : 0)));
+        // 用四条边的有向距离裁出亮角，白色顶点渐变到彩色细尖。
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            const u = sign * (sx - x - .5) / dx, v = sign * (sy - y - .5) / dy;
+            const inside = Math.min(.76 * v - .41 * u, .24 * (v - 1) - .59 * (u - 1),
+              .79 * u - .54 * v, .21 * (u - 1) - .46 * (v - 1));
+            const aa = clamp(.5 + inside * dx * 1.30);
+            if (!aa) continue;
+            const p = y * w + x;
+            const t = clamp((u * dx * dx + v * dy * dy) / (dx * dx + dy * dy));
+            const fade = (1 - t ** 4) * aa * glow * transmission(p);
+            const j = ((q + box.shift + Math.round(sign * (t - .42) * 255)) & mask) * 4;
+            reflect(p, j, .88 * fade * (1 - t) ** 3, fade, .13);
+          }
+        }
+      }
+    }
+    canvas.context.putImageData(image, 0, 0);
     canvas.paint();
   }
-  return { paint, destroy: () => mask.destroy() };
+  return { paint, destroy() {} };
 }

@@ -18,7 +18,7 @@ To recreate a printed card, start with the [rarity pairings](#rarity-pairings) a
 
 Use `rarity` to set the base finish. Changing or clearing only `rarity` with `setData()` preserves the name finish, full-card foil and stamp. Selecting a rarity in the Playground applies the [recommended pairing](#rarity-pairings).
 
-Foil finishes use a fixed reflection multiplier of 85%. Holographic and relief finishes use the brightness of the flat artwork to simulate depth. The descriptions below cover Yu-Gi-Oh! cards. For Rush Duel, see [Rush Duel finishes and pairings](#rush-pairings).
+Holographic and relief finishes use the brightness of the flat artwork to simulate depth. The descriptions below cover Yu-Gi-Oh! cards. For Rush Duel, see [Rush Duel finishes and pairings](#rush-pairings).
 
 ### No rarity, Common and Rare {#n-r}
 
@@ -52,7 +52,7 @@ The cross pattern on `pser` and `gser` extends to the background and metal borde
 
 `esr` uses fine diagonal lines that run from the lower left to the upper right across the background and the entire illustration. They light up in bands as the light moves. The outer border and artwork frame are silver. As with `pser`, the text box, battle stats, Pendulum Effect and Pendulum Scale numbers stay clear of the film. The red and blue gems still reflect light. On non-Pendulum Cards, the text box trim keeps its original color and has no diagonal lines.
 
-The border and artwork frame of `hr` share the silver base of `pser` and add a holographic spectrum.
+On `hr`, some of the artwork’s original color shows through a silvery blue base. The color and shading of the relief change as the light moves. The border and artwork frame share the silver base of `pser` and add a holographic spectrum.
 
 ```js
 card.setData({ rarity: 'esr', nameFinish: 'silver-prism', animateLight: true });
@@ -153,7 +153,7 @@ Exposed paper has a fine matte grain. Each grain stays in place and changes brig
 
 Foil patterns and sparkles brighten as the light passes. At the edges of the band, diffuse reflections illuminate the pattern at up to 12% of the main light’s intensity. As the band moves away, ambient light at up to 8% keeps patterns such as the Millennium hieroglyphs faintly visible without adding sparkles. The finish, underlying color and film transparency determine the final brightness.
 
-The film’s white highlight peaks at 20% and is calculated separately from rainbow reflections. On [Secret Rare variants](#secret) and [full-card Cross foil](#parallel), highlights follow the grooves, leaving the underlying colors visible between them. As the light sweeps across the card, the angle and spacing of the grooves determine where red, green and blue each shine brightest.
+The shared white highlight peaks at 20% and is calculated separately from colored reflections. A single band of light travels in the same direction across all foils. The angles of the grooves, facets and raised surfaces determine where red, green and blue each shine brightest. For example, the four edges of a square on [Squares foil](#parallel) can reflect different colors at the same time while the underlying image remains visible in the center.
 
 Paper highlights skip reflective areas such as film, metallic frames and relief finishes. Foil names and the security mark sit above the paper highlights.
 
@@ -185,7 +185,7 @@ Any base rarity can use one layer of [full-card foil](#parallel). In the Playgro
 
 ### Rush Duel {#rush-pairings}
 
-`sr` applies the same smooth rainbow film as [Yu-Gi-Oh! Super Rare](#sr-ur) to the visible artwork, attribute and Level badge. The artwork on `rr` has an embossed sheen.
+`sr` applies the same smooth rainbow film as [Yu-Gi-Oh! Super Rare](#sr-ur) to the visible artwork, attribute and Level badge. On `rr`, the slope of the embossed artwork determines the reflected colors. The icons reflect light as flat surfaces.
 
 `pser` uses the same cross pattern and 55% rainbow undercoat as [Yu-Gi-Oh! Prismatic Secret Rare](#secret), with a silver outer border. The film reflects less light in the text box and leaves the ATK, DEF and MAXIMUM ATK lettering uncovered.
 

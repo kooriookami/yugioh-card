@@ -199,7 +199,8 @@ async function start() {
     b.setData({ animateLight: false });
     await b.ready;
     await new Promise(requestAnimationFrame);
-    check(surface.canvas.view.toDataURL() === staticFoil && !different(staticName, namePixels()), '停用流光后恢复正面光下的静态箔面');
+    check(surface.canvas.view.toDataURL() === staticFoil, '停用流光后恢复正面光下的静态箔面');
+    check(!different(staticName, namePixels()), '停用流光后恢复静态卡名和星星边缘');
     check(sheets().length === 2 && frontPeak(barePaper(), 167, 1670) && !paperAlpha(barePaper(), 573, 700),
       '镜碎停用流光后恢复固定光位的纸面反光');
     check(b.leafer.renderer.config.maxFPS === frameLimit, '停止播放后恢复引擎原有的帧率设置');
@@ -432,7 +433,9 @@ async function start() {
       language: 'sc', level: 8, rarity: 'pser', artwork: options.data.artwork,
     } });
     try {
-      for (const [rarity, phase, label] of [['pser', .13, '镜碎的银边、星面与卡图'], ['sr', .02, '面闪的星面与卡图']]) {
+      for (const [rarity, phase, label] of [
+        ['pser', .13, '镜碎的银边、星面与卡图'], ['sr', .02, '面闪的星面与卡图'], ['rr', .045, 'RR 的浮雕和背光'],
+      ]) {
         if (rush.data.rarity !== rarity) rush.setData({ rarity });
         await rush.ready;
         const film = setRarity(rush);
