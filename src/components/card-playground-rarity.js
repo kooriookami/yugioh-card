@@ -17,8 +17,8 @@ export function surfaceData(type, data) {
 }
 
 export function applyControl(type, data, patch) {
-  // 先选罕贵度，再叠加全卡闪膜。直接编辑 JSON 时不经过这里。
-  if (type === 'yugioh' && 'rarity' in patch) return { ...data, parallel: '', ...patch };
+  // 选择罕贵度时先清空闪膜和钢印，再应用新搭配中的钢印。直接编辑 JSON 时不经过这里。
+  if (type === 'yugioh' && 'rarity' in patch) return { ...data, parallel: '', stamp: '', ...patch };
   return { ...data, ...patch };
 }
 
@@ -31,9 +31,6 @@ export function selectedRarity(type, rarity = '', nameFinish = '', stamp) {
   return choices.find(({ data }) => !data.stamp && data.rarity === rarity)?.value ?? '';
 }
 
-export function rarityPatch(choice, currentChoice) {
-  const patch = { ...(patches.get(choice) ?? patches.get('')) };
-  // 只有从完整的纪念搭配切回常规罕贵度时，才一起移除钢印。
-  if (patches.get(currentChoice)?.stamp && !patch.stamp) patch.stamp = '';
-  return patch;
+export function rarityPatch(choice) {
+  return { ...(patches.get(choice) ?? patches.get('')) };
 }

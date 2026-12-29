@@ -30,7 +30,7 @@
 | 同一层膜，局部形状不同 | 按图层及[异形标记](../packages/src/card/rarity-marks.ts)的轮廓裁切，同坐标取共用膜色 | 十字膜穿过属性球、星星和灵摆菱形时，纹理间距与位置保持连续 |
 | 同一种卡名加工，仅颜色不同 | 共用字形蒙版、切面与闪烁时序，通过[着色配置](../packages/src/card/prism-light.ts)调整色彩 | 银、金、蓝、红四种碎光换色时，闪点位置和时刻不变 |
 
-这些组合保留在库内。`rarity`、`parallel` 和 `nameFinish` 分别控制基础加工、全卡闪膜和卡名，`animateLight` 统一控制播放。库调用只更新 `rarity` 时保留显式指定的闪膜、卡名选择、排版和注音。[Playground 的罕贵度选择器](docs-rework.md#罕贵度与卡名的搭配)会同时写入 `rarity` 和 `nameFinish`，在现代 OCG 上还会清空 `parallel`，选择或退出纪念搭配时更新 `stamp`。卡名、闪膜和钢印都可以单独调整。现代 OCG 与 Rush Duel 的 `pser` 分别遵循各自的覆膜范围。
+这些组合保留在库内。`rarity`、`parallel` 和 `nameFinish` 分别控制基础加工、全卡闪膜和卡名，`animateLight` 统一控制播放。库调用只更新 `rarity` 时保留显式指定的闪膜、钢印、卡名选择、排版和注音。[Playground 的罕贵度选择器](docs-rework.md#罕贵度与卡名的搭配)会同时写入 `rarity` 和 `nameFinish`。现代 OCG 还会清空 `parallel`，纪念搭配写入对应的 `stamp`，常规搭配和清空罕贵度都移除钢印。卡名、闪膜和钢印都可以单独调整。现代 OCG 与 Rush Duel 的 `pser` 分别遵循各自的覆膜范围。
 
 ### 图层接入规则
 

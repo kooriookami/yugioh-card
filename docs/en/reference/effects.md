@@ -169,7 +169,7 @@ Browser PNG exports capture a single frame. Disable animation for repeatable out
 
 ## Rarity pairings {#rarity-pairings}
 
-Choosing a card rarity in the [Playground](../playground/) writes both `rarity` and the recommended `nameFinish` to the JSON editor. You can then adjust the name finish by hand. Clearing the rarity restores plain ink. For Yu-Gi-Oh! cards, choosing or clearing a rarity removes the full-card foil (`parallel: ''`) and leaves the light animation setting unchanged. When editing JSON directly or calling `setData()`, you can set each field independently.
+Choosing a card rarity in the [Playground](../playground/) writes both `rarity` and the recommended `nameFinish` to the JSON editor. You can then adjust the name finish separately. Clearing the rarity restores plain ink. Choosing or clearing a rarity leaves the light animation setting unchanged. When editing JSON directly or calling `setData()`, you can set each field independently.
 
 ### Yu-Gi-Oh! {#ocg-pairings}
 
@@ -179,9 +179,9 @@ These pairings are based on Japanese printings and appear in the same order as t
 | --- | --- | --- | --- |
 <!-- rarity-rows:yugioh -->
 
-The last three rows are Playground shortcuts. Each sets `rarity` to `'pser'` and applies the matching name finish and [stamp](#stamp). When you edit JSON, the Playground selects a shortcut only if `rarity`, `nameFinish` and `stamp` all match that row.
+In the Playground, choosing a standard rarity or clearing the rarity removes the full-card foil and [stamp](#stamp), even if you previously customized the pairing. The three commemorative shortcuts at the end of the table also remove the foil. Each sets `rarity` to `'pser'` and applies the matching name finish and stamp.
 
-Switching directly from one of these shortcuts to a standard rarity clears the stamp. If you select **20th Secret Rare** and then change the name finish to **Blue prism**, the menu shows **Prismatic Secret · PSER**. Switching to another standard rarity now keeps the 20th anniversary stamp.
+When you edit JSON, the Playground selects a shortcut only if `rarity`, `nameFinish` and `stamp` all match that row.
 
 ### Full-card foil pairings {#parallel-pairings}
 

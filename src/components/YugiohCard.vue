@@ -64,14 +64,14 @@
                 v-if="rarityOptions.length"
                 class="finish-picker rarity-picker"
                 :model-value="finish.rarity"
+                value-key="choice"
                 :placeholder="labels.rarity"
                 :options="rarityOptions"
                 :aria-label="labels.rarity"
-                :empty-values="selectedExample.type === 'yugioh' ? [null, undefined] : undefined"
-                :clearable="!!finish.rarity"
+                :clearable="!!finish.rarity?.choice"
                 :teleported="false"
                 :disabled="!!jsonError"
-                @change="patchData(rarityPatch($event, finish.rarity))"
+                @change="patchData(rarityPatch($event?.choice))"
               />
               <ElSelect
                 v-for="picker in finishPickers"
@@ -224,14 +224,20 @@ const previewScale = computed(() => {
 let resizeObserver;
 const cardInstance = shallowRef(null);
 const localizedOptions = items => items.map(item => ({ value: item.value, label: optionLabel(item, props.locale) }));
-const rarityOptions = computed(() => localizedOptions(rarityChoices(selectedExample.value.type)));
+// 按 choice 回显菜单项，按完整搭配判断变化。手动改过钢印后重选同一项也能恢复推荐搭配。
+const rarityValue = (choice, { nameFinish = '', parallel = '', stamp = '' }) => ({ choice, nameFinish, parallel, stamp });
+const rarityOptions = computed(() => rarityChoices(selectedExample.value.type).map(item => ({
+  value: rarityValue(item.value, item.data),
+  label: optionLabel(item, props.locale),
+})));
 const finish = computed(() => {
   const data = cardInstance.value?.data;
   const type = selectedExample.value.type;
   if (!data || !['yugioh', 'rush-duel', 'yugioh-series-2'].includes(type)) return null;
   const nameFinish = CardConstructors.resolveNameFinish(data);
+  const choice = selectedRarity(type, data.rarity, nameFinish, data.stamp);
   return {
-    rarity: selectedRarity(type, data.rarity, nameFinish, data.stamp),
+    rarity: choice || type === 'yugioh' ? rarityValue(choice, data) : undefined,
     parallel: type === 'yugioh' ? CardConstructors.resolveParallel(data) : '',
     nameFinish,
     stamp: stampChoices.includes(data.stamp) ? data.stamp : '',

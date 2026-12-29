@@ -47,7 +47,7 @@ API 参考中，[公共 API](../docs/reference/index.md) 说明卡片的构造�
 | 选择或重置示例 | `changeCard` 取消旧导出状态、销毁旧画布、重建卡片和编辑器状态 | 不让上一张卡的可选字段残留 |
 | 修改 JSON | `updateJson` 要求顶层是对象，排除 `null` 和数组。先用 [surfaceData](../src/components/card-playground-rarity.js) 补齐特效字段，再调用 `setData` 合并补丁 | 语法错误保留上一次预览。删除罕贵度字段后，游戏王和超速决斗均恢复 `rarity: ''`，避免残留上一次的静态高光 |
 | 选择场地中心卡语言、底纹和背标 | `centerPickers` 从 [fieldCenterBackgrounds](../packages/src/field-center-card/index.ts) 生成外圈和中心选项。`patchData` 将选项写回 JSON，`fieldCenter` 按当前实例的数据刷新 | 正面显示语言，背面显示中心底纹和普通、20 周年标志。切回正面时保留语言和卡图。两面共用外圈选项 |
-| 选择罕贵度 | [rarityChoices](../src/components/card-playground-rarity.js) 按卡种读取 `rarityPairings`。`rarityPatch` 复制选中项的 `data`，按上一次选择处理钢印。`applyControl` 重置游戏王的 `parallel`，`patchData` 一次写入 JSON 并调用 `updateJson` | 仅游戏王与超速决斗显示该选择器。清除罕贵度时恢复 `rarity: ''` 和普通印色，游戏王同时清空闪膜 |
+| 选择罕贵度 | [rarityChoices](../src/components/card-playground-rarity.js) 按卡种读取 `rarityPairings`。`rarityPatch` 复制选中项的 `data`，`applyControl` 先清空游戏王的闪膜和钢印，再应用所选搭配。`patchData` 一次写入 JSON 并调用 `updateJson` | 仅游戏王与超速决斗显示该选择器。清除罕贵度时恢复 `rarity: ''` 和普通印色，游戏王同时清空闪膜和钢印 |
 | 选择全卡闪膜 | 现代 OCG 的 `finishPickers` 为 `parallel` 提供无闪膜、十字、圆点、碎片、方块和千年，`resolveParallel` 回显实际选择 | 选择、切换或清空闪膜均保留基础罕贵度、卡名材质、钢印和流光开关 |
 | 选择钢印 | 仅现代 OCG 的 `finishPickers` 显示钢印选项。`stampOptions` 在无钢印选项后按搭配顺序列出钢印，`patchData` 只写入 `stamp` | 切换或清除钢印时保留基础罕贵度、全卡闪膜、卡名材质和流光开关。罕贵度菜单根据当前搭配更新显示 |
 | 选择卡名材质或开关流光动画 | 单独更新 `nameFinish` 或 `animateLight`，用 `resolveNameFinish` 和 `selectedRarity` 回显实际字面与卡面 | 游戏王、超速决斗和第 2 期均可开启流光。设置有效罕贵度后，关闭流光仍保留固定光位的反射。JSON 无效时禁用控件 |
@@ -57,9 +57,9 @@ API 参考中，[公共 API](../docs/reference/index.md) 说明卡片的构造�
 
 ### 罕贵度与卡名的搭配
 
-只有操作罕贵度下拉框时，Playground 才会按[搭配表](../docs/reference/effects.md#rarity-pairings)应用推荐的卡名材质。游戏王切换或清空罕贵度时同时写入 `parallel: ''`，保留 `nameColor` 和流光开关。需要叠加闪膜时，先选罕贵度，再选全卡闪膜。手动改卡名、选择闪膜或钢印、编辑 JSON、载入示例和调用库的 `setData` 都不会重新套用推荐值。
+只有操作罕贵度下拉框时，Playground 才会按[搭配表](../docs/reference/effects.md#rarity-pairings)应用推荐的卡名材质。游戏王选择或清空罕贵度时移除全卡闪膜，钢印由新搭配决定，保留 `nameColor` 和流光开关。需要叠加闪膜时，先选罕贵度，再选全卡闪膜。手动改卡名、选择闪膜或钢印、编辑 JSON、载入示例和调用库的 `setData` 都不会重新套用推荐值。
 
-游戏王菜单的前三项是[无罕贵度、平卡与银字](../docs/reference/effects.md#n-r)。`ElSelect` 把空字符串当作可选值，默认和清空后均显示「无罕贵度」。`n` 和 `r` 分别搭配普通印色与银箔，共用[纸面反光](name-finish.md#纸面反光)。三项都按 `rarity` 回显，单独改变 `nameFinish` 不会在三者间切换。超速决斗不提供 `n` 和 `r`。
+游戏王菜单的前三项是[无罕贵度、平卡与银字](../docs/reference/effects.md#n-r)。默认和清空后均显示「无罕贵度」。`n` 和 `r` 分别搭配普通印色与银箔，共用[纸面反光](name-finish.md#纸面反光)。三项都按 `rarity` 回显，单独改变 `nameFinish` 不会在三者间切换。超速决斗不提供 `n` 和 `r`。
 
 游戏王编辑器按整份 JSON 解析特效。省略 `nameFinish`、`animateLight` 时分别使用 [nameDefaults](../packages/src/card/name-finish.ts) 中的普通印色和关闭流光，省略 `parallel`、`stamp` 时分别清除闪膜和钢印。直接调用库的 `setData` 时，省略字段仍保留原值。
 
@@ -71,7 +71,7 @@ API 参考中，[公共 API](../docs/reference/index.md) 说明卡片的构造�
 
 [VitePress 的 Markdown 规则](../docs/.vitepress/rarity-markdown.js)在解析表格前把 `rarity-rows` 标记展开为搭配行，跳过「无罕贵度」，保留纪念搭配。`rarity-options` 生成游戏王的罕贵度参数列表时只列实际字段值，包含空字符串、`n` 和 `r`。搭配表和菜单共用 `optionLabel`，参数页与[迁移说明](../docs/migration/index.md#ygo)共用闪膜枚举值和图案名。生成的内容直接进入静态 HTML 和本地搜索索引。
 
-`selectedRarity` 只在现代 OCG 的 `rarity`、`nameFinish` 和 `stamp` 完整匹配时回显纪念搭配。直接从该选项切到常规罕贵度或清空时，`rarityPatch` 同时清除钢印。自定义卡名或钢印后若不再匹配，菜单回显镜碎，再切换常规罕贵度时保留独立钢印。
+`selectedRarity` 只在现代 OCG 的 `rarity`、`nameFinish` 和 `stamp` 完整匹配时回显纪念搭配。`ElSelect` 按 `choice` 标识菜单项，比较选中值时还包括卡名材质、闪膜和钢印。例如选择红碎后改用蓝色碎光，菜单回显镜碎，钢印仍为 `20th`。此时重选镜碎会恢复银色碎光并清空钢印和闪膜。
 
 卡名菜单依次列出普通印色、银金蓝红四种光滑箔面和同色碎光。[三语标签](../src/components/card-playground-labels.js)的选项顺序与库中的 [foilFinishes](../packages/src/card/foil.ts) 一致。现代 OCG 的斜钻（`esr`）与银碎、镜碎共用 `silver-prism` 卡名材质。手动改成蓝箔、红箔或蓝色碎光时，罕贵度选择器仍显示斜钻。
 

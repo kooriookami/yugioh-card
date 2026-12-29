@@ -169,7 +169,7 @@ await card.ready;
 
 ## 罕贵度搭配 {#rarity-pairings}
 
-在 [Playground](../playground/) 选择卡面罕贵度时，编辑器会将 `rarity` 和推荐的 `nameFinish` 一起写入 JSON。之后仍可手动调整卡名材质。清空罕贵度会恢复普通印色。使用游戏王卡片时，选择或清空罕贵度都会移除全卡闪膜（`parallel: ''`），流光开关保持不变。直接编辑 JSON 或调用 `setData()` 时，各字段独立设置。
+在 [Playground](../playground/) 选择卡面罕贵度时，编辑器会将 `rarity` 和推荐的 `nameFinish` 一起写入 JSON。之后仍可单独调整卡名材质。清空罕贵度会恢复普通印色。选择或清空罕贵度都不会改变流光开关。直接编辑 JSON 或调用 `setData()` 时，各字段独立设置。
 
 ### 游戏王 {#ocg-pairings}
 
@@ -179,9 +179,9 @@ await card.ready;
 | --- | --- | --- | --- |
 <!-- rarity-rows:yugioh -->
 
-表末三项是 Playground 的快捷选项。选择其中一项会自动设置镜碎（`rarity: 'pser'`）、卡名材质和[钢印](#stamp)。编辑 JSON 时，只有 `rarity`、`nameFinish` 和 `stamp` 都与表中某一行匹配，菜单才会选中对应的快捷选项。
+在 Playground 中，选择常规罕贵度或清空罕贵度都会移除全卡闪膜和[钢印](#stamp)，即使之前手动调整过搭配。选择表末三个纪念快捷项之一也会移除闪膜，并按表设置镜碎（`rarity: 'pser'`）、卡名材质和对应的钢印。
 
-从这三个快捷选项直接切回常规罕贵度时，编辑器会清除配套钢印。如果选「红碎 · 20th」后先把卡名改为蓝色碎光，菜单会显示「镜碎 · PSER」。此时再切换到其他常规罕贵度，20 周年钢印会保留。
+编辑 JSON 时，只有 `rarity`、`nameFinish` 和 `stamp` 都与表中某一行匹配，菜单才会选中对应的快捷选项。
 
 ### 全卡闪膜搭配 {#parallel-pairings}
 

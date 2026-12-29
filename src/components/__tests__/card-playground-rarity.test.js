@@ -68,7 +68,7 @@ test('selecting a rarity applies the matching name finish', () => {
 });
 
 const ocgChoice = data => selectedRarity('yugioh', data.rarity, data.nameFinish, data.stamp);
-const choose = (data, choice) => applyControl('yugioh', data, rarityPatch(choice, ocgChoice(data)));
+const choose = (data, choice) => applyControl('yugioh', data, rarityPatch(choice));
 
 test('no rarity, N and R stay distinct when clearing the menu, editing the name or replacing JSON', () => {
   const original = cardExamples.find(item => item.type === 'yugioh').data;
@@ -123,13 +123,14 @@ test('OCG shortcuts round-trip through PSER data, clear the film and preserve th
   }
 });
 
-test('only complete OCG combinations select a shortcut or remove its stamp on a rarity change', () => {
+test('only complete OCG combinations select a shortcut, and applying a regular rarity always clears the stamp', () => {
   const red = choose({ rarity: '', parallel: 'dot' }, '20th');
   assert.deepEqual(red, { rarity: 'pser', nameFinish: 'red-prism', stamp: '20th', parallel: '' });
   for (const patch of [{ nameFinish: 'blue-prism' }, { stamp: '25th' }, { stamp: '' }]) {
     const custom = applyControl('yugioh', red, patch);
     assert.equal(ocgChoice(custom), 'pser');
-    assert.deepEqual(choose(custom, 'sr'), { ...custom, rarity: 'sr', nameFinish: '' });
+    assert.deepEqual(choose(custom, 'sr'), { ...custom, rarity: 'sr', nameFinish: '', stamp: '' });
+    assert.deepEqual(choose(custom, 'pser'), { ...custom, nameFinish: 'silver-prism', stamp: '' });
   }
   assert.equal(ocgChoice(applyControl('yugioh', red, { stamp: '10000' })), '10000');
   assert.equal(ocgChoice({ ...red, stamp: 10000 }), 'pser');
@@ -138,14 +139,14 @@ test('only complete OCG combinations select a shortcut or remove its stamp on a 
   for (const rarity of ['20th', '25th', '10000']) assert.equal(ocgChoice({ ...red, rarity }), '');
 });
 
-test('changing a film preserves the base and custom name, selecting or clearing a rarity removes the film', () => {
-  const custom = { name: '青眼白龙', nameColor: '#123456', rarity: 'ur', nameFinish: 'blue-prism', animateLight: true };
+test('selecting or clearing any regular OCG rarity resets both the film and a manually selected stamp', () => {
+  const custom = { name: '青眼白龙', nameColor: '#123456', rarity: 'ur', nameFinish: 'blue-prism', stamp: '25th', animateLight: true };
   let card = custom;
   for (const parallel of [...parallelFilms, '']) {
     card = applyControl('yugioh', card, { parallel });
     assert.deepEqual(card, { ...custom, parallel });
-    for (const choice of [...ocgRarities, '']) {
-      assert.deepEqual(choose(card, choice), { ...custom, ...rarityPatch(choice), parallel: '' });
+    for (const choice of [...ocgRarities, '', undefined]) {
+      assert.deepEqual(choose(card, choice), { ...custom, ...rarityPatch(choice), parallel: '', stamp: '' });
     }
   }
 });
@@ -160,7 +161,7 @@ test('only the modern OCG example has a stamp and it can be changed independentl
     stamped = applyControl('yugioh', stamped, { stamp });
     assert.deepEqual(stamped, { ...base, stamp });
     assert.deepEqual(surfaceData('yugioh', stamped), stamped);
-    assert.deepEqual(choose(stamped, 'n'), { ...stamped, rarity: 'n', nameFinish: '', parallel: '' });
+    assert.deepEqual(choose(stamped, 'n'), { ...stamped, rarity: 'n', nameFinish: '', parallel: '', stamp: '' });
     for (const patch of [{ parallel: 'dot' }, { nameFinish: 'gold' }, { animateLight: false }]) {
       assert.deepEqual(applyControl('yugioh', stamped, patch), { ...stamped, ...patch });
     }
