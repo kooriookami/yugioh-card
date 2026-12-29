@@ -10,7 +10,7 @@ import { edgeSpectrum } from './rarity-squares.ts';
 
 // 原色取样不含普通墨字，最亮的字形和闪点也要让底下的笔画透出来。
 export const millenniumMix = {
-  opacity: .82, inkFloor: .30, inkScale: 224, inkBoost: .34,
+  opacity: .82, inkScale: 224, inkBoost: .34,
   direct: .49, ambient: .67, sparkle: .49, pigment: .72, grain: .72,
 } as const;
 const mask = steps - 1;
@@ -26,7 +26,7 @@ function reflectionCurves() {
     const hue = .408 - spectralPhase(d, 3.16);
     const k = i * 4, j = (steps + i) * 4;
     for (let c = 0; c < 3; c++) {
-      const order = diffractionOrder(Math.abs(d) + .073, .000245, c, .016 - .0015 * c);
+      const order = diffractionOrder(Math.abs(d) + .073, .245, c, .016 - .0015 * c);
       const ray = (.92 - .52 * order) * tint(hue - c / 3) + order * (d < 0 ? 1.36 : 1.18);
       table[k + c] = patternScale * ray;
       table[j + steps * 4 + c] = patternScale * spark[k + c];
@@ -132,7 +132,7 @@ export function reflectMillennium(rgba: Uint8ClampedArray, map: Uint32Array, cov
     const hue = ((2 * local - lane) & mask) * 4;
     const micro = (lane + (packed >>> 24) - 128) & mask;
     const q = (2 * steps + micro) * 4;
-    const protect = inkProtection(pixels, k, millenniumMix.inkFloor);
+    const protect = inkProtection(pixels, k);
     const ink = protect * mark / millenniumMix.inkScale * (1 + millenniumMix.inkBoost * (1 - mark / 255));
     const sparkle = protect * dot * table[(steps + micro) * 4 + 1] / (255 * 127.5);
     const inkWhite = millenniumMix.direct * table[j + 2] + millenniumMix.ambient * table[j + 3];

@@ -1,6 +1,6 @@
 import {
-  ambientLight, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionWhite, front, lightLane, makeSpectrum,
-  palette, spectralPhase, textureFill, whiteBand, type Film,
+  ambientLight, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionPitch, diffractionWhite,
+  front, lightLane, makeSpectrum, palette, spectralPhase, textureFill, whiteBand, type Film,
 } from './rarity-math.ts';
 import type { polishedFrame } from './rarity-metal.ts';
 
@@ -56,7 +56,7 @@ export function rainbowFilm(width: number, height: number, frame: ReturnType<typ
       const bend = .0033 * Math.sin(8 * u + 4 * v) + .0019 * Math.cos(10 * v - 3 * u);
       lane[i] = lightLane(u, v) - front;
       tilt[i] = .035 * (v - .50) - .011 * (u - .50) + bend;
-      pitch[i] = .000259 * (1 + .055 * (u - .5) - .04 * (v - .50) + .014 * Math.cos(11 * u + 3 * v));
+      pitch[i] = diffractionPitch.rainbow * (1 + .055 * (u - .5) - .04 * (v - .50) + .014 * Math.cos(11 * u + 3 * v));
     }
     return i;
   }

@@ -67,7 +67,7 @@ const metals = {
 
 // 金属底保持不透明。叠加全卡膜时只去掉公共白光，保留金属自身的分光。
 function metalCurves(colour: Metal) {
-  const finish = metals[colour], light = makeSweepTable(finish, .027);
+  const finish = metals[colour], light = makeSweepTable(finish);
   const surface = new Float32Array(steps * 4), covered = new Float32Array(steps * 4);
   for (let k = 0; k < light.length; k += 4) {
     for (let c = 0; c < 3; c++) {

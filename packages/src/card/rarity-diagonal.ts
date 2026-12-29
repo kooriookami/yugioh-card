@@ -1,7 +1,7 @@
 import { noise, sine } from './foil-math.ts';
 import {
-  ambientLight, clamp, cycle, diffractionWhite, front, lightLane, makeSpectrum, palette, patternScale,
-  phaseIndex, smooth, spot, steps, stockAttenuation, textureFill, wavelengths, whiteBand, type Film,
+  ambientLight, clamp, cycle, diffractionWhite, front, gapWhite, lightLane, palette, patternScale,
+  phaseIndex, silverFilmSpectrum, smooth, spot, steps, stockAttenuation, textureFill, wavelengths, whiteBand, type Film,
 } from './rarity-math.ts';
 import type { polishedFrame } from './rarity-metal.ts';
 
@@ -20,14 +20,14 @@ function diffraction() {
     for (const [center, width, power] of bands) {
       beam[i] += power * (.86 * spot(t - center, width) + .21 * spot(t - center, width * .37));
       for (let c = 0; c < 3; c++) {
-        const shift = (wavelengths[c] - wavelengths[1]) * (.000045 + .0045 * width);
+        const shift = (wavelengths[c] - wavelengths[1]) * (.045 + 4.5 * width);
         positive[3 * i + c] += power * spot(t - center - shift, .74 * width);
         negative[3 * i + c] += power * spot(t - center + shift, .74 * width);
       }
     }
     spark[i] = spot(t, .015) + .67 * spot(t - .29, .024) + .56 * spot(t + .293, .013);
   }
-  return { beam, positive, negative, spark, spectrum: makeSpectrum(2.05, .023) };
+  return { beam, positive, negative, spark };
 }
 
 let curves: ReturnType<typeof diffraction> | undefined;
@@ -35,7 +35,7 @@ let curves: ReturnType<typeof diffraction> | undefined;
 // 以 x+y 定位从左下向右上的刻线，沿线分段取光。最后两档分别是槽间与槽上的亮屑。
 const profiles = [0, .26, .61, .91, 1.24, 0, .92];
 export function diagonal(w: number, h: number, frame: ReturnType<typeof polishedFrame>): Film {
-  const { beam, positive, negative, spark, spectrum } = curves ??= diffraction();
+  const { beam, positive, negative, spark } = curves ??= diffraction();
   // 每行只存横跨卡面的斜槽，给首尾两条偏离中心的斜槽各留一格。
   const columns = Math.ceil((w + segment) / pitch) + 2;
   const stride = profiles.length, rimStart = columns * Math.ceil(h / segment) * stride;
@@ -90,9 +90,9 @@ export function diagonal(w: number, h: number, frame: ReturnType<typeof polished
       for (let c = 0; c < 3; c++) {
         const q = 3 * band + c, peak = negative[q] + flip * (positive[q] - negative[q]);
         const hue = cell.hue + progress - c / 3;
-        lineColor[c] = (.018 + .43 * light * beam[band] + .32 * room) * spectrum(hue)
+        lineColor[c] = (.018 + .43 * light * beam[band] + .32 * room) * silverFilmSpectrum(hue)
           + light * (.70 * peak + .12 * beam[band]);
-        fleckColor[c] = fleck * (.11 + .97 * spectrum(hue + .52 * cell.offset));
+        fleckColor[c] = fleck * (.11 + .97 * silverFilmSpectrum(hue + .52 * cell.offset));
       }
       for (let j = 0; j < stride; j++) {
         const k = 4 * (i * stride + j), rim = 4 * rimStart + k, width = profiles[j];
@@ -105,7 +105,7 @@ export function diagonal(w: number, h: number, frame: ReturnType<typeof polished
             table[rim + c] = Math.sqrt(metal * metal + ray * ray) + 130 * room * density;
           }
         }
-        table[k + 3] = 255 * (white * (.13 + .87 * density) + .64 * room * density);
+        table[k + 3] = 255 * (white * (gapWhite + (1 - gapWhite) * density) + .64 * room * density);
         if (cell.rim) table[rim + 3] = 255;
       }
     }

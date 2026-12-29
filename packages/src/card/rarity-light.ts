@@ -2,8 +2,8 @@ import { noise } from './foil-math.ts';
 import { diagonal } from './rarity-diagonal.ts';
 import { hologram } from './rarity-hologram.ts';
 import {
-  ambientLight, clamp, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionWhite, facetMap, front,
-  lightLane, palette, patternScale, smooth, spectralPhase, spot, textureFill, whiteBand, type Film,
+  ambientLight, clamp, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionPitch, diffractionWhite,
+  facetMap, front, gapWhite, lightLane, palette, patternScale, smooth, spectralPhase, spot, textureFill, whiteBand, type Film,
 } from './rarity-math.ts';
 import { materialFor, polishedFrame } from './rarity-metal.ts';
 import { parallel } from './rarity-parallel.ts';
@@ -135,16 +135,16 @@ function lightDot(table: Uint8ClampedArray, start: number, cell: Cell, d: number
   const hit = spot(d + shift, .043), echo = spot(d + .125 + .27 * (c - .5), .026);
   const energy = dot * (.017 + sun * (.53 + .57 * hit + .45 * echo));
   const hue = cell.glint + spectralPhase(d, 2);
-  const pitch = .000162 * (1 + .14 * (b - .5) + .10 * (block - .5));
+  const pitch = diffractionPitch.facet * (1 + .14 * (b - .5) + .10 * (block - .5));
   const tilt = .46 * shift + .029 * (c - .5);
   // 空隙只留白光，外缘到圆心按弧面倾角逐级分光。
-  table[start + 3] = 255 * .14 * white;
+  table[start + 3] = 255 * gapWhite * white;
   for (let j = 1; j < facet.length; j++) {
     const k = start + 4 * j, f = facet[j];
     const incidence = Math.abs(cycle(d + tilt + .011 * (1 - f)));
     const strength = energy * f, room = ambient * f * (.30 + .62 * dot);
     const flash = f * (.22 + .78 * dot) * (.15 + .93 * sun + .21 * hit);
-    table[k + 3] = 255 * (white * (.14 + .86 * f * f) + room * .34);
+    table[k + 3] = 255 * (white * (gapWhite + (1 - gapWhite) * f * f) + room * .34);
     for (let channel = 0; channel < 3; channel++) {
       const band = diffractionOrder(incidence, pitch, channel, .012 + .006 * b);
       const tint = facetSpectrum(hue - channel / 3);
@@ -160,7 +160,7 @@ function lightRush(table: Uint8ClampedArray, start: number, cell: Cell, d: numbe
   const room = exposed ? rainbowOptics.ambient * ambientLight(d) : 0;
   const tilt = .005 * (cell.block - .5);
   const background = .165 * beam + .56 * fill + 1.16 * room;
-  const pitch = .000256 * (1 + .039 * (cell.u - .5) + .017 * (cell.c - .5));
+  const pitch = diffractionPitch.rainbow * (1 + .039 * (cell.u - .5) + .017 * (cell.c - .5));
   for (let j = 0; j < 9; j++) {
     if (!(cell.used & (1 << j))) continue;
     const slope = (j - 4) * .25, k = start + 8 * j;

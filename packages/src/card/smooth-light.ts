@@ -8,10 +8,13 @@ interface Reflection {
   shift: RGB;
 }
 
+// 普通卡名箔、钢印与金属框共用高光半宽，角标单独收窄。
+const smoothCoreWidth = .0265;
+
 // 光滑表面共用同一光轴和分光间距。每个光位依次存中性光和三路彩光能量。
-export function makeSweepTable({ white, body, peak, shift }: Reflection, coreWidth = .0265) {
+export function makeSweepTable({ white, body, peak, shift }: Reflection, coreWidth = smoothCoreWidth) {
   const table = new Float32Array(steps * 4);
-  const pitch = .00019;
+  const pitch = .190;
   const center = pitch * (wavelengths[0] + wavelengths[2]) * .5;
   for (let i = 0, k = 0; i < steps; i++, k += 4) {
     const d = cycle(i / steps), main = whiteBand(d);

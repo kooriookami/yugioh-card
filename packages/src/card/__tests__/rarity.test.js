@@ -8,7 +8,10 @@ import { createStampLight } from '../stamp-light.ts';
 import { setRarity } from '../rarity.ts';
 import { makeFilm, ocgRarities, parallelFilms, prepareFilmMap, rushRarities } from '../rarity-light.ts';
 import { forEachMark } from '../rarity-marks.ts';
-import { ambientLight, diffractionWhite, front, lightAxis, lightLane, phaseIndex, textureFill, textureLight, whiteBand } from '../rarity-math.ts';
+import {
+  ambientLight, diffractionOrder, diffractionPitch, diffractionWhite, front, lightAxis, lightLane, phaseIndex,
+  spectralWidth, textureFill, textureLight, whiteBand,
+} from '../rarity-math.ts';
 import { materialFor, polishedFrame } from '../rarity-metal.ts';
 import { millenniumTable } from '../rarity-millennium.ts';
 import { makeRainbowBase, rainbowIndex, rainbowSize } from '../rarity-rainbow.ts';
@@ -1092,10 +1095,41 @@ test('every configured film has a rendering path and each facet can split the in
   }
 });
 
+test('micrometre pitches place RGB peaks and half-intensity points at the expected light phases', () => {
+  // 以周期为单位核对未偏转的色峰。绿光半宽取 0.01064，对应三色波长各乘 0.02。
+  const halfWidths = [.0129, .01064, .009];
+  for (const [pitch, centers] of [
+    [diffractionPitch.rainbow, [.167055, .137788, .11655]],
+    [diffractionPitch.facet, [.10449, .086184, .0729]],
+  ]) {
+    for (const [c, center] of centers.entries()) {
+      const width = spectralWidth(halfWidths[1], c);
+      assert.equal(diffractionOrder(center, pitch, c, width), 1);
+      assert.equal(diffractionOrder(center - halfWidths[c], pitch, c, width), .5);
+      assert.equal(diffractionOrder(center + halfWidths[c], pitch, c, width), .5);
+    }
+  }
+});
+
+test('ESR separates the red and blue peaks on opposite sides of green within a single stripe', () => {
+  const film = makeFilm('esr', 320, 466);
+  const k = 4 * film.index(143, 170, false, 0);
+  const peak = lightLane(143 / 320, 170 / 466) - front;
+  // 固定一条斜槽，主光扫到之前依次经过红、绿、蓝峰。比较同一色道随光位的变化，排除底色影响。
+  const [early, middle, late] = [.044, .032, .023].map(offset => {
+    film.illuminate((1 + peak - offset) % 1);
+    return film.table.slice(k, k + 3);
+  });
+  assert.ok(early[0] > middle[0] + 20);
+  assert.ok(middle[1] > Math.max(early[1], late[1]) + 20);
+  assert.ok(late[2] > middle[2] + 20);
+});
+
 test('exposed patterns keep the 20% highlight on the texture and leave gaps clear', () => {
   // 在相邻位置取斜槽、圆点和碎片间隙。白光存放在第四通道，独立于前三个色道的反射能量。
+  const gap = .14;
   for (const [mode, x, amount] of [['rr', 700, 1], ['hr', 700, 1], ['esr', 700, 1], ['dot', 712, 1],
-    ['esr', 712, .13], ['dot', 700, .14], ['shard', 712, .16]]) {
+    ['esr', 712, gap], ['dot', 700, gap], ['shard', 712, gap]]) {
     const film = makeFilm(mode, 1394, 2031);
     const k = 4 * film.index(x, 900, false, 0);
     const peak = lightLane(x / 1394, 900 / 2031) - front;
@@ -1103,6 +1137,11 @@ test('exposed patterns keep the 20% highlight on the texture and leave gaps clea
     const rgb = film.table.slice(k, k + 3);
     assert.equal(rgb.some(v => v > 0), amount === 1, mode);
     assert.equal(film.table[k + 3], Math.round(255 * whitePeak * amount), mode);
+    if (amount === gap) {
+      // 在峰顶保留 13% 和 14% 都会取整为 7。偏离中心后，只有 14% 仍为 7。
+      film.illuminate(peak + .008);
+      assert.equal(film.table[k + 3], 7, mode);
+    }
     film.illuminate(peak, false);
     assert.deepEqual(film.table.slice(k, k + 3), rgb, mode);
     assert.equal(film.table[k + 3], 0, mode);

@@ -12,17 +12,17 @@ export const surface = { stock: 1, edge: 2, rim: 3, effect: 4, art: 5, symbol: 6
 
 const steps = 2048;
 const row = { film: 0, metal: 1, grain: 2, flash: 3, glass: 4, gloss: 5, grooves: 6, outline: 7, ring: 8 } as const;
-// 每行依次为槽距系数、绿光半宽、色峰能量和正面反射。顺序与 row 一致。
+// 每行依次为分光系数（周期/微米）、绿光半宽、色峰能量和正面反射。顺序与 row 一致。
 const profiles = [
-  [.000236, .0220, .32, 0],
-  [.000249, .0200, .76, .35],
-  [.000202, .0200, .35, .03],
-  [.000207, .0115, 1.37, 1.56],
-  [.000247, .0170, 1.57, .70],
-  [.000190, .0140, .30, .45],
-  [.000230, .0155, 1.36, .78],
-  [.000205, .0110, 1.03, .93],
-  [.000176, .0130, 1.29, .93],
+  [.236, .0220, .32, 0],
+  [.249, .0200, .76, .35],
+  [.202, .0200, .35, .03],
+  [.207, .0115, 1.37, 1.56],
+  [.247, .0170, 1.57, .70],
+  [.190, .0140, .30, .45],
+  [.230, .0155, 1.36, .78],
+  [.205, .0110, 1.03, .93],
+  [.176, .0130, 1.29, .93],
 ];
 export const reliefLightRow = profiles.length;
 export const reliefMix = { scale: 127.5, ambientDepth: 1.16, ambientWhite: .25 } as const;
@@ -47,7 +47,7 @@ function reflectionCurves(exposed: boolean) {
       const main = gloss * spot(angle, width * (j === row.flash ? 2 : 2.6));
       const diffuse = (base ? .13 : .27) * beam + (base ? .32 : 1.24) * fill;
       for (let c = 0; c < 3; c++) {
-        const order = diffractionOrder(angle + pitch * 282, pitch, c, spectralWidth(width, c));
+        const order = diffractionOrder(angle + pitch * .282, pitch, c, spectralWidth(width, c));
         const colour = tint(.13 + .094 * j + 4 * d - c / 3);
         const reflected = diffractionEnergy(diffuse * colour, peak * energy, order, diffractionLoss.relief);
         curves[k + c] = reliefMix.scale * (main + reflected);

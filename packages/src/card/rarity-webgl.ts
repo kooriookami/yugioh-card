@@ -1,7 +1,9 @@
 import type { ICanvasContext2D } from '@leafer-ui/interface';
 import { crossGlint } from './rarity-diffraction.ts';
 import { hologramMix } from './rarity-hologram.ts';
-import { crossScale, inkThreshold, patternScale, steps, stockAttenuation, whitePeak, type FilmMap, type LightTable } from './rarity-math.ts';
+import {
+  crossScale, inkFloor, inkThreshold, patternScale, steps, stockAttenuation, whitePeak, type FilmMap, type LightTable,
+} from './rarity-math.ts';
 import { millenniumMix } from './rarity-millennium.ts';
 import { rainbowBaseSize, rainbowSize, type makeRainbowBase } from './rarity-rainbow.ts';
 import { reliefLightRow, reliefMix } from './rarity-relief.ts';
@@ -104,7 +106,7 @@ void main() {
     vec4 light = texelFetch(palette, ivec2(lane, 1), 0);
     float gloss = opacity * light.r;
     if (lightness == 0. && ground.a == 0.) { outputColor = vec4(gloss); return; }
-    const float inkFloor = ${real(millenniumMix.inkFloor)};
+    const float inkFloor = ${real(inkFloor)};
     float protect = inkFloor + (1. - inkFloor) * min(1., dot(ground.rgb, vec3(1., 2., 1.)) * (255. / ${real(inkThreshold)}));
     float ink = protect * lightness * (255. / ${real(millenniumMix.inkScale)}) * (1. + ${real(millenniumMix.inkBoost)} * (1. - lightness));
     float sparkle = protect * ground.a * 2. * texelFetch(palette, ivec2(flash, 1), 0).g;

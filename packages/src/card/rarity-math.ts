@@ -53,11 +53,15 @@ export function softWhite(phase: number, haloScale = .8, diffuseScale = .71) {
   return haloScale * halo[i] + diffuseScale * diffuse[i];
 }
 
-// 先按原光位收窄中性高光，再单独对各色道计算局部入射角。刻面倾角不能移动白光。
-export const wavelengths = [645, 532, 450] as const;
+// RGB 波长用微米，分光系数用周期/微米。两者相乘得到色峰在光照周期中的偏移。
+export const wavelengths = [.645, .532, .450] as const;
+export const diffractionPitch = { rainbow: .259, facet: .162 } as const;
 export const spectralWidth = (greenWidth: number, channel: number) => greenWidth * wavelengths[channel] / wavelengths[1];
 export const crossScale = 100;
 export const patternScale = 128;
+
+// 斜纹、圆点和碎片之间的空隙只保留这部分公共白光。刻面倾角不能移动白光。
+export const gapWhite = .14;
 type PeakPower = 3.5 | 4 | 5;
 export function diffractionPeak(beam: number, power: PeakPower) {
   const squared = beam * beam;
@@ -85,11 +89,12 @@ export function litChannel(stock: number, white: number, energy: number) {
   return Math.min(255, Math.sqrt(paper * paper + ray * ray));
 }
 
-// 保护暗色墨字。方块和千年膜按同一亮度衰减，各自保留最低反射比例。
+// 方块和千年膜按底色亮度衰减，最暗处保留相同比例的纹理反射。
 export const inkThreshold = 120;
-export function inkProtection(pixels: Uint8ClampedArray, k: number, floor: number) {
+export const inkFloor = .30;
+export function inkProtection(pixels: Uint8ClampedArray, k: number) {
   const level = pixels[k] + 2 * pixels[k + 1] + pixels[k + 2];
-  return floor + (1 - floor) * Math.min(1, level / inkThreshold);
+  return inkFloor + (1 - inkFloor) * Math.min(1, level / inkThreshold);
 }
 
 // 环境光只沿现有膜纹调制。按普通透明叠色计算，保留已饱和的亮部。
@@ -138,6 +143,9 @@ export function makeSpectrum(power: number, minimum = 0) {
   }
   return (phase: number) => values[Math.floor(phase * values.length + .5) & (values.length - 1)];
 }
+
+// 斜钻和全息共用光谱表，分别按斜槽和浮雕的局部光位取色。
+export const silverFilmSpectrum = makeSpectrum(2.05, .023);
 
 export interface LightTable {
   table: Uint8ClampedArray;

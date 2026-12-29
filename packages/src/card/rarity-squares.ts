@@ -17,7 +17,7 @@ export function edgeSpectrum() {
   for (let i = 0; i < steps; i++) {
     const d = cycle(i / steps), hue = .32 + spectralPhase(d, 3.4);
     for (let c = 0; c < 3; c++) {
-      const band = diffractionOrder(Math.abs(d) + .058, .000218, c, .016 - .0019 * c);
+      const band = diffractionOrder(Math.abs(d) + .058, .218, c, .016 - .0019 * c);
       spectrum[i * 4 + c] = (.68 - .30 * band) * tint(hue - c / 3) + band * (d < 0 ? 1.06 : .91);
     }
   }
@@ -72,7 +72,7 @@ export function prepareSquares(canvas: Canvas, w: number, h: number, coverage: U
   }
 
   function transmission(p: number) {
-    return coverage[p] / 255 * inkProtection(stock, p * 4, .28);
+    return coverage[p] / 255 * inkProtection(stock, p * 4);
   }
 
   // 轮廓线宽 10.6、4.55 和 1.4 个设计单位。额外半像素用于边缘抗锯齿。

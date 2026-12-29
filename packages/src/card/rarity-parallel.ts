@@ -137,7 +137,7 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
       // 用局部倾角与槽距近似两侧的一阶分光。各色峰移开时，从原反射中扣除对应亮度。
       const tilt = .18 * (cell.hue - .25) + .020 * (cell.facet - .64) + .012 * (cell.dotHue - .52);
       const distance = Math.abs(cycle(phase - tilt));
-      const pitch = .000138 * (1 + .16 * (cell.fill - .67) + .055 * (cell.vertical - .94));
+      const pitch = .138 * (1 + .16 * (cell.fill - .67) + .055 * (cell.vertical - .94));
       const width = .013 + .005 * cell.facet;
       for (let c = 0; c < 3; c++) order[c] = diffractionOrder(distance, pitch, c, width);
       const strength = .64 + .36 * beam;

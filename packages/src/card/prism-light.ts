@@ -79,7 +79,7 @@ function updateLights(facets: Facet[], lights: Float32Array, mode: Prism, progre
     lights[k + 1] = (.45 + 1.14 * weight) * (.61 * beam + fill) * spot(q, .0127) + .74 * flash;
     const intensity = (.84 * beam + 1.8 * fill + .94 * ambient + .18 * glow)
       * (.69 + .40 * weight) * (q < 0 ? 1.04 : .97);
-    const incidence = Math.abs(q) + 286 * pitch;
+    const incidence = Math.abs(q) + .286 * pitch;
     const shoulder = .075 * spot(q, .033);
     for (let c = 0; c < 3; c++) {
       const band = diffractionOrder(incidence, pitch, c, spectralWidth(width, c));
@@ -143,7 +143,7 @@ function prepareFacets(pixels: Float32Array, sample: (pixel: number) => Sample) 
       facets.push({
         lane, flashes: [shared[0], solo[0]], hue, weight,
         tilt: (hue / Math.PI - 1) * .096,
-        pitch: .000222 * (1 + .18 * (weight - .86) + .039 * Math.sin(2 * hue)),
+        pitch: .222 * (1 + .18 * (weight - .86) + .039 * Math.sin(2 * hue)),
         width: .0096 + .0052 * (weight - .60),
       });
       candidates.push([...shared.slice(1), ...solo.slice(1)]);

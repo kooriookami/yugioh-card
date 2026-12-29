@@ -1,7 +1,7 @@
 import { noise } from './foil-math.ts';
 import {
-  ambientLight, clamp, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionWhite, facetMap, front, lightLane,
-  makeSpectrum, palette, patternScale, spot, textureFill, whiteBand, type Film,
+  ambientLight, clamp, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionPitch, diffractionWhite,
+  facetMap, front, gapWhite, lightLane, makeSpectrum, palette, patternScale, spot, textureFill, whiteBand, type Film,
 } from './rarity-math.ts';
 
 interface Point {
@@ -180,7 +180,7 @@ export function shards(w: number, h: number): Film {
     // 三角面之间的透明空隙只保留少量表面光。
     for (let i = 0; i < cells.length; i++) {
       const d = cycle(cells[i] - front - progress);
-      table[4 * i + 3] = exposed ? 255 * .16 * diffractionWhite(d, whiteBand(d), 4) : 0;
+      table[4 * i + 3] = exposed ? 255 * gapWhite * diffractionWhite(d, whiteBand(d), 4) : 0;
     }
     for (let i = 0; i < faces.length; i++) {
       const face = faces[i], d = cycle(face.lane - front - progress);
@@ -190,7 +190,7 @@ export function shards(w: number, h: number): Film {
       const hit = spot(d + face.bias, face.width);
       const echo = spot(d + face.bias * .67 + face.echo, .035);
       const spec = spot(d + face.bias + .012, .013);
-      const pitch = .000163 * (1 + .12 * (face.depth - .57) + face.bend * .86);
+      const pitch = diffractionPitch.facet * (1 + .12 * (face.depth - .57) + face.bend * .86);
       const base = face.depth * (.008 + sun * (.57 + .74 * hit + .29 * echo));
       const phase = face.key + 2 * d + .038 * hit;
       // 前两项是半透明外缘和高亮切边，余下六项沿同一切面的弯曲方向连续分光。
