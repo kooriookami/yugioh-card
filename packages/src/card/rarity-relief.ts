@@ -12,18 +12,20 @@ import { artworkSubject } from './rarity-subject.ts';
 export const surface = { stock: 1, edge: 2, rim: 3, effect: 4, art: 5, symbol: 6, mark: 7 } as const;
 
 const { steps, utr, cr: crSampling } = filmSampling.relief;
-const row = { film: 0, metal: 1, grain: 2, flash: 3, glass: 4, gloss: 5, grooves: 6, outline: 7, ring: 8 } as const;
-// 每行依次为分光系数（周期/微米）、绿光半宽、色峰能量和正面反射。顺序与 row 一致。
+const row = { film: 0, metal: 1, grain: 2, flash: 3, glass: 4, gloss: 5, grooves: 6, outline: 7, ring: 8, crGrooves: 9 } as const;
+// 每行依次为分光系数（周期/微米）、绿光半宽、色峰能量、正面反射，可选半宽倍率和取色行。
+const grooves = [.230, .0155, 1.36, .78] as const;
 const profiles = [
   [.236, .0220, .32, 0],
   [.249, .0200, .76, .35],
   [.202, .0200, .35, .03],
   [.207, .0115, 1.37, 1.56],
-  [.247, .0170, 1.57, .70],
+  [.247, .0170, 1.57, .70, .68],
   [.190, .0140, .30, .45],
-  [.230, .0155, 1.36, .78],
+  grooves,
   [.205, .0110, 1.03, .93],
   [.176, .0130, 1.29, .93],
+  [...grooves, .86, row.grooves],
 ];
 export const reliefLightRow = profiles.length;
 export const reliefMix = { scale: 127.5, ambientDepth: 1.16, ambientWhite: .25 } as const;
@@ -45,14 +47,16 @@ function reflectionCurves() {
     curves[lane + 2] = 255 * diffractionWhite(d, beam, 3.5);
     covered[i * 4] = curves[lane];
     for (let j = 0; j < profiles.length; j++) {
-      const [pitch, width, peak, gloss] = profiles[j];
+      const [pitch, halfWidth, peak, gloss, ratio = 1, hue = j] = profiles[j];
+      // CR 只收窄切面的反射范围，底色散光按半宽倍率的平方减弱，保留峰值和刻槽色相。
+      const width = halfWidth * ratio;
       const k = (i + j * steps) * 4;
       const base = j <= row.grain;
       const main = gloss * spot(angle, width * (j === row.flash ? 2 : 2.6));
-      const diffuse = (base ? .13 : .27) * beam + (base ? .32 : 1.24) * fill;
+      const diffuse = ((base ? .13 : .27) * beam + (base ? .32 : 1.24) * fill) * (ratio * ratio);
       for (let c = 0; c < 3; c++) {
         const order = diffractionOrder(angle + pitch * .282, pitch, c, spectralWidth(width, c));
-        const colour = tint(.13 + .094 * j + 4 * d - c / 3);
+        const colour = tint(.13 + .094 * hue + 4 * d - c / 3);
         const reflected = diffractionEnergy(diffuse * colour, peak * energy, order, diffractionLoss.relief);
         curves[k + c] = reliefMix.scale * (main + reflected);
       }
@@ -169,7 +173,7 @@ export function prepareRelief(card: YugiohCard, mode: 'utr' | 'cr', image: Artwo
           tilt = .096 * contour + .02 * (lum - .5);
           b = .16 + Math.abs(contour) * 1.36 + .14 * lum;
         } else {
-          over = row.grooves;
+          over = cr ? row.crGrooves : row.grooves;
           if (cr) {
             const slope = (.21 + .69 * tint) * ax + (.83 - .93 * plane) * ay;
             rule = .5 + .5 * cosine(crSampling.grooveFrequency * slope + 19 * plane);
@@ -221,7 +225,7 @@ export function prepareRelief(card: YugiohCard, mode: 'utr' | 'cr', image: Artwo
         shade = reflect ? 1 - .061 * tint : 1;
         over = frame ? row.flash : row.glass;
         b = frame ? .21 + .29 * v : (.21 + .45 * tint) * reflect;
-        tilt = frame ? .32 * (z - .5) : .36 * (plane - .5) + .03 * (reflect - .88);
+        tilt = frame ? .32 * (z - .5) : .435 * (plane - .5) + .03 * (reflect - .88);
       } else {
         const pit = noise(Math.floor((x + 2.13) / utr.grainPitch), Math.floor((y + 1.7) / utr.grainPitch), 88);
         const score = clamp(.59 * v + .41 * pit + .37 * (u - .5));

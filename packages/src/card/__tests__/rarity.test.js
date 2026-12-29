@@ -10,11 +10,12 @@ import { makeFilm, ocgRarities, parallelFilms, prepareFilmMap, rushRarities } fr
 import { forEachMark } from '../rarity-marks.ts';
 import {
   ambientLight, diffractionOrder, diffractionPitch, diffractionWhite, front, lightAxis, lightLane, paperWhite, phaseIndex,
-  spectralWidth, textureFill, textureLight, whiteBand,
+  patternScale, spectralWidth, textureFill, textureLight, whiteBand,
 } from '../rarity-math.ts';
 import { materialFor, polishedFrame } from '../rarity-metal.ts';
 import { millenniumTable } from '../rarity-millennium.ts';
 import { makeRainbowBase, rainbowIndex, rainbowSize } from '../rarity-rainbow.ts';
+import { shardPattern } from '../rarity-shards.ts';
 import { collectResources } from '../resources.ts';
 import { hasSmoothPeak, samplePaper } from './paper-sample.js';
 
@@ -1134,11 +1135,39 @@ test('ESR separates the red and blue peaks on opposite sides of green within a s
   assert.ok(late[2] > middle[2] + 20);
 });
 
+test('CR and shard share large facets, and the film keeps strong glints sparse across the sweep', () => {
+  const w = 1394, h = 2031;
+  const { indices, lutStart, stride } = shardPattern(w, h);
+  const faces = new Set();
+  const film = makeFilm('shard', w, h);
+  const samples = [];
+  for (let y = 0; y < h; y += 8) {
+    for (let x = 0; x < w; x += 8) {
+      const index = indices[y * w + x];
+      if (index >= lutStart) faces.add(Math.floor((index - lutStart) / stride));
+      samples.push(4 * film.index(x, y, false, 0));
+    }
+  }
+  assert.ok(faces.size > 340 && faces.size < 410, `sampled facets: ${faces.size}`);
+  // 分别约束受光面积和强闪面积，避免仅靠整体调暗减少亮片。
+  for (const phase of [.94, 0, .065, .125]) {
+    film.illuminate(phase);
+    let lit = 0, bright = 0;
+    for (const k of samples) {
+      const energy = Math.max(film.table[k], film.table[k + 1], film.table[k + 2]) / patternScale;
+      if (energy > .25) lit++;
+      if (energy > .625) bright++;
+    }
+    assert.ok(lit > .12 * samples.length && lit < .22 * samples.length, `lit at ${phase}: ${lit / samples.length}`);
+    assert.ok(bright > .03 * samples.length, `glints at ${phase}: ${bright / samples.length}`);
+  }
+});
+
 test('exposed patterns keep the 20% highlight on the texture and leave gaps clear', () => {
   // 在相邻位置取斜槽、圆点和碎片间隙。白光存放在第四通道，独立于前三个色道的反射能量。
   const gap = .14;
   for (const [mode, x, amount] of [['rr', 700, 1], ['hr', 700, 1], ['esr', 700, 1], ['dot', 712, 1],
-    ['esr', 712, gap], ['dot', 700, gap], ['shard', 712, gap]]) {
+    ['esr', 712, gap], ['dot', 700, gap], ['shard', 752, gap]]) {
     const film = makeFilm(mode, 1394, 2031);
     const k = 4 * film.index(x, 900, false, 0);
     const peak = lightLane(x / 1394, 900 / 2031) - front;

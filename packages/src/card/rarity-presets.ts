@@ -13,7 +13,7 @@ export const filmSampling = {
   },
   dot: { pitchX: 20.7, pitchY: 22.2, stagger: .36 },
   rr: { pitchX: 8, pitchY: 8, stagger: .125 },
-  shard: { pitch: 102.2, jitter: .96, extraPoint: .11, gapSize: 23 },
+  shard: { pitch: 138, jitter: .96, extraPoint: .11, gapSize: 23 },
   square: { columns: 8.02, outerHalfWidth: 5.3, middleHalfWidth: 2.275, innerHalfWidth: .70 },
   millennium: { columnWidth: 197.5, columns: 7, grains: 37600 },
 } as const;

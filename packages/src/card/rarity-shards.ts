@@ -1,7 +1,7 @@
 import { noise } from './foil-math.ts';
 import {
   ambientLight, clamp, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionPitch, diffractionWhite,
-  facetMap, front, gapWhite, lightLane, palette, patternScale, spot, textureFill, whiteBand, type Film,
+  facetMap, front, gapWhite, lightLane, palette, patternScale, smooth, spot, textureFill, whiteBand, type Film,
 } from './rarity-math.ts';
 import { filmSampling, filmSpectra } from './rarity-presets.ts';
 
@@ -187,23 +187,30 @@ export function shards(w: number, h: number): Film {
       const beam = whiteBand(d), sun = beam + textureFill(d);
       const white = exposed ? diffractionWhite(d, beam, 4) : 0;
       const ambient = exposed ? ambientLight(d) : 0;
-      const hit = spot(d + face.bias, face.width);
+      const incidence = d + face.bias, tilt = d + face.bias * .62;
+      const hit = spot(incidence, face.width);
       const echo = spot(d + face.bias * .67 + face.echo, .035);
-      const spec = spot(d + face.bias + .012, .013);
+      const spec = spot(incidence + .012, .013);
       const pitch = diffractionPitch.facet * (1 + .12 * (face.depth - .57) + face.bend * .86);
-      const base = face.depth * (.008 + sun * (.57 + .74 * hit + .29 * echo));
+      // 正面反射或切面中心的绿光峰对准时，整片一起亮起。环境光和间隙不随切面明灭。
+      const direct = spot(incidence, face.width * 1.15);
+      const green = diffractionOrder(Math.abs(cycle(tilt)), pitch, 1, .025);
+      const gate = .10 + .90 * smooth(.20, .75, Math.max(direct, green));
+      const base = gate * face.depth * (.008 + sun * (.57 + .74 * hit + .29 * echo));
+      const glint = gate * face.depth * sun * (.195 * spec + .025 + .082 * hit);
+      const peak = gate * (.15 + .79 * sun + .25 * hit) * (.24 + .76 * face.depth);
       const phase = face.key + 2 * d + .038 * hit;
       // 前两项是半透明外缘和高亮切边，余下六项沿同一切面的弯曲方向连续分光。
       for (let j = 0; j < stride; j++) {
         const k = 4 * (lutStart + i * stride + j);
         const position = j < 2 ? 0 : (j - 2) / 5 - .5;
-        const angle = Math.abs(cycle(d + face.bias * .62 + position * face.bend));
+        const angle = Math.abs(cycle(tilt + position * face.bend));
         const factor = j === 0 ? .29 : j === 1 ? 1.10 : 1 + .19 * position;
         const density = j === 0 ? .12 : j === 1 ? .98 : face.depth * (.46 + .045 * (j - 2));
         const room = ambient * density;
-        const shine = face.depth * sun * (.195 * spec + .025 + .082 * hit) * (j === 1 ? 1.56 : j === 0 ? .3 : 1);
-        const strength = (.15 + .79 * sun + .25 * hit) * (.24 + .76 * face.depth) * factor;
-        table[k + 3] = 255 * (white * (.18 + .82 * Math.min(1, factor * face.depth)) + shine * .41 + .24 * room);
+        const shine = glint * (j === 1 ? 1.56 : j === 0 ? .3 : 1);
+        const strength = peak * factor;
+        table[k + 3] = 255 * (white * (.18 + .82 * Math.min(1, factor * face.depth) * gate) + shine * .41 + .24 * room);
         for (let c = 0; c < 3; c++) {
           const band = diffractionOrder(angle, pitch, c, .013 + face.width * .18);
           const tint = spectrum(phase + face.bend * position - c / 3);
