@@ -1,8 +1,7 @@
 import { cosine, noise, sine } from './foil-math.ts';
 import { preparePrismLight } from './prism-light.ts';
-import {
-  cycle, diffractionOrder, diffractionWhite, front, lightLane, litChannel, softWhite, spot, steps, wavelengths, whiteBand,
-} from './rarity-math.ts';
+import { front, lightLane, litChannel, steps } from './rarity-math.ts';
+import { makeSweepTable } from './smooth-light.ts';
 
 const metals = ['silver', 'gold', 'blue', 'red'] as const;
 type Metal = typeof metals[number];
@@ -20,25 +19,6 @@ const reflections = {
 
 // 同色箔面共用一轮反光，每个光位存中性光和三路彩光。首次受光时才建表。
 const sweepTables: Partial<Record<Metal, Float32Array>> = {};
-function makeSweepTable(mode: Metal) {
-  const { white, body, peak, shift } = reflections[mode];
-  const table = new Float32Array(steps * 4);
-  const pitch = .00019;
-  const center = pitch * (wavelengths[0] + wavelengths[2]) * .5;
-  for (let i = 0, k = 0; i < steps; i++, k += 4) {
-    const d = cycle(i / steps), main = whiteBand(d);
-    const sheen = main + .80 * softWhite(d, .5, .24);
-    const core = spot(d, .0265);
-    // 红蓝两峰围绕主光对称，取差后中心偏色为零，光带两侧平滑变色。
-    const split = 2.1 * (diffractionOrder(d + center, pitch, 0, .052) - diffractionOrder(d + center, pitch, 2, .052));
-    table[k] = white * diffractionWhite(d, main, 4);
-    for (let c = 0; c < 3; c++) {
-      const energy = body[c] * sheen + (peak[c] - body[c]) * core + shift[c] * split;
-      table[k + 1 + c] = Math.max(0, energy);
-    }
-  }
-  return table;
-}
 
 // 三种正面卡片共用 1394 × 2031 设计稿，卡名纹理以卡名栏左上角为原点。
 export const foilOrigin = { x: 70, y: 78 } as const;
@@ -235,7 +215,7 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
       reflectance[p] = Math.max(.45, Math.min(1.08, 1 + .45 * edge));
     }
     return (mode: Metal, progress: number, strength: number) => {
-      const table = sweepTables[mode] ??= makeSweepTable(mode);
+      const table = sweepTables[mode] ??= makeSweepTable(reflections[mode]);
       for (let p = 0, i = 0, j = 0; p < positions.length; p++, i += 3, j += stride) {
         const d = fields[j + 12] - progress;
         const offset = 4 * (Math.round(d * steps) & (steps - 1));

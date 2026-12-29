@@ -130,7 +130,7 @@ Use `stamp` to select the stamp behind the card text. The available values are <
 
 Changing or clearing the stamp in the Playground preserves `rarity`, the full-card foil, the name finish and the animation setting. The rarity menu displays the [shortcut](#ocg-pairings) that matches the current combination, if any.
 
-All stamps use the same translucent light gray, allowing the paper color and texture to show through. With a valid rarity, the stamp and card share the same fixed light when animation is off. With animation on, a soft white highlight sweeps over the stamp. The cutouts stay transparent.
+All stamps use the same translucent light gray, allowing the paper color and texture to show through. With a valid rarity, the stamp and card share the same fixed light when animation is off. During animation, the highlight shifts from warm to cool silver as it sweeps over the stamp. The cutouts stay transparent.
 
 ```js
 card.setData({ rarity: 'pser', nameFinish: 'red-prism', stamp: '20th', animateLight: true });
@@ -145,7 +145,7 @@ await card.ready;
 
 ## Light animation {#animate-light}
 
-`animateLight` controls whether the light moves and defaults to `false`. On Yu-Gi-Oh! and Rush Duel cards with a valid `rarity`, exposed paper and foil names share a fixed light direction in static images. Stamps on Yu-Gi-Oh! cards follow the same light. If `rarity` is empty, these areas receive no extra static highlights. On Series 2 cards, paper and name highlights appear only during animation.
+`animateLight` controls whether the light moves and defaults to `false`. On Yu-Gi-Oh! and Rush Duel cards with a valid `rarity`, exposed paper, foil names and security marks share a fixed light direction in static images. Stamps on Yu-Gi-Oh! cards follow the same light. If `rarity` is empty, these areas receive no extra static highlights. On Series 2 cards, highlights on the paper, name and security mark appear only during animation.
 
 With animation enabled in a browser, a single broad band of light sweeps down and to the right every five seconds, even with no rarity selected. The band is brightest at the center. A halo and diffuse reflections soften its edges.
 
@@ -155,7 +155,7 @@ Foil patterns and sparkles brighten as the light passes. At the edges of the ban
 
 The shared white highlight peaks at 20% and is calculated separately from colored reflections. A single band of light travels in the same direction across all foils. The angles of the grooves, facets and raised surfaces determine where red, green and blue each shine brightest. For example, the four edges of a square on [Squares foil](#parallel) can reflect different colors at the same time while the underlying image remains visible in the center.
 
-Paper highlights skip reflective areas such as film, metallic frames and relief finishes. Foil names and the security mark sit above the paper highlights.
+Paper highlights skip reflective areas such as film, metallic frames and relief finishes. Gold and silver frames show slightly different tints on either side of the light band. Bevels and engravings remain visible in the highlights. Foil names and the security mark sit above the paper highlights. The eye, letters and stars on the mark reflect different colors as the light moves.
 
 On silver, gold, blue and red foil names, highlights sweep smoothly across the letters. The metallic color and shading remain visible in the bright areas. The hue shifts slightly across the band of light. Gold foil, for example, shifts from amber to pale gold.
 

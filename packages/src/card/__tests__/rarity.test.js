@@ -3,7 +3,8 @@ import path from 'node:path';
 import test from 'node:test';
 import skia from 'skia-canvas';
 import { resolveParallel, RushDuelCard, YugiohCard, YugiohSeries2Card } from '../../../index.ts';
-import { createPaperLight, createStampLight } from '../paper-light.ts';
+import { createPaperLight } from '../paper-light.ts';
+import { createStampLight } from '../stamp-light.ts';
 import { setRarity } from '../rarity.ts';
 import { makeFilm, makeRainbowBase, ocgRarities, parallelFilms, rushRarities } from '../rarity-light.ts';
 import { forEachMark } from '../rarity-marks.ts';
@@ -337,7 +338,7 @@ for (const { stamp, solid, cutout } of stampSamples) {
     const card = create(t, YugiohCard, { stamp });
     await card.ready;
     const { leafer, cardWidth: w, cardHeight: h, stampNode: node } = card;
-    const light = createStampLight(leafer, w, h, node);
+    const light = createStampLight(leafer, w, h, node, card.cardFrameNode);
     const paper = createPaperLight(leafer, w, h, true, undefined, light);
     assert.ok(light.canvas.zIndex > node.zIndex && light.canvas.zIndex < card.cardTextNode.zIndex);
     const at = (x, y) => [...light.canvas.context.getImageData(x, y, 1, 1).data];
@@ -346,21 +347,64 @@ for (const { stamp, solid, cutout } of stampSamples) {
       const peak = lightLane((node.x + x + .5) / w, (node.y + y + .5) / h) - front;
       light.paint(peak, 1);
       paper.paint(peak, 1);
-      const white = at(x, y);
-      assert.deepEqual(white.slice(0, 3), [255, 255, 255]);
-      assert.ok(Math.abs(white[3] - 255 * .70 * .85) < 2);
+      const ink = leafer.canvas.context.getImageData(node.x + x, node.y + y, 1, 1).data;
+      const sample = () => {
+        const reflection = at(x, y);
+        return [0, 1, 2].map(c => over(reflection, c, ink[c]));
+      };
+      // 预览中的银灰底与反射按能量合成。反算后的图层 Alpha 同时承载白光和彩光。
+      const center = sample();
+      for (const [c, energy] of [.68, .72, .76].entries()) {
+        const white = ink[c] + (255 - ink[c]) * .1785;
+        const ray = .70 * .85 * energy * (255 - .18 * ink[c]);
+        assert.ok(Math.abs(center[c] - Math.min(255, Math.hypot(white, ray))) < 3);
+      }
       assert.equal(paperAt(x, y), 0);
       for (const [cx, cy] of [cutout, [0, 0]]) {
         assert.equal(at(cx, cy)[3], 0);
         assert.ok(paperAt(cx, cy) > 0);
       }
+      light.paint(peak - .04, 1);
+      const warm = sample();
+      light.paint(peak + .04, 1);
+      const cool = sample();
+      assert.ok(warm[0] > cool[0] + 5 && cool[2] > warm[2] + 5);
+      assert.ok(center.every((v, c) => v >= Math.max(warm[c], cool[c]) - 1));
       light.paint(peak + .5, 1);
       assert.equal(at(x, y)[3], 0);
       light.paint(peak, .5);
-      assert.ok(Math.abs(at(x, y)[3] - white[3] / 2) < 2);
+      assert.ok(sample().every((v, c) => Math.abs(v - (ink[c] + center[c]) / 2) < 2));
+      light.paint(peak + 1, 1);
+      assert.deepEqual(sample(), center);
     }
   });
 }
+
+test('changing effect paper refreshes stamp colour without switching the stamp', async t => {
+  const card = create(t, YugiohCard, { rarity: 'n', stamp: '10000' });
+  await card.ready;
+  const stamp = card.stampNode;
+  let previous = sheetAt(card, 27);
+  card.setData({ name: '同一钢印' });
+  await card.ready;
+  assert.equal(sheetAt(card, 27), previous);
+  for (const layout of [{ monsterFrame: 'xyz' }, { cardLayout: 'pendulum' }]) {
+    card.setData(layout);
+    await card.ready;
+    const current = sheetAt(card, 27);
+    assert.ok(previous.destroyed && current && card.stampNode === stamp);
+    const pixel = () => [...card.leafer.canvas.context.getImageData(280, 1716, 1, 1).data];
+    const lit = pixel();
+    card.setData({ rarity: '' });
+    await card.ready;
+    const ink = pixel();
+    assert.ok(lit[0] > ink[0] && lit[2] > ink[2]);
+    card.setData({ rarity: 'n' });
+    await card.ready;
+    assert.deepEqual(pixel(), lit);
+    previous = sheetAt(card, 27);
+  }
+});
 
 test('OCG SR and UR share the same foil and light cycle without choosing a name finish', async t => {
   const sr = create(t, YugiohCard, { rarity: 'sr', attribute: 'light' });
@@ -901,6 +945,32 @@ test('OCG metal presets keep gold standard text trim, silver PSER pendulum trim 
   assert.ok(alpha(card, 695, 1511) < 255);
 });
 
+test('metal frames keep their colour on both sides of the shared highlight and under a full-card coating', () => {
+  // 对照通透版预览，取外沿一块 64 × 32 的样区，避免用单个珠点或斜槽代表整条边。
+  const w = 1394, h = 2031, phase = lightLane(1167.5 / w, 23.5 / h) - front;
+  for (const [mode, before, peak, after, coveredPeak] of [
+    ['gr', [249, 181, 70], [255, 246, 220], [226, 202, 120], [255, 235, 213]],
+    ['esr', [218, 204, 197], [251, 252, 253], [183, 206, 232], [241, 243, 247]],
+    ['hr', [199, 195, 254], [242, 225, 255], [192, 197, 255], [230, 213, 254]],
+    ['gser', [237, 159, 72], [242, 180, 150], [215, 163, 121], [242, 176, 147]],
+    ['pser', [237, 157, 157], [252, 160, 199], [198, 148, 218], [250, 156, 195]],
+  ]) {
+    const film = makeFilm(mode, w, h);
+    const samples = Array.from({ length: 64 * 32 }, (_, i) =>
+      4 * film.index(1135.5 + i % 64, 7.5 + Math.floor(i / 64), true, 0));
+    const check = (offset, expected, exposed = true) => {
+      film.illuminate((1 + phase + offset) % 1, exposed);
+      assert.ok(samples.every(k => film.table[k + 3] === 255), mode);
+      const actual = [0, 1, 2].map(c => samples.reduce((sum, k) => sum + film.table[k + c], 0) / samples.length);
+      assert.ok(actual.every((v, c) => Math.abs(v - expected[c]) < 3), `${mode} at ${offset} exposed=${exposed}: ${actual}`);
+    };
+    check(-.04, before);
+    check(0, peak);
+    check(.04, after);
+    check(0, coveredPeak, false);
+  }
+});
+
 test('silver and gold prismatic frames keep a textured metal base throughout the light cycle', () => {
   for (const mode of ['pser', 'gser']) {
     const film = makeFilm(mode, 1394, 2031);
@@ -908,11 +978,16 @@ test('silver and gold prismatic frames keep a textured metal base throughout the
     const samples = [];
     for (const t of [0, .25, .5, .75, 1]) {
       film.illuminate(t);
-      const frame = edge.map(k => film.table[k]);
+      const frame = edge.map(k => film.table.slice(k, k + 3));
       const blue = edge.reduce((sum, k) => sum + film.table[k + 2], 0) / edge.length;
       assert.ok(edge.every(k => film.table[k + 3] === 255));
       assert.ok(mode === 'pser' ? blue > 145 : blue < 130);
-      assert.ok(new Set(frame).size > 30);
+      // 分光后刻纹可能主要由绿、蓝通道表现。检查相邻像素的色差，排除只有平滑渐变的情况。
+      let contrast = 0;
+      for (let i = 1; i < frame.length; i++) {
+        for (let c = 0; c < 3; c++) contrast += Math.abs(frame[i][c] - frame[i - 1][c]);
+      }
+      assert.ok(contrast / (frame.length - 1) > 4, `${mode} at ${t}`);
       samples.push(frame);
     }
     assert.deepEqual(samples[0], samples.at(-1));

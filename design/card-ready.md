@@ -31,7 +31,7 @@ try {
 | 同步预览 | [CardReadiness.update / draw](../packages/src/card/readiness.ts) | 已执行具体卡片的 `draw()`，浏览器可先用备用字体 |
 | 发现依赖 | [collectResources / CardImages.sync](../packages/src/card/resources.ts) | 按预览的可见节点收集最新字体和图片，释放已移除的图片 |
 | 检查与重排 | [schedule / check](../packages/src/card/readiness.ts) | 微任务合并通知，核对必需资源及本次测量用的字体身份 |
-| 准备卡面反光 | [prepareImages](../packages/src/card/readiness.ts) | 图片齐备后生成当前版式的[卡面蒙版](name-finish.md#卡面反光)，按当前光位补绘钢印和纸面高光。图片已缓存时同步准备 |
+| 准备卡面反光 | [prepareImages](../packages/src/card/readiness.ts) | 图片齐备后生成当前版式的[卡面蒙版](name-finish.md#卡面反光)，按当前光位补绘钢印、角标和纸面高光。图片已缓存时同步准备 |
 | 确认渲染 | [waitForView / finish](../packages/src/card/readiness.ts) | 当前修订的渲染已发生且 `imageReady` 成立，或本轮已明确失败 |
 
 字体到齐后若身份变化，`check()` 会回到 `draw()`，再同步图片并安排下一轮检查。文字变宽可能改变后续节点的位置和依赖，因此不能在字体回调里直接解决 Promise。
@@ -94,9 +94,9 @@ Leafer 的资源队列跨实例共享，其他卡的任务可能延迟本卡视�
 
 [卡名箔面](name-finish.md)与母字在同一次同步绘制中生成。透明母字保留字体依赖，字体版本改变后按新布局重建箔面。
 
-整卡材质需要卡图、图标和当前加工使用的采样图。[setLightLayers](../packages/src/card/index.ts) 在有膜层或钢印时登记 `afterImages`。单独清空 `rarity` 后仍须准备选中的千年膜。若在加载时切走千年膜，下一次依赖同步会移除其专用图案，待执行的回调也随当前图层更新。全部图片已缓存时，`update` 在 `images.sync` 后同步准备。其余情况由 `check` 在依赖就绪、进入 `waitForView` 前准备。两条路径都消费当前回调并将错误交给本次就绪周期。销毁时丢弃未执行的回调。
+整卡材质需要卡图、图标和当前加工使用的采样图。[setLightLayers](../packages/src/card/index.ts) 在有膜层、钢印或防伪角标时登记 `afterImages`。单独清空 `rarity` 后仍须准备选中的千年膜。若在加载时切走千年膜，下一次依赖同步会移除其专用图案，待执行的回调也随当前图层更新。全部图片已缓存时，`update` 在 `images.sync` 后同步准备。其余情况由 `check` 在依赖就绪、进入 `waitForView` 前准备。两条路径都消费当前回调并将错误交给本次就绪周期。销毁时丢弃未执行的回调。
 
-膜层准备完成后，`CardLight.paint()` 按当前光位补绘反光。局部膜的覆盖率决定裸露纸面的范围。钢印图片可能先于 Leafer 图片节点就绪，因此按当前钢印 URL 从 `CardImages` 取得已加载的原图，用其透明度裁切高光。静态预览和 Node 首次导出都能在 `ready` 完成前得到这些图层。单独使用 `n` 或 `r` 时纸面覆盖整卡，可直接同步绘制。
+膜层准备完成后，`CardLight.paint()` 按当前光位补绘反光。局部膜的覆盖率决定裸露纸面的范围。图片可能先于 Leafer 节点就绪，`#loadedImage` 按本轮 URL 从 `CardImages` 取得已解码的原图。[钢印](name-finish.md#钢印)需要同时取得素材和效果栏底纸，采样后的覆盖率供纸面裁切复用。[防伪角标](name-finish.md#防伪角标)受光时由反射画布登记原图依赖，隐藏原图不会中断订阅。静态预览和 Node 首次导出都在 `ready` 完成前得到这些图层。单独使用 `n` 或 `r` 时纸面覆盖整卡，可直接同步绘制。
 
 `animateLight` 的逐帧重绘不进入 `update()`，等待 `ready` 不需要等一个动画周期。`LeaferEvent.END` 同时停止本卡的光照时钟并释放材质纹理。
 
@@ -136,7 +136,7 @@ Leafer 的资源队列跨实例共享，其他卡的任务可能延迟本卡视�
 
 运行 `pnpm test` 检查上述回归。浏览器运行 `pnpm test:pages`，从[测试首页](../test-pages/index.html)打开以下两个页面。[受控服务](../packages/src/card/__tests__/browser/server.mjs) 负责按信号释放资源。
 
-1. [就绪测试](../packages/src/card/__tests__/browser/index.html) 的路由是 `/ready-fixture`。先观察备用字体，待状态为 `waiting` 后点击释放并验证。检查真实 FontFace、母字和注音测量、箔面替换、连接和灵摆切换时的静态与动画遮罩、钢印和纸面光的覆盖范围、动画中导出与停用复原、失败重试和销毁，最终读取 `body[data-test-state]`。
+1. [就绪测试](../packages/src/card/__tests__/browser/index.html) 的路由是 `/ready-fixture`。先观察备用字体，待状态为 `waiting` 后点击释放并验证。检查真实 FontFace、母字和注音测量、箔面替换、连接和灵摆切换时的静态与动画遮罩、钢印与纸面光的覆盖范围、角标换图与停播还原、动画中导出与停用复原、失败重试和销毁，最终读取 `body[data-test-state]`。
 2. [导出取消测试](../src/components/__tests__/browser/export.html) 的路由是 `/export-fixture`。先点导出，再切换卡片或卸载并释放资源。旧请求不应增加错误提示。此页以交互观察为准，`released` 只表示已释放清单。
 
 相关引擎接口可查 [FontFaceSet.ready](https://developer.mozilla.org/en-US/docs/Web/API/FontFaceSet/ready)、[Leafer 视图](https://www.leaferjs.com/ui/reference/display/Leafer.html) 和 [资源队列](https://www.leaferjs.com/ui/reference/resource/Resource.html)。

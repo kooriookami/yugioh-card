@@ -1,12 +1,12 @@
-import type { IImage, ILeafer } from '@leafer-ui/interface';
+import type { ILeafer } from '@leafer-ui/interface';
 import { Canvas } from 'leafer-unified';
 import { paperGrain } from './paper-grain.ts';
-import { front, gain, lightAxis, lightLane, softWhite, whiteBand } from './rarity-math.ts';
+import type { createStampLight } from './stamp-light.ts';
 
 type StampLight = ReturnType<typeof createStampLight>;
 
 // 将每行连续的空白段一次性裁入纸面。局部素材还要保留包围盒之外的区域。
-function clipGaps(canvas: Canvas, coverage: Uint8ClampedArray, region = canvas, stride = 1) {
+function clipGaps(canvas: Canvas, coverage: Uint8ClampedArray, region = canvas) {
   const ctx = canvas.context;
   const x = region.x!, y = region.y!, w = region.width!, h = region.height!;
   ctx.beginPath();
@@ -15,12 +15,12 @@ function clipGaps(canvas: Canvas, coverage: Uint8ClampedArray, region = canvas, 
     ctx.rect(x, y, w, h);
   }
   for (let row = 0; row < h; row++) {
-    const offset = row * w * stride + stride - 1;
+    const offset = row * w;
     let col = 0;
     while (col < w) {
-      while (col < w && coverage[offset + col * stride]) col++;
+      while (col < w && coverage[offset + col]) col++;
       const start = col;
-      while (col < w && !coverage[offset + col * stride]) col++;
+      while (col < w && !coverage[offset + col]) col++;
       if (col > start) ctx.rect(x + start, y + row, col - start, 1);
     }
   }
@@ -28,62 +28,10 @@ function clipGaps(canvas: Canvas, coverage: Uint8ClampedArray, region = canvas, 
   ctx.beginPath();
 }
 
-// 预绘两个周期，平移一个周期时首尾相接。局部画布按整卡坐标取光。
-function stampSweep(canvas: Canvas, w: number, h: number) {
-  const steps = 256;
-  const ctx = canvas.context;
-  const axis = lightAxis(w, h);
-  const dx = axis.x / axis.rate, dy = axis.y / axis.rate;
-  const light = ctx.createLinearGradient(0, 0, 2 * dx, 2 * dy);
-  for (let i = 0; i <= 2 * steps; i++) {
-    const d = i / steps + lightLane(0, 0) - front;
-    light.addColorStop(i / (2 * steps), `rgba(255,255,255,${whiteBand(d) + softWhite(d, .5, .24)})`);
-  }
-  ctx.fillStyle = light;
-  return (progress: number, strength: number) => {
-    const x = (progress - 1) * dx - canvas.x!, y = (progress - 1) * dy - canvas.y!;
-    ctx.setTransform(1, 0, 0, 1, x, y);
-    ctx.globalAlpha = strength;
-    ctx.fillRect(-x, -y, canvas.width!, canvas.height!);
-    canvas.paint();
-  };
-}
-
-export function createStampLight(leafer: ILeafer, w: number, h: number, stamp: IImage, image = stamp.image!.view) {
-  const x = stamp.x!, y = stamp.y!, width = stamp.width!, height = stamp.height!;
-  const canvas = new Canvas({ x, y, width, height, pixelRatio: 1, hittable: false, zIndex: 27 });
-  const ctx = canvas.context;
-  const sweep = stampSweep(canvas, w, h);
-  leafer.add(canvas);
-  let lastProgress: number | undefined, lastStrength: number | undefined;
-  return {
-    canvas, image,
-    paint(progress: number, strength: number) {
-      if (progress === lastProgress && strength === lastStrength) return;
-      // 直接用原图的透明度裁切白光，原图独立保留在下层。
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'copy';
-      ctx.drawImage(image, 0, 0, width, height);
-      ctx.globalCompositeOperation = 'source-in';
-      sweep(progress, gain * strength);
-      lastProgress = progress;
-      lastStrength = strength;
-    },
-  };
-}
-
 export function createPaperLight(leafer: ILeafer, w: number, h: number, rounded: boolean, coverage?: Uint8ClampedArray, stamp?: StampLight) {
   const canvas = new Canvas({ width: w, height: h, pixelRatio: 1, hittable: false, zIndex: 35 });
   const ctx = canvas.context;
-  if (stamp) {
-    // 只读钢印小图的 Alpha，复用纸面画布，不修改罕贵度自己的覆盖率。
-    const width = stamp.canvas.width!, height = stamp.canvas.height!;
-    ctx.drawImage(stamp.image, 0, 0, width, height);
-    const pixels = ctx.getImageData(0, 0, width, height).data;
-    ctx.clearRect(0, 0, width, height);
-    clipGaps(canvas, pixels, stamp.canvas, 4);
-  }
+  if (stamp) clipGaps(canvas, stamp.coverage, stamp.canvas);
   if (rounded) {
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, 24);

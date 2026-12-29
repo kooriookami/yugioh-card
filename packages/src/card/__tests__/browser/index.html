@@ -102,8 +102,8 @@ const b = new ObservedCard({ ...options, view: 'b', data: { ...options.data, nam
 const updateLight = b.light.update.bind(b.light);
 let samplePeak;
 b.light.update = (data, renderer, ...layers) => {
-  samplePeak = (x, y) => {
-    const progress = lightLane((x + .5) / b.cardWidth, (y + .5) / b.cardHeight) - front;
+  samplePeak = (x, y, offset = 0) => {
+    const progress = lightLane((x + .5) / b.cardWidth, (y + .5) / b.cardHeight) - front + offset;
     for (const paint of layers) paint?.(progress, 1);
   };
   updateLight(data, renderer, ...layers);
@@ -298,10 +298,17 @@ async function start() {
     }
     b.setData({ cardLayout: 'pendulum', monsterFrame: 'normal', pendulumScale: 8, rarity: 'pser' });
     await b.ready;
+    const pendulumFilm = setRarity(b);
+    const covered = (x, y) => pendulumFilm.coverage[y * b.cardWidth + x];
+    check(covered(162, 1378) && covered(1231, 1378) && !covered(144, 1324) && !covered(1249, 1324),
+      '镜碎的固定覆盖率包含两侧刻度的偏心尖角，避开相邻纸面');
     for (const moving of [0, 1]) {
-      setRarity(b).paint(.36, moving);
-      check(alphaAt(162, 1378) > 0 && alphaAt(1231, 1378) > 0 && !alphaAt(144, 1324) && !alphaAt(1249, 1324),
-        `镜碎覆盖两侧刻度的偏心尖角并避开纸面（${moving ? '动画' : '静态'}）`);
+      // 镜碎槽间的背光区可以完全透明。与 Skia 回归一致，分别在正照左、右宝石时检查实际反光。
+      for (const [x, phase] of [[162, .94], [1231, .36]]) {
+        pendulumFilm.paint(phase, moving);
+        check(alphaAt(x, 1378) > 0 && !alphaAt(144, 1324) && !alphaAt(1249, 1324),
+          `镜碎照亮${x === 162 ? '左' : '右'}侧刻度尖角并避开纸面（${moving ? '动画' : '静态'}）`);
+      }
     }
     b.setData({ cardLayout: 'monster', rarity: '' });
     await b.ready;
@@ -391,6 +398,12 @@ async function start() {
     check(stamp.ready && paperAlpha(gloss, 100, 100) > 130 && sheets().includes(ur) && restoredPaper.destroyed && !paperAlpha(cutPaper, 572, 1632)
       && !paperAlpha(gloss, 160, 210) && paperAlpha(cutPaper, 632, 1742) > 0,
       '20 周年钢印高光在正文下，纸面光避开钢印并透过镂空数字');
+    const tint = offset => {
+      samplePeak(572, 1632, offset);
+      const [r, , blue] = gloss.context.getImageData(100, 100, 1, 1).data;
+      return r - blue;
+    };
+    check(tint(-.04) > tint(.04) + 10, '光带扫过钢印，反射由暖色转向冷色');
     await waitFor(() => !paperAlpha(gloss, 100, 100));
     check(b.ready === stampReady && b.drawCount === stampDraws, '钢印随主光恢复原色，不触发重排或新的就绪周期');
     let lastGloss = gloss, lastPaper = cutPaper;
@@ -429,6 +442,24 @@ async function start() {
     b.setData({ animateLight: false, rarity: '', nameFinish: '' });
     await b.ready;
     check(!sheets().length && !different(plainArt, artPixels()), '关闭流光并清空罕贵度后，恢复原始平卡');
+    b.setData({ rarity: 'n', cornerMark: 'laser2', animateLight: true });
+    await b.ready;
+    const corner = () => sheets().find(layer => layer.zIndex > b.cornerMarkNode.zIndex);
+    const mark = corner(), markReady = b.ready, markDraws = b.drawCount;
+    const cornerPixels = () => mark.context.getImageData(0, 0, 280, 280).data;
+    samplePeak(1311, 1948);
+    const litMark = cornerPixels();
+    await waitFor(() => different(litMark, cornerPixels()));
+    check(mark === corner() && b.ready === markReady && b.drawCount === markDraws && !b.cornerMarkNode.opacity,
+      '角标沿整卡光轴反光，原图不重复绘制，动画复用角标画布与排版');
+    b.setData({ cornerMark: 'laser4' });
+    await b.ready;
+    check(mark.destroyed && corner() && corner().width === 70 && corner().height === 70, '切换纯色角标后重新取样并保留尺寸');
+    b.setData({ rarity: '', animateLight: false });
+    await b.ready;
+    check(!corner() && b.cornerMarkNode.opacity === 1 && b.cornerMarkNode.ready, '无罕贵度停播后恢复原角标');
+    b.setData({ cornerMark: '' });
+    await b.ready;
     const rush = new RushDuelCard({ ...options, data: {
       language: 'sc', level: 8, rarity: 'pser', artwork: options.data.artwork,
     } });

@@ -111,7 +111,7 @@ export function spectralPhase(phase: number, frequency: number) {
   return d * (turns + (Math.round(turns) - turns) * smooth(.32, .5, Math.abs(d)));
 }
 
-// 钢印的画布渐变使用设计单位。还原宽高比后，光轴向右下约 23°。
+// 按卡面宽高换算设计坐标上的光位变化率和单位方向，标准卡面向右下约 23°。
 export function lightAxis(width: number, height: number) {
   const dx = spanX / width, dy = spanY / height;
   const rate = Math.hypot(dx, dy);

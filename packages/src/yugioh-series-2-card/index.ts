@@ -99,6 +99,7 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
 
   draw() {
     this.drawCardFrame();
+    this.drawCornerMark();
     this.drawName();
     this.drawAttribute();
     this.drawLevel();
@@ -111,7 +112,6 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
     this.drawBattleStats();
     this.drawPassword();
     this.drawCopyrightMark();
-    this.drawCornerMark();
     this.applyCardScale();
   }
 

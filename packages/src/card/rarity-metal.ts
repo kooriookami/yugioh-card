@@ -1,6 +1,7 @@
 import { noise } from './foil-math.ts';
 import type { Rarity } from './rarity-light.ts';
-import { front, gain, lightLane, makeSpectrum, softWhite, whiteBand } from './rarity-math.ts';
+import { front, gain, lightLane, litChannel, makeSpectrum, steps, whiteBand } from './rarity-math.ts';
+import { makeSweepTable } from './smooth-light.ts';
 
 type Metal = 'gold' | 'silver';
 
@@ -51,48 +52,51 @@ export function frameRelief(x: number, y: number, w: number, h: number, edgeWidt
   return 128 + Math.max(-125, Math.min(125, bevel + (noise(x, y, 143) - .5) * 8 + (noise(x, 12, 75) - .5) * 3));
 }
 
-const steps = 4096;
 const mask = steps - 1;
 const tint = makeSpectrum(1.85);
 
-// 光滑面与碎纹面共用这条金属反射曲线。只计算一个周期，动画时平移查表。
-function metalCurve(gold: boolean) {
-  const fields = new Float32Array(steps * 7);
-  for (let i = 0; i < steps; i++) {
-    const d = i / steps, k = i * 7;
-    const main = whiteBand(d), rim = main * main;
-    const shine = .6 * main + .29 * rim, satin = .445 + .55 * shine;
-    const cold = .53 * main, warm = .47 * main;
-    fields[k] = gold ? 102 + 153 * satin + 21 * shine : 60 + 150 * satin + 23 * shine + 12 * warm;
-    fields[k + 1] = gold ? 65 + 140 * satin + 26 * shine : 73 + 146 * satin + 22 * shine + 5 * cold;
-    fields[k + 2] = gold ? 9 + 44 * satin + 75 * shine ** 2 : 93 + 136 * satin + 17 * shine + 10 * cold - 10 * warm;
-    fields[k + 3] = .075 + .78 * main;
-    fields[k + 4] = .09 + .73 * main + .43 * rim;
-    fields[k + 5] = .98 * rim;
-    fields[k + 6] = main;
+const metals = {
+  gold: {
+    base: [171, 129, 29], white: .73, body: [.82, .614, .213], peak: [.895, .856, .859], shift: [.081, -.070, -.122],
+    reflection: .54, groove: [.58, .81, .68],
+  },
+  silver: {
+    base: [129, 140, 156], white: .85, body: [.67, .67, .666], peak: [.86, .849, .815], shift: [.104, -.009, -.128],
+    reflection: .56, groove: [.89, .89, .89],
+  },
+} as const;
+
+// 金属底保持不透明。叠加全卡膜时只去掉公共白光，保留金属自身的分光。
+function metalCurves(colour: Metal) {
+  const finish = metals[colour], light = makeSweepTable(finish, .027);
+  const surface = new Float32Array(steps * 4), covered = new Float32Array(steps * 4);
+  for (let k = 0; k < light.length; k += 4) {
+    for (let c = 0; c < 3; c++) {
+      const base = finish.base[c], energy = light[k + 1 + c];
+      surface[k + c] = litChannel(base, light[k], energy);
+      covered[k + c] = litChannel(base, 0, energy);
+    }
+    surface[k + 3] = covered[k + 3] = 255;
   }
-  return fields;
+  return { surface, covered };
 }
 
-const gold = metalCurve(true), silver = metalCurve(false);
+const curves: Partial<Record<Metal, ReturnType<typeof metalCurves>>> = {};
+function metalCurve(colour: Metal, exposed: boolean) {
+  const pair = curves[colour] ??= metalCurves(colour);
+  return exposed ? pair.surface : pair.covered;
+}
 
 export function polishedFrame(w: number, h: number, colour: Metal) {
-  const fields = colour === 'gold' ? gold : silver;
   return {
     count: steps,
     index: (x: number, y: number) => Math.round((lightLane(x / w, y / h) - front) * steps) & mask,
     illuminate(table: Uint8ClampedArray, offset: number, progress: number, exposed = true) {
-      const tick = Math.round(steps * progress);
-      for (let i = 0; i < steps; i++) {
-        const j = ((i - tick) & mask) * 7, k = (offset + i) * 4;
-        const soft = exposed ? softWhite((i - tick) / steps, .50, .24) : 0;
-        const heat = gain * (.34 * fields[j + 3] + .29 * fields[j + 4] + .51 * fields[j + 5]) + soft;
-        for (let c = 0; c < 3; c++) {
-          const base = fields[j + c];
-          table[k + c] = base + heat * (255 - base) * (c === 2 && colour === 'gold' ? .8 : 1);
-        }
-        table[k + 3] = 255;
-      }
+      const fields = metalCurve(colour, exposed);
+      const tick = (Math.round(steps * progress) & mask) * 4;
+      const split = fields.length - tick;
+      table.set(fields.subarray(split), offset * 4);
+      table.set(fields.subarray(0, split), offset * 4 + tick);
     },
   };
 }
@@ -101,27 +105,27 @@ export function polishedFrame(w: number, h: number, colour: Metal) {
 export function engrave(table: Uint8ClampedArray, dest: number, source: number, metal: Metal,
   phase: number, focus: number, hue: number, hair: number, core: number, speck: number, coat: number, exposed: boolean) {
   const yellow = metal === 'gold';
-  const fields = yellow ? gold : silver;
-  const k = (Math.round(steps * phase) & mask) * 7;
-  const face = fields[k + 3], beam = fields[k + 4], flare = fields[k + 5];
-  const streak = fields[(Math.round(steps * (phase + focus)) & mask) * 7 + 6];
+  const finish = metals[metal], fields = metalCurve(metal, exposed);
+  const k = (Math.round(steps * phase) & mask) * 4;
+  const main = whiteBand(phase), rim = main * main;
+  const face = .075 + .78 * main, beam = .09 + .73 * main + .43 * rim, flare = .98 * rim;
+  const streak = whiteBand(phase + focus);
   const glint = speck * (.40 + .55 * face + 1.66 * streak) + core * streak * .48;
   const shine = gain * (glint * 219 + core * beam * 29 + beam * 8 + flare * (21 + 81 * hair));
   const power = gain * ((.10 + .22 * face + .68 * beam + .82 * flare) * hair + .79 * core * streak + .44 * glint);
   const band = (yellow ? .54 : .88) * (.29 + face) * (beam + .89 * flare);
   const mix = coat * table[source + 3] / 255;
-  const soft = exposed ? softWhite(phase, .50, .24) : 0;
   for (let c = 0; c < 3; c++) {
-    const base = fields[k + c];
+    // 先为刻槽和碎点的高光留出亮度，再按槽向逐色道合成。
+    const base = finish.base[c] + (fields[k + c] - finish.base[c]) * finish.reflection;
     const colour = tint(hue + 2 * phase - c / 3);
-    const rainbow = yellow ? (c === 0 ? 45 + 82 * colour : c === 1 ? 28 + 155 * colour : 11 + 132 * colour) : 18 + 165 * colour;
-    const added = shine * (yellow && c === 2 ? .85 : 1) + power * rainbow;
-    const reflected = (added * .80 + Math.min(1, power) * .22 * base) * (1 - .29 * base / 255);
     const etching = Math.min(.85, hair + speck) * ((yellow ? 23 : 31) + 17 * face) * (1 - colour);
-    const value = base + (colour - .41) * (yellow ? 25 : 66) * band - etching
-      + .43 * power * (colour - .5) * (yellow ? 154 : 214) + reflected;
-    const coated = value + (table[source + c] - value) * mix;
-    table[dest + c] = coated + (255 - coated) * soft;
+    const trough = base + (colour - .41) * (yellow ? 23 : 55) * band - etching
+      + .32 * power * (colour - .5) * (yellow ? 154 : 214);
+    const ray = .84 * power * colour * finish.groove[c];
+    const white = .68 * shine / 255 * (yellow && c === 2 ? .78 : 1);
+    const value = litChannel(Math.max(0, trough), Math.min(.65, white), ray + .32 * white);
+    table[dest + c] = value + (table[source + c] - value) * mix;
   }
   table[dest + 3] = 255;
 }

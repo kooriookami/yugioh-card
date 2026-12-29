@@ -174,7 +174,8 @@ export class YugiohCard extends Card<YugiohCardData> {
     const stamp = this.drawStamp();
     this.applyCardScale();
     const lit = ocgRarities.some(value => value === this.data.rarity);
-    this.setLightLayers(this.data, name, setRarity(this), stamp, lit);
+    const paper = this.data.cardLayout === 'pendulum' ? this.artworkMaskNode : this.cardFrameNode;
+    this.setLightLayers(this.data, name, setRarity(this), stamp, lit, paper);
   }
 
   drawCardFrame() {
