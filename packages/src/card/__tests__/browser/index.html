@@ -49,7 +49,7 @@ import { FieldCenterCard, RushDuelCard, YugiohCard } from '/packages/index.ts';
 import { setRarity } from '/packages/src/card/rarity.ts';
 import { ocgFilmRarities, parallelFilms } from '/packages/src/card/rarity-light.ts';
 import { front, lightLane } from '/packages/src/card/rarity-math.ts';
-import { hasMattePeak, samplePaper } from '/packages/src/card/__tests__/paper-sample.js';
+import { hasSmoothPeak, samplePaper } from '/packages/src/card/__tests__/paper-sample.js';
 import { CompressText } from '/packages/src/compress-text/compress-text.ts';
 import { Leafer } from 'leafer-unified';
 const report = document.querySelector('#report');
@@ -173,11 +173,13 @@ async function start() {
     const frameLimit = b.leafer.renderer.config.maxFPS;
     const paperAlpha = (sheet, x, y) => sheet.context.getImageData(x, y, 1, 1).data[3];
     const barePaper = () => sheets().find(node => node.zIndex > b.cardTextNode.zIndex);
-    const frontPeak = (paper, x, y) => hasMattePeak(samplePaper(paper, x, y));
+    const frontPeak = (paper, x, y) => hasSmoothPeak(samplePaper(paper, x, y));
     const hasWideLight = paper => {
       // 固定光位下主光穿过 x=573，两侧各约 305 像素处主光减半，最右侧仍有微弱漫反射。
-      return [[268, .077], [573, .135], [878, .077], [1373, .017]].every(([x, intensity]) =>
-        Math.abs(samplePaper(paper, x, 700).mean - 255 * intensity) <= 1.5);
+      return [[268, .077], [573, .135], [878, .077], [1373, .0135]].every(([x, intensity]) => {
+        const { mean, step } = samplePaper(paper, x, 700);
+        return Math.abs(mean - 255 * intensity) <= 1 && step <= 1;
+      });
     };
     check(sheets().length === 2 && frontPeak(barePaper(), 167, 1670) && !paperAlpha(barePaper(), 573, 700),
       '首次加载镜碎后，静态纸面高光沿正面光轴分布，避开插画');
@@ -197,7 +199,7 @@ async function start() {
       return frontPeak(sheet, 700, 1670);
     };
     check(hasPaperPeak(paper) && b.nameNode.zIndex > paper.zIndex && !paperAlpha(paper, 700, 1511) && !paperAlpha(paper, 700, 930),
-      '镜碎正文纸面光峰值为 20%，避开金属效果框和插画，箔面卡名在纸面光上方');
+      '镜碎正文纸面光峰值为 13.5%，避开金属效果框和插画，箔面卡名在纸面光上方');
     check(b.ready === animatedReady && b.drawCount === beforeAnimation && b.nameNode.group === group && plate() === surface,
       '流光改变实际画布像素，持续复用排版、材质层和 ready');
     const frame = await b.leafer.export('png', { screenshot: true });
@@ -337,7 +339,8 @@ async function start() {
     const normalArt = artPixels();
     check(sheets().length === 1 && frontPeak(barePaper(), 573, 700) && frontPeak(barePaper(), 167, 1670)
       && different(plainArt, normalArt) && !plate(), '平卡 N 的静态纸面光穿过卡图和正文，不自动设置卡名材质');
-    check(hasWideLight(barePaper()), '平卡 N 的磨砂反光中心均值约 13.5%，微粒峰值为 20%，两侧对称衰减到漫反射');
+    check(frontPeak(barePaper(), 856, 26) && hasWideLight(barePaper()),
+      '平卡 N 从卡顶到插画的纸面光平滑无颗粒，峰值为 13.5%，两侧对称衰减到漫反射');
     b.setData({ rarity: 'r', nameFinish: 'silver' });
     await b.ready;
     const rareName = namePixels();
@@ -350,7 +353,7 @@ async function start() {
     b.setData({ animateLight: false });
     await b.ready;
     check(rareFoil === plate().canvas.view.toDataURL() && !different(rareName, namePixels()), '关闭流光后银箔卡名恢复正面光');
-    // 缩小后的合成图允许两级色道舍入，原始纸面仍需恢复正面光下的颗粒反差。
+    // 缩小后的合成图允许两级色道舍入，原始纸面仍需恢复平滑的正面光。
     check(frontPeak(barePaper(), 167, 1670) && hasWideLight(barePaper())
       && !different(normalArt, artPixels(), 2), '关闭流光后银字 R 的纸面恢复与平卡 N 一致的单道宽光');
     b.setData({ rarity: '', nameFinish: '' });
@@ -364,14 +367,14 @@ async function start() {
     const plainPaper = sheets()[0];
     check(sheets().length === 1 && plainPaper.zIndex > b.nameNode.zIndex && b.ready === paperReady && b.drawCount === plainDraws,
       '无罕贵度仍可播放纸面反光，保持排版和就绪周期');
-    check(hasPaperPeak(plainPaper), '无罕贵度播放时纸面高光峰值为 20%');
+    check(hasPaperPeak(plainPaper), '无罕贵度播放时纸面高光峰值为 13.5%');
     b.setData({ rarity: 'sr' });
     await b.ready;
     await waitFor(() => sheets().length === 2);
     const srPaper = sheets().find(node => node.zIndex > b.cardTextNode.zIndex);
     check(plainPaper.destroyed && hasPaperPeak(srPaper)
       && !paperAlpha(srPaper, 640, 690) && !paperAlpha(srPaper, 559, 291) && !paperAlpha(srPaper, 1192, 168),
-      '平卡切换面闪后，正文纸面光峰值仍为 20%，避开卡图、星星和属性');
+      '平卡切换面闪后，正文纸面光峰值仍为 13.5%，避开卡图、星星和属性');
     b.setData({ rarity: 'ur', nameFinish: 'gold' });
     await b.ready;
     check(sheets().includes(srPaper) && b.nameNode.zIndex > srPaper.zIndex, '面闪切换金闪复用纸面范围，金箔仍在上方');

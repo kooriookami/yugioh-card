@@ -147,13 +147,13 @@ await card.ready;
 
 `animateLight` controls whether the light moves and defaults to `false`. On Yu-Gi-Oh! and Rush Duel cards with a valid `rarity`, exposed paper, foil names and security marks share a fixed light direction in static images. Stamps on Yu-Gi-Oh! cards follow the same light. If `rarity` is empty, these areas receive no extra static highlights. On Series 2 cards, highlights on the paper, name and security mark appear only during animation.
 
-With animation enabled in a browser, a single broad band of light sweeps down and to the right every five seconds, even with no rarity selected. The band is brightest at the center. A halo and diffuse reflections soften its edges.
+With animation enabled in a browser, a single broad band of light sweeps down and to the right every five seconds, even with no rarity selected. The band is brightest at the center and fades smoothly toward both edges.
 
-Exposed paper has a fine matte grain. Each grain stays in place and changes brightness as the light moves. At the center of the band, the white highlight averages about 13.5% and peaks at 20% on the brightest grains. Still images and animation use the same reflection strengths.
+Exposed paper on Common, Rare and partially foiled cards reflects light smoothly, with no added grain. The white highlight on the paper peaks at 13.5% in the center of the band. Diffuse reflections reach up to 1.5% on either side and drop to zero at the center. Still images and animation use the same reflection strengths.
 
 Foil patterns and sparkles brighten as the light passes. At the edges of the band, diffuse reflections illuminate the pattern at up to 12% of the main light’s intensity. As the band moves away, ambient light at up to 8% keeps patterns such as the Millennium hieroglyphs faintly visible without adding sparkles. The finish, underlying color and film transparency determine the final brightness.
 
-The shared white highlight peaks at 20% and is calculated separately from colored reflections. A single band of light travels in the same direction across all foils. The angles of the grooves, facets and raised surfaces determine where red, green and blue each shine brightest. For example, the four edges of a square on [Squares foil](#parallel) can reflect different colors at the same time while the underlying image remains visible in the center.
+The white highlight shared by all foils peaks at 20% and is calculated separately from colored reflections. A single band of light travels in the same direction across all foils. The angles of the grooves, facets and raised surfaces determine where red, green and blue each shine brightest. For example, the four edges of a square on [Squares foil](#parallel) can reflect different colors at the same time while the underlying image remains visible in the center.
 
 Paper highlights skip reflective areas such as film, metallic frames and relief finishes. Gold and silver frames show slightly different tints on either side of the light band. Bevels and engravings remain visible in the highlights. Foil names and the security mark sit above the paper highlights. The eye, letters and stars on the mark reflect different colors as the light moves.
 

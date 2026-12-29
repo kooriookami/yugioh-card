@@ -1,7 +1,7 @@
 import { isBrowser } from '../utils/index.ts';
 
 export interface CardLightData {
-  /** 在浏览器中播放纸面、罕贵度、卡名、钢印和角标反光。磨砂纸面的局部高光和闪膜白光峰值均为 20%。 */
+  /** 在浏览器中播放纸面、罕贵度、卡名、钢印和角标反光。纸面和闪膜的白光峰值分别为 13.5% 和 20%。 */
   animateLight: boolean;
 }
 

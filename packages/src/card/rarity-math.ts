@@ -12,7 +12,7 @@ export const spot = (x: number, width: number) => profile[Math.min(16384, Math.f
 // 一个周期只有一道宽光。由同一光位预计算纸面、表膜和刻纹的入射量，动画时只平移表项。
 export const steps = 4096;
 export const beamWidth = .0782;
-// 纸面峰值包含颗粒反光。分光表直接用这个峰值。
+// 闪膜的白光峰值。裸露纸面单独使用平滑的宽光曲线。
 export const whitePeak = .20;
 // 柔光补偿和环境光淡出共用固定的参考曲线，独立于表面白光的峰值。
 const referencePeak = .28;
@@ -43,6 +43,11 @@ for (let i = 0; i < steps; i++) fill[i] *= .12 / fillPeak;
 
 export const whiteBand = (phase: number) => direct[phaseIndex(phase)];
 export const textureFill = (phase: number) => fill[phaseIndex(phase)];
+// 纸面只接收一道宽光和漫反射。漫反射在主光中心为零，最亮处取 12% 的八分之一。
+export function paperWhite(phase: number) {
+  const i = phaseIndex(phase);
+  return .135 * direct[i] + .125 * fill[i];
+}
 export function textureLight(phase: number) {
   const i = phaseIndex(phase);
   return direct[i] + fill[i];

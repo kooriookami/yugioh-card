@@ -9,14 +9,14 @@ import { setRarity } from '../rarity.ts';
 import { makeFilm, ocgRarities, parallelFilms, prepareFilmMap, rushRarities } from '../rarity-light.ts';
 import { forEachMark } from '../rarity-marks.ts';
 import {
-  ambientLight, diffractionOrder, diffractionPitch, diffractionWhite, front, lightAxis, lightLane, phaseIndex,
+  ambientLight, diffractionOrder, diffractionPitch, diffractionWhite, front, lightAxis, lightLane, paperWhite, phaseIndex,
   spectralWidth, textureFill, textureLight, whiteBand,
 } from '../rarity-math.ts';
 import { materialFor, polishedFrame } from '../rarity-metal.ts';
 import { millenniumTable } from '../rarity-millennium.ts';
 import { makeRainbowBase, rainbowIndex, rainbowSize } from '../rarity-rainbow.ts';
 import { collectResources } from '../resources.ts';
-import { hasMattePeak, samplePaper } from './paper-sample.js';
+import { hasSmoothPeak, samplePaper } from './paper-sample.js';
 
 const artwork = path.resolve('src/assets/image/blue-eyes.jpg');
 const resourcePath = path.resolve('src/assets/yugioh-card');
@@ -33,14 +33,15 @@ const whitePeak = .20;
 const checkPaperLight = (paper, x, y, label) => {
   const { canvas } = paper;
   const peak = lightLane((x + .5) / canvas.width, (y + .5) / canvas.height) - front;
-  // 扫过同一块纸面，检查主光的局部起伏、两侧衰减及远处的漫反射。
-  for (const [offset, intensity] of [[0, .135], [-.0782, .077], [.0782, .077], [.22, .015], [.5, 0]]) {
+  // 同一块纸面的峰顶、两侧和远处的漫反射都应平滑过渡。
+  for (const offset of [0, -.0782, .0782, -.22, .22, .5]) {
     paper.paint((1 + peak - offset) % 1, 1);
     const sample = samplePaper(canvas, x, y);
     const at = `${label} paper at ${offset}: ${JSON.stringify(sample)}`;
-    assert.ok(Math.abs(sample.mean - 255 * intensity) <= 1.5, at);
-    if (!offset) assert.ok(hasMattePeak(sample), at);
-    if (!intensity) assert.equal(sample.peak, 0, at);
+    assert.ok(Math.abs(sample.mean - 255 * paperWhite(offset)) <= 1, at);
+    assert.ok(sample.step <= 1, at);
+    if (!offset) assert.ok(hasSmoothPeak(sample), at);
+    if (offset === .5) assert.equal(sample.peak, 0, at);
   }
   return peak;
 };
@@ -86,7 +87,7 @@ test('distinct surface materials render different Skia exports without legacy ov
         const stock = sheetAt(card, 35);
         assert.equal(samplePaper(stock, 573, 700).peak, 0, mode.rarity);
         if (mode.rarity !== 'pser' || Card === YugiohCard) {
-          assert.ok(hasMattePeak(samplePaper(stock, 167, 1670)), mode.rarity);
+          assert.ok(hasSmoothPeak(samplePaper(stock, 167, 1670)), mode.rarity);
         }
       }
       const assets = [...collectResources(card).images.keys()];
@@ -129,12 +130,18 @@ test('one broad light illuminates paper and textures with a faint ambient reflec
   assert.ok(Math.abs(ambientLight(.5) - .08) < .001);
   assert.equal(textureFill(0), 0);
   assert.equal(textureFill(.5), 0);
+  assert.equal(paperWhite(0), .135);
+  assert.equal(paperWhite(.5), 0);
+  assert.ok(Math.abs(paperWhite(.0782) - .077) < .001);
+  assert.ok(Math.abs(paperWhite(.22) - .01274) < .0001);
   assert.ok(textureLight(.2) > .08, 'the texture still responds beyond the direct beam');
   let fillPeak = 0;
   for (let i = 1; i <= 256; i++) {
     const d = i / 512;
     assert.ok(whiteBand(d) <= whiteBand((i - 1) / 512) + .0001, 'no secondary peaks');
     assert.equal(whiteBand(d), whiteBand(-d));
+    assert.equal(paperWhite(d), paperWhite(-d));
+    assert.equal(paperWhite(d), .135 * whiteBand(d) + .125 * textureFill(d));
     fillPeak = Math.max(fillPeak, textureFill(d));
   }
   assert.ok(Math.abs(fillPeak - .12) < .001);
@@ -155,7 +162,7 @@ test('exposed film and the clear Millennium coating share a 20% white peak', () 
   assert.equal(film.table[4 * film.columns], 255 * whitePeak);
 });
 
-test('matte paper has fixed grain and a broad diffuse falloff below foil names on all fronts', async t => {
+test('paper has a smooth broad reflection below foil names on all fronts', async t => {
   for (const Card of [YugiohCard, YugiohSeries2Card, RushDuelCard]) {
     const link = Card === YugiohCard ? { monsterFrame: 'link', linkArrows: [1, 8] } : {};
     const card = create(t, Card, { ...link, animateLight: true, nameFinish: 'silver' });
@@ -176,15 +183,16 @@ test('matte paper has fixed grain and a broad diffuse falloff below foil names o
     const white = sample(peak);
     const half = sample(peak, .5);
     assert.ok(white.every((v, i) => i % 4 === 3 ? Math.abs(half[i] - v * .5) <= 1 : v === 255));
-    // 同一颗粒在相邻光位只会小幅变化，不同倾角的颗粒可同时变亮或变暗。
-    const next = sample(peak + .01);
-    assert.ok(next.every((v, i) => Math.abs(v - white[i]) <= 5));
-    assert.ok(next.some((v, i) => v > white[i] + 1) && next.some((v, i) => v < white[i] - 1));
+    // 光柱扫离后，整块纸面沿同一方向逐渐变暗。
+    const shoulder = sample(peak + .0782);
+    const next = sample(peak + .0882);
+    assert.ok(next.every((v, i) => i % 4 !== 3 || (v < shoulder[i] && shoulder[i] - v <= 4)));
+    assert.ok(sample(peak, 0).every(v => !v));
     assert.deepEqual(sample(0), sample(1));
     assert.deepEqual(sample(peak), white);
     paper.paint(1 + lightLane(28.5 / w, 28.5 / h) - front, 1);
     assert.equal(alpha(card, 0, 0), 0);
-    assert.ok(hasMattePeak(samplePaper(paper.canvas, 28, 28)));
+    assert.ok(hasSmoothPeak(samplePaper(paper.canvas, 28, 28)));
   }
 });
 
@@ -198,8 +206,8 @@ test('N and R share the same static paper without choosing a name finish or addi
   assert.ok(!normal.equals(original));
   assert.equal(setRarity(card), undefined);
   assert.equal(card.data.nameFinish, '');
-  // 正面光的中心同时穿过插画和正文。纸面无膜时两处均达到峰值。
-  for (const [x, y] of [[573, 700], [167, 1670]]) assert.ok(hasMattePeak(samplePaper(plate(card), x, y)));
+  // 同一道正面光穿过卡顶、插画和正文，三处都应平滑无颗粒。
+  for (const [x, y] of [[856, 26], [573, 700], [167, 1670]]) assert.ok(hasSmoothPeak(samplePaper(plate(card), x, y)));
   assert.equal(alpha(card, 0, 0), 0);
   card.setData({ rarity: 'r' });
   assert.ok((await capture(card)).equals(normal));
@@ -232,7 +240,7 @@ test('local finishes keep the same broad paper light on uncoated pixels', async 
     card.setData({ rarity });
     await card.ready;
     const stock = sheetAt(card, 35);
-    assert.ok(hasMattePeak(samplePaper(stock, 167, 1670)), rarity);
+    assert.ok(hasSmoothPeak(samplePaper(stock, 167, 1670)), rarity);
     assert.equal(samplePaper(stock, 573, 700).peak, 0, rarity);
     const surface = setRarity(card);
     const paper = createPaperLight(card.leafer, card.cardWidth, card.cardHeight, true, surface.coverage);
@@ -587,7 +595,8 @@ test('ESR keeps the silver rim but leaves the effect box, stats and Pendulum sca
   assert.equal(title(), silver);
   // 黑色笔画上只有纸面白光，各色道应相等，画布合成与纸面透明度允许一级舍入误差。
   const printed = ink(), paper = ink(sheetAt(card, 35).context);
-  assert.ok(strokes.some(i => paper[i + 3] > 50));
+  const peak = strokes.reduce((value, i) => Math.max(value, paper[i + 3]), 0);
+  assert.ok(Math.abs(peak - 255 * .135) <= 1);
   assert.ok(strokes.every(i => printed[i + 3] === 255 && Math.abs(printed[i] - paper[i + 3]) <= 1
     && printed[i + 1] === printed[i] && printed[i + 2] === printed[i]));
   for (const y of [12, 357]) {

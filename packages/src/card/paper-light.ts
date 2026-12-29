@@ -1,6 +1,6 @@
 import type { ILeafer } from '@leafer-ui/interface';
 import { Canvas } from 'leafer-unified';
-import { paperGrain } from './paper-grain.ts';
+import { front, lightAxis, lightLane, paperWhite } from './rarity-math.ts';
 import type { createStampLight } from './stamp-light.ts';
 
 type StampLight = ReturnType<typeof createStampLight>;
@@ -38,7 +38,17 @@ export function createPaperLight(leafer: ILeafer, w: number, h: number, rounded:
     ctx.clip();
   }
   if (coverage) clipGaps(canvas, coverage);
-  ctx.imageSmoothingEnabled = false;
+
+  // 渐变连续铺两个周期，平移一个周期时卡面始终在渐变范围内。裁切路径固定在卡面上。
+  const axis = lightAxis(w, h);
+  const dx = axis.x / axis.rate, dy = axis.y / axis.rate;
+  const gradient = ctx.createLinearGradient(0, 0, 2 * dx, 2 * dy);
+  const origin = lightLane(0, 0) - front, samples = 256;
+  for (let i = 0; i <= 2 * samples; i++) {
+    const alpha = paperWhite(origin + i / samples);
+    gradient.addColorStop(i / (2 * samples), `rgba(255,255,255,${alpha})`);
+  }
+  ctx.fillStyle = gradient;
   ctx.globalCompositeOperation = 'copy';
   leafer.add(canvas);
   let lastProgress: number | undefined, lastStrength: number | undefined;
@@ -46,8 +56,11 @@ export function createPaperLight(leafer: ILeafer, w: number, h: number, rounded:
     canvas, coverage, rounded, stamp,
     paint(progress: number, strength: number) {
       if (progress === lastProgress && strength === lastStrength) return;
+      const shift = progress - Math.floor(progress) - 1;
+      const x = shift * dx, y = shift * dy;
+      ctx.setTransform(1, 0, 0, 1, x, y);
       ctx.globalAlpha = strength;
-      ctx.drawImage(paperGrain(w, h, progress), 0, 0, w, h);
+      ctx.fillRect(-x, -y, w, h);
       canvas.paint();
       lastProgress = progress;
       lastStrength = strength;
