@@ -30,7 +30,7 @@ Only Yu-Gi-Oh! cards support Common (`n`) and Rare (`r`). Both use the same pape
 
 The rainbow film on `sr` covers only the visible artwork, attribute, Level and Rank stars, Spell/Trap icons, Pendulum diamonds and active Link Arrows. The name panel, card background, effect text and Pendulum Scale numbers have no rainbow film.
 
-`ur` uses the same surface as `sr`. `gr` adds smooth gold frames with the same gold base as `gser`.
+`sr`, `ur` and `gr` share a smooth rainbow film. As the light sweeps across the card, red, green and blue peak at different angles, keeping the linework and shadow detail visible. `gr` adds smooth gold frames with the same gold base as `gser`.
 
 ### Ultimate and Collector’s Rare {#relief}
 
@@ -44,7 +44,7 @@ Both finishes estimate the subject’s outline from the artwork, so results vary
 
 `ser`, `pser` and `gser` have their own rarity presets. They share the pattern of `cross` with fine vertical lines in the horizontal bands of light. The descriptions below assume no additional full-card foil.
 
-`ser`, `pser` and `gser` layer the cross pattern over the `sr` rainbow film at 55% of its usual strength on visible artwork and symbols. Both layers follow the same light. `ser` covers only these areas and keeps the original frame.
+`ser`, `pser` and `gser` layer the cross pattern over a dedicated rainbow undercoat at 55% strength on visible artwork and symbols. Both layers follow the same light. `ser` covers only these areas and keeps the original frame.
 
 The cross pattern on `pser` and `gser` extends to the background and metal borders, leaving effect text, battle stats and Pendulum Scale numbers clear. `gser` uses textured gold frames. `pser` uses a silver border and artwork frame. Its text box has the same textured gold trim as `gser` on non-Pendulum Cards. On Pendulum Cards, all `pser` frames are silver.
 
@@ -185,7 +185,9 @@ Any base rarity can use one layer of [full-card foil](#parallel). In the Playgro
 
 ### Rush Duel {#rush-pairings}
 
-`pser` uses the same [cross pattern as Yu-Gi-Oh!](#parallel) with a silver outer border. On visible artwork, the attribute and the Level badge, the `sr` rainbow film sits beneath the cross pattern at 55% of its usual strength. The film reflects less light in the text box and leaves the ATK, DEF and MAXIMUM ATK lettering uncovered.
+`sr` applies the same smooth rainbow film as [Yu-Gi-Oh! Super Rare](#sr-ur) to the visible artwork, attribute and Level badge. The artwork on `rr` has an embossed sheen.
+
+`pser` uses the same cross pattern and 55% rainbow undercoat as [Yu-Gi-Oh! Prismatic Secret Rare](#secret), with a silver outer border. The film reflects less light in the text box and leaves the ATK, DEF and MAXIMUM ATK lettering uncovered.
 
 | Rarity | `rarity` | `nameFinish` |
 | --- | --- | --- |

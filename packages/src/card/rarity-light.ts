@@ -7,6 +7,7 @@ import {
 } from './rarity-math.ts';
 import { materialFor, polishedFrame } from './rarity-metal.ts';
 import { parallel } from './rarity-parallel.ts';
+import { rainbowFilm } from './rarity-rainbow.ts';
 import { shards } from './rarity-shards.ts';
 
 /** 镭射膜的固定切面与入射光。距离以卡面设计坐标表示，时间以一次单向循环表示。 */
@@ -33,9 +34,9 @@ function spectrum(t: number) {
 // 圆点图案的中心、肩部和外缘分别取样。
 const facet = [0, .36, .76, 1];
 
-// SR 的切面与十字膜的竖槽间距不同。高 24 位存 SR 表项，低 8 位存独立的可见度。
+// 十字膜下的彩虹底膜独立取色。高 24 位存底膜表项，低 8 位存独立的可见度。
 export function makeRainbowBase(width: number, height: number, strength: number) {
-  const film = makeFilm('sr', width, height);
+  const film = facetFilm('base', width, height);
   const map = new Uint32Array(width * height);
   return {
     film, map, strength,
@@ -51,20 +52,24 @@ export function makeFilm(mode: Exclude<Rarity, 'square' | 'millennium' | 'utr' |
   const material = materialFor(mode);
   if (material?.film === 'cross') return parallel(width, height, material, pendulum);
   const frame = material?.frame ? polishedFrame(width, height, material.frame) : null;
+  if (material?.film === 'rainbow' && !material.artworkRelief) return rainbowFilm(width, height, frame);
   if (material?.film === 'diagonal' && frame) return diagonal(width, height, frame);
   if (material?.film === 'hologram' && frame) return hologram(width, height, frame);
   if (mode === 'shard') return shards(width, height, map);
 
-  // 这里只处理平滑反光、超速浮雕与圆点。碎闪统一由 parallel 计算。
+  return facetFilm(mode === 'dot' ? 'dot' : 'rr', width, height);
+}
+
+// 十字膜的彩虹底色、超速浮雕和圆点都按切面的直通色与透明度合成。
+function facetFilm(mode: 'base' | 'rr' | 'dot', width: number, height: number): Film {
   const dots = mode === 'dot';
-  const relief = material?.artworkRelief;
+  const relief = mode === 'rr';
   const pitchX = dots ? 20.7 : 8, pitchY = dots ? 22.2 : 8;
   const cols = Math.ceil((width + 4) / pitchX) + 2;
   const rows = Math.ceil((height + 1) / pitchY);
   const count = dots ? facet.length : relief ? 9 : 1;
   const columns = cols * count;
-  const frameStart = columns * rows;
-  const { table } = palette(columns, frameStart + (frame?.count ?? 0));
+  const { table } = palette(columns, columns * rows);
   const cells = Array.from({ length: cols * rows }, (_, i) => {
     const x = i % cols - 1, y = Math.floor(i / cols);
     const u = (x + .5) * pitchX / width, v = (y + .5) * pitchY / height;
@@ -79,8 +84,7 @@ export function makeFilm(mode: Exclude<Rarity, 'square' | 'millennium' | 'utr' |
     };
   });
 
-  function index(x: number, y: number, rim: boolean, slope: number) {
-    if (rim && frame) return frameStart + frame.index(x, y);
+  function index(x: number, y: number, _rim: boolean, slope: number) {
     const qy = (y + 1) / pitchY;
     const row = Math.floor(qy);
     const qx = (x + 4) / pitchX + ((row % 2) - .5) * (dots ? .36 : .125);
@@ -105,7 +109,6 @@ export function makeFilm(mode: Exclude<Rarity, 'square' | 'millennium' | 'utr' |
   const film = new Float64Array(3);
   // 在各个切面的中心采样同一束光。光斑只向右下方推进，跨周期无需重新生成随机数。
   function illuminate(progress: number, exposed = true) {
-    frame?.illuminate(table, frameStart, progress, exposed);
     const t = (progress + front) % 1;
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i];

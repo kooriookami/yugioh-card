@@ -200,5 +200,5 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
     }
   }
 
-  return { ...lut, index, illuminate, diffraction: true };
+  return { ...lut, index, illuminate, diffraction: 'cross' };
 }

@@ -27,12 +27,34 @@ function decorations(card: Face) {
     : [card.cardFrameNode, card.attributeNode, card.maximumAtkNode, card.battleStatsNode, card.levelNode, card.legendMarkNode];
 }
 
-// 压纹与十字分光需要纸面原色。普通墨字不参与取样。
-export function stockPixels(card: Face, canvas: Canvas) {
+// 压纹与分光需要纸面原色。普通墨字不参与取样。
+export function stockPixels(card: Face, canvas: Canvas, regions?: Box[]) {
   const { cardWidth: w, cardHeight: h } = card;
-  canvas.context.clearRect(0, 0, w, h);
+  const ctx = canvas.context;
+  // 局部膜只读开口和图标，保留抗锯齿边缘的实际底色。空卡图不需要回读整张卡。
+  if (regions) {
+    if (!regions.length) return new Uint8ClampedArray(w * h * 4);
+    ctx.save();
+    ctx.beginPath();
+    for (const box of regions) ctx.rect(box.x, box.y, box.width, box.height);
+    ctx.clip();
+  }
+  ctx.clearRect(0, 0, w, h);
   drawNodes(canvas, ['artworkPaperNode' in card ? card.artworkPaperNode : card.cardFrameNode, ...decorations(card)]);
-  return canvas.context.getImageData(0, 0, w, h).data;
+  if (!regions) return ctx.getImageData(0, 0, w, h).data;
+  ctx.restore();
+  const pixels = new Uint8ClampedArray(w * h * 4);
+  for (const box of regions) {
+    const x = Math.max(0, box.x), y = Math.max(0, box.y);
+    const width = Math.min(w, box.x + box.width) - x, height = Math.min(h, box.y + box.height) - y;
+    if (width <= 0 || height <= 0) continue;
+    const patch = ctx.getImageData(x, y, width, height).data;
+    const stride = 4 * width;
+    for (let row = 0; row < height; row++) {
+      pixels.set(patch.subarray(row * stride, (row + 1) * stride), ((y + row) * w + x) * 4);
+    }
+  }
+  return pixels;
 }
 
 // 图框的开口只取自素材自身的透明度。按已解码的图像共享，换图或释放资源时不保留旧版。

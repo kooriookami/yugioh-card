@@ -432,12 +432,15 @@ async function start() {
       language: 'sc', level: 8, rarity: 'pser', artwork: options.data.artwork,
     } });
     try {
-      await rush.ready;
-      const film = setRarity(rush);
-      film.paint(.13, 0);
-      const reference = composite(rush);
-      film.paint(.13, 1);
-      check(composite(rush).every((v, i) => Math.abs(v - reference[i]) <= 3), '超速决斗镜碎的银边、星面与卡图在同一光位颜色一致');
+      for (const [rarity, phase, label] of [['pser', .13, '镜碎的银边、星面与卡图'], ['sr', .02, '面闪的星面与卡图']]) {
+        if (rush.data.rarity !== rarity) rush.setData({ rarity });
+        await rush.ready;
+        const film = setRarity(rush);
+        film.paint(phase, 0);
+        const reference = composite(rush);
+        film.paint(phase, 1);
+        check(composite(rush).every((v, i) => Math.abs(v - reference[i]) <= 3), `超速决斗${label}在同一光位颜色一致`);
+      }
     } finally { rush.leafer.destroy(true); }
     const old = a.ready, draws = a.drawCount;
     a.setData({ name: 'Cached synchronous update' });

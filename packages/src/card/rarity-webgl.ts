@@ -3,6 +3,8 @@ import type { makeRainbowBase } from './rarity-light.ts';
 import type { LightTable } from './rarity-math.ts';
 import { crossStride } from './rarity-parallel.ts';
 
+const diffractionModes = { cross: 1, rainbow: 2 };
+
 // 只在动画时加速最后的查色与混合。蒙版、切面和当前光向的颜色表与静态绘制共用。
 const vertex = `#version 300 es
 void main() {
@@ -23,12 +25,12 @@ uniform highp sampler2D basePalette;
 uniform float baseStrength;
 uniform int hologramEntries;
 uniform bool embossed;
-uniform bool diffraction;
+uniform int diffraction;
 uniform bool dualReflection;
 uniform bool millennium;
 out vec4 outputColor;
 
-vec3 rainbow(ivec2 p) {
+vec3 rainbowBase(ivec2 p) {
   if (baseStrength == 0.) return vec3(0.);
   uint sampleIndex = texelFetch(baseFacets, p, 0).r;
   if (sampleIndex == 0u) return vec3(0.);
@@ -42,10 +44,12 @@ vec3 rainbow(ivec2 p) {
 // 与 reflectDiffraction 共用切面、底色和珠点权重。直接输出预乘颜色。
 vec4 diffract(ivec2 p, ivec2 cell, vec4 light, float opacity) {
   vec4 stock = texelFetch(detail, p, 0);
-  vec3 energy = light.rgb * (2.55 * opacity) + rainbow(p);
+  bool isCross = diffraction == ${diffractionModes.cross};
+  vec3 energy = light.rgb * opacity;
+  if (isCross) energy = light.rgb * (2.55 * opacity) + rainbowBase(p);
   float white = light.a * opacity;
   vec3 glow = vec3(0.);
-  if (stock.a > 0.) {
+  if (isCross && stock.a > 0.) {
     const int stride = ${crossStride};
     int x = cell.x - cell.x % stride + stride - 1;
     vec3 pearl = texelFetch(palette, ivec2(x, cell.y), 0).rgb * 2.55;
@@ -57,7 +61,12 @@ vec4 diffract(ivec2 p, ivec2 cell, vec4 light, float opacity) {
   vec3 lit = min(vec3(1.), sqrt(paper * paper + ray * ray));
   lit = mix(lit, vec3(1.), glow);
   vec3 total = energy + glow;
-  float alpha = min(baseStrength > 0. ? 1. : opacity, white + max(total.r, max(total.g, total.b)));
+  float alpha = white + max(total.r, max(total.g, total.b));
+  if (!isCross && alpha < 1.) {
+    vec3 needed = (lit - stock.rgb) / max(vec3(1. / 255.), 1. - stock.rgb);
+    alpha = max(alpha, max(needed.r, max(needed.g, needed.b)));
+  }
+  alpha = min(isCross && baseStrength == 0. ? opacity : 1., alpha);
   return vec4(clamp(lit - stock.rgb * (1. - alpha), vec3(0.), vec3(alpha)), alpha);
 }
 
@@ -108,7 +117,7 @@ void main() {
     float light = relief * (.35 + base.a) + base.a * (8. + 16. * lightness) / 255.;
     vec3 plate = mix(base.rgb * lightness + band, art.rgb * .96 + band * .29, spectrum.a);
     color = vec4(clamp(vec3(16., 19., 22.) / 255. + plate + light, 0., 1.), 1.);
-  } else if (diffraction) {
+  } else if (diffraction != 0) {
     outputColor = diffract(p, cell, color, opacity);
     return;
   }
@@ -203,7 +212,7 @@ export function createProjector(width: number, height: number, map: Uint32Array,
       }
       gl.uniform1i(hologramEntries, film.hologramEntries ?? 0);
       gl.uniform1i(embossed, tone ? 1 : 0);
-      gl.uniform1i(diffraction, film.diffraction ? 1 : 0);
+      gl.uniform1i(diffraction, film.diffraction ? diffractionModes[film.diffraction] : 0);
       gl.uniform1i(dualReflection, film.dualReflection ? 1 : 0);
       gl.uniform1i(millennium, film.millennium ? 1 : 0);
       // 单膜复用已有的同类型采样器，不分配额外纹理。

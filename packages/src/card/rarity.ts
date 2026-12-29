@@ -79,6 +79,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
   const map = new Uint32Array(mode === 'square' ? 0 : w * h);
   const reliefMode = mode === 'utr' || mode === 'cr';
   const film = mode === 'square' || mode === 'millennium' || reliefMode ? null : makeFilm(mode, w, h, { pendulum, map });
+  const sampleStock = film?.diffraction && !wholeCard;
   let light: LightTable | null = mode === 'millennium' ? millenniumTable() : film;
   const base = material?.rainbowBase ? makeRainbowBase(w, h, material.rainbowBase) : null;
   const coverage = new Uint8ClampedArray(w * h);
@@ -98,7 +99,12 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
     // 内框先占用尚未写入的切面索引。取完颜色后原位替换为光照索引。
     const frame = (metal || reliefMode) && !rush ? new Uint8ClampedArray(map.buffer) : null;
     if (frame && !rush) sampleFrame(scratch, card.artworkMaskNode!, card.cardFrameNode!, pendulum, !hr, frame);
-    if (reliefMode || base) detail = stockPixels(card, scratch);
+    if (film?.diffraction === 'rainbow' && symbols) {
+      detail = stockPixels(card, scratch, [
+        ...symbols.icons, ...symbols.marks,
+        ...(hasArtwork ? [{ x: left, y: top, width: right - left, height: openingBottom - top }] : []),
+      ]);
+    } else if (reliefMode || base) detail = stockPixels(card, scratch);
     const pattern = patternUrl ? millenniumPattern(scratch, patternUrl, w, h) : null;
     const image = diagonal ? undefined : sampleArtwork(card, scratch, {
       whole: wholeCard, hologram: hr, bottom: openingBottom, pad: artworkRelief ? 3 : reliefMode ? 1 : 0,
@@ -193,8 +199,8 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
         if (artAlpha && image) {
           const l = lightness(image.pixels, k);
           open = filmExposure(image.pixels, k, l);
-          if (base && detail) {
-            // 在底纸与符号的采样上补入实际可见的卡图。原画 alpha 仍单独决定 SR 底膜范围。
+          if (sampleStock && detail) {
+            // 分光按纸面、符号和可见卡图的合成原色计算。覆膜范围另取原画 alpha。
             const amount = artAlpha * artworkAlpha;
             for (let c = 0; c < 3; c++) detail[p * 4 + c] += (image.pixels[k + c] - detail[p * 4 + c]) * amount;
           } else if (hr && tone) {
@@ -213,7 +219,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
         const iconOpen = !icon ? 0 : fixedSymbols ? symbolOpacity : artworkRelief ? 1 : filmExposure(symbols!.pixels, symbolIndex);
         const exposed = rush ? 255 - occluded * (1 - icon) : 255 * (1 - arrow / 255);
         if (rainbow || base) {
-          // 两种用法共用 SR 遮罩。空卡图、透明像素和文字纸下的原画都不反射彩虹膜。
+          // 两种彩虹膜共用可见范围。空卡图、透明像素和文字纸下的原画都不反光。
           const visible = open * artworkAlpha;
           if (base) base.cover(x, y, (icon * iconOpen + artAlpha * visible) * exposed);
           else open = visible;
@@ -245,7 +251,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
       });
     }
     if (reliefMode && !rush) light = prepareRelief(card, mode, image, map, coverage, tone!, detail!);
-    if (film?.diffraction) prepareGlints(w, map, coverage, tone, detail!);
+    if (film?.diffraction === 'cross') prepareGlints(w, map, coverage, tone, detail!);
   } finally {
     scratch.destroy();
   }
@@ -275,7 +281,7 @@ function prepareFilm(card: Face, mode: Rarity, canvas: Canvas, patternUrl?: stri
         for (let c = 0; c < 3; c++) rgba[k + c] = table[j * 4 + c] + relief;
         rgba[k + 3] = coverage[i];
       } else if (reflection.diffraction) {
-        reflectDiffraction(rgba, k, j, coverage[i] / 255, detail!, table, base);
+        reflectDiffraction(rgba, k, j, coverage[i] / 255, detail!, table, base, reflection.diffraction);
       } else if (tone && tone[i] && detail) {
         const q = j * 4, y = tone[i] / 255, roll = 4 * y * (1 - y);
         const relief = (detail[k + 3] - 128) * .21;

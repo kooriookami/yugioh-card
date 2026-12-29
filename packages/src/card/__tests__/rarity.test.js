@@ -5,7 +5,7 @@ import skia from 'skia-canvas';
 import { resolveParallel, RushDuelCard, YugiohCard, YugiohSeries2Card } from '../../../index.ts';
 import { createPaperLight, createStampLight } from '../paper-light.ts';
 import { setRarity } from '../rarity.ts';
-import { makeFilm, parallelFilms } from '../rarity-light.ts';
+import { makeFilm, makeRainbowBase, parallelFilms } from '../rarity-light.ts';
 import { forEachMark } from '../rarity-marks.ts';
 import { ambientLight, filmWhite, front, gain, lightLane, textureFill, textureLight, whiteBand } from '../rarity-math.ts';
 import { polishedFrame } from '../rarity-metal.ts';
@@ -23,6 +23,7 @@ const create = (t, Card, data) => {
 const sheetAt = (card, zIndex) => card.leafer.children.find(node => node.tag === 'Canvas' && node.zIndex === zIndex);
 const plate = card => sheetAt(card, 25) ?? sheetAt(card, 35);
 const alpha = (card, x, y) => plate(card).context.getImageData(x, y, 1, 1).data[3];
+const over = (rgba, channel, stock) => stock + (rgba[channel] - stock) * rgba[3] / 255;
 const whitePeak = .20;
 const checkPaperLight = (paper, x, y, label) => {
   const { canvas } = paper;
@@ -382,6 +383,33 @@ test('OCG SR and UR share the same foil and light cycle without choosing a name 
   assert.equal(plate(sr), sheet);
 });
 
+test('smooth rainbow foil keeps the artwork clear and reverses the colour order across the beam', async t => {
+  // 对照通透版预览。暖色块在卡图上完全透光，便于读出同一位置的最终颜色。
+  const source = new skia.Canvas(8, 8);
+  const context = source.getContext('2d');
+  context.fillStyle = '#603a18';
+  context.fillRect(0, 0, 8, 8);
+  const card = create(t, YugiohCard, { rarity: 'sr', artwork: await source.toDataURL() });
+  await card.ready;
+  const film = setRarity(card);
+  const x = 698, y = 1014;
+  const peak = lightLane(x / card.cardWidth, y / card.cardHeight) - front;
+  const sample = offset => {
+    film.paint((1 + peak + offset) % 1, 0);
+    const rgba = plate(card).context.getImageData(x, y, 1, 1).data;
+    return [96, 58, 24].map((v, c) => Math.round(over(rgba, c, v)));
+  };
+  for (const [offset, expected] of [
+    [-.10, [135, 72, 46]], [-.07, [112, 157, 55]], [-.04, [114, 112, 133]],
+    [0, [136, 99, 70]],
+    [.04, [123, 85, 169]], [.07, [120, 181, 122]], [.10, [172, 77, 59]],
+  ]) {
+    const actual = sample(offset);
+    assert.ok(actual.every((v, c) => Math.abs(v - expected[c]) <= 3), `offset ${offset}: ${actual}`);
+  }
+  assert.ok(sample(.5).every((v, c) => Math.abs(v - [96, 58, 24][c]) <= 3), 'the unlit artwork stays close to the ink');
+});
+
 test('UTR and CR reverse the texture contrast of the rim and stock and repeat at the same light position', async t => {
   const card = create(t, YugiohCard, { attribute: 'light' });
   // 比较等宽的外沿和底框区域内相邻像素的色差，避开图框和投影。
@@ -613,6 +641,8 @@ test('single-film attributes and stars sample the artwork film at full strength 
   ];
   for (const [Card, modes, points] of cases) {
     const card = create(t, Card, { attribute: 'light' });
+    await card.ready;
+    const stock = points.map(([x, y]) => card.leafer.canvas.context.getImageData(x, y, 1, 1).data);
     for (const rarity of modes) {
       card.setData({ rarity });
       await card.ready;
@@ -625,6 +655,16 @@ test('single-film attributes and stars sample the artwork film at full strength 
           const actual = plate(card).context.getImageData(x, y, 1, 1).data;
           const expected = film.table.subarray(indices[i], indices[i] + 4);
           const at = `${rarity} at ${x},${y} phase ${progress}`;
+          if (['sr', 'ur', 'gr'].includes(rarity)) {
+            // 彩虹膜的色表存反射能量和表面白光。与真实星面、属性底色合成后再验证。
+            for (let c = 0; c < 3; c++) {
+              const v = stock[i][c];
+              const lit = Math.hypot(v + (255 - v) * expected[3] / 255, expected[c] * (1 - .18 * v / 255));
+              const seen = over(actual, c, v);
+              assert.ok(Math.abs(seen - Math.min(255, lit)) <= 2, `${at} channel ${c}: ${seen}, expected ${lit}`);
+            }
+            continue;
+          }
           assert.equal(actual[3], expected[3], at);
           // 以预乘颜色比较，容许画布在透明度很低时的色道舍入。
           for (let c = 0; c < 3; c++) assert.ok(Math.abs(actual[c] - expected[c]) * actual[3] <= 255, at);
@@ -634,7 +674,7 @@ test('single-film attributes and stars sample the artwork film at full strength 
   }
 });
 
-test('Secret Rares layer the cross pattern over 55% SR on artwork, stars and attributes at the same light phase', async t => {
+test('Secret Rares keep their own 55% rainbow base on artwork, stars and attributes at the same light phase', async t => {
   // 取完全覆盖的珠心，避开强闪点在邻近刻纹上的光晕。
   const cases = [
     [YugiohCard, ['ser', 'pser', 'gser'], [[710, 465], [810, 514], [556, 293], [1203, 293], [1194, 169]]],
@@ -643,7 +683,11 @@ test('Secret Rares layer the cross pattern over 55% SR on artwork, stars and att
   for (const [Card, modes, points] of cases) {
     const card = create(t, Card, { attribute: 'light' });
     await card.ready;
-    const sr = makeFilm('sr', card.cardWidth, card.cardHeight);
+    const sr = makeRainbowBase(card.cardWidth, card.cardHeight, .55).film;
+    // 十字膜下的彩虹底色独立于面闪，用固定光位校验其未预乘的 RGB 和强度。
+    const ref = 4 * sr.index(710.5, 465.5, false, 0);
+    sr.illuminate(0, false);
+    assert.deepEqual([...sr.table.subarray(ref, ref + 4)], [215, 203, 140, 117]);
     const cross = makeFilm('cross', card.cardWidth, card.cardHeight);
     // 记录未覆膜的实际底色，用两份独立色表计算加光后的可见颜色。
     const samples = points.map(([x, y]) => ({
@@ -670,7 +714,7 @@ test('Secret Rares layer the cross pattern over 55% SR on artwork, stars and att
             const v = stock[c];
             const lit = Math.hypot(v + (255 - v) * white, (255 - .18 * v) * energy[c]);
             const expected = Math.min(lit, v + (255 - v) * opacity);
-            const seen = v + (actual[c] - v) * actual[3] / 255;
+            const seen = over(actual, c, v);
             assert.ok(Math.abs(seen - expected) <= 2, `${at} channel ${c}: ${seen}, expected ${expected}`);
           }
         }
@@ -866,7 +910,7 @@ test('silver and gold prismatic frames keep a textured metal base throughout the
 test('the exposed film adds a single neutral highlight without shifting the premultiplied spectrum', () => {
   // 取 ESR 斜槽之间的样点，避开主光下已经饱和的闪点。
   const peak = lightLane(712 / 1394, 900 / 2031) - front;
-  for (const mode of ['sr', 'rr', 'esr', 'hr', 'dot', 'shard']) {
+  for (const mode of ['rr', 'esr', 'hr', 'dot', 'shard']) {
     const film = makeFilm(mode, 1394, 2031);
     const k = 4 * film.index(712, 900, false, 0);
     // 在同一光位分别取样底膜与裸露表膜。这样即使材质的光谱发生变化，仍能独立验证白光。
@@ -885,7 +929,7 @@ test('the exposed film adds a single neutral highlight without shifting the prem
 
 test('a full-card coating takes over the soft halo and diffuse white light from the base film', () => {
   const peak = lightLane(700 / 1394, 900 / 2031) - front;
-  for (const mode of ['sr', 'gr', 'esr', 'hr']) {
+  for (const mode of ['esr', 'hr']) {
     const film = makeFilm(mode, 1394, 2031);
     const k = 4 * film.index(700, 900, false, 0) + 3;
     // 比较同一切面覆膜前后的白光差值，排除底层分光和闪点随光位变化的影响。
@@ -896,6 +940,38 @@ test('a full-card coating takes over the soft halo and diffuse white light from 
       film.illuminate(progress);
       assert.ok(covered > 0 && film.table[k] > covered, `${mode} at ${offset}`);
     }
+  }
+});
+
+test('smooth rainbow foil follows local tilt while only the exposed surface reflects white and ambient light', () => {
+  for (const mode of ['sr', 'ur', 'gr']) {
+    const film = makeFilm(mode, 1394, 2031);
+    // 同一列的上下两处按各自的光轴取样。切面倾角只移动色峰，不移动白光中心。
+    const read = y => {
+      const k = 4 * film.index(698, y, false, 0);
+      const peak = lightLane(698 / 1394, y / 2031) - front;
+      return (offset, exposed = true) => {
+        film.illuminate((1 + peak + offset) % 1, exposed);
+        return [...film.table.subarray(k, k + 4)];
+      };
+    };
+    const upper = read(454), lower = read(1350);
+    for (const sample of [upper, lower]) {
+      const direct = sample(0);
+      assert.equal(direct[3], 255 * whitePeak);
+      assert.deepEqual(sample(0, false), [...direct.slice(0, 3), 0]);
+      for (const offset of [-.08, .08, .2]) {
+        const surface = sample(offset), covered = sample(offset, false);
+        assert.ok(surface[3] > 0 && surface[3] < direct[3], `${mode} at ${offset}`);
+        assert.equal(covered[3], 0);
+        assert.ok(covered.slice(0, 3).some(v => v > 0), 'the covered spectrum is still visible');
+      }
+      assert.ok(sample(.5)[3] > 0, 'ambient reflection on exposed film');
+      assert.deepEqual(sample(.5, false), [0, 0, 0, 0]);
+    }
+    const top = upper(.07), bottom = lower(.07);
+    assert.ok(top[2] > top[1] + 30 && bottom[1] > bottom[2] + 30);
+    assert.equal(top[3], bottom[3]);
   }
 });
 

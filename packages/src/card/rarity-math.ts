@@ -118,7 +118,8 @@ export interface LightTable {
   // 叠膜时只在最外层绘制公共白光。
   illuminate(progress: number, exposed?: boolean): void;
   dualReflection?: boolean;
-  diffraction?: boolean;
+  // 分光表的 RGB 存反射能量，第四通道存中性光。金属框仍为普通 RGBA。
+  diffraction?: 'cross' | 'rainbow';
   millennium?: boolean;
   // 全息卡图占据表头，每个采样点使用三个相邻表项。金属框只取一项。
   hologramEntries?: number;
