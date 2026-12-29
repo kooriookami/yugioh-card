@@ -7,8 +7,9 @@ import {
 } from './rarity-math.ts';
 import { materialFor, polishedFrame } from './rarity-metal.ts';
 import { parallel } from './rarity-parallel.ts';
+import { filmSampling, filmSpectra, type Spectrum } from './rarity-presets.ts';
 import { rainbowFilm, rainbowOptics } from './rarity-rainbow.ts';
-import { facetSpectrum, shards } from './rarity-shards.ts';
+import { shards } from './rarity-shards.ts';
 
 /** 镭射膜的固定切面与入射光。距离以卡面设计坐标表示，时间以一次单向循环表示。 */
 export const ocgFilmRarities = ['sr', 'ur', 'utr', 'cr', 'ser', 'esr', 'pser', 'gr', 'gser', 'hr'] as const;
@@ -68,7 +69,8 @@ interface Cell {
 // 圆点与超速浮雕共用固定切面网格。光位在切面中心取样，只有局部的分光角度随图案变化。
 function facetFilm(mode: 'rr' | 'dot', width: number, height: number): Film {
   const dots = mode === 'dot';
-  const pitchX = dots ? 20.7 : 8, pitchY = dots ? 22.2 : 8;
+  const { pitchX, pitchY, stagger } = filmSampling[mode];
+  const spectrum = filmSpectra.facet();
   const cols = Math.ceil((width + 4) / pitchX) + 2;
   const rows = Math.ceil((height + 1) / pitchY);
   const count = dots ? facet.length : 9 * 2;
@@ -91,7 +93,7 @@ function facetFilm(mode: 'rr' | 'dot', width: number, height: number): Film {
   function index(x: number, y: number, _rim: boolean, slope: number) {
     const qy = (y + 1) / pitchY;
     const row = Math.floor(qy);
-    const qx = (x + 4) / pitchX + ((row % 2) - .5) * (dots ? .36 : .125);
+    const qx = (x + 4) / pitchX + ((row % 2) - .5) * stagger;
     const col = Math.floor(qx);
     const i = row * cols + col + 1;
     const cell = cells[i];
@@ -118,15 +120,15 @@ function facetFilm(mode: 'rr' | 'dot', width: number, height: number): Film {
       const cell = cells[i];
       if (!cell.used) continue;
       const k = 4 * i * count, d = cycle(cell.lane - front - progress);
-      if (dots) lightDot(table, k, cell, d, exposed);
-      else lightRush(table, k, cell, d, exposed);
+      if (dots) lightDot(table, k, cell, d, exposed, spectrum);
+      else lightRush(table, k, cell, d, exposed, spectrum);
     }
   }
 
   return { ...lut, index, illuminate, diffraction: dots ? 'pattern' : 'rush' };
 }
 
-function lightDot(table: Uint8ClampedArray, start: number, cell: Cell, d: number, exposed: boolean) {
+function lightDot(table: Uint8ClampedArray, start: number, cell: Cell, d: number, exposed: boolean, spectrum: Spectrum) {
   const { a, b, c, block, dot } = cell;
   const beam = whiteBand(d), sun = beam + textureFill(d);
   const white = exposed ? diffractionWhite(d, beam, 4) : 0;
@@ -147,14 +149,14 @@ function lightDot(table: Uint8ClampedArray, start: number, cell: Cell, d: number
     table[k + 3] = 255 * (white * (gapWhite + (1 - gapWhite) * f * f) + room * .34);
     for (let channel = 0; channel < 3; channel++) {
       const band = diffractionOrder(incidence, pitch, channel, .012 + .006 * b);
-      const tint = facetSpectrum(hue - channel / 3);
+      const tint = spectrum(hue - channel / 3);
       const base = strength * (.17 + .80 * tint) + room * (.32 + .75 * tint);
       table[k + channel] = patternScale * diffractionEnergy(base, flash, band, diffractionLoss.dot);
     }
   }
 }
 
-function lightRush(table: Uint8ClampedArray, start: number, cell: Cell, d: number, exposed: boolean) {
+function lightRush(table: Uint8ClampedArray, start: number, cell: Cell, d: number, exposed: boolean, spectrum: Spectrum) {
   const beam = whiteBand(d), fill = textureFill(d);
   const white = exposed ? diffractionWhite(d, beam, rainbowOptics.whitePower) : 0;
   const room = exposed ? rainbowOptics.ambient * ambientLight(d) : 0;
@@ -171,7 +173,7 @@ function lightRush(table: Uint8ClampedArray, start: number, cell: Cell, d: numbe
     const raised = Math.max(0, slope), recessed = Math.max(0, -slope);
     for (let c = 0; c < 3; c++) {
       const band = rainbowOptics.band(q, pitch, c);
-      const tint = facetSpectrum(hue - c / 3);
+      const tint = spectrum(hue - c / 3);
       const reflected = diffractionEnergy(background * tint, energy, band, diffractionLoss.rush);
       table[k + c] = patternScale * (reflected + .17 * ledge * raised);
     }

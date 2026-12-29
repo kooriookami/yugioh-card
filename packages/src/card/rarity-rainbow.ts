@@ -1,10 +1,10 @@
 import {
   ambientLight, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionPitch, diffractionWhite,
-  front, lightLane, makeSpectrum, palette, spectralPhase, textureFill, whiteBand, type Film,
+  front, lightLane, palette, spectralPhase, textureFill, whiteBand, type Film,
 } from './rarity-math.ts';
 import type { polishedFrame } from './rarity-metal.ts';
+import { filmSampling, filmSpectra } from './rarity-presets.ts';
 
-const spectrum = makeSpectrum(2.06, .015);
 const response = [.87, .89, .90];
 const spread = [.024, .020, .018] as const;
 
@@ -15,7 +15,7 @@ export const rainbowOptics = {
   band: (angle: number, pitch: number, channel: number) =>
     diffractionOrder(Math.abs(angle) + .069, pitch, channel, spread[channel]),
 } as const;
-export const rainbowSize = 4, rainbowBaseSize = 8;
+export const { size: rainbowSize, baseSize: rainbowBaseSize } = filmSampling.rainbow;
 
 // 按整卡行宽恢复像素坐标，末尾不足一格时也保持每行从第 0 列开始。
 export function rainbowIndex(pixel: number, width: number, columns: number, size: number) {
@@ -41,7 +41,8 @@ export function makeRainbowBase(width: number, height: number, strength: number)
 }
 
 // 主膜以 4 × 4 取样，十字纹下的底膜以 8 × 8 取样。金属框使用独立表项。
-export function rainbowFilm(width: number, height: number, frame: ReturnType<typeof polishedFrame> | null, size = rainbowSize): Film {
+export function rainbowFilm(width: number, height: number, frame: ReturnType<typeof polishedFrame> | null, size: number = rainbowSize): Film {
+  const spectrum = filmSpectra.rainbow();
   const columns = Math.ceil(width / size), count = columns * Math.ceil(height / size);
   const lut = palette(columns, count + (frame?.count ?? 0));
   const { table } = lut;

@@ -1,6 +1,7 @@
 import { noise } from './foil-math.ts';
 import type { Rarity } from './rarity-light.ts';
-import { front, gain, lightLane, litChannel, makeSpectrum, phaseIndex, steps, whiteBand } from './rarity-math.ts';
+import { front, gain, lightLane, litChannel, phaseIndex, steps, whiteBand } from './rarity-math.ts';
+import type { Spectrum } from './rarity-presets.ts';
 import { makeSweepTable } from './smooth-light.ts';
 
 type Metal = 'gold' | 'silver';
@@ -52,8 +53,6 @@ export function frameRelief(x: number, y: number, w: number, h: number, edgeWidt
   return 128 + Math.max(-125, Math.min(125, bevel + (noise(x, y, 143) - .5) * 8 + (noise(x, 12, 75) - .5) * 3));
 }
 
-const tint = makeSpectrum(1.85);
-
 const metals = {
   gold: {
     base: [171, 129, 29], white: .73, body: [.82, .614, .213], peak: [.895, .856, .859], shift: [.081, -.070, -.122],
@@ -101,7 +100,7 @@ export function polishedFrame(w: number, h: number, colour: Metal) {
 }
 
 // 一道竖槽的肩部、槽心与碎点按同一亮带分光，再覆上与相邻卡面连续的十字膜。
-export function engrave(table: Uint8ClampedArray, dest: number, source: number, metal: Metal,
+export function engrave(table: Uint8ClampedArray, dest: number, source: number, metal: Metal, tint: Spectrum,
   phase: number, focus: number, hue: number, hair: number, core: number, speck: number, coat: number, exposed: boolean) {
   const yellow = metal === 'gold';
   const finish = metals[metal], fields = metalCurve(metal, exposed);

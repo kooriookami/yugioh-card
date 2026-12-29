@@ -1,11 +1,12 @@
 import { noise, sine } from './foil-math.ts';
 import {
   ambientLight, clamp, cycle, diffractionWhite, front, gapWhite, lightLane, palette, patternScale,
-  phaseIndex, silverFilmSpectrum, smooth, spot, steps, stockAttenuation, textureFill, wavelengths, whiteBand, type Film,
+  phaseIndex, smooth, spot, steps, stockAttenuation, textureFill, wavelengths, whiteBand, type Film,
 } from './rarity-math.ts';
 import type { polishedFrame } from './rarity-metal.ts';
+import { filmSampling, filmSpectra } from './rarity-presets.ts';
 
-const pitch = 19.55, segment = 11;
+const { pitch, segment } = filmSampling.diagonal;
 
 // 一组宽窄不等的衍射亮带扫过固定的斜槽。槽间的散点按各自的入射角闪亮。
 function diffraction() {
@@ -35,6 +36,7 @@ let curves: ReturnType<typeof diffraction> | undefined;
 // 以 x+y 定位从左下向右上的刻线，沿线分段取光。最后两档分别是槽间与槽上的亮屑。
 const profiles = [0, .26, .61, .91, 1.24, 0, .92];
 export function diagonal(w: number, h: number, frame: ReturnType<typeof polishedFrame>): Film {
+  const spectrum = filmSpectra.silver();
   const { beam, positive, negative, spark } = curves ??= diffraction();
   // 每行只存横跨卡面的斜槽，给首尾两条偏离中心的斜槽各留一格。
   const columns = Math.ceil((w + segment) / pitch) + 2;
@@ -90,9 +92,9 @@ export function diagonal(w: number, h: number, frame: ReturnType<typeof polished
       for (let c = 0; c < 3; c++) {
         const q = 3 * band + c, peak = negative[q] + flip * (positive[q] - negative[q]);
         const hue = cell.hue + progress - c / 3;
-        lineColor[c] = (.018 + .43 * light * beam[band] + .32 * room) * silverFilmSpectrum(hue)
+        lineColor[c] = (.018 + .43 * light * beam[band] + .32 * room) * spectrum(hue)
           + light * (.70 * peak + .12 * beam[band]);
-        fleckColor[c] = fleck * (.11 + .97 * silverFilmSpectrum(hue + .52 * cell.offset));
+        fleckColor[c] = fleck * (.11 + .97 * spectrum(hue + .52 * cell.offset));
       }
       for (let j = 0; j < stride; j++) {
         const k = 4 * (i * stride + j), rim = 4 * rimStart + k, width = profiles[j];

@@ -1,12 +1,12 @@
 import { cosine, noise } from './foil-math.ts';
 import {
-  addAmbient, ambientLight, crossScale, cycle, diffractionOrder, diffractionWhite, front, gain, lightLane,
-  lightScale, makeSpectrum, palette, phaseIndex, smooth, spectralPhase, spot, textureFill, textureLight, whiteBand, type Film,
+  addAmbient, ambientLight, crossScale, cycle, diffractionLoss, diffractionOrder, diffractionPitch, diffractionWhite,
+  front, gain, lightLane, lightScale, palette, phaseIndex, smooth, spectralPhase, spot, textureFill, textureLight, whiteBand, type Film,
 } from './rarity-math.ts';
 import { engrave, type Material } from './rarity-metal.ts';
+import { filmSampling, filmSpectra } from './rarity-presets.ts';
 
-const spectrum = makeSpectrum(2.12, .028);
-const pitchX = 9.13, pitchY = 9.54;
+const { pitchX, pitchY, offsetX, offsetY, steps } = filmSampling.cross;
 
 // 在槽外、槽肩、纵向细线和中心碎点取样。横带保留纵纹，竖带将细线断成珠点。
 const profiles = [
@@ -18,29 +18,35 @@ export const crossStride = profiles.length;
 const glintProfile = profiles.map(([line, , facet, speck]) => .98 * facet + .59 * speck + .05 * line);
 
 // 十字纹和碎点接受漫反射。膜面连续的底色只跟随主光，避免把纹理间隙一起点亮。
-const steps = 8192;
-const light = new Float32Array(steps * 6);
-for (let i = 0; i < steps; i++) {
-  const d = i / steps, j = i * 6;
-  const body = spot(d, .16 * lightScale);
-  const main = body + textureFill(d), beam = textureLight(d);
-  light[j] = .012 + .13 * main + .933 * beam;
-  light[j + 1] = .012 + .12 * main + .876 * beam;
-  light[j + 2] = .006 + .046 * main + .179 * beam;
-  light[j + 3] = .025 + .16 * main + .565 * beam;
-  light[j + 4] = spot(d, .031) + .38 * spot(d - .25, .021) + .24 * spot(d + .183, .026);
-  light[j + 5] = gain * (.085 * body + .117 * whiteBand(d));
+let curves: Float32Array | undefined;
+function reflectionCurves() {
+  const light = new Float32Array(steps * 6);
+  for (let i = 0; i < steps; i++) {
+    const d = i / steps, j = i * 6;
+    const body = spot(d, .16 * lightScale);
+    const main = body + textureFill(d), beam = textureLight(d);
+    light[j] = .012 + .13 * main + .933 * beam;
+    light[j + 1] = .012 + .12 * main + .876 * beam;
+    light[j + 2] = .006 + .046 * main + .179 * beam;
+    light[j + 3] = .025 + .16 * main + .565 * beam;
+    light[j + 4] = spot(d, .031) + .38 * spot(d - .25, .021) + .24 * spot(d + .183, .026);
+    light[j + 5] = gain * (.085 * body + .117 * whiteBand(d));
+  }
+  return light;
 }
 const sample = (phase: number) => phaseIndex(phase, steps) * 6;
 
 // 同一设计坐标始终指向同一刻线。图标与框不会从各自的左上角重排纹理。
 export function parallel(w: number, h: number, material: Material, pendulum: boolean): Film {
+  const light = curves ??= reflectionCurves();
+  const spectrum = filmSpectra.cross();
+  const metalTint = material.frame && filmSpectra.metal();
   const cols = Math.ceil(w / pitchX) + 1, rows = Math.ceil(h / pitchY) + 1;
   const frameStart = cols * rows * crossStride;
   const lut = palette(cols * crossStride, frameStart * (material.frame ? 2 : 1));
   const { table } = lut;
   const lines = Array.from({ length: cols }, (_, col) => {
-    const u = (col - .12) * pitchX / w, ax = cycle(2.85 * u + .247);
+    const u = (col - offsetX) * pitchX / w, ax = cycle(2.85 * u + .247);
     const band = .96 * spot(ax, .032) + .42 * spot(ax - .059, .017) + .29 * spot(ax + .051, .018) + .20 * spot(ax, .096);
     return { u, ax, band, dx: .085 * (noise(col, 2, 9) - .5), dy: .055 * (noise(col, 8, 3) - .5),
       groove: noise(col, 1, 1), tint: noise(col, 3, 2) };
@@ -48,7 +54,7 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
   const cells = Array.from({ length: cols * rows }, (_, i) => {
     const col = i % cols, row = Math.floor(i / cols);
     const { u, ax, band, groove, tint } = lines[col];
-    const v = (row - .145) * pitchY / h, ay = cycle(3.877 * v + .374);
+    const v = (row - offsetY) * pitchY / h, ay = cycle(3.877 * v + .374);
     const across = spot(ay, .031) + .50 * spot(ay - .057, .015) + .285 * spot(ay + .047, .012) + .18 * spot(ay, .088);
     const a = noise(col, row, 17), b = noise(col, row, 41), c = noise(col, row, 57);
     const patch = noise(col, Math.floor((row + 3) / 7), 57);
@@ -74,8 +80,8 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
   });
 
   function index(x: number, y: number, rim: boolean) {
-    const px = x / pitchX + .12, col = Math.round(px), line = lines[col];
-    const py = y / pitchY + .145 + line.dy, row = Math.round(py);
+    const px = x / pitchX + offsetX, col = Math.round(px), line = lines[col];
+    const py = y / pitchY + offsetY + line.dy, row = Math.round(py);
     const i = row * cols + col, cell = cells[i];
     const dx = px - col + line.dx, dy = py - row + cell.dy;
     const distance = (dx + cell.dx) ** 2 + (.96 * dy) ** 2;
@@ -137,11 +143,11 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
       // 用局部倾角与槽距近似两侧的一阶分光。各色峰移开时，从原反射中扣除对应亮度。
       const tilt = .18 * (cell.hue - .25) + .020 * (cell.facet - .64) + .012 * (cell.dotHue - .52);
       const distance = Math.abs(cycle(phase - tilt));
-      const pitch = .138 * (1 + .16 * (cell.fill - .67) + .055 * (cell.vertical - .94));
+      const pitch = diffractionPitch.cross * (1 + .16 * (cell.fill - .67) + .055 * (cell.vertical - .94));
       const width = .013 + .005 * cell.facet;
       for (let c = 0; c < 3; c++) order[c] = diffractionOrder(distance, pitch, c, width);
       const strength = .64 + .36 * beam;
-      const borrow = 1 - .79 * Math.max(order[0], order[1], order[2]);
+      const borrow = 1 - diffractionLoss.cross * Math.max(order[0], order[1], order[2]);
       for (let c = 0; c < 3; c++) {
         colour[c] = spectrum(cell.hue + hue - c / 3);
         pearl[c] = Math.max(0, 1.10 * spectrum(glintHue - c / 3) - .075);
@@ -156,7 +162,7 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
         const flash = gain * speck * (dust + .52 * cross);
         const k = 4 * (i * crossStride + j);
         const density = .46 * line + .41 * profile[1] + .36 * facet;
-        if (cell.rim && cell.metal) {
+        if (cell.rim && cell.metal && metalTint) {
           // 金属压纹仍以常规 RGBA 着色，在复用这个表项记录透射膜的能量前完成刻线。
           const alpha = Math.min(1, .006 + .93 * reflection + 1.35 * flash + .85 * warmth);
           const dim = Math.min(.80, .66 * reflection + .25 * flash + .54 * warmth);
@@ -174,7 +180,7 @@ export function parallel(w: number, h: number, material: Material, pendulum: boo
             highlight(k, alpha, intensity, .58 * point + peak + .17 * profile[3]);
           }
           const rim = frameStart * 4 + k;
-          engrave(table, rim, k, cell.metal, phase, cell.cut, cell.metalHue,
+          engrave(table, rim, k, cell.metal, metalTint, phase, cell.cut, cell.metalHue,
             profile[0] * cell.hair, profile[1] * profile[0], speck, cell.coat, exposed);
           addAmbient(table, rim, ambient * Math.min(1, density * (.52 + .64 * stripes) + .10 * stripes));
         }

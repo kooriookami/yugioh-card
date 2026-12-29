@@ -49,22 +49,30 @@ function tile(x: number, y: number, seed: number, feather: number) {
 function outline(alpha: Uint8Array, width: number, scale: number, radius: number) {
   const rim = new Float32Array(alpha.length);
   const reach = Math.ceil(radius * scale + 0.5);
-  const offsets: [number, number][] = [];
+  // 每个笔画像素都遍历整个邻域，用命名字段避免逐次解构数组时创建迭代器。
+  const offsets: { delta: number; weight: number }[] = [];
   for (let y = -reach; y <= reach; y++) {
     for (let x = -reach; x <= reach; x++) {
       const weight = clamp(0.5 + radius * scale - Math.hypot(x, y));
-      if (weight) offsets.push([x + y * width, weight]);
+      if (weight) offsets.push({ delta: x + y * width, weight });
     }
   }
   // 字形四周已留出压边宽度。半透明边缘内侧的实心像素也必须向外扩张。
   for (let i = 0; i < alpha.length; i++) {
     if (!alpha[i]) continue;
     const a = alpha[i] / 255;
-    for (const [delta, weight] of offsets) {
-      if (a * weight > rim[i + delta]) rim[i + delta] = a * weight;
+    for (const { delta, weight } of offsets) {
+      const value = a * weight;
+      if (value > rim[i + delta]) rim[i + delta] = value;
     }
   }
   return rim;
+}
+
+// 斜率取样显式传入母字透明度，避免绘制闭包长期持有整张字形蒙版。
+function slopeAt(alpha: Uint8Array, i: number, offset: number) {
+  return ((alpha[i + offset] - alpha[i - offset]) * 0.78
+    + (alpha[i + 2 * offset] - alpha[i - 2 * offset]) * 0.22) / 255;
 }
 
 interface FoilMask {
@@ -86,7 +94,10 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
   const bevel = Math.max(1, Math.round(scale * 0.86));
   const under = Math.round(0.57 * scale) * width;
   const positions = new Uint32Array(count);
-  const stride = 13;
+  const xAt = (i: number) => left + ((i % width) + 0.5) / scale;
+  const yAt = (i: number) => top + (Math.floor(i / width) + 0.5) / scale;
+  // 两种箔面共用相位、起伏、双轴斜率、两层颗粒、覆盖率和光位。
+  const stride = 8;
   const fields = new Float32Array(count * stride);
   for (let i = 0, p = 0; i < alpha.length; i++) {
     const lip = rim[i], shadow = rim[i - under] || 0;
@@ -102,48 +113,58 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
     data[k + 3] = opacity * 255;
     if (!a) continue;
 
-    const slope = (offset: number) => ((alpha[i + offset] - alpha[i - offset]) * 0.78
-      + (alpha[i + 2 * offset] - alpha[i - 2 * offset]) * 0.22) / 255;
-    const x = left + ((i % width) + 0.5) / scale;
-    const y = top + (Math.floor(i / width) + 0.5) / scale;
-    const u = (x + 0.024 * y) / 5.1 + 0.48 * tile(x / 13, y / 6.8, 5, 1);
-    const v = (y - 0.014 * x) / 4.35 + 0.39 * tile(x / 8.6, y / 20, 8, 1);
-    const bigX = (x + 0.07 * y) / 8.9;
-    const bigY = (y - 0.029 * x) / 6.3 + 0.22 * tile(x / 14, y / 20, 153, 1);
-    const fine = tile(x / 2.23, y / 1.5, 72, 0.79);
-    const chip = tile(x / 3.6 + y * 0.036, y / 2.75, 102, 0.72);
+    const x = xAt(i), y = yAt(i);
     const j = p * stride;
     positions[p++] = k;
     fields[j] = (x - 0.94 * y) * 0.0097;
     fields[j + 1] = (y - 24) * 0.065 - 0.42;
-    fields[j + 2] = slope(bevel);
-    fields[j + 3] = slope(bevel * width);
-    fields[j + 4] = tile(u, v, 13, 0.66);
-    fields[j + 5] = ramp((0.95 - tile(u, v, 789, 0.64) + 0.38 * (chip - 0.5)) * 1.34);
-    fields[j + 6] = (tile(u - 0.05, v + 0.1, 159, 0.52) + 0.1) * tau;
-    fields[j + 7] = tile(bigX, bigY, 7331, 0.19);
-    fields[j + 8] = fine - 0.5;
-    fields[j + 9] = noise(Math.floor(x * 1.5), Math.floor(y * 1.5), 807) - 0.5;
-    fields[j + 10] = chip;
-    fields[j + 11] = a / opacity;
-    fields[j + 12] = lightLane((x + foilOrigin.x) / 1394, (y + foilOrigin.y) / 2031) - front;
+    fields[j + 2] = slopeAt(alpha, i, bevel);
+    fields[j + 3] = slopeAt(alpha, i, bevel * width);
+    fields[j + 4] = tile(x / 2.23, y / 1.5, 72, 0.79) - 0.5;
+    fields[j + 5] = noise(Math.floor(x * 1.5), Math.floor(y * 1.5), 807) - 0.5;
+    fields[j + 6] = a / opacity;
+    fields[j + 7] = lightLane((x + foilOrigin.x) / 1394, (y + foilOrigin.y) / 2031) - front;
+  }
+
+  // 静态碎光底色也需要切面。首次使用时由笔画位置还原坐标，四种颜色共用。
+  const prismStride = 5;
+  let facets: Float32Array | undefined;
+  function prismFields() {
+    if (facets) return facets;
+    const values = new Float32Array(count * prismStride);
+    for (let p = 0, j = 0; p < positions.length; p++, j += prismStride) {
+      const i = positions[p] / 4;
+      const x = xAt(i), y = yAt(i);
+      const u = (x + 0.024 * y) / 5.1 + 0.48 * tile(x / 13, y / 6.8, 5, 1);
+      const v = (y - 0.014 * x) / 4.35 + 0.39 * tile(x / 8.6, y / 20, 8, 1);
+      const bigX = (x + 0.07 * y) / 8.9;
+      const bigY = (y - 0.029 * x) / 6.3 + 0.22 * tile(x / 14, y / 20, 153, 1);
+      const chip = tile(x / 3.6 + y * 0.036, y / 2.75, 102, 0.72);
+      values[j] = tile(u, v, 13, 0.66);
+      values[j + 1] = ramp((0.95 - tile(u, v, 789, 0.64) + 0.38 * (chip - 0.5)) * 1.34);
+      values[j + 2] = (tile(u - 0.05, v + 0.1, 159, 0.52) + 0.1) * tau;
+      values[j + 3] = tile(bigX, bigY, 7331, 0.19);
+      values[j + 4] = chip;
+    }
+    facets = values;
+    return values;
   }
 
   function paintBase(mode: Foil) {
-    const plain = isPlain(mode);
+    const prism = isPlain(mode) ? undefined : prismFields();
     const gold = mode.startsWith('gold');
     const blue = mode.startsWith('blue');
     const silver = mode.startsWith('silver');
     for (let p = 0, j = 0; p < positions.length; p++, j += stride) {
       const k = positions[p];
       const nx = fields[j + 2], ny = fields[j + 3];
-      const fine = fields[j + 8], grain = fields[j + 9];
+      const fine = fields[j + 4], grain = fields[j + 5];
       const edge = nx * 0.36 + ny * 0.84;
       const rise = Math.min(1, Math.abs(nx) + Math.abs(ny));
       const phase = fields[j];
       const reflection = cosine(phase);
       let lum, hue, amp;
-      if (plain) {
+      if (!prism) {
         // 底色只保留金属起伏和压边，反射方向由整卡光位决定。
         const face = fields[j + 1] - .26 * reflection;
         const roll = sine(face * .97 - .65);
@@ -155,7 +176,8 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
         hue = 3.72;
         amp = silver ? 11.5 : 0;
       } else {
-        const t = fields[j + 4], colored = fields[j + 5], d = fields[j + 7], chip = fields[j + 10];
+        const q = p * prismStride;
+        const t = prism[q], colored = prism[q + 1], d = prism[q + 3], chip = prism[q + 4];
         // 碎光固定使用正面光下的金属底色和切面纹理。
         const shine = (1 + reflection) * 0.5;
         const env = fields[j + 1] - 0.43 * reflection;
@@ -164,7 +186,7 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
         const spec = cosine(t * tau + phase * 0.33);
         const glint = cosine(d * tau + phase * 1.19);
         const bright = spec > 0 ? eighth(spec) * spec : 0;
-        const spectrum = fields[j + 6] + 0.29 * sine(phase * 1.6);
+        const spectrum = prism[q + 2] + 0.29 * sine(phase * 1.6);
         hue = spectrum - 0.61 * sine(2 * (spectrum - 0.61)) + 0.55 * fine;
         amp = 3 + colored * (20 + 34 * t) * (0.8 + 0.4 * spec) + 35 * eighth(chip);
         const speckle = 16 * (d - 0.5) + 19 * fine + 9 * grain + 19 * (chip - 0.5)
@@ -182,7 +204,7 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
       const hot = clamp((lum - 207) / 91);
       let r = lum, g = lum, b = lum;
       if (gold) {
-        const warm = plain ? 0 : 0.28;
+        const warm = prism ? 0.28 : 0;
         r = lum * 1.19 + 9;
         g = lum * (0.88 + 0.09 * hot + warm * 0.12);
         b = lum * (0.28 + 0.53 * hot * hot + warm * 0.58);
@@ -201,7 +223,7 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
         b = lum * (0.14 + 0.42 * hot * hot);
       }
       const h1 = amp * cosine(hue), h2 = 0.8660254 * amp * sine(hue);
-      const coverage = fields[j + 11];
+      const coverage = fields[j + 6];
       data[k] = mix(13, Math.min(255, Math.max(0, r + h1)), coverage);
       data[k + 1] = mix(16, Math.min(255, Math.max(0, g - 0.5 * h1 + h2)), coverage);
       data[k + 2] = mix(19, Math.min(255, Math.max(0, b - 0.5 * h1 - h2)), coverage);
@@ -217,12 +239,12 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
     return (mode: Metal, progress: number, strength: number) => {
       const table = sweepTables[mode] ??= makeSweepTable(reflections[mode]);
       for (let p = 0, i = 0, j = 0; p < positions.length; p++, i += 3, j += stride) {
-        const d = fields[j + 12] - progress;
+        const d = fields[j + 7] - progress;
         const offset = 4 * phaseIndex(d);
         const k = positions[p], slope = reflectance[p];
         const white = table[offset] * slope;
         // 在能量合成之后混合覆盖率和淡入强度，半透明笔画保留原有的压边。
-        const amount = fields[j + 11] * strength;
+        const amount = fields[j + 6] * strength;
         for (let c = 0; c < 3; c++) {
           const value = base[i + c];
           const lit = litChannel(value, white, table[offset + 1 + c] * slope);
@@ -253,15 +275,16 @@ export function prepareFoil(mask: FoilMask, scale: number, left: number, top: nu
       paintSweep ??= prepareSweep(base);
       return paintSweep(mode, progress, strength);
     }
-    sparkle ??= preparePrismLight(data, positions, base, p => {
-      const i = positions[p] / 4, j = p * stride;
-      return {
-        x: left + ((i % width) + 0.5) / scale,
-        y: top + (Math.floor(i / width) + 0.5) / scale,
-        lane: fields[j + 12],
-        fine: fields[j + 4], coarse: fields[j + 7], chip: fields[j + 10], coverage: fields[j + 11],
-      };
-    });
+    if (!sparkle) {
+      const prism = prismFields();
+      sparkle = preparePrismLight(data, positions, base, p => {
+        const i = positions[p] / 4, j = p * stride, q = p * prismStride;
+        return {
+          x: xAt(i), y: yAt(i), lane: fields[j + 7], coverage: fields[j + 6],
+          fine: prism[q], coarse: prism[q + 3], chip: prism[q + 4],
+        };
+      });
+    }
     sparkle(mode, progress, strength);
   };
 }

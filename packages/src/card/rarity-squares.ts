@@ -2,9 +2,10 @@ import type { Canvas } from 'leafer-unified';
 import { noise } from './foil-math.ts';
 import { writeLit } from './rarity-diffraction.ts';
 import {
-  ambientLight, clamp, cycle, diffractionOrder, diffractionPeak, diffractionShoulder, front, inkProtection,
+  ambientLight, clamp, cycle, diffractionOrder, diffractionPeak, diffractionPitch, diffractionShoulder, front, inkProtection,
   lightLane, litChannel, makeSpectrum, phaseIndex, spectralPhase, spot, steps, textureLight, whiteBand,
 } from './rarity-math.ts';
+import { filmSampling } from './rarity-presets.ts';
 
 const mask = steps - 1;
 let spectrum: Float32Array | undefined;
@@ -17,7 +18,7 @@ export function edgeSpectrum() {
   for (let i = 0; i < steps; i++) {
     const d = cycle(i / steps), hue = .32 + spectralPhase(d, 3.4);
     for (let c = 0; c < 3; c++) {
-      const band = diffractionOrder(Math.abs(d) + .058, .218, c, .016 - .0019 * c);
+      const band = diffractionOrder(Math.abs(d) + .058, diffractionPitch.edge, c, .016 - .0019 * c);
       spectrum[i * 4 + c] = (.68 - .30 * band) * tint(hue - c / 3) + band * (d < 0 ? 1.06 : .91);
     }
   }
@@ -43,7 +44,8 @@ export function prepareSquares(canvas: Canvas, w: number, h: number, coverage: U
   const { room, direct, gloss, sweep, edge } = curves ??= reflectionCurves();
   const image = canvas.context.createImageData(w, h);
   const rgba = image.data, lanes = new Uint16Array(w * h);
-  const pitch = w / 8.02, spanRate = lightLane(1 / w, 1 / h) - lightLane(0, 0);
+  const square = filmSampling.square;
+  const pitch = w / square.columns, spanRate = lightLane(1 / w, 1 / h) - lightLane(0, 0);
   const cells: { x: number; y: number; lane: number; tilt: number; shift: number; strength: number }[] = [];
   for (let y = 0, p = 0; y < h; y++) {
     for (let x = 0; x < w; x++, p++) {
@@ -51,7 +53,7 @@ export function prepareSquares(canvas: Canvas, w: number, h: number, coverage: U
     }
   }
   for (let row = 0; row <= Math.ceil(h / pitch); row++) {
-    for (let col = 0; col <= 8; col++) {
+    for (let col = 0; col <= square.columns; col++) {
       const x = (col + .49) * pitch, y = (row + .39) * pitch;
       const lane = lightLane(x / w, y / h), tilt = .5 + .5 * x / w - .5 * y / h;
       const tint = .28 + .191 * col + .167 * row - 3 * lane;
@@ -76,7 +78,10 @@ export function prepareSquares(canvas: Canvas, w: number, h: number, coverage: U
   }
 
   // 轮廓线宽 10.6、4.55 和 1.4 个设计单位。额外半像素用于边缘抗锯齿。
-  const scale = w / 1394, outer = 5.3 * scale + .5, middle = 2.275 * scale + .5, inner = .70 * scale + .5;
+  const scale = w / 1394;
+  const outer = square.outerHalfWidth * scale + .5;
+  const middle = square.middleHalfWidth * scale + .5;
+  const inner = square.innerHalfWidth * scale + .5;
   function paint(phase: number) {
     const tick = phaseIndex(phase);
     for (let p = 0, k = 0; p < lanes.length; p++, k += 4) {
@@ -99,7 +104,7 @@ export function prepareSquares(canvas: Canvas, w: number, h: number, coverage: U
           const offset = ax > ay ? (dx < 0 ? -123 : -64) : (dy < 0 ? 72 : 124);
           const j = ((lane + box.shift + offset) & mask) * 4;
           const mid = clamp(middle - dist), rim = .095 * clamp(outer - dist);
-          const hair = Math.min(1.4 * scale, clamp(inner - dist));
+          const hair = Math.min(2 * square.innerHalfWidth * scale, clamp(inner - dist));
           const base = transmission(p) * box.strength;
           const intensity = base * ((mid + rim) * (sweep[lane] + .68 * room[lane]) + .20 * hair * sweep[lane]);
           const white = base * (.75 * mid * room[lane] + hair * (.68 * direct[lane] + .055 * sweep[lane]));

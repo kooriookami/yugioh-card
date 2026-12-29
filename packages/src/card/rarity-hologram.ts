@@ -1,9 +1,10 @@
 import { noise, cosine } from './foil-math.ts';
 import {
-  ambientLight, bell, clamp, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionWhite, front, lightLane,
-  palette, silverFilmSpectrum, textureFill, whiteBand, type Film,
+  ambientLight, bell, clamp, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionPitch, diffractionWhite,
+  front, lightLane, palette, textureFill, whiteBand, type Film,
 } from './rarity-math.ts';
 import type { polishedFrame } from './rarity-metal.ts';
+import { filmSampling, filmSpectra } from './rarity-presets.ts';
 
 // 静态和动画共用全息底色、浮雕深度和明暗响应。
 export const hologramMix = {
@@ -13,7 +14,8 @@ export const hologramMix = {
 
 // 每个单元的三个相邻色值分别保存表膜、全息底色和光谱。银框单独叠加同一位置的分光。
 export function hologram(w: number, h: number, frame: ReturnType<typeof polishedFrame>): Film {
-  const step = 5, cols = Math.ceil(w / step), rows = Math.ceil(h / step);
+  const spectrum = filmSpectra.silver();
+  const step = filmSampling.hologram.size, cols = Math.ceil(w / step), rows = Math.ceil(h / step);
   const n = cols * rows, stride = 3;
   const light = new Float32Array(n), hue = new Float32Array(n), tilt = new Float32Array(n);
   const rimBase = stride * n;
@@ -56,8 +58,8 @@ export function hologram(w: number, h: number, frame: ReturnType<typeof polished
       const white = exposed ? diffractionWhite(d, peak, 3.5) : 0;
       const k = i * stride * 4, metal = 4 * (rimBase + i);
       for (let c = 0; c < 3; c++) {
-        const tint = silverFilmSpectrum(angle - c / 3);
-        const order = diffractionOrder(incidence, .286, c, .024 - .002 * c);
+        const tint = spectrum(angle - c / 3);
+        const order = diffractionOrder(incidence, diffractionPitch.hologram, c, .024 - .002 * c);
         const energy = diffractionEnergy(base * tint, intensity, order, diffractionLoss.hologram);
         table[k + c] = 255 * (.78 * energy + .26 * room * tint);
         table[k + 4 + c] = 170 + 15 * c + 12 * shine + band * (35 * tint - 13);

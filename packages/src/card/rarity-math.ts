@@ -55,7 +55,9 @@ export function softWhite(phase: number, haloScale = .8, diffuseScale = .71) {
 
 // RGB 波长用微米，分光系数用周期/微米。两者相乘得到色峰在光照周期中的偏移。
 export const wavelengths = [.645, .532, .450] as const;
-export const diffractionPitch = { rainbow: .259, facet: .162 } as const;
+export const diffractionPitch = {
+  rainbow: .259, facet: .162, cross: .138, hologram: .286, edge: .218, millennium: .245,
+} as const;
 export const spectralWidth = (greenWidth: number, channel: number) => greenWidth * wavelengths[channel] / wavelengths[1];
 export const crossScale = 100;
 export const patternScale = 128;
@@ -76,7 +78,7 @@ export const diffractionOrder = (incidence: number, pitch: number, channel: numb
 // 逐色道从原反射中扣除一部分能量，再加上该色道的分光峰。十字纹按三色最大峰统一扣减。
 export const diffractionLoss = {
   hologram: .32, rainbow: .34, rush: .37,
-  dot: .61, shard: .62, relief: .64,
+  dot: .61, shard: .62, relief: .64, cross: .79,
 } as const;
 export const diffractionEnergy = (base: number, peak: number, order: number, loss: number) =>
   base * (1 - loss * order) + peak * order;
@@ -144,9 +146,6 @@ export function makeSpectrum(power: number, minimum = 0) {
   return (phase: number) => values[Math.floor(phase * values.length + .5) & (values.length - 1)];
 }
 
-// 斜钻和全息共用光谱表，分别按斜槽和浮雕的局部光位取色。
-export const silverFilmSpectrum = makeSpectrum(2.05, .023);
-
 export interface LightTable {
   table: Uint8ClampedArray;
   columns: number;
@@ -180,17 +179,19 @@ export function palette(columns: number, entries: number) {
 }
 
 // 每行表示一个完整的光照周期。列数是 2 的幂，流光只平移预先计算的各行。
-export function rollingPalette(steps: number, curves: Uint32Array, covered = curves): LightTable {
+export function rollingPalette(steps: number, curves: Uint32Array, coveredLastRow?: Uint32Array): LightTable {
   const lut = palette(steps, curves.length);
   const colours = new Uint32Array(lut.table.buffer);
   return {
     ...lut,
     illuminate(progress, exposed = true) {
-      const source = exposed ? curves : covered;
       const tick = phaseIndex(progress, steps);
       for (let start = 0; start < colours.length; start += steps) {
-        colours.set(source.subarray(start + steps - tick, start + steps), start);
-        colours.set(source.subarray(start, start + steps - tick), start + tick);
+        const covered = !exposed && coveredLastRow && start + steps === colours.length;
+        const source = covered ? coveredLastRow : curves;
+        const from = covered ? 0 : start;
+        colours.set(source.subarray(from + steps - tick, from + steps), start);
+        colours.set(source.subarray(from, from + steps - tick), start + tick);
       }
     },
   };

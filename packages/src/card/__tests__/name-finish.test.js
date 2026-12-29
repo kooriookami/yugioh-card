@@ -258,11 +258,16 @@ test('prism facets change color under the beam, preserve the off-axis stock and 
 
 test('switching finishes and seeking within a loop never accumulates highlights or changes the pattern', () => {
   const { paint, data } = foilSample();
+  // 普通箔先受光，首次切到碎光时处于静态底色。切面应与直接创建碎光相同。
+  paint('gold', .37);
   for (const mode of [
     'red-prism', 'gold', 'red-prism', 'red', 'blue', 'blue-prism', 'blue',
     'silver-prism', 'gold-prism', 'silver', 'gold', 'silver', 'silver-prism',
   ]) {
     const fresh = foilSample();
+    paint(mode, 0, 0);
+    fresh.paint(mode, 0, 0);
+    assert.deepEqual(data, fresh.data);
     paint(mode, 0.37);
     fresh.paint(mode, 0.37);
     assert.deepEqual(data, fresh.data);

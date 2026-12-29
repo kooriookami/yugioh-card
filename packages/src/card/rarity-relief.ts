@@ -5,12 +5,13 @@ import {
   ambientLight, clamp, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionWhite, front, lightLane, litChannel,
   makeSpectrum, phaseIndex, rollingPalette, spectralWidth, spot, textureFill, whiteBand, type LightTable,
 } from './rarity-math.ts';
+import { filmSampling } from './rarity-presets.ts';
 import { shardPattern } from './rarity-shards.ts';
 import { artworkSubject } from './rarity-subject.ts';
 
 export const surface = { stock: 1, edge: 2, rim: 3, effect: 4, art: 5, symbol: 6, mark: 7 } as const;
 
-const steps = 2048;
+const { steps, utr, cr: crSampling } = filmSampling.relief;
 const row = { film: 0, metal: 1, grain: 2, flash: 3, glass: 4, gloss: 5, grooves: 6, outline: 7, ring: 8 } as const;
 // 每行依次为分光系数（周期/微米）、绿光半宽、色峰能量和正面反射。顺序与 row 一致。
 const profiles = [
@@ -29,17 +30,20 @@ export const reliefMix = { scale: 127.5, ambientDepth: 1.16, ambientWhite: .25 }
 const index = (kind: number, phase: number) => kind * steps + phaseIndex(phase, steps);
 
 // RGB 以 0..2 存各面反射能量。最后一行记录未偏转的光位，限制侧向反射。
-function reflectionCurves(exposed: boolean) {
+function reflectionCurves() {
   const tint = makeSpectrum(2.14, .026);
   const curves = new Uint8ClampedArray(steps * (reliefLightRow + 1) * 4);
+  // 叠膜时只替换末行，保留刻纹深度，环境光和白光由上层膜提供。
+  const covered = new Uint8ClampedArray(steps * 4);
   for (let i = 0; i < steps; i++) {
     const d = cycle(i / steps), angle = Math.abs(d);
     const beam = whiteBand(d), fill = textureFill(d);
     const energy = (.58 + .40 * beam + .81 * fill) * (d < 0 ? 1 : .74);
     const lane = (reliefLightRow * steps + i) * 4;
     curves[lane] = 255 * (.16 + .84 * spot(d, .238) + .27 * fill);
-    curves[lane + 1] = exposed ? 255 * ambientLight(d) : 0;
-    curves[lane + 2] = exposed ? 255 * diffractionWhite(d, beam, 3.5) : 0;
+    curves[lane + 1] = 255 * ambientLight(d);
+    curves[lane + 2] = 255 * diffractionWhite(d, beam, 3.5);
+    covered[i * 4] = curves[lane];
     for (let j = 0; j < profiles.length; j++) {
       const [pitch, width, peak, gloss] = profiles[j];
       const k = (i + j * steps) * 4;
@@ -54,19 +58,18 @@ function reflectionCurves(exposed: boolean) {
       }
     }
   }
-  return new Uint32Array(curves.buffer);
+  return { curves: new Uint32Array(curves.buffer), coveredLastRow: new Uint32Array(covered.buffer) };
 }
 
-let cachedCurves: Uint32Array | undefined, coveredCurves: Uint32Array | undefined;
+let cachedCurves: ReturnType<typeof reflectionCurves> | undefined;
 function reflectionTable(): LightTable {
-  const curves = cachedCurves ??= reflectionCurves(true);
-  const covered = coveredCurves ??= reflectionCurves(false);
-  return { ...rollingPalette(steps, curves, covered), dualReflection: true };
+  const { curves, coveredLastRow } = cachedCurves ??= reflectionCurves();
+  return { ...rollingPalette(steps, curves, coveredLastRow), dualReflection: true };
 }
 
 // CR 外沿的细碎晶面比底框的碎片小。最近两颗种子的距离差决定压边，刻线方向在同一晶面内保持不变。
 function edgeFacet(x: number, y: number) {
-  const u = (x + .36 * y) / 39, v = (y - .33 * x) / 40;
+  const u = (x + .36 * y) / crSampling.edgePitchX, v = (y - .33 * x) / crSampling.edgePitchY;
   let best = Infinity, next = Infinity, face = 0;
   const cx = Math.floor(u), cy = Math.floor(v);
   for (let j = cy - 1; j <= cy + 1; j++) {
@@ -81,7 +84,7 @@ function edgeFacet(x: number, y: number) {
     }
   }
   const angle = face * Math.PI;
-  const line = cosine(1.68 * (x * cosine(angle) + y * sine(angle)));
+  const line = cosine(crSampling.edgeFrequency * (x * cosine(angle) + y * sine(angle)));
   return { face, line, bevel: clamp(1 - (next - best) * 20) };
 }
 
@@ -169,7 +172,7 @@ export function prepareRelief(card: YugiohCard, mode: 'utr' | 'cr', image: Artwo
           over = row.grooves;
           if (cr) {
             const slope = (.21 + .69 * tint) * ax + (.83 - .93 * plane) * ay;
-            rule = .5 + .5 * cosine(1.7 * slope + 19 * plane);
+            rule = .5 + .5 * cosine(crSampling.grooveFrequency * slope + 19 * plane);
             b = (reflect ? (.47 + .58 * rule + .17 * u) * reflect : .065) * (.62 + .72 * tint);
             tilt = .48 * (plane - .5) + .035 * (reflect - .92) + .023 * (rule - .5);
           } else {
@@ -177,7 +180,7 @@ export function prepareRelief(card: YugiohCard, mode: 'utr' | 'cr', image: Artwo
             const vx = ax + 49 + 57 * sine(ay * .009), vy = ay - 56 + 46 * cosine(ax * .01);
             const ring = Math.sqrt(vx * vx + .89 * vy * vy);
             const wave = ring + 16 * sine(angle * 4 + ring * .009) + 3 * cosine(ay * .019 + ax * .028);
-            rule = .5 + .5 * cosine(wave * 1.19);
+            rule = .5 + .5 * cosine(wave * utr.grooveFrequency);
             b = (.17 + rule * .95 + .16 * u) * (.73 + .26 * cosine(angle * 3 + ring * .018) + .17 * sine(wave * .134));
             tilt = .126 * sine(angle * 2 + ring * .009) + .035 * (rule - .5) + .018 * cosine(wave * .112);
           }
@@ -206,7 +209,7 @@ export function prepareRelief(card: YugiohCard, mode: 'utr' | 'cr', image: Artwo
           const star = xs[x] > 0 && y > (starY + attrY) / 2;
           const dx = x + .5 - (star ? xs[x] : attrX), dy = y + .5 - (star ? starY : attrY);
           const radial = Math.sqrt(dx * dx + dy * dy) / (star ? 43 : 63);
-          const angle = Math.atan2(dy, dx), ring = cosine(radial * 48);
+          const angle = Math.atan2(dy, dx), ring = cosine(radial * utr.ringFrequency);
           over = row.ring;
           tilt = angle / Math.PI - .19 + .007 * ring;
           b = .75 + .06 * cosine(2 * angle + radial * .42) + .26 * ring;
@@ -220,7 +223,7 @@ export function prepareRelief(card: YugiohCard, mode: 'utr' | 'cr', image: Artwo
         b = frame ? .21 + .29 * v : (.21 + .45 * tint) * reflect;
         tilt = frame ? .32 * (z - .5) : .36 * (plane - .5) + .03 * (reflect - .88);
       } else {
-        const pit = noise(Math.floor((x + 2.13) / 3.4), Math.floor((y + 1.7) / 3.4), 88);
+        const pit = noise(Math.floor((x + 2.13) / utr.grainPitch), Math.floor((y + 1.7) / utr.grainPitch), 88);
         const score = clamp(.59 * v + .41 * pit + .37 * (u - .5));
         shade = .742 + .25 * score + .135 * (u - .5) + .09 * (z - .5);
         ambient = 3 * (score - .5);

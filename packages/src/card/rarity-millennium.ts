@@ -2,10 +2,11 @@ import { type Canvas, ImageManager } from 'leafer-unified';
 import { cosine, sine } from './foil-math.ts';
 import { writeDiffraction } from './rarity-diffraction.ts';
 import {
-  ambientLight, cycle, diffractionOrder, diffractionPeak, diffractionShoulder, front, gain, lightLane, lightScale,
+  ambientLight, cycle, diffractionOrder, diffractionPeak, diffractionPitch, diffractionShoulder, front, gain, lightLane, lightScale,
   inkProtection, makeSpectrum, patternScale, phaseIndex, rollingPalette, spectralPhase, spot, steps, textureFill,
   whiteBand, whitePeak, type LightTable,
 } from './rarity-math.ts';
+import { filmSampling } from './rarity-presets.ts';
 import { edgeSpectrum } from './rarity-squares.ts';
 
 // 原色取样不含普通墨字，最亮的字形和闪点也要让底下的笔画透出来。
@@ -26,7 +27,7 @@ function reflectionCurves() {
     const hue = .408 - spectralPhase(d, 3.16);
     const k = i * 4, j = (steps + i) * 4;
     for (let c = 0; c < 3; c++) {
-      const order = diffractionOrder(Math.abs(d) + .073, .245, c, .016 - .0015 * c);
+      const order = diffractionOrder(Math.abs(d) + .073, diffractionPitch.millennium, c, .016 - .0015 * c);
       const ray = (.92 - .52 * order) * tint(hue - c / 3) + order * (d < 0 ? 1.36 : 1.18);
       table[k + c] = patternScale * ray;
       table[j + steps * 4 + c] = patternScale * spark[k + c];
@@ -47,7 +48,7 @@ function scatter(pixels: Uint8ClampedArray, w: number, h: number) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   }
-  for (let i = 0; i < 37600; i++) {
+  for (let i = 0; i < filmSampling.millennium.grains; i++) {
     const cx = w * random() - .5, cy = h * random() - .5;
     const f = random(), s = random(), ratio = .8 + .45 * random();
     const radius = .38 + 1.14 * s * s;
@@ -66,7 +67,8 @@ function scatter(pixels: Uint8ClampedArray, w: number, h: number) {
 export function millenniumPattern(scratch: Canvas, url: string, w: number, h: number) {
   const source = ImageManager.get({ url });
   const ctx = scratch.context;
-  const step = 197.5, period = 7 * step;
+  const { columnWidth: step, columns } = filmSampling.millennium;
+  const period = columns * step;
   try {
     ctx.clearRect(0, 0, w, h);
     for (let y = -208; y < h; y += period) {

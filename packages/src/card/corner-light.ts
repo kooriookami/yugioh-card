@@ -15,38 +15,55 @@ const surfaces = [
 const scale = 4;
 let curves: Float32Array[] | undefined;
 
+// 相同的已解码原图只保留一份只读取样，换图后随原图释放。
+const samples = new WeakMap<object, ReturnType<typeof sampleCorner>>();
+
+function sampleCorner(original: Uint8ClampedArray, kind: string, cols: number, rows: number) {
+  const count = cols * rows;
+  const materials = new Uint8Array(count);
+  const stock = new Float32Array(count * 4);
+  const substrate = kind === 'laser3' ? 76 : kind === 'laser2' ? 36 : 23;
+  for (let i = 0, k = 0; i < count; i++, k += 4) {
+    const r = original[k], g = original[k + 1], b = original[k + 2], level = Math.max(r, g, b);
+    const t = kind === 'laser4' ? 4 : level < substrate + 17 ? 0 : b > r ? 1 : g < b - 10 ? 3 : 2;
+    materials[i] = t;
+    for (let c = 0; c < 3; c++) stock[k + c] = original[k + c] * surfaces[t].base;
+    // 第四通道缓存纹样反射率，抗锯齿边缘逐渐过渡。原图 Alpha 在输出中保持不变。
+    stock[k + 3] = t === 0 || t === 4 ? 1 : Math.min(1, (level - substrate) / (126 - substrate));
+  }
+  return { original, kind, cols, rows, materials, stock };
+}
+
 export function createCornerLight(leafer: ILeafer, w: number, h: number, node: IImage, kind: string, image = node.image!.view) {
   // 首次就绪时图片节点可能还未更新自身尺寸。角标按素材原尺寸落版。
   const x = node.x!, y = node.y!, width: number = image.width, height: number = image.height;
   const canvas = new Canvas({ x, y, width, height, pixelRatio: scale, zIndex: 121, hittable: false });
   const ctx = canvas.context;
   const cols = width * scale, rows = height * scale;
-  let pixels;
-  try {
-    ctx.drawImage(image, 0, 0, cols, rows);
-    pixels = ctx.getImageData(0, 0, cols, rows);
-  } catch (error) {
-    canvas.destroy();
-    if (error instanceof Error && error.name === 'SecurityError') return;
-    throw error;
+  let sample = samples.get(image);
+  if (!sample || sample.kind !== kind || sample.cols !== cols || sample.rows !== rows) {
+    try {
+      ctx.drawImage(image, 0, 0, cols, rows);
+      sample = sampleCorner(ctx.getImageData(0, 0, cols, rows).data, kind, cols, rows);
+      samples.set(image, sample);
+    } catch (error) {
+      canvas.destroy();
+      if (error instanceof Error && error.name === 'SecurityError') return;
+      throw error;
+    }
   }
 
   const tables = curves ??= surfaces.map(surface => makeSweepTable(surface, .011));
-  const data = pixels.data, original = data.slice();
+  const { original, materials, stock } = sample;
+  const pixels = ctx.createImageData(cols, rows);
+  const data = pixels.data;
+  data.set(original);
   const count = cols * rows;
-  const lanes = new Uint16Array(count), materials = new Uint8Array(count);
-  const stock = new Float32Array(count * 4);
-  const substrate = kind === 'laser3' ? 76 : kind === 'laser2' ? 36 : 23;
-  for (let i = 0, k = 0; i < count; i++, k += 4) {
-    const r = data[k], g = data[k + 1], b = data[k + 2], level = Math.max(r, g, b);
-    const t = kind === 'laser4' ? 4 : level < substrate + 17 ? 0 : b > r ? 1 : g < b - 10 ? 3 : 2;
-    materials[i] = t;
+  const lanes = new Uint16Array(count);
+  for (let i = 0; i < count; i++) {
     const u = (x + (i % cols + .5) / scale) / w;
     const v = (y + (Math.floor(i / cols) + .5) / scale) / h;
     lanes[i] = phaseIndex(lightLane(u, v) - front);
-    for (let c = 0; c < 3; c++) stock[k + c] = data[k + c] * surfaces[t].base;
-    // 第四通道缓存纹样反射率，抗锯齿边缘逐渐过渡。原图 Alpha 在输出中保持不变。
-    stock[k + 3] = t === 0 || t === 4 ? 1 : Math.min(1, (level - substrate) / (126 - substrate));
   }
 
   leafer.add(canvas);

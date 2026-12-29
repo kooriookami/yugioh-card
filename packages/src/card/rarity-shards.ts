@@ -1,8 +1,9 @@
 import { noise } from './foil-math.ts';
 import {
   ambientLight, clamp, cycle, diffractionEnergy, diffractionLoss, diffractionOrder, diffractionPitch, diffractionWhite,
-  facetMap, front, gapWhite, lightLane, makeSpectrum, palette, patternScale, spot, textureFill, whiteBand, type Film,
+  facetMap, front, gapWhite, lightLane, palette, patternScale, spot, textureFill, whiteBand, type Film,
 } from './rarity-math.ts';
+import { filmSampling, filmSpectra } from './rarity-presets.ts';
 
 interface Point {
   x: number;
@@ -21,8 +22,6 @@ interface Facet {
   bend: number;
 }
 
-// 碎片、圆点和超速浮雕共用切面的宽谱底色。
-export const facetSpectrum = makeSpectrum(2.13, .015);
 const norm = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 const orient = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 function triangle(a: Vertex, b: Vertex, c: Vertex) {
@@ -40,16 +39,16 @@ function triangle(a: Vertex, b: Vertex, c: Vertex) {
 
 // 用固定种子的散点做 Delaunay 三角剖分。沿 y 排序后，外接圆完全落在扫描线之上的三角形可以定稿。
 function pattern(w: number, h: number) {
-  const pitch = 102.2;
+  const { pitch, jitter, extraPoint } = filmSampling.shard;
   const points: Vertex[] = [];
   let id = 0;
   const point = (x: number, y: number) => ({ id: id++, x, y });
   for (let j = -3; j < 4 + h / pitch; j++) {
     for (let i = -3; i < 4 + w / pitch; i++) {
-      const x = (i + 0.96 * noise(i, j, 772) + 0.12 * Math.sin(j * 0.57)) * pitch;
-      const y = (j + 0.96 * noise(i, j, 796) + 0.12 * Math.cos(i * 0.48)) * pitch;
+      const x = (i + jitter * noise(i, j, 772) + 0.12 * Math.sin(j * 0.57)) * pitch;
+      const y = (j + jitter * noise(i, j, 796) + 0.12 * Math.cos(i * 0.48)) * pitch;
       points.push(point(x, y));
-      if (noise(i, j, 524) < 0.11) points.push(point(x + pitch * 0.42, y + (0.8 * noise(i, j, 849) - 0.4) * pitch));
+      if (noise(i, j, 524) < extraPoint) points.push(point(x + pitch * 0.42, y + (0.8 * noise(i, j, 849) - 0.4) * pitch));
     }
   }
   points.sort((a, b) => a.y - b.y);
@@ -92,7 +91,7 @@ function pattern(w: number, h: number) {
 // 一次性把多边形切边、边缘高光和内部渐变写进主索引，动画不再扫描三角形。
 export function shardPattern(w: number, h: number, target?: Uint32Array) {
   const faces: Facet[] = [];
-  const step = 23,
+  const step = filmSampling.shard.gapSize,
     cols = Math.ceil(w / step),
     rows = Math.ceil(h / step);
   const cells = Array.from({ length: cols * rows }, (_, i) =>
@@ -173,6 +172,7 @@ export function shardPattern(w: number, h: number, target?: Uint32Array) {
 }
 
 export function shards(w: number, h: number): Film {
+  const spectrum = filmSpectra.facet();
   const { cells, faces, lutStart, stride, indices } = shardPattern(w, h);
   const lut = palette(256, lutStart + stride * faces.length);
   const { table } = lut;
@@ -206,7 +206,7 @@ export function shards(w: number, h: number): Film {
         table[k + 3] = 255 * (white * (.18 + .82 * Math.min(1, factor * face.depth)) + shine * .41 + .24 * room);
         for (let c = 0; c < 3; c++) {
           const band = diffractionOrder(angle, pitch, c, .013 + face.width * .18);
-          const tint = facetSpectrum(phase + face.bend * position - c / 3);
+          const tint = spectrum(phase + face.bend * position - c / 3);
           const energy = base * factor * (.16 + .88 * tint) + (.32 + .76 * tint) * room;
           table[k + c] = patternScale * (diffractionEnergy(energy, strength, band, diffractionLoss.shard) + .57 * shine);
         }
