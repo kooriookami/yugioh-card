@@ -1,7 +1,7 @@
 import type { ICanvasContext2D } from '@leafer-ui/interface';
-import type { makeRainbowBase } from './rarity-light.ts';
 import { patternScale, whitePeak, type LightTable } from './rarity-math.ts';
 import { millenniumOpacity } from './rarity-millennium.ts';
+import { rainbowBaseSize, type makeRainbowBase } from './rarity-rainbow.ts';
 import { reliefLightRow } from './rarity-relief.ts';
 import { crossStride } from './rarity-parallel.ts';
 
@@ -22,7 +22,7 @@ uniform highp sampler2D coverage;
 uniform highp sampler2D tone;
 uniform highp sampler2D detail;
 uniform highp sampler2D palette;
-uniform highp usampler2D baseFacets;
+uniform highp sampler2D baseCoverage;
 uniform highp sampler2D basePalette;
 uniform float baseStrength;
 uniform int hologramEntries;
@@ -35,13 +35,9 @@ out vec4 outputColor;
 
 vec3 rainbowBase(ivec2 p) {
   if (baseStrength == 0.) return vec3(0.);
-  uint sampleIndex = texelFetch(baseFacets, p, 0).r;
-  if (sampleIndex == 0u) return vec3(0.);
-  int j = int(sampleIndex >> 8u);
-  int cols = textureSize(basePalette, 0).x;
-  vec4 under = texelFetch(basePalette, ivec2(j % cols, j / cols), 0);
-  float power = 1.49 * under.a * float(sampleIndex & 255u) / 255. * baseStrength;
-  return (under.rgb - .92 * min(under.r, min(under.g, under.b))) * power;
+  float amount = texelFetch(baseCoverage, p, 0).r * baseStrength;
+  if (amount == 0.) return vec3(0.);
+  return texelFetch(basePalette, p / ${rainbowBaseSize}, 0).rgb * amount;
 }
 
 vec3 illuminate(vec3 stock, float white, vec3 energy) {
@@ -179,7 +175,7 @@ function setup(width: number, height: number) {
     diffraction: gl.getUniformLocation(program, 'diffraction'),
     dualReflection: gl.getUniformLocation(program, 'dualReflection'),
     millennium: gl.getUniformLocation(program, 'millennium'),
-    baseFacets: gl.getUniformLocation(program, 'baseFacets'),
+    baseCoverage: gl.getUniformLocation(program, 'baseCoverage'),
     basePalette: gl.getUniformLocation(program, 'basePalette'),
     baseStrength: gl.getUniformLocation(program, 'baseStrength'),
   };
@@ -194,10 +190,10 @@ export function createProjector(width: number, height: number, map: Uint32Array,
   if (shared === undefined) shared = setup(width, height);
   if (!shared) return null;
   const { view, gl, hologramEntries, embossed, fullCard, diffraction, dualReflection, millennium,
-    baseFacets, basePalette, baseStrength, limit } = shared;
+    baseCoverage, basePalette, baseStrength, limit } = shared;
   if (view.width !== width || view.height !== height || gl.isContextLost()) return null;
   const inputs = [map, coverage, tone, detail ?? null, film];
-  if (base) inputs.push(base.map, base.film);
+  if (base) inputs.push(base.coverage, base.film);
   const rows = (f: LightTable) => f.table.length / (4 * f.columns);
   const fits = (f: LightTable) => f.columns <= limit && rows(f) <= limit;
   if (!fits(film) || (base && !fits(base.film))) return null;
@@ -244,7 +240,7 @@ export function createProjector(width: number, height: number, map: Uint32Array,
       gl.uniform1i(dualReflection, film.dualReflection ? 1 : 0);
       gl.uniform1i(millennium, film.millennium ? 1 : 0);
       // 单膜复用已有的同类型采样器，不分配额外纹理。
-      gl.uniform1i(baseFacets, base ? 5 : 0);
+      gl.uniform1i(baseCoverage, base ? 5 : 1);
       gl.uniform1i(basePalette, base ? 6 : 4);
       gl.uniform1f(baseStrength, base?.strength ?? 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);

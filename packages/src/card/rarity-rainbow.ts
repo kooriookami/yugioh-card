@@ -7,10 +7,28 @@ import type { polishedFrame } from './rarity-metal.ts';
 const spectrum = makeSpectrum(2.06, .015);
 const response = [.87, .89, .90];
 export const rainbowSpread = [.024, .020, .018] as const;
-const size = 4;
+export const rainbowBaseSize = 8;
 
-// SR、UR 和 GR 的连续彩虹膜。金属框使用独立表项，不受彩虹膜的角度和透光率影响。
-export function rainbowFilm(width: number, height: number, frame: ReturnType<typeof polishedFrame> | null): Film {
+// 底膜沿用连续彩虹膜的分光。只存逐像素的透光率，规则网格的表项由整卡坐标直接算出。
+export function makeRainbowBase(width: number, height: number, strength: number) {
+  const film = rainbowFilm(width, height, null, rainbowBaseSize);
+  const coverage = new Uint8ClampedArray(width * height);
+  return {
+    film, coverage, strength,
+    cover(x: number, y: number, weight: number) {
+      const alpha = Math.round(weight);
+      coverage[y * width + x] = alpha;
+      if (alpha) film.index(x + .5, y + .5, false, 0);
+    },
+    offset(pixel: number) {
+      const y = Math.floor(pixel / width), x = pixel - y * width;
+      return 4 * (Math.floor(y / rainbowBaseSize) * film.columns + Math.floor(x / rainbowBaseSize));
+    },
+  };
+}
+
+// 主膜以 4 × 4 取样，十字纹下的底膜以 8 × 8 取样。金属框使用独立表项。
+export function rainbowFilm(width: number, height: number, frame: ReturnType<typeof polishedFrame> | null, size = 4): Film {
   const columns = Math.ceil(width / size), count = columns * Math.ceil(height / size);
   const lut = palette(columns, count + (frame?.count ?? 0));
   const { table } = lut;

@@ -44,7 +44,7 @@ Both finishes estimate the subject’s outline from the artwork, so results vary
 
 `ser`, `pser` and `gser` have their own rarity presets. They share the pattern of `cross` with fine vertical lines in the horizontal bands of light. The descriptions below assume no additional full-card foil.
 
-`ser`, `pser` and `gser` layer the cross pattern over a dedicated rainbow undercoat at 55% strength on visible artwork and symbols. Both layers follow the same light. `ser` covers only these areas and keeps the original frame.
+All three rarities layer the cross pattern over a rainbow undercoat on visible artwork and symbols. The undercoat uses the same continuous rainbow effect as Super Rare (`sr`) at 55% color intensity. Both layers follow the same band of light. Only the upper cross layer adds a white highlight. `ser` covers only these areas and keeps the original frame.
 
 The cross pattern on `pser` and `gser` extends to the background and metal borders, leaving effect text, battle stats and Pendulum Scale numbers clear. `gser` uses textured gold frames. `pser` uses a silver border and artwork frame. Its text box has the same textured gold trim as `gser` on non-Pendulum Cards. On Pendulum Cards, all `pser` frames are silver.
 

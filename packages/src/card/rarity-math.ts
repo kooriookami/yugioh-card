@@ -12,9 +12,8 @@ export const spot = (x: number, width: number) => profile[Math.min(16384, Math.f
 // 一个周期只有一道宽光。由同一光位预计算纸面、表膜和刻纹的入射量，动画时只平移表项。
 export const steps = 4096;
 export const beamWidth = .0782;
-// 纸面峰值包含颗粒反光。分光表直接用这个峰值，直通色底膜的白光另做增益补偿。
+// 纸面峰值包含颗粒反光。分光表直接用这个峰值。
 export const whitePeak = .20;
-export const filmPeakBeforeGain = whitePeak / gain;
 // 柔光补偿和环境光淡出共用固定的参考曲线，独立于表面白光的峰值。
 const referencePeak = .28;
 const direct = new Float32Array(steps);
@@ -52,7 +51,6 @@ export function softWhite(phase: number, haloScale = .8, diffuseScale = .71) {
   const i = sample(phase);
   return haloScale * halo[i] + diffuseScale * diffuse[i];
 }
-export const filmWhite = (phase: number) => filmPeakBeforeGain * whiteBand(phase) + softWhite(phase);
 
 // 先按原光位收窄中性高光，再单独对各色道计算局部入射角。刻面倾角不能移动白光。
 export const wavelengths = [645, 532, 450] as const;
@@ -82,17 +80,6 @@ export function addAmbient(table: Uint8ClampedArray, k: number, amount: number) 
   const mix = 255 * amount / alpha;
   for (let c = k; c < k + 3; c++) table[c] += (255 - table[c]) * mix;
   table[k + 3] = alpha;
-}
-
-// 给预乘 RGB 和 Alpha 增加等量白光，保留色道差。颜色表仍存直通色。
-export function addFilmWhite(table: Uint8ClampedArray, k: number, white: number) {
-  if (white < .5 / (255 * gain)) return;
-  const alpha = table[k + 3];
-  if (alpha === 255) return;
-  const extra = Math.min(255 - alpha, Math.round(255 * gain * white));
-  const ratio = extra / (alpha + extra);
-  for (let c = k; c < k + 3; c++) table[c] += (255 - table[c]) * ratio;
-  table[k + 3] = alpha + extra;
 }
 
 // 全息分光在同一张强度表中按 1/1024 采样。

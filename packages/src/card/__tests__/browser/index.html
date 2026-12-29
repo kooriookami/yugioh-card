@@ -153,6 +153,10 @@ async function start() {
     check(a._readiness.fonts.fonts.get('ygo-kr').status === 'idle', '英文卡片未加载韩文字体');
     await release('photo');
     await Promise.all([a.ready, b.ready]);
+    const sheets = (card = b) => card.leafer.children.filter(node => node.tag === 'Canvas');
+    const filmSheet = (card = b) => sheets(card).find(node => node.zIndex === (card.data.parallel ? 35 : 25));
+    const sampleFilm = (layer = filmSheet()) => layer.context.getImageData(400, 700, 220, 210).data;
+    const coldFilm = sampleFilm();
     check(state === 'ready' && a.leafer.imageReady && b.leafer.imageReady, '两张卡片的资源、排版和实际渲染全部完成');
     check(fallbackPlate?.destroyed && plate() && a.nameNode.bounds.width === b.nameNode.bounds.width, '字体加载后替换镜碎蒙版，母字宽度与普通卡名一致');
     const counts = await (await fetch(`${controlOrigin}/ready-test/counts`)).json();
@@ -164,11 +168,9 @@ async function start() {
     const namePixels = () => document.querySelector('#b canvas').getContext('2d').getImageData(20, 18, 210, 31).data;
     // 整卡缩至 0.2 倍时，浏览器全量绘制与局部重绘的色道舍入可能相差 1。
     const different = (left, right, tolerance = 1) => left.some((value, index) => Math.abs(value - right[index]) > tolerance);
-    const staticName = namePixels(), surface = plate(), group = b.nameNode.group;
+    const surface = plate(), group = b.nameNode.group;
     const staticFoil = surface.canvas.view.toDataURL();
     const frameLimit = b.leafer.renderer.config.maxFPS;
-    const sheets = (card = b) => card.leafer.children.filter(node => node.tag === 'Canvas');
-    const filmSheet = (card = b) => sheets(card).find(node => node.zIndex === (card.data.parallel ? 35 : 25));
     const paperAlpha = (sheet, x, y) => sheet.context.getImageData(x, y, 1, 1).data[3];
     const barePaper = () => sheets().find(node => node.zIndex > b.cardTextNode.zIndex);
     const frontPeak = (paper, x, y) => hasMattePeak(samplePaper(paper, x, y));
@@ -179,6 +181,10 @@ async function start() {
     };
     check(sheets().length === 2 && frontPeak(barePaper(), 167, 1670) && !paperAlpha(barePaper(), 573, 700),
       '首次加载镜碎后，静态纸面高光沿正面光轴分布，避开插画');
+    // 原尺寸膜层在 ready 时取样。缩放预览在首次加载和停播后都等到 Leafer 的下一次渲染。
+    const nextPreview = () => new Promise(resolve => b.leafer.nextRender(resolve));
+    await nextPreview();
+    const staticName = namePixels();
     b.setData({ animateLight: true });
     const animatedReady = b.ready;
     await animatedReady;
@@ -198,7 +204,8 @@ async function start() {
     check(frame.data.startsWith('data:image/png;base64,'), '动画中可以导出静态 PNG');
     b.setData({ animateLight: false });
     await b.ready;
-    await new Promise(requestAnimationFrame);
+    check(!different(coldFilm, sampleFilm()), '镜碎停播后原尺寸卡图的十字纹和彩虹底膜与首次就绪时一致');
+    await nextPreview();
     check(surface.canvas.view.toDataURL() === staticFoil, '停用流光后恢复正面光下的静态箔面');
     check(!different(staticName, namePixels()), '停用流光后恢复静态卡名和星星边缘');
     check(sheets().length === 2 && frontPeak(barePaper(), 167, 1670) && !paperAlpha(barePaper(), 573, 700),
@@ -226,8 +233,6 @@ async function start() {
     b.setData({ animateLight: false });
     await b.ready;
     const staticBody = artPixels();
-    const sampleFilm = (layer = filmSheet()) => layer.context.getImageData(400, 700, 220, 210).data;
-    const coldFilm = sampleFilm();
     b.setData({ rarity: '' });
     await b.ready;
     check(sheet.destroyed && different(staticBody, artPixels()), '清空罕贵度后销毁膜面并还原原图');

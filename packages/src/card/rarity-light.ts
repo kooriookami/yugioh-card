@@ -1,8 +1,8 @@
-import { cosine, noise } from './foil-math.ts';
+import { noise } from './foil-math.ts';
 import { diagonal } from './rarity-diagonal.ts';
 import { hologram } from './rarity-hologram.ts';
 import {
-  addAmbient, addFilmWhite, ambientLight, clamp, cycle, diffractionOrder, diffractionWhite, filmWhite, front, gain,
+  ambientLight, clamp, cycle, diffractionOrder, diffractionWhite, front,
   lightLane, palette, patternScale, smooth, spectralPhase, spot, textureFill, whiteBand, type Film,
 } from './rarity-math.ts';
 import { materialFor, polishedFrame } from './rarity-metal.ts';
@@ -25,27 +25,8 @@ export function resolveParallel({ parallel }: { parallel?: Parallel }): Parallel
   return parallelFilms.find(value => value === parallel) ?? '';
 }
 
-const tau = 2 * Math.PI;
-function spectrum(t: number) {
-  const c = .5 + .5 * cosine(tau * t);
-  return .035 + .965 * c * c;
-}
-
 // 圆点图案的中心、肩部和外缘分别取样。
 const facet = [0, .36, .76, 1];
-
-// 十字膜下的彩虹底膜独立取色。高 24 位存底膜表项，低 8 位存独立的可见度。
-export function makeRainbowBase(width: number, height: number, strength: number) {
-  const film = facetFilm('base', width, height);
-  const map = new Uint32Array(width * height);
-  return {
-    film, map, strength,
-    cover(x: number, y: number, coverage: number) {
-      const alpha = Math.round(coverage);
-      map[y * width + x] = alpha ? (film.index(x + .5, y + .5, false, 0) << 8) | alpha : 0;
-    },
-  };
-}
 
 export function makeFilm(mode: Exclude<Rarity, 'square' | 'millennium' | 'utr' | 'cr'>, width: number, height: number,
   { pendulum = false, map }: { pendulum?: boolean; map?: Uint32Array } = {}): Film {
@@ -73,15 +54,14 @@ interface Cell {
   used: number;
 }
 
-// 三种膜共用固定切面网格。光位在切面中心取样，只有局部的分光角度随图案变化。
-function facetFilm(mode: 'base' | 'rr' | 'dot', width: number, height: number): Film {
+// 圆点与超速浮雕共用固定切面网格。光位在切面中心取样，只有局部的分光角度随图案变化。
+function facetFilm(mode: 'rr' | 'dot', width: number, height: number): Film {
   const dots = mode === 'dot';
-  const relief = mode === 'rr';
   const pitchX = dots ? 20.7 : 8, pitchY = dots ? 22.2 : 8;
   const cols = Math.ceil((width + 4) / pitchX) + 2;
   const rows = Math.ceil((height + 1) / pitchY);
-  const count = dots ? facet.length : relief ? 9 * 2 : 1;
-  const lut = palette(relief ? 1024 : cols * count, cols * rows * count);
+  const count = dots ? facet.length : 9 * 2;
+  const lut = palette(dots ? cols * count : 1024, cols * rows * count);
   const { table } = lut;
   const cells: Cell[] = Array.from({ length: cols * rows }, (_, i) => {
     const x = i % cols - 1, y = Math.floor(i / cols);
@@ -105,14 +85,13 @@ function facetFilm(mode: 'base' | 'rr' | 'dot', width: number, height: number): 
     const i = row * cols + col + 1;
     const cell = cells[i];
     const base = i * count;
-    if (relief) {
+    if (!dots) {
       // 只更新该切面实际使用的浮雕坡度。
       const level = Math.round(8 * clamp(.5 + .85 * slope));
       cell.used |= 1 << level;
       return base + 2 * level;
     }
     cell.used = 1;
-    if (!dots) return base;
     const dx = qx - col - .5 + (cell.b - .5) * .118;
     const dy = qy - row - .5 + (cell.c - .5) * .118;
     const rx = Math.abs(dx + .087 * dy), ry = Math.abs(dy - .066 * dx);
@@ -129,35 +108,11 @@ function facetFilm(mode: 'base' | 'rr' | 'dot', width: number, height: number): 
       if (!cell.used) continue;
       const k = 4 * i * count, d = cycle(cell.lane - front - progress);
       if (dots) lightDot(table, k, cell, d, exposed);
-      else if (relief) lightRush(table, k, cell, d, exposed);
-      else lightBase(table, k, cell.u, d, exposed);
+      else lightRush(table, k, cell, d, exposed);
     }
   }
 
-  const diffraction = dots ? 'pattern' : relief ? 'rush' : undefined;
-  return { ...lut, index, illuminate, diffraction };
-}
-
-// 十字膜下的彩虹底色使用独立的直通色和透明度，分光由上层十字膜负责。
-function lightBase(table: Uint8ClampedArray, k: number, u: number, d: number, exposed: boolean) {
-  const body = whiteBand(d), strip = body * body;
-  const sheen = .104 * strip + .032 * body;
-  const rainbow = .71 * (.54 * body + .13 * strip + .67 * textureFill(d));
-  const hue = .40 + spectralPhase(d, 2) + .10 * body;
-  const tint = .094 + spectralPhase(d, 3);
-  const alpha = sheen + (.017 * body + .052 * (1 - body) + .83 * rainbow);
-  const scale = 255 / Math.max(.0001, alpha);
-  for (let c = 0; c < 3; c++) {
-    const shift = c === 0 ? 0 : c === 1 ? -1 / 3 : 1 / 3;
-    const pearl = c === 0 ? 1 - .17 * u : c === 1 ? .965 - .015 * u : .89 + .11 * u;
-    const film = spectrum(tint + shift) * (.87 - .25 * strip) + pearl * (.13 + .25 * strip);
-    table[k + c] = scale * (sheen * .83 * pearl + sheen * .17 * spectrum(hue + shift) + rainbow * film);
-  }
-  table[k + 3] = 255 * gain * alpha;
-  if (exposed) {
-    addFilmWhite(table, k, filmWhite(d));
-    addAmbient(table, k, ambientLight(d) * .62);
-  }
+  return { ...lut, index, illuminate, diffraction: dots ? 'pattern' : 'rush' };
 }
 
 function lightDot(table: Uint8ClampedArray, start: number, cell: Cell, d: number, exposed: boolean) {

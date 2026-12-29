@@ -6,11 +6,12 @@ import { resolveParallel, RushDuelCard, YugiohCard, YugiohSeries2Card } from '..
 import { createPaperLight } from '../paper-light.ts';
 import { createStampLight } from '../stamp-light.ts';
 import { setRarity } from '../rarity.ts';
-import { makeFilm, makeRainbowBase, ocgRarities, parallelFilms, rushRarities } from '../rarity-light.ts';
+import { makeFilm, ocgRarities, parallelFilms, rushRarities } from '../rarity-light.ts';
 import { forEachMark } from '../rarity-marks.ts';
 import { ambientLight, diffractionWhite, front, lightAxis, lightLane, textureFill, textureLight, whiteBand } from '../rarity-math.ts';
 import { materialFor, polishedFrame } from '../rarity-metal.ts';
 import { millenniumTable } from '../rarity-millennium.ts';
+import { makeRainbowBase } from '../rarity-rainbow.ts';
 import { collectResources } from '../resources.ts';
 import { hasMattePeak, samplePaper } from './paper-sample.js';
 
@@ -731,42 +732,66 @@ test('single-film attributes and stars sample the artwork film at full strength 
   }
 });
 
-test('Secret Rares keep their own 55% rainbow base on artwork, stars and attributes at the same light phase', async t => {
-  // 取完全覆盖的珠心，避开强闪点在邻近刻纹上的光晕。
+test('the rainbow base shares one colour per 8 × 8 cell but keeps one coverage byte per pixel', () => {
+  // 宽高不是 8 的倍数，最后一列和最后一行也应取到各自的切面。
+  const w = 19, h = 17;
+  const base = makeRainbowBase(w, h, .55);
+  assert.ok(base.coverage instanceof Uint8ClampedArray);
+  assert.equal(base.coverage.byteLength, w * h);
+  const points = [[0, 0, 255, 0], [7, 7, 128, 0], [8, 0, 64, 1], [0, 8, 192, 3], [18, 16, 255, 8]];
+  for (const [x, y, alpha] of points) base.cover(x, y, alpha);
+  for (const [x, y, alpha, cell] of points) {
+    const p = y * w + x;
+    assert.equal(base.coverage[p], alpha);
+    const k = base.offset(p);
+    assert.equal(k, 4 * cell);
+    base.film.illuminate(lightLane((x + .5) / w, (y + .5) / h) - front, false);
+    assert.ok(base.film.table.subarray(k, k + 3).some(v => v > 0));
+    assert.equal(base.film.table[k + 3], 0);
+  }
+  assert.equal(base.coverage[1], 0, 'uncovered neighbour in a lit cell');
+  base.cover(7, 7, 0);
+  assert.equal(base.coverage[7 * w + 7], 0);
+  assert.equal(base.coverage[0], 255);
+});
+
+test('Secret Rares add 55% of the covered SR spectrum once on artwork, stars and attributes', async t => {
+  // 在珠心取样，避开强闪点的邻域光晕。第二个点选浅色插画，检查局部覆盖率只作用一次。
   const cases = [
-    [YugiohCard, ['ser', 'pser', 'gser'], [[710, 465], [810, 514], [556, 293], [1203, 293], [1194, 169]]],
-    [RushDuelCard, ['pser'], [[701, 839], [720, 877], [144, 1354], [1212, 150]]],
+    [YugiohCard, ['ser', 'pser', 'gser'], [[710, 465], [738, 800], [810, 514], [556, 293], [1203, 293], [1194, 169]]],
+    [RushDuelCard, ['pser'], [[701, 839], [665, 750], [720, 877], [144, 1354], [1212, 150]]],
   ];
   for (const [Card, modes, points] of cases) {
     const card = create(t, Card, { attribute: 'light' });
     await card.ready;
-    const sr = makeRainbowBase(card.cardWidth, card.cardHeight, .55).film;
-    // 十字膜下的彩虹底色独立于面闪，用固定光位校验其未预乘的 RGB 和强度。
-    const ref = 4 * sr.index(710.5, 465.5, false, 0);
-    sr.illuminate(0, false);
-    assert.deepEqual([...sr.table.subarray(ref, ref + 4)], [215, 203, 140, 117]);
+    // 半尺寸 SR 的 4 × 4 采样中心与原尺寸底膜的 8 × 8 采样中心处在同一归一化光位。
+    const sr = makeFilm('sr', card.cardWidth / 2, card.cardHeight / 2);
     const cross = makeFilm('cross', card.cardWidth, card.cardHeight);
     // 记录未覆膜的实际底色，用两份独立色表计算加光后的可见颜色。
     const samples = points.map(([x, y]) => ({
-      x, y, base: 4 * sr.index(x + .5, y + .5, false, 0), top: 4 * cross.index(x + .5, y + .5, false, 0),
+      x, y, base: 4 * sr.index((x + .5) / 2, (y + .5) / 2, false, 0), top: 4 * cross.index(x + .5, y + .5, false, 0),
       stock: card.leafer.canvas.context.getImageData(x, y, 1, 1).data,
     }));
     for (const rarity of modes) {
       card.setData({ rarity });
       await card.ready;
+      const film = setRarity(card);
+      const [px, py] = points[1];
+      const partial = film.coverage[py * card.cardWidth + px];
+      assert.ok(partial > 0 && partial < 255);
       for (const phase of [0, .16, .54, .984, 1]) {
-        setRarity(card).paint(phase, 0);
+        film.paint(phase, 0);
         sr.illuminate(phase, false);
         cross.illuminate(phase);
         for (const { x, y, base, top, stock } of samples) {
           const actual = plate(card).context.getImageData(x, y, 1, 1).data;
           const at = `${Card.name} ${rarity} at ${x},${y} phase ${phase}`;
-          const white = cross.table[top + 3] / 255;
-          const neutral = .92 * Math.min(...sr.table.subarray(base, base + 3));
-          const power = sr.table[base + 3] / 255 * .55 * 1.49;
-          const energy = [0, 1, 2].map(c => cross.table[top + c] / 100 + power * (sr.table[base + c] - neutral) / 255);
+          const weight = film.coverage[y * card.cardWidth + x] / 255;
+          const white = cross.table[top + 3] * weight / 255;
+          const energy = [0, 1, 2].map(c => weight * (cross.table[top + c] / 100 + .55 * sr.table[base + c] / 255));
           const opacity = Math.min(1, white + Math.max(...energy));
-          assert.equal(actual[3], Math.round(255 * opacity), at);
+          // Alpha 在两个整数正中时 Uint8ClampedArray 向偶数舍入，允许浮点尾差。
+          assert.ok(Math.abs(actual[3] - 255 * opacity) <= .5 + 1e-9, at);
           for (let c = 0; c < 3; c++) {
             const v = stock[c];
             const lit = Math.hypot(v + (255 - v) * white, (255 - .18 * v) * energy[c]);

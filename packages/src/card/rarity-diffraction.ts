@@ -1,6 +1,6 @@
-import type { makeRainbowBase } from './rarity-light.ts';
 import { litChannel, patternScale, type LightTable } from './rarity-math.ts';
 import { crossStride } from './rarity-parallel.ts';
+import type { makeRainbowBase } from './rarity-rainbow.ts';
 
 // 珠点只照亮同一刻槽的近邻。复用底图已采完的 alpha 存八邻域权重，逐帧只查一次珠心颜色。
 const center = crossStride - 1;
@@ -57,15 +57,14 @@ export function reflectDiffraction(rgba: Uint8ClampedArray, k: number, index: nu
     writeDiffraction(rgba, k, detail, white, r, g, b, shadow, coating ? weight : 1);
     return;
   }
-  const sample = base?.map[k >> 2];
-  if (sample && base) {
-    // 底膜只贡献彩色分量，先扣去大部分公共灰度，避免再次抬亮整张插画。
-    const lower = base.film.table, offset = (sample >>> 8) * 4;
-    const power = 1.49 * base.strength * lower[offset + 3] * (sample & 255) / (255 * 255 * 255);
-    const neutral = .92 * Math.min(lower[offset], lower[offset + 1], lower[offset + 2]);
-    r += (lower[offset] - neutral) * power;
-    g += (lower[offset + 1] - neutral) * power;
-    b += (lower[offset + 2] - neutral) * power;
+  const pixel = k >> 2;
+  if (base && base.coverage[pixel]) {
+    // 底膜的 RGB 是按 255 编码的能量。只乘自身覆盖率和强度，白光由表膜提供。
+    const lower = base.film.table, offset = base.offset(pixel);
+    const power = base.strength * base.coverage[pixel] / (255 * 255);
+    r += lower[offset] * power;
+    g += lower[offset + 1] * power;
+    b += lower[offset + 2] * power;
   }
   let gr = 0, gg = 0, gb = 0;
   if (detail[k + 3]) {
