@@ -1,6 +1,6 @@
 # 素材与测量数据
 
-[素材库](../index.html)与[拼装台](../index.html#studio)共用同一套 SVG。素材分为 193 件项目对应、32 件透明框、175 件分层部件、26 件补充素材和 21 件中心卡扩展。坐标单位为像素。
+[素材库](../index.html)与[拼装台](../index.html#studio)共用同一套 SVG。素材分为 193 件项目对应、32 件透明框、175 件分层部件、27 件补充素材和 21 件中心卡扩展。坐标单位为像素。
 
 ## 查找与组合
 
@@ -19,6 +19,11 @@
 - [letter-bounds.csv](letter-bounds.csv) 和 [letter-placement.csv](letter-placement.csv) 记录文字余量。[render-checks.csv](render-checks.csv)、[sampling.csv](sampling.csv)、[assembly-checks.csv](assembly-checks.csv) 分别记录原大、缩小和拼装检查。
 - [surface-audit.csv](surface-audit.csv) 列出纹理与噪声节点。当前资源与图谱的文件摘要由 `pnpm atlas:check` 核对。
 - [sources.csv](sources.csv) 和 [measurements.json](measurements.json) 是扫描与实物测量依据。测量受裁切、透视和印刷影响。实际落版请查 positions 与 variants。
+
+### Rush Duel 底部标志
+
+- [404 号底部字标](../index.html#asset-404) 与整框、底纸中的同一轮廓一致。独立视口 312 × 38，落版 (544, 1937)。
+- [448 号日文版权行](../index.html#asset-448) 取自 24 号字体 RodinPro-M，保留 26 个字形轮廓。按实卡对各段分别调整宽度，分隔斜线用半角斜线作倾斜校正。拼装配方 `rdtest` 和 `rdmax` 已选用日文版权行，`rush` 与 `rd-13` 留空。
 
 ### 钢印
 

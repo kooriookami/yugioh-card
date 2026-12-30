@@ -23,6 +23,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
   "def": 2500,
   "cardText": "以高攻击力著称的传说之龙。任何对手都能将之粉碎，其破坏力不可估量。",
   "cardNumber": "RD/KP01-SC000",
+  "copyrightLanguage": "",
   "showLegendMark": true
 }
 ```
@@ -53,6 +54,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `bodyTextStrokeWidth` | `number` | `0` | カードテキスト、種族・種類行、およびそれぞれのルビの縁取り幅 |
 | `cardNumber` | `string` | `''` | 収録番号 |
 | `password` | `string` | `''` | 保存データ用のパスワード |
+| `copyrightLanguage` | `enum` | `''` | `''` 著作権表記を非表示、`jp` 日本語 |
 | `showLegendMark` | `boolean` | `false` | LEGEND マークを表示 |
 | `cornerMark` | `enum` | `''` | `''` マークなし、`laser1` ホログラム柄1、`laser2` ホログラム柄2、`laser3` ホログラム柄3、`laser4` 単色マーク |
 | `rarity` | `enum` | `''` | [レアリティ](../effects.md#rarity)。`''` 標準の仕上げ、<!-- rarity-options:rush-duel --> |

@@ -88,7 +88,7 @@ export function createStudio({ $, m, load, save, id, open, tip, num }) {
         pieces.push(opts('symbol','魔陷图标',effects,true));
         if(s.symbol)editorial.push('图标按默认文字宽度定位。更换字体时需连同括号重新排版。');
       }
-      if(!rush) pieces.push(opts('copy','版权行',s2?{ '':'无',jp:'日文' }:copy));
+      pieces.push(opts('copy','版权行',s2||rush?{ '':'无',jp:'日文' }:copy));
       if(s.copy&&!s2&&!rush)pieces.push(opts('copyColour','版权行颜色',{ '':'自动',black:'黑色',white:'白色' }));
       pieces.push(opts('seal','防伪贴',seals,rush));
       pieces.push(check('ball','属性球'));

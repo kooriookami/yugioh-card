@@ -14,6 +14,9 @@ export function startOffline(manifest, sources) {
 export function startAtlas(m, load) {
   const $ = key => document.getElementById(key);
   const rows = m.assets.concat(m.additional).sort((a, b) => a.id - b.id);
+  const rushFooter = rows
+    .filter(r => r.family === 'Rush Duel' && ['wordmark', 'copyright-jp-white'].includes(r.key))
+    .map(r => ({ id:r.id, role:r.name, x:r.new[0], y:r.new[1] }));
   const targets = new Map(rows.map(r => [r.id, runtimePath(r.path)]));
   const byId = new Map(rows.map(r => [r.id, r]));
   const id = n => byId.get(Number(n));
@@ -232,7 +235,9 @@ export function startAtlas(m, load) {
     const kit=m.components[r.id];
     const detail=$('assetDetails');
     const prev=depth.length?'<button id="backOne" class="text-link">← 返回组合图</button>':'';
-    const links=(kit?.layers||[]).map(t=>`<button class="comp-link" data-part="${t.id}">${tile(id(t.id),true)}<strong>${t.role}</strong><small>${num(t.id)}　(${t.x}, ${t.y})</small></button>`).join('');
+    const footer=r.path.startsWith('frames/rush/');
+    const parts=footer?rushFooter:(kit?.layers||[]);
+    const links=parts.map(t=>`<button class="comp-link" data-part="${t.id}">${tile(id(t.id),true)}<strong>${t.role}</strong><small>${num(t.id)}　(${t.x}, ${t.y})</small></button>`).join('');
     const letters=r.state==='PSD 形状'&&r.texts.length?'<section class="glyph-info"><h3>矢量形状 <small>'+escape(r.fit)+'</small></h3><p class="letter-content">'+escape(r.texts.join(' ｜ '))+'</p></section>':r.faces.length?`<section class="glyph-info"><h3>字体轮廓 <small>${escape(r.fit)}</small></h3>
        <p class="letter-content">${escape(r.texts.join(' ｜ '))}</p>
        <p class="note">${escape(r.faces.join('　/　'))}</p></section>`:'';
@@ -249,7 +254,7 @@ export function startAtlas(m, load) {
       ${options.length?'<select aria-label="选择放置条件" id="placement">'+options.map(t=>'<option value="'+t.variant+'" '+(r.variant===t.variant?'selected':'')+'>'+label(t)+'</option>').join('')+'</select>':''}
       <div id="xy"></div>
       </section>
-      ${links?'<section><h3>分层部件 <small>编号与局部坐标</small></h3>'+links+'</section>':''}
+      ${links?'<section><h3>'+(footer?'底部标志 <small>字标随框，版权行可选</small>':'分层部件 <small>编号与局部坐标</small>')+'</h3>'+links+'</section>':''}
       ${letters}`;
     const fileLink=detail.querySelector('a[download]');
     fileLink.onclick=async e=>{
@@ -263,7 +268,7 @@ export function startAtlas(m, load) {
     };
     detail.querySelectorAll('[data-part]').forEach(b=>b.onclick=()=>{
       depth.push([r.id,sequence]);
-      showAsset(Number(b.dataset.part),kit.layers.map(l=>l.id));
+      showAsset(Number(b.dataset.part),parts.map(l=>l.id));
     });
     if ($('backOne')) $('backOne').onclick=()=>showAsset(...depth.pop());
     function setPosition(change) {

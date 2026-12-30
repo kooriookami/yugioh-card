@@ -484,7 +484,7 @@
       },
       {
         "path": "assets/yugioh/image/copyright-jp-black.svg",
-        "x": 514,
+        "x": 517,
         "y": 1939,
         "w": 742,
         "h": 33,
@@ -623,7 +623,7 @@
       },
       {
         "path": "assets/yugioh/image/copyright-jp-black.svg",
-        "x": 514,
+        "x": 517,
         "y": 1939,
         "w": 742,
         "h": 33,
@@ -703,7 +703,7 @@
       },
       {
         "path": "assets/yugioh/image/copyright-jp-black.svg",
-        "x": 514,
+        "x": 517,
         "y": 1939,
         "w": 742,
         "h": 33,
@@ -783,7 +783,7 @@
       },
       {
         "path": "assets/yugioh/image/copyright-jp-black.svg",
-        "x": 514,
+        "x": 517,
         "y": 1939,
         "w": 742,
         "h": 33,
@@ -1409,7 +1409,7 @@
       },
       {
         "path": "assets/yugioh/image/copyright-jp-black.svg",
-        "x": 514,
+        "x": 517,
         "y": 1939,
         "w": 742,
         "h": 33,
@@ -1578,7 +1578,7 @@
       },
       {
         "path": "assets/yugioh/image/copyright-jp-black.svg",
-        "x": 514,
+        "x": 517,
         "y": 1939,
         "w": 742,
         "h": 33,
@@ -1807,7 +1807,7 @@
       },
       {
         "path": "assets/yugioh/image/copyright-jp-black.svg",
-        "x": 514,
+        "x": 517,
         "y": 1939,
         "w": 742,
         "h": 33,
@@ -2287,7 +2287,7 @@
       },
       {
         "path": "assets/yugioh/image/copyright-jp-black.svg",
-        "x": 514,
+        "x": 517,
         "y": 1939,
         "w": 742,
         "h": 33,
@@ -3419,6 +3419,20 @@
         ],
         "id": 352,
         "key": "jp-spell"
+      },
+      {
+        "path": "assets/rush-duel/image/copyright-jp-white.svg",
+        "x": 76,
+        "y": 1915,
+        "w": 449,
+        "h": 32,
+        "view": [
+          0,
+          0,
+          449,
+          32
+        ],
+        "id": 448
       }
     ],
     "title": "rush / spell"
@@ -3512,6 +3526,20 @@
           85
         ],
         "id": 362
+      },
+      {
+        "path": "assets/rush-duel/image/copyright-jp-white.svg",
+        "x": 76,
+        "y": 1915,
+        "w": 449,
+        "h": 32,
+        "view": [
+          0,
+          0,
+          449,
+          32
+        ],
+        "id": 448
       },
       {
         "path": "assets/rush-duel/image/laser1.svg",
@@ -4242,7 +4270,7 @@
       },
       {
         "path": "assets/yugioh/image/copyright-jp-black.svg",
-        "x": 514,
+        "x": 517,
         "y": 1939,
         "w": 742,
         "h": 33,
@@ -4486,7 +4514,7 @@
       },
       {
         "path": "assets/yugioh/image/copyright-jp-black.svg",
-        "x": 514,
+        "x": 517,
         "y": 1939,
         "w": 742,
         "h": 33,

@@ -23,6 +23,7 @@ Import `RushDuelCard` from `yugioh-card`. Pass card fields in the constructor's 
   "def": 2500,
   "cardText": "以高攻击力著称的传说之龙。任何对手都能将之粉碎，其破坏力不可估量。",
   "cardNumber": "RD/KP01-SC000",
+  "copyrightLanguage": "",
   "showLegendMark": true
 }
 ```
@@ -53,6 +54,7 @@ Import `RushDuelCard` from `yugioh-card`. Pass card fields in the constructor's 
 | `bodyTextStrokeWidth` | `number` | `0` | Stroke width for Card Text, the monster type line, and their ruby text |
 | `cardNumber` | `string` | `''` | Set number |
 | `password` | `string` | `''` | Password field for stored data |
+| `copyrightLanguage` | `enum` | `''` | `''` Hide the copyright mark, `jp` Japanese |
 | `showLegendMark` | `boolean` | `false` | Show the LEGEND mark |
 | `cornerMark` | `enum` | `''` | `''` No mark, `laser1` Hologram pattern 1, `laser2` Hologram pattern 2, `laser3` Hologram pattern 3, `laser4` Solid-color mark |
 | `rarity` | `enum` | `''` | [Card rarity](../effects.md#rarity). `''` Default finish, <!-- rarity-options:rush-duel --> |

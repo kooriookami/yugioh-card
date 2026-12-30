@@ -5598,10 +5598,6 @@
      110,
      1845
     ],
-    "copyrightRightMid": [
-     1256,
-     1955
-    ],
     "symbols": {
      "sc": [
       1148,
@@ -5661,6 +5657,14 @@
       1130,
       1335
      ]
+    },
+    "copyright": {
+     "right": {
+      "sc": 1256,
+      "jp": 1259,
+      "en": 1256
+     },
+     "mid": 1955
     }
    },
    "sealBottomRight": [
@@ -13364,7 +13368,7 @@
    "variant": "fixed",
    "instances": 0,
    "basis": "版模",
-   "source": "原 SVG · 简中 PSD · 简中电子稿 · 三语版权行共用右边界与垂直中心",
+   "source": "原 SVG · 简中 PSD · 简中电子稿 · 简中与英文右端 x = 1256，垂直中心 y = 1955",
    "note": "简中版权行保留原字形和高度。",
    "oldBox": [
     0,
@@ -13450,7 +13454,7 @@
    "variant": "fixed",
    "instances": 0,
    "basis": "版模",
-   "source": "原 SVG · 简中 PSD · 简中电子稿 · 三语版权行共用右边界与垂直中心",
+   "source": "原 SVG · 简中 PSD · 简中电子稿 · 简中与英文右端 x = 1256，垂直中心 y = 1955",
    "note": "简中版权行保留原字形和高度。",
    "oldBox": [
     0,
@@ -13522,13 +13526,13 @@
     33
    ],
    "new": [
-    514,
+    517,
     1939,
     742,
     33
    ],
    "delta": [
-    3,
+    6,
     3,
     0,
     0
@@ -13536,7 +13540,7 @@
    "variant": "fixed",
    "instances": 0,
    "basis": "实测",
-   "source": "原 SVG · 日文扫描 · 第 11 期 PSD · 三语版权行共用右边界与垂直中心",
+   "source": "原 SVG · 日文扫描 · 第 11 期 PSD · 日文右端 x = 1259，垂直中心 y = 1955",
    "note": "日文黑、白两种字色共用相同位置。",
    "oldBox": [
     0,
@@ -13566,7 +13570,7 @@
    "moved": true,
    "resized": false,
    "inkDelta": [
-    3,
+    6,
     3,
     0,
     0
@@ -13606,13 +13610,13 @@
     33
    ],
    "new": [
-    514,
+    517,
     1939,
     742,
     33
    ],
    "delta": [
-    3,
+    6,
     3,
     0,
     0
@@ -13620,7 +13624,7 @@
    "variant": "fixed",
    "instances": 0,
    "basis": "实测",
-   "source": "原 SVG · 日文扫描 · 第 11 期 PSD · 三语版权行共用右边界与垂直中心",
+   "source": "原 SVG · 日文扫描 · 第 11 期 PSD · 日文右端 x = 1259，垂直中心 y = 1955",
    "note": "日文黑、白两种字色共用相同位置。",
    "oldBox": [
     0,
@@ -13650,7 +13654,7 @@
    "moved": true,
    "resized": false,
    "inkDelta": [
-    3,
+    6,
     3,
     0,
     0
@@ -13704,7 +13708,7 @@
    "variant": "fixed",
    "instances": 0,
    "basis": "项目拟合",
-   "source": "原 SVG · 英文 PSD · 三语版权行共用右边界与垂直中心",
+   "source": "原 SVG · 英文 PSD · 简中与英文右端 x = 1256，垂直中心 y = 1955",
    "note": "沿用项目英文版权内容，字体为近似匹配。",
    "oldBox": [
     1,
@@ -13792,7 +13796,7 @@
    "variant": "fixed",
    "instances": 0,
    "basis": "项目拟合",
-   "source": "原 SVG · 英文 PSD · 三语版权行共用右边界与垂直中心",
+   "source": "原 SVG · 英文 PSD · 简中与英文右端 x = 1256，垂直中心 y = 1955",
    "note": "沿用项目英文版权内容，字体为近似匹配。",
    "oldBox": [
     1,
@@ -17602,7 +17606,7 @@
     1394,
     2031
    ],
-   "bytes": 151458,
+   "bytes": 151430,
    "viewBox": [
     0,
     0,
@@ -17624,7 +17628,7 @@
    "textGroups": [],
    "fontIds": [],
    "fit": "",
-   "sha256": "79062a7bc2ed02c8aba442ccd2ef4dd6e5772d323c9991de1b5edc5ee3016a59",
+   "sha256": "8cdee3acb414819b8c6f1f2ad053e804b1b4c05f23f9f112b1272ca47f7fd94a",
    "localCategory": "卡框底纸",
    "faces": []
   },
@@ -17678,7 +17682,7 @@
     1394,
     2031
    ],
-   "bytes": 151458,
+   "bytes": 151430,
    "viewBox": [
     0,
     0,
@@ -17700,7 +17704,7 @@
    "textGroups": [],
    "fontIds": [],
    "fit": "",
-   "sha256": "cfd9711cb9061de4ce9472d712080f0a448adc525e491fe0f5e2a5fe8c80a902",
+   "sha256": "6af450e62fc57ea95f4628977483b7b9973f10a212527273962cf66d5d7d1145",
    "localCategory": "卡框底纸",
    "faces": []
   },
@@ -17754,7 +17758,7 @@
     1394,
     2031
    ],
-   "bytes": 151515,
+   "bytes": 151487,
    "viewBox": [
     0,
     0,
@@ -17776,7 +17780,7 @@
    "textGroups": [],
    "fontIds": [],
    "fit": "",
-   "sha256": "e76ecca01f4582960259d02b97c5fb4c670e85df83659904ba97124bda09891c",
+   "sha256": "78dd702111ce3d9b588f0fb8856d34fee07916ae5b9a1bdc1fd0ed3e1b9c235a",
    "localCategory": "卡框底纸",
    "faces": []
   },
@@ -17830,7 +17834,7 @@
     1394,
     2031
    ],
-   "bytes": 151515,
+   "bytes": 151487,
    "viewBox": [
     0,
     0,
@@ -17852,7 +17856,7 @@
    "textGroups": [],
    "fontIds": [],
    "fit": "",
-   "sha256": "e6c88c4aa5350ec4249a93eafdcb83e39cc21661f7daa66fc16feb0bb9c6e487",
+   "sha256": "e122ef5d21dac823afdd1a2cb127e5e97cf3cc4721b3437d1670e840ed0c6c5b",
    "localCategory": "卡框底纸",
    "faces": []
   },
@@ -17906,7 +17910,7 @@
     1394,
     2031
    ],
-   "bytes": 151514,
+   "bytes": 151486,
    "viewBox": [
     0,
     0,
@@ -17928,7 +17932,7 @@
    "textGroups": [],
    "fontIds": [],
    "fit": "",
-   "sha256": "ba4541fc7b3f50d1d9de85780d4544e458f773ac8915950da95bbb15424bcec2",
+   "sha256": "94732620c463571bb26e522ab360b01472f6d2189d325705c598c45f5b250e18",
    "localCategory": "卡框底纸",
    "faces": []
   },
@@ -17982,7 +17986,7 @@
     1394,
     2031
    ],
-   "bytes": 151513,
+   "bytes": 151485,
    "viewBox": [
     0,
     0,
@@ -18004,7 +18008,7 @@
    "textGroups": [],
    "fontIds": [],
    "fit": "",
-   "sha256": "c9024570591fe731bfa4a8a28b030f64bc22a284dc599deff65da2a21c936c77",
+   "sha256": "d2f518a48310df1fc1fded200c80fdcc7dddee6a537021d65eac56e07c572082",
    "localCategory": "卡框底纸",
    "faces": []
   },
@@ -30689,7 +30693,7 @@
     1394,
     2031
    ],
-   "bytes": 152216,
+   "bytes": 152188,
    "newBox": [
     0,
     0,
@@ -30709,7 +30713,7 @@
    "textGroups": [],
    "fontIds": [],
    "fit": "",
-   "sha256": "b958652bc55f21b77041e87f2a18e95293430df5259d5590b0d41d864f0aaa7d",
+   "sha256": "ff1bd54b1c88a4169eef2750cf7da2f2ebe5ee3a9f1669f4332d9074e4c8f27e",
    "localCategory": "整框",
    "faces": []
   },
@@ -30733,7 +30737,7 @@
     1394,
     2031
    ],
-   "bytes": 152216,
+   "bytes": 152188,
    "newBox": [
     0,
     0,
@@ -30753,7 +30757,7 @@
    "textGroups": [],
    "fontIds": [],
    "fit": "",
-   "sha256": "3d6d50d7eb30625e8325aff297167e1bc555f67c8aa84d2422aec18d678e2382",
+   "sha256": "22feab6b8af087fe1e84690b444acd0ecac2fe93bc74f69384aaf2344d423fa6",
    "localCategory": "整框",
    "faces": []
   },
@@ -30777,7 +30781,7 @@
     1394,
     2031
    ],
-   "bytes": 152273,
+   "bytes": 152245,
    "newBox": [
     0,
     0,
@@ -30797,7 +30801,7 @@
    "textGroups": [],
    "fontIds": [],
    "fit": "",
-   "sha256": "1e09d7025b4d67f06d68b3f9285ba1054c3e82b372662f2811dff8f907d11df6",
+   "sha256": "ae396d03a94beb5de9a3ab17fc3eb2a2ce7ab32c972d8c56fa7ead62cb83a595",
    "localCategory": "整框",
    "faces": []
   },
@@ -30821,7 +30825,7 @@
     1394,
     2031
    ],
-   "bytes": 152273,
+   "bytes": 152245,
    "newBox": [
     0,
     0,
@@ -30841,7 +30845,7 @@
    "textGroups": [],
    "fontIds": [],
    "fit": "",
-   "sha256": "273f091678b3ac71bc3aa16b1918263885f22785b80a35a94eebf8199c96e65b",
+   "sha256": "5cc0ba20b4a7b57adbad1efc2c597a4fedcca0819413554aba6556af29d6e78d",
    "localCategory": "整框",
    "faces": []
   },
@@ -30865,7 +30869,7 @@
     1394,
     2031
    ],
-   "bytes": 152272,
+   "bytes": 152244,
    "newBox": [
     0,
     0,
@@ -30885,7 +30889,7 @@
    "textGroups": [],
    "fontIds": [],
    "fit": "",
-   "sha256": "e5a51e1dbf754dd07fc919e9d54834c96b41dd8ab1b260e1bb202c53d493512c",
+   "sha256": "00d1135594557f21bceb81e2d8eddd56c153c2dd8ffbb5e2d8c7b240b26e3802",
    "localCategory": "整框",
    "faces": []
   },
@@ -30909,7 +30913,7 @@
     1394,
     2031
    ],
-   "bytes": 152271,
+   "bytes": 152243,
    "newBox": [
     0,
     0,
@@ -30929,7 +30933,7 @@
    "textGroups": [],
    "fontIds": [],
    "fit": "",
-   "sha256": "5c135c75bca7c281e1ff3a6d72787db3eb8a50d2d758be6dd1de00053043d253",
+   "sha256": "4b02aabc1a55c1394dd327156328f33f0eaf2cff205fed0f2ea02b21390480d3",
    "localCategory": "整框",
    "faces": []
   },
@@ -33777,7 +33781,7 @@
    "category": "分层部件",
    "path": "layers/rush/wordmark.svg",
    "new": [
-    541,
+    544,
     1937,
     312,
     38
@@ -33789,7 +33793,7 @@
     312,
     38
    ],
-   "bytes": 6641,
+   "bytes": 6613,
    "newBox": [
     1,
     1,
@@ -33809,7 +33813,7 @@
    "textGroups": [],
    "fontIds": [],
    "fit": "",
-   "sha256": "8d473b38e83a8f843b4e743fdaba43e8900bb84f6f0a82bd8572e809370d82b8",
+   "sha256": "cc8b7ec6cc512ef8afd85897c737625b33b72c27a16fa3382334b024bb9fb1be",
    "localCategory": "徽标与小字",
    "faces": []
   },
@@ -35337,6 +35341,61 @@
    "basis": "形状与拟合",
    "note": "七列象形文字和竖向分栏线。全卡平铺时只取透明度。",
    "source": "场地中心卡 · 422 号古埃及黑碑文轮廓"
+  },
+  {
+   "id": 448,
+   "name": "日文版权行 · 白",
+   "group": "rush-duel",
+   "family": "Rush Duel",
+   "category": "版权行",
+   "path": "assets/rush-duel/image/copyright-jp-white.svg",
+   "new": [
+    76,
+    1915,
+    449,
+    32
+   ],
+   "key": "copyright-jp-white",
+   "viewBox": [
+    0,
+    0,
+    449,
+    32
+   ],
+   "bytes": 9681,
+   "newBox": [
+    0,
+    1,
+    449,
+    31
+   ],
+   "aa": [
+    0,
+    0,
+    449,
+    32
+   ],
+   "texts": [
+    "©スタジオ・ダイス／集英社・テレビ東京・KONAMI"
+   ],
+   "composition": false,
+   "state": "字形轮廓",
+   "art": "",
+   "textGroups": [
+    "credits-jp"
+   ],
+   "fontIds": [
+    24
+   ],
+   "fit": "光学校正",
+   "sha256": "2e553e66fc55855ed38e406d8a8f0d7224ecdba778b8dc883272cef354fe3cb9",
+   "localCategory": "版权行",
+   "faces": [
+    "RodinPro-M"
+   ],
+   "basis": "实测",
+   "note": "左下角独立白字，手动选择日文版权行后显示。字形按实卡分段压缩，分隔斜线用同字体的半角斜线倾斜校正。",
+   "source": "Rush Duel 日文实卡 · RD/RD字体/FOT-Rodin Pro.ttf"
   }
  ],
  "variants": [

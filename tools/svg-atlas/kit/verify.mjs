@@ -32,7 +32,7 @@ const m = await readJson('manifest');
 const all = [...m.assets, ...m.additional].sort((a, b) => a.id - b.id);
 const byId = new Map(all.map(v => [v.id, v]));
 const fileIds = new Map(all.map(t => [t.path, t.id]));
-assert.equal(all.length, 447);
+assert.equal(all.length, 448);
 assert.equal(m.assets.length, 193);
 assert.deepEqual(all.map(t => t.id), all.map((_, i) => i + 1), '素材编号应从 1 开始且连续');
 assert.equal(fileIds.size, all.length, '素材路径重复');
@@ -47,7 +47,7 @@ for (const asset of all) {
   targets.set(target, asset.path);
   counts[asset.family] = (counts[asset.family] ?? 0) + 1;
 }
-assert.deepEqual(counts, { '现代 OCG': 98, '灵摆': 7, '第 2 期': 31, 'Rush Duel': 38, '可组合卡背': 9, '场地中心卡': 26 });
+assert.deepEqual(counts, { '现代 OCG': 98, '灵摆': 7, '第 2 期': 31, 'Rush Duel': 39, '可组合卡背': 9, '场地中心卡': 26 });
 for (const key of ['normal', 'effect', 'ritual', 'fusion', 'spell', 'trap']) {
   assert.equal(targets.get('rush-duel/image/card-' + key + '.svg'), 'frames/rush/' + key + '.svg');
   assert.ok(!targets.has('rush-duel/image/card-mask-' + key + '.svg'));
@@ -120,7 +120,7 @@ for (const { id, path } of all) {
     sourceFiles.set(path, doc(path));
   }
 }
-assert.equal(sourceFiles.size, 226);
+assert.equal(sourceFiles.size, 227);
 assert.equal(dependencies.size, 221);
 const rebuild = sharedIconReader(m, path => {
   assert.ok(sourceFiles.has(path), '重建器尝试直接读取衍生成品 ' + path);
@@ -287,7 +287,7 @@ for (const [name, plan] of [...components, ...Object.entries(samples)]) {
 }
 console.log('已复合', components.length, '件分层图标和', Object.keys(samples).length, '套样例，通过。');
 
-// 同一位置只按版式所需的部件尺寸和星序换算。禁止对灵摆或语言私加位移。
+// 同一位置只按统一锚点换算。灵摆与现代 OCG 共用各语种版权行的位置。
 const anchor = m.standard.anchors;
 const position = a => [a.x, a.y, a.w, a.h];
 const center = a => [a.x + a.w / 2, a.y + a.h / 2];
@@ -363,6 +363,24 @@ for (const lang of ['sc', 'tc', 'jp', 'en', 'kr', 'astral']) {
   const symbolBox = frame => makePlan(m, { family: 'modern', lang, frame, symbol: 'continuous' }).layers.at(-1);
   assert.deepEqual(position(symbolBox('spell')), position(symbolBox('trap')));
 }
+for (const [copy, right] of [['jp', 1259], ['sc', 1256], ['en', 1256]]) {
+  for (const copyColour of ['white', 'black']) {
+    const item = makePlan(m, { family: 'modern', frame: 'normal', copy, copyColour }).layers.at(-1);
+    assert.equal(item.x + item.w, right);
+    assert.equal(item.y + Math.floor(item.h / 2), 1955);
+  }
+}
+const rdCredits = rush('copyright-jp-white');
+for (const frame of ['normal', 'effect', 'ritual', 'fusion', 'spell', 'trap']) {
+  for (const lang of ['jp', 'sc']) {
+    const spec = { family: 'rush', frame, lang };
+    const credits = options => makePlan(m, options).layers.filter(l => l.id === rdCredits).map(position);
+    assert.deepEqual(credits(spec), []);
+    assert.deepEqual(credits({ ...spec, copy: '' }), []);
+    assert.deepEqual(credits({ ...spec, copy: 'jp' }), [[76, 1915, 449, 32]]);
+  }
+}
+assert.deepEqual(makePlan(m, { family: 'rush', frame: 'spell', lang: 'jp', symbol: 'field', copy: 'jp' }), samples.rdtest);
 // TM 作为一个字组排版，字形沿用字体原始坐标，字间距只由水平位移决定。
 for (const [key, font, box] of [
   ['logo-ocg', '47', [427, 212, 25, 15]],
@@ -658,9 +676,13 @@ for (const [key, rotation] of Object.entries(rotations)) {
     assert.equal(dy, key.includes('up') ? -Math.abs(dy) : key.includes('down') ? Math.abs(dy) : 0);
   }
 }
+const wordmark = layerId('rush/wordmark');
+assert.deepEqual(byId.get(wordmark).new, [544, 1937, 312, 38]);
+const markPath = svgOf(wordmark).match(/<path d="[^"]+"/)[0];
 for (const id of [...rushKinds.map(key => rush('card-' + key)), ...rushFrames]) {
   expectPart(id, 'M503 1983 548 1929H846L891 1983Z');
   expectPart(id, 'M70 1902H1324V1959H876L847 1925H547L518 1959H70Z');
+  expectPart(id, '<g>' + markPath);
 }
 const backPatterns = ['normal', ...egyptian].map(key => back('card-' + key));
 for (const id of [...backMarks.keys(), ...backPatterns]) {
