@@ -15,7 +15,7 @@ currentY = currentLine × H                 // 行号从 0 开始
 bounds.height = 局部高度 × Group.scaleY
 ```
 
-`height` 约束局部布局，`bounds.height` 输出应用组缩放后的逻辑高度。注音、描边、阴影可能越出行框。画布上的墨迹高度、文本框的 `top` 和正文行框高度各有不同用途。`bodyTextFontSizeScale` 在卡片层映射为 `fontSizeScale`，不要再乘一次组倍率。
+`height` 给出局部容器高度，`getHeightLimit()` 给出允许排入的逻辑行框高度，`bounds.height` 输出应用组缩放后的逻辑高度。默认按完整行框计，前两者相同。注音、描边、阴影可能越出行框。`bodyTextFontSizeScale` 在卡片层映射为 `fontSizeScale`，不要再乘一次组倍率。
 
 | 输入 | 字号 20、`lineHeight = 1.05`、无自动折行时 | 原因 |
 | --- | --- | --- |
@@ -26,6 +26,27 @@ bounds.height = 局部高度 × Group.scaleY
 | 空字符串 | 0 | 没有排版项 |
 
 显式换行不占行宽，不能推偏居中或右对齐的文字。换行的归一化和空白处理见[断行规则](text-breaking.md)。
+
+## 现代 OCG 的末行基线
+
+判断最后一行是否放得下，要看笔画离底线有多远。行框底部有一部分空白可以越过底线，字母 `y` 等下伸笔画也可能超过行框。[ocgTextBox](../packages/src/card/frame-layout.ts) 将纸面高度设为 `下沿 − top`，主正文与灵摆上栏都传入 `bottomClearance = 2`，即希望笔画到底线至少留 2 个设计像素。这个参数只在内部使用。卡名、种族行、第 2 期和 Rush Duel 按完整行框判断。
+
+[基线计算](../packages/src/compress-text/layout/baseline.ts) 使用 Leafer 横排文字的首基线位置。`S` 为当前字号乘 `fontSizeScale`，`H` 为行距，`D` 为常规下伸像素，`C` 为底部净空。以下均为局部坐标。
+
+```text
+首基线 B = H / 2 + 0.35 × S
+第 n 行可放下的条件为 B + (n − 1) × H + D + C ≤ height
+逻辑高度上限 = height − B − D − C + H
+可排整行数 = max(0, floor(逻辑高度上限 / H))
+```
+
+1. 从实际加载的正文字体读取 `Qy0123456789()（）①。` 中可用字形的下边界。取伸到基线以下的最大距离除以 `unitsPerEm`，再乘 `S` 得到 `D`。这组样字覆盖下伸字母、数字和中西文标点，避免字体中的制表线决定整栏行数。没有可用度量时按完整行框预览，字体就绪后重排。
+2. 日文整段选行、通用压缩和小字号试排都用 `getHeightLimit()`。例如英文魔陷 42 px 的第九行基线在 1905.84，距下沿 1914 仅 8.16 px，字体常规下伸约 8.74 px，因而只能排 8 行。切换到 36 px 时随字号重算基线、行距和下伸。
+3. 排得下的多行正文在靠近底线时复查末行字形，计入居中描边的一半。若实际下伸更深，`fitLastLine` 保持首行不动，把超出的高度均分到各个行间隙，从第二行起同步上移母字和注音。它不改变断点、字身大小、标称行高或 `bounds.height`。最多用掉行距超过字号的部分，异常描边、缺字回退或硬换行过多时仍可能越界。
+
+英文效果怪兽有类型行、隐藏攻守栏且切到 36 px 小字时，正文从 1584 起排，第九行基线在 1902.6。常规下伸约 7.49 px，加上净空后需要到 1912.09。普通怪兽框下沿为 1914，可排 9 行。灵摆下栏下沿为 1912，只能排 8 行。这个临界值需要保留小数。
+
+核对时用 `getLayoutHeight()` 和 `getHeightLimit()` 比较局部逻辑量。再在输出图上分别检查类型行和首行注音、末行笔画和攻守线的距离。日文各栏的坐标与容量见[日文样式](jp-font-sidebearings.md#先定位到栏位)。
 
 ## 两种不同的横向压缩
 
@@ -72,5 +93,6 @@ bounds.height = 局部高度 × Group.scaleY
 ## 回归验证
 
 - [height.test.js](../packages/src/compress-text/__tests__/height.test.js) 覆盖空行、浮点临界、固定前缀、字号切换和无解退出。[trial-layout.test.js](../packages/src/compress-text/__tests__/trial-layout.test.js) 检查试排与实际布局是否一致。
+- [整卡渲染测试](../packages/src/card/__tests__/node-render.test.js) 核对各语种及预设的行数、深下伸字形和注音实际墨迹。[日文浏览器测试](../packages/src/compress-text/__tests__/browser/jp-spacing.html) 核对字体到达前后的预算和带素材行的断点。
 - 运行 `pnpm test:pages` 打开[高度验证页](../packages/src/compress-text/__tests__/browser/height.html)，对照橙色容器、逻辑边界和 1 倍、2 倍导出。比较同一实例反复更新后的结果与新实例。
 - 用[布局与像素对照工具](text-layout-performance.md)核对行号、最终倍率和导出结果。对无解样例还要检查文字是否可见、试排是否在次数上限内结束。

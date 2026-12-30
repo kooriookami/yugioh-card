@@ -50,6 +50,44 @@ test('fractional line height that fits exactly does not trigger horizontal compr
   closeTo(text.bounds.height, 64.8);
 });
 
+test('a physical text box fits the last baseline independently of horizontal spacing', t => {
+  const text = makeText(t, {
+    text: Array(6).fill('効果').join('\n'), fontFamily: 'ygo-jp', fontSize: 38, lineHeight: 1.16,
+    height: 261, width: 1172, bottomClearance: 2,
+  });
+  const overflow = () => text.doesOverflowHeight(text.rubyList.at(-1));
+  const limit = text.getHeightLimit();
+  assert.ok(text.bounds.height > text.height && text.bounds.height <= limit);
+  for (const sideBearingMode of ['optical', 'title', 'native']) {
+    text.set({ sideBearingMode });
+    closeTo(text.getHeightLimit(), limit);
+    assert.equal(overflow(), false);
+  }
+  text.set({ fontSizeScale: 1.05 });
+  assert.equal(overflow(), true);
+  text.set({ fontSizeScale: 1, bottomClearance: undefined });
+  assert.equal(overflow(), true);
+  closeTo(text.getHeightLimit(), text.height);
+});
+
+test('descenders follow the active font and small-size fallback', t => {
+  const text = makeText(t, {
+    text: Array(6).fill('gyp9').join('\n'), width: 1172, height: 261, bottomClearance: 2,
+    fontSize: 42, smallFontSize: 36, autoSmallSize: true, lineHeight: 1,
+  });
+  assert.equal(text.getCurrentFontSize(), 42);
+  const normal = text.getHeightLimit();
+  text.set({ fontFamily: 'ygo-en-italic' });
+  assert.ok(text.getHeightLimit() < normal);
+  const italic = text.getHeightLimit();
+  text.set({ text: Array(7).fill('gyp9').join('\n') });
+  assert.equal(text.getCurrentFontSize(), 36);
+  assert.ok(text.getHeightLimit() > italic);
+  assert.equal(text.doesOverflowHeight(text.rubyList.at(-1)), false);
+  text.set({ fontFamily: 'not-loaded' });
+  closeTo(text.getHeightLimit(), text.height);
+});
+
 test('floating-point tails do not trigger the one-line height limit, real shortages still do', t => {
   const options = { text: '[Beast-Warrior / Pendulum / Tuner / Effect]', fontFamily: 'ygo-en-race', fontSize: 56, lineHeight: 1.02, letterSpacing: 1, width: 1175 };
   const normal = makeText(t, { ...options, height: 100 });

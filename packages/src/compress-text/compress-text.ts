@@ -28,6 +28,7 @@ import { getBodyScaleX, getFittedRtWidth, getRtStretchSpacing, lastSegmentUnscal
 import { AnnotationLine, layoutAnnotationLines, type AnnotationOverhangLayout } from './layout/annotation-overhang.ts';
 import { getPunctuationSpacing, isInvisibleLayoutText, LinePunctuation, type PunctuationLayout, type PunctuationSpacing, type PunctuationTrim } from './layout/line-punctuation.ts';
 import { trialLayoutHeight } from './layout/trial-layout.ts';
+import { measureBaselines } from './layout/baseline.ts';
 import { layoutJpEffect } from './layout/jp-effect.ts';
 import { jpParagraph, type JpParagraphOptions } from './layout/jp-paragraph.ts';
 import { createJpRubyResolver, spaceJpRubyLetters } from './layout/jp-ruby.ts';
@@ -75,6 +76,7 @@ export class CompressText extends TextGroup {
   #lineLayout?: AnnotationOverhangLayout & ReadingLayout;
   #jpTitle = false;
   #jpParagraph?: JpParagraphOptions;
+  #baselines?: ReturnType<typeof measureBaselines>;
 
   // 这些实例选项由 set() 统一赋值，并用 Group 的属性保存位置和尺寸。
   declare text: TextSettings['text'];
@@ -103,6 +105,7 @@ export class CompressText extends TextGroup {
   declare smallFontSize: number;
   declare width: number;
   declare height: number;
+  declare bottomClearance?: number;
   declare x: number;
   declare y: number;
 
@@ -382,6 +385,16 @@ export class CompressText extends TextGroup {
     return this.rubyList.length ? this.currentY + this.getLineHeight() : 0;
   }
 
+  /** 与 getLayoutHeight() 比较的逻辑高度。开启基线约束时，末行的空白可越过纸面。 */
+  getHeightLimit() {
+    if (this.bottomClearance === undefined || !this.height) return this.height;
+    if (this.#baselines === undefined) {
+      const metrics = getGlyphMeasurements(this.fontFamily, layoutFonts.get(this));
+      this.#baselines = metrics && measureBaselines(metrics, this.bottomClearance);
+    }
+    return this.#baselines?.heightLimit(this.height, this.getCurrentFontSize() * this.fontSizeScale, this.getLineHeight()) ?? this.height;
+  }
+
   /**
    * 获取某个 ruby 项两侧额外补白的总宽度。
    *
@@ -407,6 +420,7 @@ export class CompressText extends TextGroup {
    * 每次完整重排前都会调用，重新计算指定段和末段的横向倍率以及小字状态。
    */
   resetCompressionState() {
+    this.#baselines = undefined;
     this.lastSegmentScaleX = 1;
     this.segmentScaleX.clear();
     this.isSmallSize = false;
@@ -690,6 +704,10 @@ export class CompressText extends TextGroup {
       this.alignRuby();
       if (!this.#lineLayout?.resolveRuby || !this.#layoutJpReadings(this.#lineLayout)) this.placeRt();
     }
+    if (this.#baselines && !this.doesOverflowHeight(this.rubyList.at(-1))) {
+      this.#baselines.fitLastLine(this.flatItemList, this.currentLine, this.height, this.getCurrentFontSize() * this.fontSizeScale,
+        this.getLineHeight(), this.strokeWidth);
+    }
     this.createBounds();
     this.add(this.group!);
   }
@@ -721,7 +739,7 @@ export class CompressText extends TextGroup {
       this.currentLine + 1 <= this.hardBreakSegments.length || this.constructor !== CompressText) return false;
     const plan = layoutJpEffect(this.hardBreakSegments, metrics, {
       ...readings,
-      height: this.height,
+      height: this.getHeightLimit(),
       lineHeight: this.getLineHeight(),
     }, this.#jpParagraph);
     if (!plan) return false;
@@ -997,7 +1015,12 @@ export class CompressText extends TextGroup {
    * 判断当前布局状态下末尾 ruby 是否已经超出高度限制。
    */
   doesOverflowHeight(lastRuby?: RubyLayout) {
-    return !!(this.height && lastRuby && exceedsHeight(this.getLayoutHeight(), this.height));
+    if (!this.height || !lastRuby) return false;
+    const height = this.getLayoutHeight();
+    // 末行以下还有一个字身时，原生排版的短文本无需解码整套字体。
+    if (this.bottomClearance !== undefined &&
+      height + this.getCurrentFontSize() * this.fontSizeScale + this.bottomClearance + this.strokeWidth / 2 <= this.height) return false;
+    return exceedsHeight(height, this.getHeightLimit());
   }
 
   /**
@@ -1007,7 +1030,7 @@ export class CompressText extends TextGroup {
    * 继续做横向压缩也无法进一步降低高度，应直接停止压缩。
    */
   reachedSingleLineHeightLimit(lastRuby?: RubyLayout) {
-    return !!(this.height && lastRuby && this.currentLine === 0 && exceedsHeight(this.getLineHeight(), this.height));
+    return !!(this.height && lastRuby && this.currentLine === 0 && exceedsHeight(this.getLineHeight(), this.getHeightLimit()));
   }
 
   /** 固定前缀的实际换行也计入下界；最后一个硬换行之后至少需要一行。 */
@@ -1029,7 +1052,8 @@ export class CompressText extends TextGroup {
   findScaleXForHeight() {
     const lastRuby = this.rubyList[this.rubyList.length - 1];
     if (!this.doesOverflowHeight(lastRuby)) return this.lastSegmentScaleX;
-    if (exceedsHeight(this.getMinimumLayoutHeight(), this.height)) return null;
+    const limit = this.getHeightLimit();
+    if (exceedsHeight(this.getMinimumLayoutHeight(), limit)) return null;
     let lowerScaleX = 0;
     let upperScaleX = this.lastSegmentScaleX;
     let bestScaleX: number | null = null;
@@ -1043,7 +1067,7 @@ export class CompressText extends TextGroup {
       tried = true;
       if (!numericTrial) this.relayoutBody();
       const overflow = numericTrial
-        ? exceedsHeight(this.measureLayoutHeight(candidateScaleX), this.height)
+        ? exceedsHeight(this.measureLayoutHeight(candidateScaleX), limit)
         : this.doesOverflowHeight(lastRuby);
       if (overflow) {
         upperScaleX = candidateScaleX;

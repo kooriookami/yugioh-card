@@ -195,6 +195,7 @@ const previewBaseConfig = {
   punctuationTrim: undefined,
   width: 0,
   height: 0,
+  bottomClearance: undefined,
   y: 14,
   lineHeight: 1.5,
   fontSize: 32,
@@ -217,21 +218,22 @@ const removeKanjiKana = (text = '') => {
   return text.replace(rubyPlainTextPattern, '$1');
 };
 
-const jpEffectConfig = (style, { width, height }, lineHeight = style.lineHeight) => ({
+const jpEffectConfig = (style, { width, height, bottomClearance }, lineHeight = style.lineHeight) => ({
   fontFamily: style.fontFamily,
   sideBearingMode: style.sideBearingMode,
   punctuationTrim: 'both',
   width,
   height,
+  bottomClearance,
   fontSize: style.fontSize,
   lineHeight,
   rtFontSize: style.rtFontSize,
   rtOffsetY: style.rtOffsetY,
 });
-const jpBodyBox = ocgTextBox('full', jpStyle.cardText, jpStyle.cardText.spellTrapTop);
+const jpBodyBox = ocgTextBox('full', jpStyle.cardText.spellTrapTop);
 const jpBodyConfig = jpEffectConfig(jpStyle.cardText, jpBodyBox, jpStyle.cardText.spellTrapLineHeight);
-const jpMonsterConfig = jpEffectConfig(jpStyle.cardText, ocgTextBox('stats', jpStyle.cardText));
-const jpPendulumConfig = jpEffectConfig(jpStyle.pendulumEffect, ocgTextBox('upper', jpStyle.pendulumEffect));
+const jpMonsterConfig = jpEffectConfig(jpStyle.cardText, ocgTextBox('stats', jpStyle.cardText.top));
+const jpPendulumConfig = jpEffectConfig(jpStyle.pendulumEffect, ocgTextBox('upper', jpStyle.pendulumEffect.top));
 
 const cases = [
   ...jpExamples.map(card => ({

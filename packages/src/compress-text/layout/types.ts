@@ -31,6 +31,8 @@ export interface TextSettings {
   smallFontSize: number;
   width: number;
   height: number;
+  /** 启用末行基线约束，单位为局部 px。未设置时仍以完整行框判断。 */
+  bottomClearance?: number;
   x: number;
   y: number;
   zIndex: number;

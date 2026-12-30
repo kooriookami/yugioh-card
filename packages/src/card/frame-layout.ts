@@ -1,6 +1,5 @@
 import type { IGroup, ILeafer, IRect } from '@leafer-ui/interface';
 import { Group, Image } from 'leafer-unified';
-import type { YugiohStyle } from './style-types.ts';
 import { leaferVisibility } from '../utils/index.ts';
 
 // 600 ppi 设计坐标。插画略压在开口内沿下，阴影留白已计入罩层的位置。
@@ -24,12 +23,10 @@ export function setArtwork(node: IRect, layout: keyof typeof artworkBoxes, url: 
 // 文字纸下沿和攻守分隔线与 SVG、罕贵度遮罩共用整卡坐标。
 export const ocgTextBottom = { upper: 1505, stats: 1845, pendulum: 1912, full: 1914 } as const;
 
-export function ocgTextBox(area: keyof typeof ocgTextBottom,
-  style: Pick<YugiohStyle['cardText'], 'top' | 'sideBearingMode' | 'fontFamily'>, top = style.top) {
+export function ocgTextBox(area: keyof typeof ocgTextBottom, top: number) {
   const upper = area === 'upper';
-  // 余量跟随实际字体预设。英文默认字体需要下伸留白，日文正文可借用末行的 3 px 行距。
-  const allowance = style.fontFamily === 'ygo-en' ? -8 : !upper && style.sideBearingMode === 'optical' ? 3 : 0;
-  return { x: upper ? 222 : 111, y: top, width: upper ? 950 : 1172, height: ocgTextBottom[area] - top + allowance };
+  // 卡框只指定纸面范围和笔画到下沿的净空，行数由实际排版字号和字体决定。
+  return { x: upper ? 222 : 111, y: top, width: upper ? 950 : 1172, height: ocgTextBottom[area] - top, bottomClearance: 2 };
 }
 
 // 先按整行中心排布，再取左右对应的整数坐标，避免按取整后的步长累计误差。

@@ -29,11 +29,11 @@ export default inheritProp<YugiohStyle>({
   },
   pendulumEffect: {
     sideBearingMode: 'optical',
-    top: 1287,
+    top: 1288,
     fontSize: 38,
     lineHeight: 1.14,
     rtFontSize: 12,
-    rtOffsetY: -5,
+    rtOffsetY: -6,
   },
   monsterTypeLine: {
     top: 1530,
@@ -45,7 +45,7 @@ export default inheritProp<YugiohStyle>({
   },
   cardText: {
     sideBearingMode: 'optical',
-    top: 1583,
+    top: 1584,
     topWithoutTypeLine: 1545,
     spellTrapTop: 1544,
     fontSize: 38,

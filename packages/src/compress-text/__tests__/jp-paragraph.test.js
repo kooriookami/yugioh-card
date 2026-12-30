@@ -35,7 +35,7 @@ const readyCard = async (t, data) => {
 };
 const config = {
   fontFamily: 'ygo-jp', sideBearingMode: 'optical', punctuationTrim: 'both', textAlign: 'justify',
-  fontSize: 38, rtFontSize: 13, rtOffsetY: -6, lineHeight: 1.18, width: 1172, height: 373,
+  fontSize: 38, rtFontSize: 13, rtOffsetY: -6, lineHeight: 1.18, width: 1172, height: 370, bottomClearance: 2,
   text: field.cardText, jpParagraph: {},
 };
 const make = (t, overrides = {}) => {
@@ -156,7 +156,7 @@ test('INFO-JP057 saves a line in the first list item without squeezing the last 
   const original = placements(text);
   text.set({ height: 9 * text.getLineHeight() });
   assert.deepEqual(rows(text).map(row => row.length), [35, 21, 36, 34, 4, 35, 26, 34, 21]);
-  text.set({ height: 373, jpParagraph: { shrink: 55 } });
+  text.set({ height: config.height, jpParagraph: { shrink: 55 } });
   assert.deepEqual(rows(text).slice(2, 4).map(row => row.length), [37, 37]);
   text.set({ jpParagraph: { shrink: 0 } });
   assert.ok(text.lastSegmentScaleX < 0.7);
@@ -207,10 +207,11 @@ test('the material line and circled numbers stay at full scale, adjacent ruby do
   assert.equal(rows(text)[0], '恐竜族モンスターを含むモンスター２体');
   assert.deepEqual(ends(text, 1), [43, 85, 129, 172, 216]);
   close(card.monsterTypeLineNode.y, 1530);
-  close(text.y, 1583);
+  close(text.y, 1584);
+  close(text.y + text.height, 1845);
   close(text.getLineHeight(), 38 * 1.16);
   close(text.lastSegmentScaleX, 0.82);
-  assert.ok(text.bounds.height <= text.height);
+  assert.ok(text.bounds.height <= text.getHeightLimit());
   close(text.bounds.width, text.width);
   let count = 0;
   let prev;
@@ -231,6 +232,7 @@ test('the material line and circled numbers stay at full scale, adjacent ruby do
   await card.ready;
   assert.equal(text.currentLine, 6);
   close(text.y, 1544);
+  close(text.y + text.height, 1914);
   close(text.getLineHeight(), 38 * 1.18);
   close(text.lastSegmentScaleX, 1);
 });
@@ -240,14 +242,25 @@ test('spell text overrides apply separately from monsters without a type line an
   const text = card.cardTextNode;
   close(text.y, 1545);
   close(text.getLineHeight(), 38 * 1.16);
+  const capacity = () => Math.floor(text.getHeightLimit() / text.getLineHeight());
+  assert.equal(capacity(), 6);
+  card.setData({ showBattleStats: false, cardLayout: 'pendulum' });
+  await card.ready;
+  close(text.y + text.height, 1912);
+  assert.equal(capacity(), 8);
+  card.setData({ monsterTypeLine: 'ドラゴン族／効果' });
+  await card.ready;
+  assert.equal(capacity(), 7);
   card.setData({ cardLayout: 'spell' });
   await card.ready;
   close(text.y, 1544);
   close(text.getLineHeight(), 38 * 1.18);
+  assert.equal(capacity(), 8);
   card.setData({ language: 'en', cardText: 'Draw a card.' });
   await card.ready;
   close(text.y, 1527);
   close(text.getLineHeight(), 42 * 1.02);
+  assert.equal(capacity(), 8);
 });
 
 test('Japanese pendulum effects use their own line height and spacing budget above the monster text', async t => {
@@ -256,12 +269,13 @@ test('Japanese pendulum effects use their own line height and spacing budget abo
   const lower = card.cardTextNode;
   const expected = [27, 54, 84, 114, 121];
   assert.deepEqual(ends(upper), expected);
-  close(upper.y, 1287);
-  close(upper.rtOffsetY, -5);
+  close(upper.y, 1288);
+  close(upper.y + upper.height, 1505);
+  close(upper.rtOffsetY, -6);
   assert.equal(upper.fontSize, 38);
   assert.equal(upper.rtFontSize, 12);
   close(upper.bounds.height, 5 * 38 * 1.14);
-  close(lower.y, 1583);
+  close(lower.y, 1584);
   close(lower.rtOffsetY, -6);
   assert.equal(lower.fontSize, 38);
   assert.equal(lower.rtFontSize, 13);
@@ -298,8 +312,8 @@ test('Japanese pendulum effects use their own line height and spacing budget abo
   card.setData({ textStylePreset: '' });
   await card.ready;
   assert.deepEqual(ends(upper), expected);
-  close(upper.y, 1287);
-  close(lower.y, 1583);
+  close(upper.y, 1288);
+  close(lower.y, 1584);
   close(lower.getLineHeight(), 38 * 1.16);
 });
 

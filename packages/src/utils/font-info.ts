@@ -10,7 +10,7 @@ registerFormat(WOFF2Font);
 
 export interface FontGlyph {
   advanceWidth: number;
-  bbox: { minX: number; maxX: number };
+  bbox: { minX: number; maxX: number; minY: number };
   path?: { commands: { command: string; args: number[] }[] };
 }
 

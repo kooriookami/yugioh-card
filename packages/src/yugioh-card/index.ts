@@ -390,7 +390,7 @@ export class YugiohCard extends Card<YugiohCardData> {
       rtFontSize: pendulumEffect.rtFontSize,
       rtStrokeWidth: this.data.bodyTextStrokeWidth,
       rtOffsetY: pendulumEffect.rtOffsetY,
-      ...ocgTextBox('upper', pendulumEffect),
+      ...ocgTextBox('upper', pendulumEffect.top),
       visible: this.data.cardLayout === 'pendulum',
       zIndex: 30,
     });
@@ -518,7 +518,7 @@ export class YugiohCard extends Card<YugiohCardData> {
       rtOffsetY: cardText.rtOffsetY,
       autoSmallSize: !!cardText.smallFontSize,
       smallFontSize: cardText.smallFontSize,
-      ...ocgTextBox(area, cardText, top),
+      ...ocgTextBox(area, top),
       zIndex: 30,
     });
   }

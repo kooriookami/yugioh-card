@@ -33,6 +33,7 @@
 | `relayoutBody` 与行尾查找 | 默认顺序布局中从最近放置的索引向前找，重排时重置并恢复被隐藏的尾空格 | 避免每行从整段末尾开始扫描。直接调用或改写辅助方法时保留保守查找 |
 | [卡名材质](name-finish.md) | 按本轮文字组保存字形蒙版生成的压边、切面和绘制缓冲区。更新光向只改变笔画颜色 | 改变材质或光向无需重做字距和注音，换字体时随排版重建 |
 | [高度试排](../packages/src/compress-text/layout/trial-layout.ts) | `findScaleXForHeight` 的候选倍率用数值计算高度，最终布局再写节点 | 试排次数不等于实际绘制次数。改写相关方法时需要保留完整布局路径 |
+| [末行基线](../packages/src/compress-text/layout/baseline.ts) | `getHeightLimit()` 在本轮排版首次需要时测量字形下伸，切换字号只重算像素值。`resetCompressionState()` 清除本轮记录 | 通用路径的短正文若还留有一整个字身和底部净空，可直接确认放得下，避免为高度检查解码大字体 |
 | [字形度量](../packages/src/compress-text/glyph-metrics.ts) 和 [字形轮廓](../packages/src/compress-text/glyph-profile.ts) | 结合实际加载的字体记录复用字形信息 | 同名字体可能来自不同资源目录，换字体后必须重新确定度量 |
 
 卡内文字从[绘制上下文](../packages/src/compress-text/layout-context.ts)取得 `fontVersion` 和已加载字体。浏览器里独立使用的 `CompressText` 还会响应 `document.fonts` 和字体注册通知，匹配正文及注音字体，合并待执行的重排。对应验证见 [browser-fonts.test.js](../packages/src/compress-text/__tests__/browser-fonts.test.js) 和[字体时序验证](card-ready.md#12-回归测试与浏览器验证)。

@@ -67,12 +67,12 @@ test('all five card classes complete unchanged updates and export real assets', 
   }
 });
 
-test('custom ruby stays inside the pendulum and series 2 text fields at full line count', async t => {
+function inkReader(t) {
   const sheet = new Canvas({ width: 1394, height: 2031, pixelRatio: 1 });
   t.after(() => sheet.destroy());
 
   // Measure the ink independently. Nominal line boxes exclude the readings above them.
-  function ink(node) {
+  return node => {
     const ctx = sheet.context;
     ctx.clearRect(0, 0, 1394, 2031);
     ctx.save();
@@ -88,8 +88,11 @@ test('custom ruby stays inside the pendulum and series 2 text fields at full lin
     }
     assert.ok(first < last);
     return { first, last };
-  }
+  };
+}
 
+test('custom ruby stays inside the pendulum and series 2 text fields at full line count', async t => {
+  const ink = inkReader(t);
   const line = 'このカード[名(めい)]の[効(こう)][果(か)]は１ターンに１[度(ど)]しか[使(し)][用(よう)]できない。';
   for (const Card of [YugiohCard, YugiohSeries2Card]) {
     const modern = Card === YugiohCard;
@@ -99,7 +102,7 @@ test('custom ruby stays inside the pendulum and series 2 text fields at full lin
       ...(modern ? { cardLayout: 'pendulum', pendulumEffect: line.repeat(8) } : {}),
     });
     await card.ready;
-    for (const textStylePreset of ['custom1', 'custom2']) {
+    for (const textStylePreset of modern ? ['', 'custom1', 'custom2'] : ['custom1', 'custom2']) {
       card.setData({ textStylePreset });
       await card.ready;
       const type = ink(card.monsterTypeLineNode);
@@ -112,6 +115,45 @@ test('custom ruby stays inside the pendulum and series 2 text fields at full lin
         assert.ok(upper.first >= 1277 && upper.last >= 1470 && upper.last < 1505);
       }
     }
+  }
+});
+
+test('deep final glyphs use the leading without moving the first row or separating readings', async t => {
+  const ink = inkReader(t);
+  const six = Array(6).fill('[高(たか)]').join('\n');
+  const card = makeCard(t, YugiohCard, { language: 'jp', renderScale: 1, monsterTypeLine: 'ドラゴン族', cardText: six });
+  await card.ready;
+  const body = card.cardTextNode;
+  const step = body.getLineHeight();
+  const readings = () => body.flatItemList.filter(item => item.rt.rtNode);
+  assert.equal(readings().at(-1).ruby.rubyNode.y, 5 * step);
+  card.setData({ cardText: six + '_|' });
+  await card.ready;
+  assert.equal(body.currentLine, 5);
+  const adjusted = readings()[1].ruby.rubyNode.y;
+  assert.ok(adjusted < step && adjusted > body.fontSize);
+  for (const [i, { ruby, rt }] of readings().entries()) {
+    assert.ok(Math.abs(ruby.rubyNode.y - i * adjusted) < 1e-6);
+    assert.equal(rt.rtNode.y, ruby.rubyNode.y + body.rtOffsetY);
+  }
+  assert.ok(ink(body).last < 1845 - 1);
+  card.setData({ cardText: six });
+  await card.ready;
+  assert.equal(readings().at(-1).ruby.rubyNode.y, 5 * step);
+});
+
+test('modern text areas retain their default line counts across languages and presets', async t => {
+  const card = makeCard(t, YugiohCard, { monsterFrame: 'effect', monsterTypeLine: 'A', cardText: '9', pendulumEffect: '9' });
+  const capacity = node => Math.floor(node.getHeightLimit() / node.getLineHeight());
+  for (const style of ['jp', 'en', 'sc', 'tc', 'kr', 'astral', 'custom1', 'custom2']) {
+    const custom = style.startsWith('custom');
+    card.setData({ language: custom ? 'jp' : style, textStylePreset: custom ? style : '', cardLayout: 'pendulum' });
+    await card.ready;
+    assert.equal(capacity(card.cardTextNode), 6, style);
+    assert.equal(capacity(card.pendulumEffectNode), 5, style);
+    card.setData({ cardLayout: 'spell' });
+    await card.ready;
+    assert.equal(capacity(card.cardTextNode), 8, style);
   }
 });
 

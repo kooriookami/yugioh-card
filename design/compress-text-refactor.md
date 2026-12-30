@@ -11,13 +11,13 @@
 | 要改的内容 | 对外字段 | 进入渲染器的位置 |
 | --- | --- | --- |
 | 名称、颜色、对齐、材质 | `name`、`nameColor`、`nameTextAlign`、`nameFinish`、`animateLight` | `drawName` 传入名称样式，`setCardName` 根据母字排版生成[材质层](name-finish.md)。基础罕贵度 `rarity`、全卡闪膜 `parallel` 与卡名共用光照时钟和入射光方向，不参与排版 |
-| 文本框与排版 | `cardText`、`cardTextAlign`、`compressCardTextSegments` | `drawCardText` 传入 `text`、`textAlign` 和 `compressSegments`。选择有无类型行或魔陷的起点，再扣除实际占用高度 |
+| 文本框与排版 | `cardText`、`cardTextAlign`、`compressCardTextSegments` | `drawCardText` 传入 `text`、`textAlign` 和 `compressSegments`。按版式和类型行选择起点，按纸面下沿或攻守线确定高度 |
 | 灵摆区 | `pendulumEffect`、`pendulumScale` | `drawPendulumEffect` 与 `drawPendulumScale` 分开。效果栏不接收主正文的指定段列表 |
 | 文字大小和描边 | `bodyTextFontSizeScale`、`bodyTextStrokeWidth` | 主正文和灵摆效果共用倍率。描边还传给种族类型行，对应注音也有 `rtStrokeWidth` |
 | 类型和底框 | `monsterTypeLine`、`cardLayout`、`monsterFrame`、`pendulumFrame` | `drawMonsterTypeLine` 接收整行文字。`cardFrameUrl` 负责选底图 |
 | 卡面实际尺寸 | `renderScale` | [Card.applyCardScale](../packages/src/card/index.ts) 调整 Leafer 的尺寸与缩放。浏览器还处理设备像素比 |
 
-样式定义见 [style-types.ts](../packages/src/card/style-types.ts)。`inheritProp` 使栏位可继承公共文字选项。现代 OCG 的 `cardText.top` 表示有类型行时的坐标，`topWithoutTypeLine` 用于无类型行，魔陷可覆盖 `spellTrapTop`、`spellTrapLineHeight`。类型行高度只影响正文可用高度，正文起点由样式单独指定。
+样式定义见 [style-types.ts](../packages/src/card/style-types.ts)。`inheritProp` 使栏位可继承公共文字选项。现代 OCG 的 `cardText.top` 表示有类型行时的坐标，`topWithoutTypeLine` 用于无类型行，魔陷可覆盖 `spellTrapTop`、`spellTrapLineHeight`。各个起点由样式单独指定，类型行的实测高度不参与正文定位。
 
 ## 一次完整排版
 
@@ -29,7 +29,7 @@
 | 先测正文 | `createRubyNode` → `applyOverflowFallback` | 用真实宽度决定是否拆超宽纯文本，得到最终的相邻项关系 |
 | 再测读音 | `createRuby` 内计算 `pairGapEm`、创建 `rtNode`、`fitAnnotationWidths`、`relayoutBody` | 母字与读音的试排宽度、初步行数和位置 |
 | 选择布局 | `#layoutJpParagraphs` 或 `compressRuby` → `alignRuby` | 成功的日文整段方案已定位正文和读音。其余情况先定正文位置，再用 `#layoutJpReadings` 或 `placeRt` |
-| 输出 | `createBounds` → `add` | 最终样式、逻辑边界和子节点。随后卡片收集实际可见资源 |
+| 输出 | 现代 OCG 正文按需调用 `fitLastLine`，然后 `createBounds` → `add` | 核对末行下伸，输出逻辑边界和子节点。随后卡片收集实际可见资源 |
 
 正文在前，读音在后，原因是超宽回退会改变谁与谁相邻。断行前就把字偶距或读音位置写死，换行后容易把上一行的间隔带到行首。
 
@@ -88,8 +88,8 @@
 字段按渲染职责命名。`cardText` 可容纳召唤条件、效果或背景文字。`monsterTypeLine` 表达完整的「龙族／灵摆／效果」，`cardLayout` 选择版式，`monsterFrame` 选择底框。`show…` 控制显隐，`animateLight`、`roundCorners` 和 `renderBackSide` 描述绘制行为。`cardNumber` 和 `password` 分别保存印刷编号和密码，后者用字符串保留前导零。
 
 - 卡名按模板与属性球预留宽度横压。现代 OCG 从 `x = 116` 起排，第 2 期从 147 起排，Rush Duel 从 71 起排。可用宽度及遮罩位置见[卡框与取景](../tools/svg-atlas/INTEGRATION.md)。
-- [现代 OCG 的正文](jp-font-sidebearings.md)按实际栏位计算可用高度。默认英文字体在下栏和灵摆上栏预留 8 px 给下伸笔画，怪兽与魔陷分别使用各自的行高。第 2 期正文从 `x = 149` 起排，有攻守栏时宽 704，通栏宽 1096。Rush Duel 的类型行与正文左对齐在 `x = 105`，正文宽 1184，下沿在 `y = 1890`。
-- `custom1`、`custom2` 按各自的字面和注音高度排版。现代框的灵摆上栏容纳 5 行，带类型与攻守栏的下栏容纳 6 行。二期带类型行的正文容纳 3 行。卡面语言切换保留所选预设的高度余量。
+- 现代 OCG 正文和灵摆效果按[末行基线](compress-text-height-fix.md#现代-ocg-的末行基线)计算容量。怪兽与魔陷可各用自己的行高。英文通常怪兽按实际斜体度量，自动切小字时随字号重算。第 2 期正文从 `x = 149` 起排，有攻守栏时宽 704，通栏宽 1096。Rush Duel 的类型行与正文左对齐在 `x = 105`，正文宽 1184，下沿在 `y = 1890`。
+- `custom1`、`custom2` 按各自的字面和注音高度排版。现代框的灵摆上栏容纳 5 行，带类型与攻守栏的下栏容纳 6 行。二期带类型行的正文容纳 3 行。切换卡面语言时继续测量所选预设的字体。
 - `bodyTextFontSizeScale` 影响文字测量和换行，`renderScale` 缩放整张卡片。
 - `compressCardTextSegments: [1]` 选择首个显式段，`[]` 表示未指定。段号与自动折出的视觉行号相互独立。
 - `cardTextAlign` 默认值为 `justify`，还可选 `left`、`center`、`right`。
