@@ -636,14 +636,14 @@ export class YugiohCard extends Card<YugiohCardData> {
       this.leafer.add(this.copyrightMarkNode);
     }
 
+    const { copyrightLanguage } = this.data;
     const color = this.data.cardLayout === 'monster' && this.data.monsterFrame === 'xyz' ? 'white' : 'black';
-    const copyrightMarkUrl = this.data.copyrightLanguage ? `${this.baseImage}/copyright-${this.data.copyrightLanguage}-${color}.svg` : '';
     this.copyrightMarkNode.set({
-      url: copyrightMarkUrl,
-      x: 1256,
-      y: this.data.copyrightLanguage === 'en' ? 1941 : this.data.copyrightLanguage === 'jp' ? 1939 : 1938,
+      url: copyrightLanguage ? `${this.baseImage}/copyright-${copyrightLanguage}-${color}.svg` : '',
+      x: copyrightLanguage === 'jp' ? 1259 : 1256,
+      y: copyrightLanguage === 'en' ? 1941 : copyrightLanguage === 'jp' ? 1939 : 1938,
       around: { type: 'percent', x: 1, y: 0 },
-      visible: leaferVisibility(this.data.copyrightLanguage),
+      visible: leaferVisibility(copyrightLanguage),
       zIndex: 30,
     });
   }

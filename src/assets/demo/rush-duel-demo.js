@@ -19,6 +19,7 @@ export default {
   bodyTextStrokeWidth: 0,
   cardNumber: 'RD/KP01-SC000',
   password: '120120000',
+  copyrightLanguage: '',
   showLegendMark: true,
   cornerMark: '',
   rarity: '',

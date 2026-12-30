@@ -82,7 +82,7 @@ try {
 
 [CardImages](../packages/src/card/resources.ts) 使用 Leafer 的 `ImageManager.get`。图片加载成功时只刷新当前目标的相关属性。更新了卡图地址后，旧回调先核对 `records.get(url) === record`，即使地址先从 A 变成 B 又变回 A，旧 A 也不能替代新 A。
 
-内置图片按[运行时清单](../tools/svg-atlas/INTEGRATION.md)使用独立 SVG。用户提供的卡图仍由 `artwork` 指定。`collectResources` 只登记当次绘制使用的图片。现代 OCG 与第 2 期按版式选择底纸和插画罩层，Rush Duel 只加载所选整框。场地中心卡正面使用外圈、卡图和语言金框，背面使用外圈、中心底纹、魔法阵、背标和金框。切换正反面后，隐藏的图层不再要求加载其图片。
+内置图片按[运行时清单](../tools/svg-atlas/INTEGRATION.md)使用独立 SVG。用户提供的卡图仍由 `artwork` 指定。`collectResources` 只登记当次绘制使用的图片。现代 OCG 与第 2 期按版式选择底纸和插画罩层。Rush Duel 加载所选整框，底部徽标随框绘制。仅当 `copyrightLanguage` 为 `jp` 时加载左下角的 `copyright-jp-white.svg`。该字段默认为空，切换卡片语言保留选择，清空字段后隐藏版权行并移除该依赖。场地中心卡正面使用外圈、卡图和语言金框，背面使用外圈、中心底纹、魔法阵、背标和金框。切换正反面后，隐藏的图层不再要求加载其图片。
 
 显式的新周期可以重试失败记录。移除依赖时取消本卡的加载回调并调用 `ImageManager.recycle`，其他卡仍可使用同一张图片。
 

@@ -32,6 +32,7 @@ export interface RushDuelCardData extends NameFinishData {
   bodyTextStrokeWidth: number;
   cardNumber: string;
   password: string;
+  copyrightLanguage: '' | 'jp';
   showLegendMark: boolean;
   cornerMark: '' | 'laser1' | 'laser2' | 'laser3' | 'laser4';
   rarity: '' | typeof rushRarities[number];
@@ -54,6 +55,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
   maximumAtkNode: IGroup | null = null;
   battleStatsNode: IGroup | null = null;
   legendMarkNode: IImage | null = null;
+  copyrightMarkNode: IImage | null = null;
   cornerMarkNode: IImage | null = null;
   cardWidth = 1394;
   cardHeight = 2031;
@@ -80,6 +82,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
     bodyTextStrokeWidth: 0,
     cardNumber: '',
     password: '',
+    copyrightLanguage: '',
     showLegendMark: false,
     cornerMark: '',
     rarity: '',
@@ -111,6 +114,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
     this.drawMaximumAtk();
     this.drawBattleStats();
     this.drawLegendMark();
+    this.drawCopyrightMark();
     this.drawCornerMark();
     this.applyCardScale();
     const surface = setRarity(this);
@@ -476,6 +480,22 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       x: 84,
       y: 214,
       visible: this.data.showLegendMark,
+      zIndex: 30,
+    });
+  }
+
+  drawCopyrightMark() {
+    if (!this.copyrightMarkNode) {
+      this.copyrightMarkNode = new Image();
+      this.leafer.add(this.copyrightMarkNode);
+    }
+
+    const visible = this.data.copyrightLanguage === 'jp';
+    this.copyrightMarkNode.set({
+      url: visible ? `${this.baseImage}/copyright-jp-white.svg` : '',
+      x: 76,
+      y: 1915,
+      visible,
       zIndex: 30,
     });
   }

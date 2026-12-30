@@ -4,14 +4,14 @@
 
 ## 资源选择
 
-`pnpm atlas` 中将「全部用途」切到「运行时」，可查看 [路径规则](kit/integration.mjs)选出的 209 件素材。另有 238 件用于制作与对照。「有原图记录」表示留有接入前尺寸记录的 193 件。图谱编号用于浏览，资源按相对路径识别。
+`pnpm atlas` 中将「全部用途」切到「运行时」，可查看 [路径规则](kit/integration.mjs)选出的 210 件素材。另有 238 件用于制作与对照。「有原图记录」表示留有接入前尺寸记录的 193 件。图谱编号用于浏览，资源按相对路径识别。
 
 | 系列 | 运行时数量 | 绘制方式与示例 |
 | --- | ---: | --- |
 | [现代 OCG](../../packages/src/yugioh-card/index.ts) | 98 | 10 种底纸共用一个插画框。通常怪兽用 [011 底纸](assets/yugioh/image/card-normal.svg)、卡图、[021 插画框](assets/yugioh/image/card-mask.svg)。[001 整框](frames/modern/normal.svg)用于对照。 |
 | 灵摆 | 7 | 6 种底纸共用 [235 罩层](assets/yugioh/image/card-mask-pendulum.svg)。刻度宝石已画在罩层里，刻度数字和说明仍由卡片类绘制。沿用现代 OCG 的属性、星位和文字资源。 |
 | [第 2 期](../../packages/src/yugioh-series-2-card/index.ts) | 31 | 9 种底纸共用 [256 罩层](assets/yugioh-series-2/image/card-mask.svg)。属性球、等级星和魔陷图标按二期尺寸独立导出。 |
-| [Rush Duel](../../packages/src/rush-duel-card/index.ts) | 38 | 6 张异形透明整框（[通常怪兽示例](frames/rush/normal.svg)）和 32 件图标、铭牌等。保留空盾牌与动态等级数字。 |
+| [Rush Duel](../../packages/src/rush-duel-card/index.ts) | 39 | 6 张异形透明整框（[通常怪兽示例](frames/rush/normal.svg)）和 33 件图标、铭牌、版权行等。保留空盾牌与动态等级数字。 |
 | [可组合卡背](../../packages/src/yugioh-back-card/index.ts) | 9 | 4 张旋纹底纸、厂标、注册标志和 3 张游戏徽标。沿用各自独立开关及位置。 |
 | [场地中心卡](../../packages/src/field-center-card/index.ts) | 26 | 18 种背景、4 种语言金框和 4 件可组合卡背部件。固定配色的合成图仅用于核对。 |
 
@@ -22,6 +22,11 @@
 1. [通常怪兽整框](frames/rush/normal.svg)对应 `rush-duel/image/card-normal.svg`。所有六种整框都含折角、阴影和效果栏。整框从 (0, 0) 覆盖到 (1394, 2031)，属性球、等级、攻守铭牌和文字独立绘制。
 2. 白色占位底位于插画下方。插画按 `cover` 顶部居中，放在整框下方。右上斜边与纸面共享连续底纹。外沿圆角由 `roundCorners` 控制。
 3. [闪膜采样](../../packages/src/card/rarity.ts)在插画取景矩形内读取整框透明度的补值，扣除独立图标、数值栏、极限攻击力铭牌和 LEGEND 的遮挡。彩虹膜还乘以插画自身透明度。PSER 在卡纸上另有十字膜。详见[卡面反光](../../design/name-finish.md#卡面反光)。
+
+### 版权行与底部字标
+
+- 现代 OCG 和灵摆按 `copyrightLanguage` 选择版权行。日文黑、白两版共用左上角 (517, 1939)，右端 x = 1259。简中和英文右端 x = 1256。三种文字的垂直中心均取 y = 1955。
+- Rush Duel 的 [404 号底部字标](layers/rush/wordmark.svg) 已包含在整框内，局部画布左上角在 (544, 1937)。[448 号日文白色版权行](assets/rush-duel/image/copyright-jp-white.svg) 独立绘制在 (76, 1915)，宽 449 px、高 32 px。与二期一样，`copyrightLanguage` 可选空字符串或 `jp`，RD 默认为空。拼装台对应 `copy`，独立于卡片语言。
 
 ### 拼装与语言
 

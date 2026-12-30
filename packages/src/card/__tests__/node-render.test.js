@@ -158,6 +158,54 @@ test('field center clips artwork to the notched opening and switches only the ac
   assert.deepEqual((await capture())(188, 200), pink);
 });
 
+test('only modern Japanese copyright artwork uses the extended right edge in both colors', async t => {
+  const card = makeCard(t, YugiohCard, { language: 'sc' });
+  for (const [copyrightLanguage, monsterFrame, color, right, top] of [
+    ['jp', 'normal', 'black', 1259, 1939],
+    ['jp', 'xyz', 'white', 1259, 1939],
+    ['sc', 'xyz', 'white', 1256, 1938],
+    ['en', 'normal', 'black', 1256, 1941],
+  ]) {
+    card.setData({ copyrightLanguage, monsterFrame });
+    await card.ready;
+    const mark = card.copyrightMarkNode;
+    assert.equal(path.basename(mark.url), `copyright-${copyrightLanguage}-${color}.svg`);
+    const { x, y, width } = mark.getBounds('box', 'local');
+    assert.deepEqual([x + width, y], [right, top]);
+  }
+
+  const series2 = makeCard(t, YugiohSeries2Card, { copyrightLanguage: 'jp' });
+  await series2.ready;
+  const { x, y, width } = series2.copyrightMarkNode.getBounds('box', 'local');
+  assert.deepEqual([x + width, y], [1242, 1942]);
+});
+
+test('Rush Duel copyright is opt-in and independent of card language', async t => {
+  const card = makeCard(t, RushDuelCard, { language: 'jp', renderScale: 1 });
+  const area = [76, 1915, 449, 32];
+  const check = async visible => {
+    await card.ready;
+    const { images } = collectResources(card);
+    assert.equal(images.has(`${card.baseImage}/copyright-jp-white.svg`), visible);
+    if (visible) {
+      const { x, y, width, height } = card.copyrightMarkNode.getBounds('box', 'local');
+      assert.deepEqual([x, y, width, height], area);
+    }
+    const pixels = card.leafer.canvas.context.getImageData(...area).data;
+    assert.equal(pixels.some((v, i) => i % 4 !== 3 && v > 128), visible);
+  };
+  assert.equal(card.data.copyrightLanguage, '');
+  await check(false);
+  card.setData({ copyrightLanguage: 'jp' });
+  await check(true);
+  card.setData({ language: 'sc', cardLayout: 'trap' });
+  await check(true);
+  card.setData({ copyrightLanguage: '' });
+  await check(false);
+  card.setData({ language: 'jp' });
+  await check(false);
+});
+
 test('Series 2 equip spells share the standard spell and trap icon layout', async t => {
   const card = makeCard(t, YugiohSeries2Card, { cardLayout: 'spell', spellTrapIcon: 'equip' });
   await card.ready;

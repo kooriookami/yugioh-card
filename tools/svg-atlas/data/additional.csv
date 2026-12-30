@@ -221,7 +221,7 @@
 401,分层部件,Rush Duel,等级数字 11,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/11.svg
 402,分层部件,Rush Duel,等级数字 12,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/12.svg
 403,分层部件,Rush Duel,等级数字 13,80,1216,210,245,"0.0, 0.0, 210.0, 245.0",layers/rush/levels/13.svg
-404,分层部件,Rush Duel,底部字标,541,1937,312,38,"0.0, 0.0, 312.0, 38.0",layers/rush/wordmark.svg
+404,分层部件,Rush Duel,底部字标,544,1937,312,38,"0.0, 0.0, 312.0, 38.0",layers/rush/wordmark.svg
 414,整框,场地中心卡,经典场地中心卡 · 简中,0,0,1488,2079,"0, 0, 1488, 2079",frames/field-center/standard.svg
 416,底纸,场地中心卡,古埃及蓝,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-egypt-blue.svg
 417,底纸,场地中心卡,古埃及紫,0,0,1488,2079,"0, 0, 1488, 2079",assets/field-center/image/card-background-egypt-purple.svg
@@ -253,3 +253,4 @@
 445,印记与徽标,现代 OCG,25 周年印记,532,1523,372,385,"0, 0, 372, 385",assets/yugioh/image/stamp-25th.svg
 446,印记与徽标,现代 OCG,10000 钢印,195,1565,1011,302,"0, 0, 1011, 302",assets/yugioh/image/stamp-10000.svg
 447,全卡闪膜,现代 OCG,千年纹样,0,0,1400,1400,"0, 0, 1400, 1400",assets/yugioh/image/parallel-millennium.svg
+448,版权行,Rush Duel,日文版权行 · 白,76,1915,449,32,"0, 0, 449, 32",assets/rush-duel/image/copyright-jp-white.svg

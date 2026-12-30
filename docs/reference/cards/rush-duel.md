@@ -23,6 +23,7 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
   "def": 2500,
   "cardText": "以高攻击力著称的传说之龙。任何对手都能将之粉碎，其破坏力不可估量。",
   "cardNumber": "RD/KP01-SC000",
+  "copyrightLanguage": "",
   "showLegendMark": true
 }
 ```
@@ -53,6 +54,7 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `bodyTextStrokeWidth` | `number` | `0` | 卡片正文、怪兽种族与类型行及其注音的描边宽度 |
 | `cardNumber` | `string` | `''` | 收录编号 |
 | `password` | `string` | `''` | 保存用的密码字段 |
+| `copyrightLanguage` | `enum` | `''` | `''` 隐藏版权标记、`jp` 日文 |
 | `showLegendMark` | `boolean` | `false` | 显示 LEGEND 标记 |
 | `cornerMark` | `enum` | `''` | `''` 无角标、`laser1` 全息纹样 1、`laser2` 全息纹样 2、`laser3` 全息纹样 3、`laser4` 纯色角标 |
 | `rarity` | `enum` | `''` | [卡面罕贵度](../effects.md#rarity)。`''` 默认外观、<!-- rarity-options:rush-duel --> |

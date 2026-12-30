@@ -64,7 +64,9 @@ function* series2() {
 
 function* rush() {
   yield* faces(['jp', 'sc'], ['normal', 'effect', 'ritual', 'fusion']);
-  yield { cardLayout: 'monster', maximumAtk: 4000, level: 10, showLegendMark: true };
+  yield { cardLayout: 'monster', maximumAtk: 4000, level: 10, showLegendMark: true, copyrightLanguage: 'jp' };
+  yield { language: 'jp' };
+  yield { copyrightLanguage: '' };
 }
 
 function* backs() {
@@ -112,6 +114,10 @@ function checkTarget(card, asset, node, slot) {
 function checkCard(card) {
   const { images } = collectResources(card);
   assert.ok(images.size);
+  if (card instanceof RushDuelCard) {
+    const jpCredit = [...images.keys()].some(url => url.endsWith('copyright-jp-white.svg'));
+    assert.equal(jpCredit, card.data.copyrightLanguage === 'jp', 'Rush Duel 版权行按独立选项绘制');
+  }
   let millennium = false;
   for (const [url, { targets }] of images) {
     const path = relative(resourcePath, url).split(sep).join('/');

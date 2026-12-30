@@ -7,7 +7,7 @@ export const presets = {
   spell: { family: 'modern', frame: 'spell', lang: 'jp', symbol: 'field', copy: 'jp', seal: 2 },
   trap: { family: 'modern', frame: 'trap', lang: 'jp', symbol: 'counter', copy: 'jp', seal: 2 },
   series2: { family: 'series2', frame: 'normal', att: 'light', lang: 'jp', count: 8, copy: 'jp', seal: 2 },
-  rush: { family: 'rush', frame: 'normal', att: 'light', lang: 'sc', count: 8, legend: true },
+  rush: { family: 'rush', frame: 'normal', att: 'light', lang: 'sc', count: 8, legend: true, copy: '' },
   back: { family: 'back', frame: 'normal', logo: 'ocg', konami: true, registered: true },
   fc: { family: 'field-center', frame: 'standard', lang: 'sc', background: 'silver', center: 'egypt-orange', logo: 'normal' },
 };
@@ -31,8 +31,9 @@ export function placementOf(manifest, asset, variant) {
     if (category === '属性球') return centered(...modern.attributeCenter);
     if (category === '攻守与连接') return box(...modern.statsOrigin);
     if (category === '版权行') {
-      const [right, mid] = modern.copyrightRightMid;
-      return box(right - w, mid - Math.floor(h / 2));
+      const { right, mid } = modern.copyright;
+      const lang = key.split('-')[1];
+      return box(right[lang] - w, mid - Math.floor(h / 2));
     }
     if (category === '魔陷图标') return box(...modern.symbols[variant?.lang ?? 'jp']);
     if (key === 'level' || key === 'rank' || asset.path.startsWith('layers/modern/stars/')) {
@@ -168,6 +169,7 @@ export function makePlan(manifest, options) {
   }
   if (rush && combat && count > 0) place('extras/levels/' + count + '.svg');
   if (rush && spec.legend) put('legend');
+  if (rush && copy === 'jp') put('copyright-jp-white');
   if (copy && !rush) {
     const colour = spec.copyColour === 'white' || spec.copyColour === 'black'
       ? spec.copyColour : (rank && !pend ? 'white' : 'black');
