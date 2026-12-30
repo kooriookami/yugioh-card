@@ -20,6 +20,10 @@ const deferred = () => {
   return { promise, resolve, reject };
 };
 const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-7, `${actual} != ${expected}`);
+const pairWidth = family => {
+  const metrics = getGlyphMetrics(family, 'title');
+  return (2 * metrics('日').width + metrics.pair('日', '日')) * 38;
+};
 
 class View extends EventEmitter {
   children = [];
@@ -134,7 +138,7 @@ test('a settled card follows another directory replacing its font, including unc
   close(card.position, getGlyphMetrics('ygo-jp', 'title')('日').width * 38);
   await settle(card);
   card.setData({ text: '日日' });
-  close(card.position, getGlyphMetrics('ygo-jp', 'title')('日').width * 38 * 2);
+  close(card.position, pairWidth('ygo-jp'));
   await settle(card);
   assert.equal(destroyed.ready, destroyedReady);
   assert.equal(destroyed.draws, destroyedDraws, 'disposed cards do not respond to global font changes');
@@ -180,7 +184,7 @@ test('a pending local font uses the registered face for preview but its own fail
   await flush();
   // 清单已返回后的一次同步更新也必须跟随全局实际字体，而非等待本目录字体。
   card.setData({ text: '日日' });
-  close(card.position, getGlyphMetrics('ygo-jp', 'title')('日').width * 38 * 2);
+  close(card.position, pairWidth('ygo-jp'));
   assert.equal(readiness.pending, true);
   env.faces[1].loading.reject(new Error('Expected local font failure'));
   await a.promise;
@@ -212,6 +216,6 @@ test('Node cards follow actual FontLibrary registration and cache hits retain th
   assert.equal(getNodeFontResource(`${directory}/a`, skia), a);
   assert.equal(getLoadedFontEntry(family, skia.FontLibrary), b.fonts.get(family), 'cached A did not register a face again');
   card.setData({ text: '日日' });
-  close(card.position, getGlyphMetrics(family, 'title')('日').width * 38 * 2);
+  close(card.position, pairWidth(family));
   await settle(card);
 });

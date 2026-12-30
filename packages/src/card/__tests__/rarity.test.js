@@ -1638,7 +1638,7 @@ test('Link Arrows mask stock, rim and illustration together across foil and artw
   assert.ok(alpha(card, 158, 1440) > 0);
 });
 
-test('UTR, CR and ESR preserve the ink of a compressed Japanese spell label above the textured stock', async t => {
+test('UTR, CR and ESR preserve the ink of a Japanese spell label above the textured stock', async t => {
   const card = create(t, YugiohCard, { language: 'jp', cardLayout: 'spell', spellTrapIcon: 'field', artwork: '' });
   await card.ready;
   // 只比较图标左侧的标签及注音。
@@ -1684,11 +1684,11 @@ test('a spell with no artwork samples only its visible symbols and reuses the fi
 test('hologram stock stays visible through the outer antialiasing of a spell icon', async t => {
   const card = create(t, YugiohCard, { language: 'jp', cardLayout: 'spell', rarity: 'hr' });
   await card.ready;
-  const stock = alpha(card, 1198, 262);
+  const stock = alpha(card, 1198, 261);
   assert.ok(stock > 0);
   card.setData({ spellTrapIcon: 'quick-play' });
   await card.ready;
-  assert.ok(alpha(card, 1198, 262) >= .8 * stock);
+  assert.ok(alpha(card, 1198, 261) >= .8 * stock);
 });
 
 test('GR follows active Link Arrows and matches SR on antialiased spell symbols', async t => {

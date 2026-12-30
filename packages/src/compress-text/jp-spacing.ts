@@ -1,5 +1,5 @@
 import type { GlyphMeasurements, GlyphMetric, GlyphResolver } from './glyph-metrics.ts';
-import { getContourDistance } from './glyph-profile.ts';
+import { getContourDistance, getTitleDistance } from './glyph-profile.ts';
 
 // 横排实卡的近似参数，除 strength 外均为 1024 UPM 下的距离。
 const optical = {
@@ -19,9 +19,19 @@ const centered = /^[：；・]$/u;
 const latin = /^[A-Za-z∀]$/u;
 const symbol = /^[×＆＋－＝●☆★△]$/u;
 const circled = /^[①-⑳]$/u;
-// 卡名中普通片假名接小写元音或拗音。促音「ッ」和长音符不参与。
-const titleKanaPair = /^(?![ァィゥェォッャュョヮヵヶ])[ァ-ヺ][ァィゥェォャュョ]$/u;
-const titleKanaMinClearance = 230;
+const titleSpacing = { tracking: 173, strength: 0.656, minClearance: 64, smallKana: -30 };
+// 平假名、片假名的拗音及小元音共用一个间距修正，不区分浊音或具体字对。
+const kanaDigraph = /^[ぁ-ゖァ-ヺ][ぁぃぅぇぉゃゅょァィゥェォャュョ]$/u;
+const japanese = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]$/u;
+const digit = /^[0-9]$/u;
+const separator = /^[・－＆×＋＝：；]$/u;
+
+function titlePair(a: string, b: string) {
+  const ja = japanese.test(a);
+  const jb = japanese.test(b);
+  return (ja && jb) || separator.test(a) || separator.test(b) ||
+    (ja && (latin.test(b) || digit.test(b))) || (jb && (latin.test(a) || digit.test(a)));
+}
 
 /** 单字的逻辑框用于行首尾、注音居中和没有可用字偶的边界。 */
 const getMarkMetric = (char: string, measurements: GlyphMeasurements, title: boolean): GlyphMetric | null => {
@@ -73,17 +83,11 @@ export const createJpSpacing = (mode: 'title' | 'optical', measurements: GlyphMe
     const leftLatin = latin.test(a);
     const rightLatin = latin.test(b);
     // 正文字母旁的居中标点仍按半角框计算轮廓间距，其他混排边界保留单字度量。
-    if (leftLatin !== rightLatin && (title || !centered.test(leftLatin ? b : a))) return 0;
+    if (leftLatin !== rightLatin && !centered.test(leftLatin ? b : a)) return 0;
     if (leftLatin && rightLatin) {
       const delta = optical.tracking - optical.strength * distance;
       return (title ? Math.min(0, delta) : delta) / 1024;
     }
-    if (title) {
-      // 「ヴォ」的浊点与小假名上下错开。按轮廓距离减半，扣回单字框已收的部分，只收紧不放宽。
-      const target = Math.max(titleKanaMinClearance, distance * 0.5);
-      return Math.min(0, (target - distance) / 1024 + trimRight + trimLeft);
-    }
-
     // 全角标点只扣相邻一侧多出的空白。用半角框估算距离，再扣掉单字框已做的调整。
     // 例如「。そ」两字绘制原点的间距应为 512 - 100 = 412u。
     const removed = (closing.test(a) || centered.test(a) ? trimRight : 0)
@@ -95,7 +99,8 @@ export const createJpSpacing = (mode: 'title' | 'optical', measurements: GlyphMe
   // 断行和光学字偶距共用轮廓。未知轮廓不提供额外的收紧额度。
   const measurePair = (a: string, b: string, needClearance = false) => {
     const key = a + b;
-    const enabled = !title || (latin.test(a) && latin.test(b)) || titleKanaPair.test(key);
+    const contour = title && titlePair(a, b);
+    const enabled = !title || (latin.test(a) && latin.test(b)) || contour;
     if (!enabled && !needClearance) return null;
     const cached = pairs.get(key);
     if (cached) return cached;
@@ -106,7 +111,18 @@ export const createJpSpacing = (mode: 'title' | 'optical', measurements: GlyphMe
     const distance = before && after ? getContourDistance(before.glyph, after.glyph, units) : null;
     const trimRight = first && before ? before.advance / units - first.width + first.offset : 0;
     const trimLeft = second ? -second.offset : 0;
-    const gap = enabled && first && second && distance !== null ? adjust(a, b, distance, trimRight, trimLeft) : 0;
+    let gap = 0;
+    if (contour && before && after && distance !== null && (first || digit.test(a)) && (second || digit.test(b))) {
+      const weighted = getTitleDistance(before.glyph, after.glyph, units) ?? distance;
+      const tracking = titleSpacing.tracking + (kanaDigraph.test(key) ? titleSpacing.smallKana : 0);
+      const delta = tracking - titleSpacing.strength * weighted;
+      // 目标按原生进宽计算。扣除单字框已经做过的调整，并限制进一步收紧的幅度。
+      const current = distance - (trimRight + trimLeft) * 1024;
+      const target = Math.max(distance + delta, Math.min(current, titleSpacing.minClearance));
+      gap = (target - current) / 1024;
+    } else if (enabled && first && second && distance !== null) {
+      gap = adjust(a, b, distance, trimRight, trimLeft);
+    }
     const clearance = distance === null ? 0 : distance + (gap - trimRight - trimLeft) * 1024;
     const value = { gap, clearance };
     if (pairs.size >= 16384) pairs.clear();

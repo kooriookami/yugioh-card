@@ -12,20 +12,18 @@ export default inheritProp<YugiohStyle>({
     rtOffsetY: -2,
   },
   spellTrapLabel: {
-    top: 253,
+    top: 252,
     fontSize: 80,
-    right: 145,
-    // 右括号和图标共用锚点，左段按魔法、陷阱各自的字宽留出图标间距。
-    leftLabel: {
-      spell: { scaleX: 0.98, iconGap: 2 },
-      trap: { scaleX: 0.99, iconGap: 7 },
-    },
+    right: 146,
+    // 左括号和文字共用一个单行框，图标不占用框内宽度。
+    leftWidth: { spell: 366, trap: 288 },
     icon: {
-      marginTop: 9,
+      left: 1156,
+      top: 261,
+      marginLeft: 6,
     },
-    rtFontSize: 20,
-    rtOffsetY: -8,
-    rtScaleXOverride: 1.2,
+    rtFontSize: 23,
+    rtOffsetY: -9,
   },
   pendulumEffect: {
     sideBearingMode: 'optical',
@@ -40,8 +38,8 @@ export default inheritProp<YugiohStyle>({
     fontSize: 46,
     sideBearingMode: 'native',
     lineHeight: 1.17,
-    rtFontSize: 14,
-    rtOffsetY: -6,
+    rtFontSize: 15,
+    rtOffsetY: -7,
   },
   cardText: {
     sideBearingMode: 'optical',

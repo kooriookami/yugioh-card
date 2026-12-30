@@ -159,7 +159,8 @@ test('OCG only trims line-edge punctuation in Japanese, including after language
     ['en', '', 145],
     ['kr', '', 142],
     ['astral', '', 144],
-    ['jp', '', 145],
+    ['jp', '', 146],
+    ['jp', 'custom2', 149],
   ]) {
     const japanese = language === 'jp';
     card.setData({ cardLayout: 'pendulum', language, textStylePreset });
@@ -173,7 +174,9 @@ test('OCG only trims line-edge punctuation in Japanese, including after language
     await card.ready;
     const [rightBracket, leftLabel] = card.spellTrapLabelNode.children;
     const inset = japanese ? bearing(leftLabel.fontFamily, '【', 'start', leftLabel.fontSize) : 0;
-    close(firstGlyphX(leftLabel.rubyList[0]), -inset);
+    close(firstGlyphX(leftLabel.rubyList[0]), -inset * leftLabel.rubyList[0].rubyNode.scaleX);
+    close(leftLabel.rtLetterSpacing, 0);
+    if (!japanese || textStylePreset) close(leftLabel.width, 0);
     assert.equal(card.style.spellTrapLabel.right, right);
     assert.equal(rightBracket.x, Math.round(card.cardWidth - right - rightBracket.bounds.width));
     assert.equal(rightBracket.text, language === 'en' || language === 'kr' ? ']' : '】');
@@ -207,9 +210,42 @@ test('Rush Duel restores natural punctuation spacing when switching to Simplifie
   }
 });
 
+test('modern Japanese labels use title layout and leave room for the independently placed icon', async t => {
+  const card = new YugiohCard({ resourcePath, skia, data: { language: 'jp', renderScale: 0.15 } });
+  t.after(() => card.leafer.destroy(true));
+  const positions = text => text.flatItemList.map(({ ruby, rt }) => ({
+    x: ruby.rubyNode.x,
+    scale: ruby.rubyNode.scaleX,
+    letters: ruby.rubyNode.children.map(node => node.x),
+    reading: rt.rtNode && [rt.rtNode.x, rt.rtNode.y, rt.rtNode.scaleX, rt.rtNode.children?.map(node => node.x)],
+  }));
+  for (const [cardLayout, spellTrapIcon, width] of [
+    ['spell', 'quick-play', 366], ['spell', '', 366],
+    ['trap', 'continuous', 288], ['trap', '', 288],
+  ]) {
+    card.setData({ cardLayout, spellTrapIcon });
+    await card.ready;
+    const [right, left] = card.spellTrapLabelNode.children;
+    const icon = card.spellTrapIconNode;
+    assert.equal(!!icon.visible, !!spellTrapIcon);
+    if (spellTrapIcon) assert.deepEqual([icon.x, icon.y], [1156, 261]);
+    assert.deepEqual([right.x, right.y, left.y, left.fontSize, left.scaleX], [1227, 252, 252, 80, 1]);
+    close(firstGlyphX(right.rubyList[0]), 0);
+    close(right.bounds.width, 21.328125);
+    close(left.bounds.width, width);
+    close(left.x + left.bounds.width, spellTrapIcon ? icon.x - 6 : right.x);
+    const title = make(t, {
+      text: '【' + card.spellTrapName, width, fontSize: 80, rtFontSize: 23, rtOffsetY: -9,
+      sideBearingMode: 'title', jpTitle: 'ink', punctuationTrim: 'start',
+    });
+    assert.deepEqual(positions(left), positions(title));
+    const reading = left.flatItemList.find(({ rt }) => rt.text.length > 1).rt;
+    assert.equal(reading.rtNode.children.length, reading.text.length);
+  }
+});
+
 test('spell and trap labels trim the outer bracket while keeping space around the icon', async t => {
   for (const [Card, resource, fontFamily, fontSize, anchor] of [
-    [YugiohCard, fonts, 'ygo-jp', 80, 1249],
     [YugiohSeries2Card, fonts, 'ygo-jp', 80, 1227],
     [RushDuelCard, rushFonts, 'rd-jp-effect', 46, 105],
   ]) {
@@ -225,21 +261,13 @@ test('spell and trap labels trim the outer bracket while keeping space around th
         const icon = card.spellTrapIconNode ?? labels[1];
         const [left, right] = rush ? [first, last] : [last, first];
         const margins = card.style.spellTrapLabel.icon;
-        const iconWidth = rush ? 60 : Card === YugiohSeries2Card ? 88 : 72;
-        const marginLeft = spellTrapIcon ? card.style.spellTrapLabel.leftLabel?.[cardLayout].iconGap ?? margins.marginLeft ?? 0 : 0;
+        const iconWidth = rush ? 60 : 88;
+        const marginLeft = spellTrapIcon ? margins.marginLeft ?? 0 : 0;
         if (rush) assert.equal(icon.x, Math.round(left.x + left.bounds.width + marginLeft));
         else assert.equal(left.x, Math.round(icon.x - marginLeft - left.bounds.width));
         assert.equal(right.x - icon.x, spellTrapIcon ? iconWidth + (margins.marginRight ?? 0) : 0);
         close(firstGlyphX(left.rubyList[0]), -bearing(fontFamily, '【', 'start', fontSize, resource) * left.rubyList[0].rubyNode.scaleX);
         close(firstGlyphX(right.rubyList[0]), 0);
-        if (Card === YugiohCard) {
-          const positions = cardLayout === 'spell' ? [782, 856] : [858, 937];
-          assert.equal(left.x, positions[spellTrapIcon ? 0 : 1]);
-          close(left.bounds.width, cardLayout === 'spell' ? 379.375 * 0.98 : 294.296875 * 0.99);
-          close(right.bounds.width, 21.328125);
-          const readings = left.flatItemList.filter(item => item.rt.text).map(item => item.rt.rtNode.x);
-          assert.deepEqual(readings, cardLayout === 'spell' ? [62.421875, 143.1640625] : [60.15625]);
-        }
         if (rush) close(left.x, anchor);
         else assert.equal(right.x, Math.round(anchor - right.bounds.width) - (Card === YugiohSeries2Card && !spellTrapIcon ? 6 : 0));
       }

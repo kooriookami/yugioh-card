@@ -92,39 +92,46 @@ function bodyStretchSpan(reading: JpReading, n: number, span: number, em: number
   return Math.max(minimum, Math.min(base * (stretchRatio - 1 / n), minimum + maxExtraSpacing * em));
 }
 
-export function createJpRubyResolver(
-  metrics: GlyphMeasurements, region: 'title' | 'body', em: number, parentEm: number,
-): JpRubyResolver {
+/** 全角假名的自然原点，和母字宽度、注音组的压缩或展开无关。 */
+export function jpKanaOrigins(metrics: GlyphMeasurements, text: string, em: number, tracking: number) {
+  if (!kana.test(text)) return;
   const { font, units, getMeasurement } = metrics;
-  const config = rubySpacing[region];
   let pairs = distances.get(font);
   if (!pairs) {
     pairs = new Map();
     distances.set(font, pairs);
   }
 
+  const origins = [0];
+  for (let i = 1; i < text.length; i++) {
+    const key = text.slice(i - 1, i + 1);
+    let distance = pairs.get(key);
+    if (distance === undefined) {
+      const a = getMeasurement(key[0]);
+      const b = getMeasurement(key[1]);
+      distance = a?.advance === units && b?.advance === units
+        ? getContourDistance(a.glyph, b.glyph, units) : null;
+      pairs.set(key, distance);
+    }
+    if (distance === null) return;
+    const step = em * (1 + tracking - rubySpacing.contourScale * distance / 1024);
+    if (step + em * rubySpacing.condensedTracking <= 0) return;
+    origins.push(origins[i - 1] + step);
+  }
+  return origins;
+}
+
+export function createJpRubyResolver(
+  metrics: GlyphMeasurements, region: 'title' | 'body', em: number, parentEm: number,
+): JpRubyResolver {
+  const config = rubySpacing[region];
   return (reading, abbreviation) => {
     const { rt, ruby, width: baseWidth } = reading;
     const { text } = rt;
     const n = text.length;
-    if (n < 2 || !kana.test(text) || !(baseWidth > 0)) return;
-    const tracking = n === 2 ? config.tracking : config.longTracking;
-    const origins = [0];
-    for (let i = 1; i < n; i++) {
-      const key = text.slice(i - 1, i + 1);
-      let distance = pairs.get(key);
-      if (distance === undefined) {
-        const a = getMeasurement(key[0]);
-        const b = getMeasurement(key[1]);
-        distance = a?.advance === units && b?.advance === units
-          ? getContourDistance(a.glyph, b.glyph, units) : null;
-        pairs.set(key, distance);
-      }
-      if (distance === null) return;
-      const step = em * (1 + tracking - rubySpacing.contourScale * distance / 1024);
-      if (step + em * rubySpacing.condensedTracking <= 0) return;
-      origins.push(origins[i - 1] + step);
-    }
+    if (n < 2 || !(baseWidth > 0)) return;
+    const origins = jpKanaOrigins(metrics, text, em, n === 2 ? config.tracking : config.longTracking);
+    if (!origins) return;
 
     const span = origins[n - 1];
     const singleTitle = region === 'title' && !rt.stretchGaps;

@@ -23,13 +23,14 @@ import { emergencyBreakOffsets, emergencyBreaks, parseBreakText } from './breaki
 import { textGraphemes } from './breaking/text-graphemes.ts';
 import { getTextLayoutContext } from './layout-context.ts';
 import { getGlyphMeasurements, getGlyphMetrics, type GlyphResolver, type SideBearingMode } from './glyph-metrics.ts';
-import { createBodyRun } from './body-run.ts';
+import { createBodyRun, createGlyphGroup, nativeEdge } from './body-run.ts';
 import { getBodyScaleX, getFittedRtWidth, getRtStretchSpacing, lastSegmentUnscaledSymbols, minRtScaleX, rtStretchTargetWidthRatio } from './layout/body-scale.ts';
 import { AnnotationLine, layoutAnnotationLines, type AnnotationOverhangLayout } from './layout/annotation-overhang.ts';
 import { getPunctuationSpacing, isInvisibleLayoutText, LinePunctuation, type PunctuationLayout, type PunctuationSpacing, type PunctuationTrim } from './layout/line-punctuation.ts';
 import { trialLayoutHeight } from './layout/trial-layout.ts';
 import { measureBaselines } from './layout/baseline.ts';
 import { layoutJpEffect } from './layout/jp-effect.ts';
+import { measureJpTitle } from './layout/jp-title.ts';
 import { jpParagraph, type JpParagraphOptions } from './layout/jp-paragraph.ts';
 import { createJpRubyResolver, spaceJpRubyLetters } from './layout/jp-ruby.ts';
 import { planJpReadings, type ReadingLayout } from './layout/jp-readings.ts';
@@ -74,7 +75,7 @@ export class CompressText extends TextGroup {
   #itemPunctuation?: LinePunctuation;
   #lineTrims?: Map<number, PunctuationSpacing>;
   #lineLayout?: AnnotationOverhangLayout & ReadingLayout;
-  #jpTitle = false;
+  #jpTitle: boolean | 'ink' = false;
   #jpParagraph?: JpParagraphOptions;
   #baselines?: ReturnType<typeof measureBaselines>;
 
@@ -219,7 +220,7 @@ export class CompressText extends TextGroup {
     const properties = this as unknown as Record<string, unknown>;
     Object.keys(data).forEach(key => {
       if (key === 'jpTitle') {
-        const next = values[key] === true;
+        const next = values[key] === 'ink' ? 'ink' : values[key] === true;
         if (this.#jpTitle !== next) {
           this.#jpTitle = next;
           needCompressText = true;
@@ -286,7 +287,9 @@ export class CompressText extends TextGroup {
     const paint: TextPaint = { fill: this.color, stroke: this.strokeWidth ? this.color : null };
     for (const ruby of this.rubyList) {
       if (ruby.bodyRun) ruby.bodyRun.paint(paint);
-      else ruby.rubyNode.set(paint as ITextInputData);
+      else if (ruby.rubyNode.isBranch) {
+        for (const glyph of (ruby.rubyNode as IGroup).children) glyph.set(paint as ITextInputData);
+      } else ruby.rubyNode.set(paint as ITextInputData);
     }
     const rtPaint = { fill: this.rtColor, stroke: this.rtStrokeWidth ? this.color : null } as ITextInputData;
     for (const { rt: { rtNode } } of this.flatItemList) {
@@ -699,9 +702,13 @@ export class CompressText extends TextGroup {
     this.rebuildParseCache();
     this.resetGroup();
     this.createRuby();
-    if (!this.#layoutJpParagraphs(metrics, this.#lineLayout ?? this.#readingLayout())) {
-      this.compressRuby();
-      this.alignRuby();
+    const title = this.#layoutJpTitle();
+    if (!title) this.relayoutBody();
+    if (title || !this.#layoutJpParagraphs(metrics, this.#lineLayout ?? this.#readingLayout())) {
+      if (!title) {
+        this.compressRuby();
+        this.alignRuby();
+      }
       if (!this.#lineLayout?.resolveRuby || !this.#layoutJpReadings(this.#lineLayout)) this.placeRt();
     }
     if (this.#baselines && !this.doesOverflowHeight(this.rubyList.at(-1))) {
@@ -729,6 +736,31 @@ export class CompressText extends TextGroup {
       parentMetrics: metrics ? getGlyphMeasurements(this.fontFamily, layoutFonts.get(this)) : undefined,
       resolveRuby: metrics && region ? createJpRubyResolver(metrics, region, em, fontSize) : undefined,
     };
+  }
+
+  #layoutJpTitle() {
+    if (this.#jpTitle !== 'ink' || !this.#singleLineTitle || this.textAlign !== 'left' ||
+      this.letterSpacing || this.wordSpacing || this.compressSegments.length || this.strokeWidth ||
+      this.rtScaleXOverride !== null || this.constructor !== CompressText) return false;
+    const metrics = getGlyphMeasurements(this.fontFamily, layoutFonts.get(this));
+    const em = this.getCurrentFontSize() * this.fontSizeScale;
+    const plan = metrics && measureJpTitle(this.rubyList, metrics, em, this.width);
+    if (!plan) return false;
+    this.resetLayoutPosition();
+    this.currentX = -plan.left;
+    this.lastSegmentScaleX = plan.scale;
+    this.segmentScaleX.set(0, plan.scale);
+    for (const ruby of this.rubyList) {
+      ruby.rubyNode.visible = !isInvisibleLayoutText(ruby.text);
+      ruby.gapBefore = (ruby.pairGapEm ?? 0) * em * plan.scale;
+      this.applyBodyScaleX(ruby, plan.scale);
+      this.positionRuby(ruby);
+    }
+    const width = Math.min(this.width, this.currentX - plan.trimEnd);
+    this.#lineTrims = new Map([[0, { start: 0, end: this.currentX - width }]]);
+    this.currentX = width;
+    this.updateRubyLineMap();
+    return true;
   }
 
   #layoutJpParagraphs(metrics: GlyphResolver | null, readings: ReadingLayout) {
@@ -799,7 +831,6 @@ export class CompressText extends TextGroup {
     }
     this.#lineLayout = needsLine ? this.#readingLayout() : undefined;
     this.fitAnnotationWidths();
-    this.relayoutBody();
   }
 
   // 超宽回退处理
@@ -1270,11 +1301,7 @@ export class CompressText extends TextGroup {
     for (const { rt, center, scale, spacing, origins } of readings) {
       if (origins) {
         // 保留试排时原生塑形的宽度。实际描画逐对使用 ygo-tip 的轮廓距离。
-        const style = this.getRtTextStyle(rt);
-        const group = new Group();
-        for (const [i, x] of origins.entries()) {
-          group.add(new Text({ ...style, text: rt.text[i], x } as ITextInputData));
-        }
+        const group = createGlyphGroup(this.getRtTextStyle(rt), origins);
         rt.rtNode!.destroy();
         rt.rtNode = group;
         this.group!.add(group);
@@ -1319,8 +1346,9 @@ export class CompressText extends TextGroup {
   }
 
   #pairGap(previous: RubyLayout | undefined, current: RubyLayout) {
-    const a = previous?.bodyRun?.last;
-    const b = current.bodyRun?.first;
+    if (!previous) return 0;
+    const a = previous.bodyRun?.last ?? nativeEdge(previous.text, 'last');
+    const b = current.bodyRun?.first ?? nativeEdge(current.text, 'first');
     return a && b ? glyphResolvers.get(this)?.pair?.(a, b) ?? 0 : 0;
   }
 

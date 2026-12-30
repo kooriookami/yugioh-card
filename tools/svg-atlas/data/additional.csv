@@ -111,18 +111,18 @@
 208,分层部件,现代 OCG,等级 · 金星,1160,247,88,88,"0.0, 0.0, 88.0, 88.0",layers/modern/stars/level-star.svg
 209,分层部件,现代 OCG,阶级 · 圆面,146,247,88,88,"0.0, 0.0, 88.0, 88.0",layers/modern/stars/rank-disk.svg
 210,分层部件,现代 OCG,阶级 · 金星,146,247,88,88,"0.0, 0.0, 88.0, 88.0",layers/modern/stars/rank-star.svg
-211,分层部件,现代 OCG,永续 · 石纹底,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/continuous-base.svg
-212,分层部件,现代 OCG,永续 · 银环与符号,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/continuous-mark.svg
-213,分层部件,现代 OCG,装备 · 石纹底,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/equip-base.svg
-214,分层部件,现代 OCG,装备 · 银环与符号,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/equip-mark.svg
-215,分层部件,现代 OCG,场地 · 石纹底,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/field-base.svg
-216,分层部件,现代 OCG,场地 · 银环与符号,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/field-mark.svg
-217,分层部件,现代 OCG,速攻 · 石纹底,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/quick-play-base.svg
-218,分层部件,现代 OCG,速攻 · 银环与符号,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/quick-play-mark.svg
-219,分层部件,现代 OCG,仪式 · 石纹底,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/ritual-base.svg
-220,分层部件,现代 OCG,仪式 · 银环与符号,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/ritual-mark.svg
-221,分层部件,现代 OCG,反击 · 石纹底,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/counter-base.svg
-222,分层部件,现代 OCG,反击 · 银环与符号,1156,262,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/counter-mark.svg
+211,分层部件,现代 OCG,永续 · 石纹底,1156,261,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/continuous-base.svg
+212,分层部件,现代 OCG,永续 · 银环与符号,1156,261,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/continuous-mark.svg
+213,分层部件,现代 OCG,装备 · 石纹底,1156,261,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/equip-base.svg
+214,分层部件,现代 OCG,装备 · 银环与符号,1156,261,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/equip-mark.svg
+215,分层部件,现代 OCG,场地 · 石纹底,1156,261,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/field-base.svg
+216,分层部件,现代 OCG,场地 · 银环与符号,1156,261,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/field-mark.svg
+217,分层部件,现代 OCG,速攻 · 石纹底,1156,261,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/quick-play-base.svg
+218,分层部件,现代 OCG,速攻 · 银环与符号,1156,261,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/quick-play-mark.svg
+219,分层部件,现代 OCG,仪式 · 石纹底,1156,261,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/ritual-base.svg
+220,分层部件,现代 OCG,仪式 · 银环与符号,1156,261,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/ritual-mark.svg
+221,分层部件,现代 OCG,反击 · 石纹底,1156,261,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/counter-base.svg
+222,分层部件,现代 OCG,反击 · 银环与符号,1156,261,72,72,"0.0, 0.0, 72.0, 72.0",layers/modern/marks/counter-mark.svg
 223,整框,灵摆,通常透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/pendulum/normal.svg
 224,整框,灵摆,效果透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/pendulum/effect.svg
 225,整框,灵摆,仪式透明框,0,0,1394,2031,"0.0, 0.0, 1394.0, 2031.0",frames/pendulum/ritual.svg

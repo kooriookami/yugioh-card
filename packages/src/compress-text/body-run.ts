@@ -4,6 +4,15 @@ import { textGraphemes } from './breaking/text-graphemes.ts';
 import type { GlyphMetric, GlyphResolver } from './glyph-metrics.ts';
 import type { TextLeafStyle, TextPaint } from './layout/types.ts';
 
+/** 仅用于已确认可按单个字符绘制的固定术语及假名注音。 */
+export function createGlyphGroup(style: TextLeafStyle, origins: number[]) {
+  const group = new Group();
+  for (const [i, x] of origins.entries()) {
+    group.add(new Text({ ...style, text: style.text[i], x } as ITextInputData));
+  }
+  return group;
+}
+
 export interface BodyRun {
   node: IGroup;
   segments: readonly BodySegment[];
@@ -23,6 +32,12 @@ interface BodySegment {
   node?: IText;
 }
 
+/** 数字串保留整组原生塑形，只让首尾数字参与相邻日文的字偶距计算。 */
+export function nativeEdge(text: string, side: 'first' | 'last') {
+  const edge = side === 'first' ? text[0] : text.at(-1);
+  return edge && /\d/u.test(edge) ? edge : undefined;
+}
+
 /** 逻辑占宽独立于 Group 包围盒；未调整的连续文字保留原生塑形。 */
 export const createBodyRun = (style: TextLeafStyle, metrics: GlyphResolver | null | undefined): BodyRun | null => {
   if (!metrics || style.text === '\n') return null;
@@ -36,26 +51,28 @@ export const createBodyRun = (style: TextLeafStyle, metrics: GlyphResolver | nul
     const metric = metrics(character);
     if (metric) {
       flush();
-      const previous = segments.at(-1);
-      const gap = previous?.metric ? metrics.pair?.(previous.text, character) : undefined;
-      segments.push({ text: character, metric, gap });
+      segments.push({ text: character, metric });
     } else native += character;
   }
   flush();
   if (!segments.some(segment => segment.metric)) return null;
   const node = new Group();
-  for (const segment of segments) {
+  let first: string | undefined;
+  let last: string | undefined;
+  for (const [index, segment] of segments.entries()) {
+    const edge = segment.metric ? segment.text : nativeEdge(segment.text, 'first');
+    if (!index) first = edge;
+    if (last && edge) segment.gap = metrics.pair?.(last, edge);
+    last = segment.metric ? segment.text : nativeEdge(segment.text, 'last');
     segment.node = new Text({ ...style, text: segment.text, letterSpacing: segment.metric ? 0 : style.letterSpacing } as ITextInputData);
     node.add(segment.node);
   }
-  const first = segments[0];
-  const last = segments.at(-1)!;
   const run: BodyRun = {
     node,
     segments,
     width: 0,
-    first: first.metric ? first.text : undefined,
-    last: last.metric ? last.text : undefined,
+    first,
+    last,
     resize(fontSize, lineHeight) {
       let x = 0;
       const spacing = style.letterSpacing * fontSize / style.fontSize;

@@ -40,7 +40,8 @@ export interface TextSettings {
 
 export type CompressTextOptions = IGroupInputData & Partial<TextSettings> & {
   sideBearingMode?: SideBearingMode;
-  jpTitle?: boolean;
+  /** 带属性的左齐卡名用首字原点到末笔的跨度约束整行。 */
+  jpTitle?: boolean | 'ink';
   jpParagraph?: JpParagraphOptions;
   punctuationTrim?: PunctuationTrim;
 };

@@ -35,7 +35,9 @@ export function placementOf(manifest, asset, variant) {
       const lang = key.split('-')[1];
       return box(right[lang] - w, mid - Math.floor(h / 2));
     }
-    if (category === '魔陷图标') return box(...modern.symbols[variant?.lang ?? 'jp']);
+    if (category === '魔陷图标' || asset.path.startsWith('layers/modern/marks/')) {
+      return box(...modern.symbols[variant?.lang ?? 'jp']);
+    }
     if (key === 'level' || key === 'rank' || asset.path.startsWith('layers/modern/stars/')) {
       const row = variant?.series?.endsWith('13') ? modern.stars13 : modern.stars12;
       const slot = variant?.slot ?? 1;

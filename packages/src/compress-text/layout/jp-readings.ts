@@ -84,6 +84,25 @@ function maxShift({ rt, width }: JpReading, layout: ReadingLayout) {
 
 const latin = /^[A-Za-z.]+$/u;
 
+// 单汉字的分类留白可能不对称。避让后再朝原生字身中心微调，只用两组间剩余空隙的一半。
+function centerHan(reading: JpReading, i: number, centers: number[], widths: number[], gap: number, layout: ReadingLayout) {
+  const { ruby, width, center } = reading;
+  const x = centers[i];
+  const metrics = layout.parentMetrics;
+  const part = ruby.bodyRun?.segments[0];
+  if (!metrics || !part?.metric || !ruby.originalWidth || !/^\p{Script=Han}$/u.test(ruby.text)) return x;
+  const glyph = metrics.getMeasurement(ruby.text);
+  if (!glyph) return x;
+  const native = (part.metric.offset + glyph.advance / (2 * metrics.units)) * layout.fontSize;
+  const target = center + (native / ruby.originalWidth - 0.5) * width;
+  const half = widths[i] / 2;
+  const room = (j: number) => Math.max(0, Math.abs(centers[j] - x) - widths[j] / 2 - half - gap) / 2;
+  const left = i > 0 ? room(i - 1) : x - half + layout.edgeOverhang;
+  const right = i + 1 < widths.length ? room(i + 1) : layout.width + layout.edgeOverhang - x - half;
+  const limit = 0.2 * layout.rubyEm;
+  return Math.max(x - limit, x - left, Math.min(target, x + limit, x + right));
+}
+
 // 卡名缩写和带句点的正文缩写可分段标注。只合并连续母字的读音范围，不跨越空格和编号。
 function shapeReadings(readings: JpReading[], layout: ReadingLayout) {
   const groups: { start: number; end: number; dotted: boolean }[] = [];
@@ -171,7 +190,8 @@ export function planJpReadings(readings: JpReading[], layout: ReadingLayout) {
         const stretch = Math.max(0, widths[i] - rt.width!);
         const spacing = !shape && stretch && rt.stretchGaps ? stretch / rt.stretchGaps / (rt.stretchGapRatio ?? 1) : 0;
         const scale = Math.min(1, widths[i] / (shape?.width ?? rt.width!));
-        return { rt, center: centers[i] + spacing / 2, scale, spacing, origins: shape?.origins };
+        const center = centerHan(readings[i], i, centers, widths, gap, layout);
+        return { rt, center: center + spacing / 2, scale, spacing, origins: shape?.origins };
       });
     }
     const { start, end } = result;

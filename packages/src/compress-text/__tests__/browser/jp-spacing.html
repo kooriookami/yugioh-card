@@ -236,7 +236,11 @@ try {
   cards[0].setData({ name: '[予幻なき世界に託す約束(エフェメ・ラル・テオリアライズ)]', cardLayout: 'spell' });
   await cards[0].ready;
   const title = cards[0].nameNode;
-  check(title.currentLine === 0 && title.bounds.width <= 1033 && title.lastSegmentScaleX < 1,
+  const nameGroup = title.rubyList[0];
+  const tail = nameGroup.bodyRun.segments.at(-1);
+  const lastInk = tail.node.x + font.glyphForCodePoint(tail.text.codePointAt(0)).bbox.maxX * title.fontSize / font.unitsPerEm;
+  check(title.currentLine === 0 && title.x === 112 && equal(title.bounds.width, 1032) && title.lastSegmentScaleX < 1
+    && equal(title.x + nameGroup.rubyNode.x + lastInk * nameGroup.rubyNode.scaleX, 1144),
     '整名共用读音时卡名仍收进属性图标前的单行框');
   cards[0].setData({ name: '[動(どう)][点(てん)]する[P(ペンデュラム)]', cardText: 'の[P(ペンデュラム)]モンスター' });
   await cards[0].ready;
@@ -244,7 +248,7 @@ try {
   check(equal(pReading(title).scaleX, 1) && equal(pReading(cards[0].cardTextNode).scaleX, 0.8),
     '同一长读音分别使用卡名和正文的可用空间');
   let previousWidth = 0;
-  const titleWidth = make('ギアギアギア [XG()]', 'title', { jpTitle: true, fontSize: 108, rtFontSize: 20, width: 1033 }).bounds.width;
+  const titleWidth = make('ギアギアギア [XG()]', 'title', { jpTitle: 'ink', fontSize: 108, rtFontSize: 20, width: 1032 }).bounds.width;
   for (let n = 7; n <= 20; n++) {
     cards[0].setData({ name: `ギアギアギア [XG(クロスギガント${'ト'.repeat(n - 7)})]` });
     await cards[0].ready;
@@ -294,8 +298,9 @@ try {
   const shift = ({ rt, ruby }) => rt.rtNode.x - ruby.rubyNode.x - ruby.width / 2;
   check(Math.abs(xLetter.ruby.gapBefore - 7) < 0.3 && Math.abs(shou.ruby.gapBefore - 4.2) < 0.3
     && !xLetter.ruby.paddingLeft && !xLetter.ruby.paddingRight, '单个字母 X 与两侧日文字分别留空，母字不重复补白');
-  check(shift(xLetter) < 0 && shift(shou) > -shift(xLetter) && equal(shift(kan), 0),
-    'X召喚 的长读音与相邻假名错开，未冲突的读音保持居中');
+  const kanCenter = kan.ruby.rubyNode.x + (kan.ruby.bodyRun.segments[0].node.x + summon.fontSize / 2) * kan.ruby.rubyNode.scaleX;
+  check(shift(xLetter) < 0 && shift(shou) > -shift(xLetter) && equal(kan.rt.rtNode.x, kanCenter),
+    'X召喚 的长读音与相邻假名错开，未冲突的单汉字读音对准字身中心');
   const plant = '[捕食植物(プレデター・プランツ)]';
   const grouped = make(plant + '\n' + plant, 'optical', { jpParagraph: { material: true } });
   const [materialSpan, effectSpan] = grouped.flatItemList.filter(item => item.rt.text).map(({ rt }) => {
@@ -329,8 +334,17 @@ try {
     width: 1172, height: 261, bottomClearance: 2,
   });
   check(lineEnds(edge) === '40,59' && equal(edge.lastSegmentScaleX, 1), '常规断点无解时放宽字距，保持「E・HERO」和注音完整');
-  cards[0].setData(paragraphs[1]);
+  cards[0].setData({ ...paragraphs[1], spellTrapIcon: 'continuous' });
   await cards[0].ready;
+  const [, label] = cards[0].spellTrapLabelNode.children;
+  const icon = cards[0].spellTrapIconNode;
+  const lastLetter = label.rubyList.at(-1);
+  const glyph = font.glyphForCodePoint('ド'.codePointAt(0));
+  const inkEnd = label.x + lastLetter.rubyNode.x + lastLetter.rubyNode.scaleX *
+    (lastLetter.bodyRun.segments.at(-1).node.x + glyph.bbox.maxX * label.fontSize / font.unitsPerEm);
+  const hou = label.flatItemList.find(({ rt }) => rt.text === 'ほう').rt;
+  check(equal(inkEnd, icon.x - 6) && hou.rtNode.children?.length === 2 && icon.x === 1156 && icon.y === 261,
+    '魔法标签按卡名单行排版和注音，末笔与独立图标保持间隙');
   check(lineEnds(cards[0].cardTextNode) === '33,70,108,142,176,183', '日文正文按整段代价选择断点，允许保留短末行');
   check(cards[0].cardTextNode.y === 1544 && equal(cards[0].cardTextNode.getLineHeight(), 38 * 1.18),
     '魔陷正文使用独立的顶部坐标和行高');
@@ -340,8 +354,13 @@ try {
   const counts = [...list.rubyLineMap.values()].map(row => Array.from(row.map(r => r.text).join('').trimEnd()).length);
   check(counts.join(',') === '35,21,38,36,35,26,34,21' && equal(list.lastSegmentScaleX, 1),
     'INFO-JP057 收紧第一个条目的字距，四段各占两行，末段保持原宽');
-  cards[0].setData(paragraphs[2]);
+  cards[0].setData({ ...paragraphs[2], monsterTypeLine: '[恐(きょう)][竜(りゅう)][族(ぞく)]／リンク／[効(こう)][果(か)]' });
   await cards[0].ready;
+  const typeLine = cards[0].monsterTypeLineNode;
+  const typeReading = typeLine.flatItemList.find(item => item.ruby.text === '恐').rt.rtNode;
+  check(typeReading.children.length === 3 && typeReading.children[0].fontSize === 15
+    && equal(typeLine.rubyList[0].rubyNode.scaleX * typeLine.fontSize, 275 / 6),
+    '日文种族行使用术语间隔和独立的 15 px 假名排版');
   const linkBody = cards[0].cardTextNode;
   check(cards[0].monsterTypeLineNode.y === 1530 && linkBody.y === 1584 && linkBody.y + linkBody.height === 1845 &&
     linkBody.bounds.height <= linkBody.getHeightLimit(), '怪兽正文第六行按末行基线容纳在攻守线上方');

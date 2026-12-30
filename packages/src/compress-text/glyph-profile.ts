@@ -6,6 +6,12 @@ const pitch = 4;
 const rows = 1024 / pitch;
 const bottom = -144;
 
+// 两次线性扫描，计算 min_z(edge(z) + penalty × |i−z|)。
+function spread(edge: Float32Array, penalty: number) {
+  for (let i = 1; i < rows; i++) edge[i] = Math.min(edge[i], edge[i - 1] + penalty);
+  for (let i = rows - 2; i >= 0; i--) edge[i] = Math.min(edge[i], edge[i + 1] + penalty);
+}
+
 // 将路径按 4u 高度分组。每组取两条水平线，在同一基线下记录最外侧笔画。
 // 与扫描实验所用的 FreeType 512px 灰度轮廓相比，向量采样存在少量取整差异。
 function profile(glyph: FontGlyph, scale: number) {
@@ -65,11 +71,12 @@ function profile(glyph: FontGlyph, scale: number) {
         return null;
     }
   }
-  // 两次线性扫描预计算 min_z(L(z) + verticalWeight * |y-z|)。
-  const penalty = pitch * verticalWeight;
-  for (let i = 1; i < rows; i++) left[i] = Math.min(left[i], left[i - 1] + penalty);
-  for (let i = rows - 2; i >= 0; i--) left[i] = Math.min(left[i], left[i + 1] + penalty);
-  return { left, right };
+  const lo = right.findIndex(Number.isFinite);
+  if (lo < 0) return null;
+  const hi = right.findLastIndex(Number.isFinite);
+  const rawLeft = left.slice();
+  spread(left, pitch * verticalWeight);
+  return { left, right, rawLeft, lo, hi };
 }
 
 // 字形对象随实际加载的字体释放。只有参与字偶距计算的字形需要读取路径。
@@ -94,3 +101,24 @@ export const getContourDistance = (a: FontGlyph, b: FontGlyph, units: number) =>
   for (let i = 0; i < rows; i++) distance = Math.min(distance, first.right[i] + second.left[i]);
   return Number.isFinite(distance) ? distance : null;
 };
+
+/** 卡名按相邻轮廓共同覆盖的高度估计疏密，减轻孤立的浊点等笔画对整对字的影响。 */
+export function getTitleDistance(a: FontGlyph, b: FontGlyph, units: number) {
+  const first = getProfile(a, units);
+  const second = getProfile(b, units);
+  if (!first || !second) return null;
+  // 交集上下各放宽 32u，至少保留基线上方 104–544u，以免长音符只剩一条窄带。
+  const lo = Math.min((104 - bottom) / pitch, Math.max(first.lo, second.lo) - 32 / pitch);
+  const hi = Math.max((544 - bottom) / pitch, Math.min(first.hi, second.hi) + 1 + 32 / pitch);
+  const right = first.right.slice();
+  const left = second.rawLeft.slice();
+  for (const edge of [right, left]) {
+    edge.fill(Infinity, 0, Math.max(0, lo));
+    edge.fill(Infinity, hi);
+    spread(edge, pitch * 0.5);
+  }
+  // 以 120u 为尺度对较近的笔画加权。完整轮廓的最近距离另作防碰撞约束。
+  let weight = 0;
+  for (let i = 0; i < rows; i++) weight += Math.exp(-(right[i] + left[i]) / 120);
+  return weight > 0 ? -120 * Math.log(weight / rows) : null;
+}

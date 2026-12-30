@@ -50,6 +50,7 @@
 ### 断行、对齐和边界各自决定什么
 
 - [断行单元](text-breaking.md)决定允许换行的位置。[行边标点](line-edge-punctuation.md)与同一行的读音共同影响可容纳宽度。
+- `createRuby()` 建立母字组和读音并完成测宽。带属性、左齐的[现代日文卡名](jp-font-sidebearings.md#卡名的单行试排)和[魔陷标签左段](jp-font-sidebearings.md#魔陷标签与种族行)可直接按首末位置排成一行，读音跟随最终母字。其他文本先执行 `relayoutBody()`，再选择整段方案或通用压缩。
 - [高度与横向压缩](compress-text-height-fix.md)决定指定段、末段和小字号。`relayoutBody()` 在每次试排时恢复上次隐藏的行尾空格并重置坐标。
 - 通用 `alignRuby()` 先收行首空白。居中、右对齐包含末行。两端对齐只分配正的剩余宽度，至少需要两项，显式换行结尾不拉开。末行通常保留自然宽度，末段已横压或启用内部 `textJustifyLast` 时也会尝试分配。
 - `createBounds()` 读取各行最后有效项的右边界，计入右补白和行末挤量，再应用组缩放。右对齐文本的 `bounds.width` 可以包含左侧空白，不能当成字形墨迹之和。
@@ -58,7 +59,7 @@
 
 `[正文(注音)]` 的读音和母字一起换行。内部 `rtScaleXOverride` 为 `null` 时自动适配，数值表示固定倍率，`1` 表示固定原宽。固定倍率不进入通用读音宽度搜索。
 
-现代日文 OCG 的卡名、效果正文和灵摆上栏先排母字，再按可用空间横压读音。[日文专用注音](jp-font-sidebearings.md#卡名与效果正文的注音)在 `fitAnnotationWidths()` 中将 `rt.minWidth` 设为 0，母字两侧不为读音增加占宽。正文两端的读音可各伸出 `0.75 × rtFontSize × fontSizeScale`，伸出部分不计入 `bounds.width`。
+现代日文 OCG 的卡名、魔陷标签左段、效果正文和灵摆上栏先排母字，再按可用空间横压读音。[日文专用注音](jp-font-sidebearings.md#卡名与效果正文的注音)在 `fitAnnotationWidths()` 中将 `rt.minWidth` 设为 0，母字两侧不为读音增加占宽。正文两端的读音可各伸出 `0.75 × rtFontSize × fontSizeScale`，伸出部分不计入 `bounds.width`。
 
 正文和灵摆栏的[独立字母](jp-font-sidebearings.md#带读音的独立字母)可通过 `pairGapEm` 分别调整两侧间距。这些间隔随母字横压，换行后只保留同行一侧。`rt.spacedLetter` 影响注音的避让权重和最大偏移。
 
@@ -87,7 +88,7 @@
 
 字段按渲染职责命名。`cardText` 可容纳召唤条件、效果或背景文字。`monsterTypeLine` 表达完整的「龙族／灵摆／效果」，`cardLayout` 选择版式，`monsterFrame` 选择底框。`show…` 控制显隐，`animateLight`、`roundCorners` 和 `renderBackSide` 描述绘制行为。`cardNumber` 和 `password` 分别保存印刷编号和密码，后者用字符串保留前导零。
 
-- 卡名按模板与属性球预留宽度横压。现代 OCG 从 `x = 116` 起排，第 2 期从 147 起排，Rush Duel 从 71 起排。可用宽度及遮罩位置见[卡框与取景](../tools/svg-atlas/INTEGRATION.md)。
+- 卡名按模板与属性球预留宽度横压。现代日文 OCG 带属性且左齐时从 `x = 112` 起排，其他现代 OCG 卡名从 116 起排，第 2 期从 147 起排，Rush Duel 从 71 起排。可用宽度及遮罩位置见[卡框与取景](../tools/svg-atlas/INTEGRATION.md)。
 - 现代 OCG 正文和灵摆效果按[末行基线](compress-text-height-fix.md#现代-ocg-的末行基线)计算容量。怪兽与魔陷可各用自己的行高。英文通常怪兽按实际斜体度量，自动切小字时随字号重算。第 2 期正文从 `x = 149` 起排，有攻守栏时宽 704，通栏宽 1096。Rush Duel 的类型行与正文左对齐在 `x = 105`，正文宽 1184，下沿在 `y = 1890`。
 - `custom1`、`custom2` 按各自的字面和注音高度排版。现代框的灵摆上栏容纳 5 行，带类型与攻守栏的下栏容纳 6 行。二期带类型行的正文容纳 3 行。切换卡面语言时继续测量所选预设的字体。
 - `bodyTextFontSizeScale` 影响文字测量和换行，`renderScale` 缩放整张卡片。

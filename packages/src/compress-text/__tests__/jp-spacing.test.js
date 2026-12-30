@@ -136,9 +136,64 @@ test('title spacing supplies finite metrics for every eligible glyph', () => {
   assert.ok(count >= 6901, `covered ${count} eligible glyphs`);
 });
 
+test('Japanese title fitting anchors the first origin and the last ink independently of ruby grouping', async t => {
+  const card = new YugiohCard({ skia, resourcePath, data: {
+    language: 'jp', cardLayout: 'monster', attribute: 'dark', name: '日あー', renderScale: 0.15,
+  } });
+  t.after(() => card.leafer.destroy(true));
+  await card.ready;
+  const title = card.nameNode;
+  const font = getFontInfo(fonts.fonts.get('ygo-jp'));
+  const edge = (ch, side) => font.glyphForCodePoint(ch.codePointAt(0)).bbox[side] * title.fontSize * title.lastSegmentScaleX / font.unitsPerEm;
+  const update = async data => {
+    card.setData(data);
+    await card.ready;
+  };
+  close(title.x, 112);
+  close(title.lastSegmentScaleX, 1);
+  close(origins(title)[0], 0);
+  close(title.bounds.width, origins(title).at(-1) + edge('ー', 'maxX'));
+  const name = '「' + '日あー'.repeat(6) + '」';
+  await update({ name });
+  const expected = origins(title);
+  const scale = title.lastSegmentScaleX;
+  assert.ok(scale < 1);
+  close(title.x + expected[0] + edge('「', 'minX'), 112);
+  close(title.x + expected.at(-1) + edge('」', 'maxX'), 1144);
+  close(title.bounds.width, 1032);
+  await update({ name: `[${name}(テスト)]`, nameFinish: 'silver-prism' });
+  close(title.lastSegmentScaleX, scale);
+  close(title.getLineRemainWidth(title.rubyList), 0);
+  origins(title).forEach((x, i) => close(x, expected[i]));
+  await update({ name: '日', nameTextAlign: 'right', nameFinish: '' });
+  close(title.x, 116);
+  close(title.width, 1033);
+  close(title.rubyList[0].rubyNode.x + title.rubyList[0].width, title.width);
+  await update({ nameTextAlign: 'left', attribute: '' });
+  close(title.x, 116);
+  close(title.width, 1161);
+  await update({ attribute: 'dark' });
+  close(title.x, 112);
+  close(origins(title)[0], 0);
+});
+
+test('title digit strings keep native shaping and their two boundary gaps across ruby splits', t => {
+  const options = { jpTitle: 'ink', fontSize: 108, width: 280, height: 200 };
+  const plain = make(t, { ...options, text: '日1234の' });
+  assert.ok(plain.lastSegmentScaleX < 1);
+  const expected = origins(plain);
+  assert.equal(expected.length, 3);
+  for (const text of ['[日1234の(テスト)]', '[日(ひ)][1234(テスト)]の']) {
+    const result = make(t, { ...options, text });
+    close(result.lastSegmentScaleX, plain.lastSegmentScaleX);
+    close(result.bounds.width, 280);
+    origins(result).forEach((x, i) => close(x, expected[i]));
+  }
+});
+
 test('compressed Japanese titles tuck small katakana under the preceding strokes', t => {
   const name = 'エヴォルテクター シュバリエ';
-  const text = make(t, { text: name, fontSize: 108, width: 1033, height: 200, jpTitle: true });
+  const text = make(t, { text: name, fontSize: 108, width: 1032, height: 200, jpTitle: 'ink' });
   assert.equal(text.currentLine, 0);
   assert.ok(text.lastSegmentScaleX < 1 && text.bounds.width <= text.width);
   const font = getFontInfo(fonts.fonts.get('ygo-jp'));
@@ -155,13 +210,14 @@ test('compressed Japanese titles tuck small katakana under the preceding strokes
   }
 });
 
-test('title kana pairs preserve clearance and apply once across reading boundaries', t => {
+test('title contours preserve clearance and apply once across reading boundaries', t => {
   const title = getGlyphMetrics('ygo-jp', 'title', fonts.fonts);
   assert.ok(title.pair('ヴ', 'ォ') < 0);
-  close(title.clearance('テ', 'ィ'), 230);
-  for (const [a, b] of ['キャ', 'ヴオ', 'ヴッ', 'ッォ', 'ァィ', 'ーォ', '漢ォ', 'しゅ', 'ヴｫ']) {
-    close(title.pair(a, b), 0);
+  for (const [a, b] of ['キャ', 'ヴオ', 'ヴッ', 'ッォ', 'ァィ', 'ーォ', '漢ォ', 'しゅ', '日あ', 'A日', '日1', 'S・', '－A']) {
+    assert.notEqual(title.pair(a, b), 0, a + b);
+    assert.ok(title.clearance(a, b) >= 64, a + b);
   }
+  for (const [a, b] of ['D-', '-H', '日 ', ' A', '日「', '１日', '日①']) close(title.pair(a, b), 0);
   const plain = make(t, { text: 'ヴォ' });
   for (const text of ['[ヴォ(ヴォ)]', '[ヴ(ヴ)][ォ(ォ)]']) {
     const annotated = make(t, { text, jpTitle: true, rtFontSize: 12 });
@@ -283,13 +339,13 @@ test('optical spacing measures centered punctuation on either side of Latin lett
   const body = getGlyphMetrics('ygo-jp', 'optical', fonts.fonts);
   for (const mark of '・：；') {
     for (const [a, b] of ['S' + mark, mark + 'X']) {
-      close(title.pair(a, b), 0);
+      assert.notEqual(title.pair(a, b), 0);
       assert.notEqual(body.pair(a, b), 0);
     }
   }
   // 实卡扣去行内统一字距后，相对半角标点框多出的间距中位数，单位为 1024 UPM。
   for (const [text, gap] of [['S・', 130], ['・X', 70], ['：S', 116]]) {
-    const actual = step(optical(t, text)) - step(make(t, { text }));
+    const actual = step(optical(t, text)) - step(make(t, { text })) + title.pair(...text) * 1024;
     assert.ok(Math.abs(actual - gap) < 6, text + ' ' + actual);
   }
   for (const [a, b] of ['、S', 'X「', 'A日', 'のP', 'X！', '？Y']) close(body.pair(a, b), 0);
@@ -306,7 +362,7 @@ test('unreadable paths fall back to base metrics and do not affect other loaded 
   });
   const loadedFonts = new Map([['ygo-jp', entry]]);
   const text = withTextLayoutContext({ fontVersion: 0, loadedFonts }, () => optical(t, 'ルドルド'));
-  close(text.bounds.width, make(t, { text: 'ルドルド' }).bounds.width);
+  close(text.bounds.width, 2 * (make(t, { text: 'ル' }).bounds.width + make(t, { text: 'ド' }).bounds.width));
   assert.equal(attempts, 2);
   assert.ok(optical(t, 'ルドルド').bounds.width > text.bounds.width);
   const title = getGlyphMetrics('ygo-jp', 'title', loadedFonts);
@@ -395,7 +451,8 @@ test('mixed native runs retain shaping, letter spacing and full-width spaces', t
   const ruby = text.rubyList[0];
   const nodes = children(ruby);
   assert.deepEqual(nodes.map(node => node.text), ['日', '12,.　', 'あ']);
-  close(ruby.width, (834 + 861) * 38 / 1024 + 4 + nodes[1].getBounds('content', 'inner').width);
+  const gap = getGlyphMetrics('ygo-jp', 'title').pair('日', '1');
+  close(ruby.width, ((834 + 861) / 1024 + gap) * 38 + 4 + nodes[1].getBounds('content', 'inner').width);
   assert.equal(nodes[0].letterSpacing, 0);
   assert.equal(nodes[1].letterSpacing, 2);
   const spaces = make(t, { text: '日  日', letterSpacing: 2, wordSpacing: 3 });
@@ -414,7 +471,7 @@ test('wrapping uses the trimmed advance; ruby remains atomic and aligns to logic
   const text = make(t, { text: '[日日(にちにち)]', width: 65 });
   assert.equal(text.rubyList.length, 1);
   const item = text.flatItemList[0];
-  close(item.ruby.width, 834 * 38 / 1024 * 2);
+  close(item.ruby.width, (834 / 1024 * 2 + getGlyphMetrics('ygo-jp', 'title').pair('日', '日')) * 38);
   close(item.rt.rtNode.x, item.ruby.rubyNode.x + (item.ruby.width + item.rt.rtNode.letterSpacing) / 2);
   const trimmed = make(t, { text: '日日', width: 65 });
   assert.equal(trimmed.currentLine, 0);
@@ -614,7 +671,7 @@ test('trimmed and native single-glyph renders have identical ink pixels', async 
 test('OCG separates Japanese title and optical effect spacing while Series 2 uses native advances', async t => {
   for (const Card of [YugiohCard, YugiohSeries2Card]) {
     const modern = Card === YugiohCard;
-    const titleAdvance = modern ? (834 + 861 + 907) / 1024 : 3;
+    const titleAdvance = modern ? make(t, { text: '日あー' }).bounds.width / 38 : 3;
     const bodyAdvance = modern ? make(t, { text: '日あー', sideBearingMode: 'optical' }).bounds.width / 38 : 3;
     const card = new Card({ resourcePath, skia, data: { language: 'jp', renderScale: 0.15, name: '[日あー(にち)]', monsterTypeLine: 'ドラゴン族／通常', cardText: '[日あー(にち)] ０１２３４５６７８９', cardLayout: 'spell', artwork: path.resolve('src/assets/image/blue-eyes.jpg') } });
     t.after(() => card.leafer.destroy(true));

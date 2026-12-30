@@ -77,12 +77,12 @@
 76,陷属性 · 星光体,assets/yugioh/image/attribute-trap-astral.svg,现代 OCG,属性球,54649,"1158, 95, 144, 128","3, 1, 133, 126","1, 0, 135, 128",罠,ygo-astral,e260ffba98a5f528233c272eb734cc61ad9a51dd94fdc9edc06dc4b4e8ba8bb0
 77,等级星,assets/yugioh/image/level.svg,现代 OCG,等级与阶级,15718,"1160, 247, 88, 88","2, 2, 84, 84","2, 2, 84, 84",,,5a13c57634c0dc2611fcf0c75c419e36baac4bf01b1520747ab2727b5331945a
 78,阶级星,assets/yugioh/image/rank.svg,现代 OCG,等级与阶级,11524,"146, 247, 88, 88","3, 3, 82, 82","3, 3, 82, 82",,,7dc22d28fb569406982d4029d9fe6be6ec5fbf5d28f0e488b3bb9c79c95e08cd
-79,永续图标,assets/yugioh/image/icon-continuous.svg,现代 OCG,魔陷图标,17909,"1156, 262, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,2ed193b8e09926dd80aad01e35d92c6666d465bf92ea35aabbe01b8292d8174a
-80,装备图标,assets/yugioh/image/icon-equip.svg,现代 OCG,魔陷图标,16342,"1156, 262, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,4a57c75696e0ca2d7dd142588f71e712cf2382f745e38fd7206b4d6201837fef
-81,场地图标,assets/yugioh/image/icon-field.svg,现代 OCG,魔陷图标,16553,"1156, 262, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,3f026e1a68f4f52d76019e44427b6816df53722dc6efeaf2e134ac77ffd953f5
-82,速攻图标,assets/yugioh/image/icon-quick-play.svg,现代 OCG,魔陷图标,16605,"1156, 262, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,2b64c784cbbcf1aaccd2f61989c1adb261b952c49b32368633d8402205a8d4a5
-83,仪式图标,assets/yugioh/image/icon-ritual.svg,现代 OCG,魔陷图标,17494,"1156, 262, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,a0d2b5ed68c3315b1d4bc4d2b1e50f9a466ee21bf9c6a73da48be38ce82022ce
-84,反击图标,assets/yugioh/image/icon-counter.svg,现代 OCG,魔陷图标,16584,"1156, 262, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,0807afd1647b59cf9df167e4504b86ab11b7d7b46950303a5235c6189554ba83
+79,永续图标,assets/yugioh/image/icon-continuous.svg,现代 OCG,魔陷图标,17909,"1156, 261, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,2ed193b8e09926dd80aad01e35d92c6666d465bf92ea35aabbe01b8292d8174a
+80,装备图标,assets/yugioh/image/icon-equip.svg,现代 OCG,魔陷图标,16342,"1156, 261, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,4a57c75696e0ca2d7dd142588f71e712cf2382f745e38fd7206b4d6201837fef
+81,场地图标,assets/yugioh/image/icon-field.svg,现代 OCG,魔陷图标,16553,"1156, 261, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,3f026e1a68f4f52d76019e44427b6816df53722dc6efeaf2e134ac77ffd953f5
+82,速攻图标,assets/yugioh/image/icon-quick-play.svg,现代 OCG,魔陷图标,16605,"1156, 261, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,2b64c784cbbcf1aaccd2f61989c1adb261b952c49b32368633d8402205a8d4a5
+83,仪式图标,assets/yugioh/image/icon-ritual.svg,现代 OCG,魔陷图标,17494,"1156, 261, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,a0d2b5ed68c3315b1d4bc4d2b1e50f9a466ee21bf9c6a73da48be38ce82022ce
+84,反击图标,assets/yugioh/image/icon-counter.svg,现代 OCG,魔陷图标,16584,"1156, 261, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,0807afd1647b59cf9df167e4504b86ab11b7d7b46950303a5235c6189554ba83
 85,连接箭头 · 上 · 暗,assets/yugioh/image/arrow-up-off.svg,现代 OCG,连接箭头,2262,"556, 278, 282, 98","20, 24, 242, 74","17, 16, 248, 82",,,ae4c7d45e7123ca2e420701ca1fb244d11850bf5cec2468a07ac4ccfcf35eba0
 86,连接箭头 · 上 · 亮,assets/yugioh/image/arrow-up-on.svg,现代 OCG,连接箭头,2388,"556, 278, 282, 98","20, 24, 242, 74","17, 16, 248, 82",,,62dde5132c47403cec19feb4ec0f58330cebdb2481ea4e7b5f37ce16b2968b3e
 87,连接箭头 · 右上 · 暗,assets/yugioh/image/arrow-right-up-off.svg,现代 OCG,连接箭头,2227,"1130, 301, 168, 168","22, 23, 123, 123","18, 13, 137, 137",,,e68e84517e631fe3bb2b65f20f5da6a8f2a19949cd5762e7fcecbb3ed071e9e4
@@ -209,18 +209,18 @@
 208,等级 · 金星,layers/modern/stars/level-star.svg,现代 OCG,分层部件,4202,"1160, 247, 88, 88","11, 10, 67, 64","10, 9, 68, 65",,,30928a45072d461e96ee307326edadb0a6e26e980e8ac7ef48b4c487f15f1f08
 209,阶级 · 圆面,layers/modern/stars/rank-disk.svg,现代 OCG,分层部件,7395,"146, 247, 88, 88","3, 3, 82, 82","3, 3, 82, 82",,,3cdcaad08880967b6f4784a19ef4c49b1629a53200b72c23c2df28695e1e4315
 210,阶级 · 金星,layers/modern/stars/rank-star.svg,现代 OCG,分层部件,4335,"146, 247, 88, 88","11, 10, 67, 64","10, 9, 68, 65",,,b02f90739d43c7e6fdc6e9b64d7113e60e841c6d893456bab01faeee5eadd5a2
-211,永续 · 石纹底,layers/modern/marks/continuous-base.svg,现代 OCG,分层部件,8371,"1156, 262, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,a25e78c3cc15df0245ba1f7f4b8e233b77b9e9515ea5930c5a75fa863c673d95
-212,永续 · 银环与符号,layers/modern/marks/continuous-mark.svg,现代 OCG,分层部件,9649,"1156, 262, 72, 72","4, 4, 64, 64","4, 4, 65, 65",,,ab05eaa761678e94ba87a985749ac93149a9d618afa7ec500d895f880457c277
-213,装备 · 石纹底,layers/modern/marks/equip-base.svg,现代 OCG,分层部件,8159,"1156, 262, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,5e776dc6602eb472ceedd97f04473c30ca4d350b0107cac50193c54c946c7565
-214,装备 · 银环与符号,layers/modern/marks/equip-mark.svg,现代 OCG,分层部件,8294,"1156, 262, 72, 72","4, 4, 64, 64","4, 4, 65, 65",,,7adcab8c69789fe035741b9ef634aa72d69f40d7dfe0ec198de93eed322088ff
-215,场地 · 石纹底,layers/modern/marks/field-base.svg,现代 OCG,分层部件,8180,"1156, 262, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,ab5391f6c9f29c3e9ebdba8e82d96070e820d9d13e8f396ced6d92e9cc78cee9
-216,场地 · 银环与符号,layers/modern/marks/field-mark.svg,现代 OCG,分层部件,8484,"1156, 262, 72, 72","4, 4, 64, 64","4, 4, 65, 65",,,014c59f9359b2c70b7a09f17af895e11b56650079c929e323267fdd80693bb24
-217,速攻 · 石纹底,layers/modern/marks/quick-play-base.svg,现代 OCG,分层部件,8368,"1156, 262, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,74d1e2fc057c1d464502b4ad159af34833a85a93749a1dbdc39d0b779f01a19c
-218,速攻 · 银环与符号,layers/modern/marks/quick-play-mark.svg,现代 OCG,分层部件,8348,"1156, 262, 72, 72","4, 4, 64, 64","4, 4, 65, 65",,,6ab1f418e2af871d40321706fa48c55834736a6bff3e5a583c7647cf61969aa5
-219,仪式 · 石纹底,layers/modern/marks/ritual-base.svg,现代 OCG,分层部件,8200,"1156, 262, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,7c282de12986d7af4554199a369704149f828fb36ec15818b72ca3d25ead6592
-220,仪式 · 银环与符号,layers/modern/marks/ritual-mark.svg,现代 OCG,分层部件,9405,"1156, 262, 72, 72","4, 4, 64, 64","4, 4, 65, 65",,,71e5bd100bf81a16f48cfd35d81caaa43be81872b93631ef2231762ad2cf6ce9
-221,反击 · 石纹底,layers/modern/marks/counter-base.svg,现代 OCG,分层部件,8279,"1156, 262, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,aba736bd9f11f255d3f03de4a530befc5c401ad2bc71af09d828d593caa7a779
-222,反击 · 银环与符号,layers/modern/marks/counter-mark.svg,现代 OCG,分层部件,8416,"1156, 262, 72, 72","4, 4, 64, 64","4, 4, 65, 65",,,441d5495b4b5ccb79227be2f41bba07fc670756b296ac7b3e2c054455deee154
+211,永续 · 石纹底,layers/modern/marks/continuous-base.svg,现代 OCG,分层部件,8371,"1156, 261, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,a25e78c3cc15df0245ba1f7f4b8e233b77b9e9515ea5930c5a75fa863c673d95
+212,永续 · 银环与符号,layers/modern/marks/continuous-mark.svg,现代 OCG,分层部件,9649,"1156, 261, 72, 72","4, 4, 64, 64","4, 4, 65, 65",,,ab05eaa761678e94ba87a985749ac93149a9d618afa7ec500d895f880457c277
+213,装备 · 石纹底,layers/modern/marks/equip-base.svg,现代 OCG,分层部件,8159,"1156, 261, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,5e776dc6602eb472ceedd97f04473c30ca4d350b0107cac50193c54c946c7565
+214,装备 · 银环与符号,layers/modern/marks/equip-mark.svg,现代 OCG,分层部件,8294,"1156, 261, 72, 72","4, 4, 64, 64","4, 4, 65, 65",,,7adcab8c69789fe035741b9ef634aa72d69f40d7dfe0ec198de93eed322088ff
+215,场地 · 石纹底,layers/modern/marks/field-base.svg,现代 OCG,分层部件,8180,"1156, 261, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,ab5391f6c9f29c3e9ebdba8e82d96070e820d9d13e8f396ced6d92e9cc78cee9
+216,场地 · 银环与符号,layers/modern/marks/field-mark.svg,现代 OCG,分层部件,8484,"1156, 261, 72, 72","4, 4, 64, 64","4, 4, 65, 65",,,014c59f9359b2c70b7a09f17af895e11b56650079c929e323267fdd80693bb24
+217,速攻 · 石纹底,layers/modern/marks/quick-play-base.svg,现代 OCG,分层部件,8368,"1156, 261, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,74d1e2fc057c1d464502b4ad159af34833a85a93749a1dbdc39d0b779f01a19c
+218,速攻 · 银环与符号,layers/modern/marks/quick-play-mark.svg,现代 OCG,分层部件,8348,"1156, 261, 72, 72","4, 4, 64, 64","4, 4, 65, 65",,,6ab1f418e2af871d40321706fa48c55834736a6bff3e5a583c7647cf61969aa5
+219,仪式 · 石纹底,layers/modern/marks/ritual-base.svg,现代 OCG,分层部件,8200,"1156, 261, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,7c282de12986d7af4554199a369704149f828fb36ec15818b72ca3d25ead6592
+220,仪式 · 银环与符号,layers/modern/marks/ritual-mark.svg,现代 OCG,分层部件,9405,"1156, 261, 72, 72","4, 4, 64, 64","4, 4, 65, 65",,,71e5bd100bf81a16f48cfd35d81caaa43be81872b93631ef2231762ad2cf6ce9
+221,反击 · 石纹底,layers/modern/marks/counter-base.svg,现代 OCG,分层部件,8279,"1156, 261, 72, 72","0, 0, 72, 72","0, 0, 72, 72",,,aba736bd9f11f255d3f03de4a530befc5c401ad2bc71af09d828d593caa7a779
+222,反击 · 银环与符号,layers/modern/marks/counter-mark.svg,现代 OCG,分层部件,8416,"1156, 261, 72, 72","4, 4, 64, 64","4, 4, 65, 65",,,441d5495b4b5ccb79227be2f41bba07fc670756b296ac7b3e2c054455deee154
 223,通常透明框,frames/pendulum/normal.svg,灵摆,整框,137422,"0, 0, 1394, 2031","0, 0, 1394, 2031","0, 0, 1394, 2031",,,76fba458a6b2e3a4195a476caaecc415475032396059a3972526878a1391317b
 224,效果透明框,frames/pendulum/effect.svg,灵摆,整框,137422,"0, 0, 1394, 2031","0, 0, 1394, 2031","0, 0, 1394, 2031",,,fe8f05a53169bee3f13bfef0019a2d879f2c36e4e257780714f7bed688e24090
 225,仪式透明框,frames/pendulum/ritual.svg,灵摆,整框,137422,"0, 0, 1394, 2031","0, 0, 1394, 2031","0, 0, 1394, 2031",,,f76aabfc923fb3b5ed424df16ee2641e32b933a69ac9178c807a474ef424d5b1

@@ -8,6 +8,7 @@ import { Card, type CardOptions } from '../card/index.ts';
 import type { YugiohStyle } from '../card/style-types.ts';
 import { CompressText } from '../compress-text/index.ts';
 import { numberToFull, leaferVisibility } from '../utils/index.ts';
+import { positionMonsterTypeLine } from './monster-type-line.ts';
 import scStyle from './style/sc-style.ts';
 import tcStyle from './style/tc-style.ts';
 import jpStyle from './style/jp-style.ts';
@@ -192,6 +193,9 @@ export class YugiohCard extends Card<YugiohCardData> {
 
   drawName() {
     const { name } = this.style;
+    const textAlign = this.data.nameTextAlign || 'left';
+    const jpTitle = name.sideBearingMode === 'title';
+    const fitInk = jpTitle && this.showAttribute && textAlign === 'left';
 
     if (!this.nameNode) {
       this.nameNode = new CompressText();
@@ -200,18 +204,18 @@ export class YugiohCard extends Card<YugiohCardData> {
     return setCardName(this.nameNode, this.data, {
       fontFamily: name.fontFamily,
       sideBearingMode: name.sideBearingMode,
-      jpTitle: name.sideBearingMode === 'title',
+      jpTitle: fitInk ? 'ink' : jpTitle,
       fontSize: name.fontSize,
       letterSpacing: name.letterSpacing || 0,
       wordSpacing: name.wordSpacing || 0,
-      textAlign: this.data.nameTextAlign || 'left',
+      textAlign,
       color: this.data.nameColor || this.autoNameColor,
       rtFontSize: name.rtFontSize,
       rtOffsetY: name.rtOffsetY,
       rtColor: this.autoNameColor,
-      width: this.showAttribute ? 1033 : 1161,
+      width: fitInk ? 1032 : this.showAttribute ? 1033 : 1161,
       height: 200,
-      x: 116,
+      x: fitInk ? 112 : 116,
       y: name.top,
       zIndex: 30,
     });
@@ -256,9 +260,9 @@ export class YugiohCard extends Card<YugiohCardData> {
     const { spellTrapLabel } = this.style;
     const { icon } = spellTrapLabel;
 
-    const showLabel = this.data.cardLayout === 'spell' || this.data.cardLayout === 'trap';
+    const { cardLayout } = this.data;
+    const showLabel = cardLayout === 'spell' || cardLayout === 'trap';
     const iconUrl = showLabel && this.data.spellTrapIcon ? `${this.baseImage}/icon-${this.data.spellTrapIcon}.svg` : '';
-    const iconWidth = iconUrl ? 72 : 0;
     const trimPunctuation = this.#languageStyle?.spellTrapLabel.punctuationTrim;
     const useHalfwidth = usesHalfwidthBrackets(this.data.language);
     const leftBracket = useHalfwidth ? '[' : '【';
@@ -286,14 +290,17 @@ export class YugiohCard extends Card<YugiohCardData> {
     spellTrapIcon.set({
       url: iconUrl,
       visible: !!iconUrl,
-      x: rightText.x - (iconUrl ? (icon.marginRight || 0) : 0) - iconWidth,
-      y: spellTrapLabel.top + (icon.marginTop || 0),
+      x: iconUrl ? icon.left ?? rightText.x - 72 - (icon.marginRight ?? 0) : rightText.x,
+      y: icon.top ?? spellTrapLabel.top + (icon.marginTop ?? 0),
     });
 
-    const leftLabel = spellTrapLabel.leftLabel?.[this.data.cardLayout === 'trap' ? 'trap' : 'spell'];
+    const leftWidth = showLabel ? spellTrapLabel.leftWidth?.[cardLayout] : undefined;
+    const endX = iconUrl ? spellTrapIcon.x! - (icon.marginLeft ?? 0) : rightText.x;
     leftText.set({
       text: leftBracket + this.spellTrapName,
-      scaleX: leftLabel?.scaleX ?? 1,
+      jpTitle: spellTrapLabel.sideBearingMode === 'title' ? 'ink' : false,
+      width: leftWidth ?? 0,
+      textAlign: 'left',
       punctuationTrim: trimPunctuation ? 'start' : undefined,
       fontFamily: spellTrapLabel.fontFamily,
       sideBearingMode: spellTrapLabel.sideBearingMode,
@@ -306,9 +313,7 @@ export class YugiohCard extends Card<YugiohCardData> {
       rtScaleXOverride: spellTrapLabel.rtScaleXOverride ?? null,
       y: spellTrapLabel.top,
     });
-    const leftBounds = leftText.bounds;
-    const gap = iconUrl ? leftLabel?.iconGap ?? icon.marginLeft ?? 0 : 0;
-    leftText.x = Math.round(spellTrapIcon.x! - gap - leftBounds.width);
+    leftText.x = Math.round(endX - leftText.bounds.width);
 
     this.spellTrapLabelNode.visible = showLabel;
   }
@@ -455,6 +460,7 @@ export class YugiohCard extends Card<YugiohCardData> {
     const leftBracket = useHalfwidth ? '[' : '【';
     const rightBracket = useHalfwidth ? ']' : '】';
 
+    const previous = this.monsterTypeLineNode.group;
     this.monsterTypeLineNode.set({
       text: leftBracket + this.data.monsterTypeLine + rightBracket,
       punctuationTrim: this.#languageStyle?.monsterTypeLine.punctuationTrim ? 'both' : undefined,
@@ -475,6 +481,9 @@ export class YugiohCard extends Card<YugiohCardData> {
       visible: leaferVisibility(this.showMonsterTypeLine),
       zIndex: 30,
     });
+    if (this.style === jpStyle && this.monsterTypeLineNode.group !== previous) {
+      positionMonsterTypeLine(this.monsterTypeLineNode);
+    }
   }
 
   drawCardText() {

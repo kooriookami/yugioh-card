@@ -34,6 +34,7 @@ const body = (t, text, options = {}) => {
 const find = (text, base) => text.flatItemList.find(({ ruby }) => ruby.text === base);
 const span = ({ rt: { rtNode: node } }) => (node.children.at(-1).x - node.children[0].x) * node.scaleX;
 const displacement = ({ ruby, rt }) => rt.rtNode.x - ruby.rubyNode.x - ruby.width / 2;
+const nativeCenter = ({ ruby }, em) => ruby.rubyNode.x + (ruby.bodyRun.segments[0].node.x + em / 2) * ruby.rubyNode.scaleX;
 const positions = text => text.rubyList.map(r => [r.line, r.rubyNode.x, r.width, r.rubyNode.scaleX]);
 const checkLine = (text, overhang = 0) => {
   let last;
@@ -57,7 +58,11 @@ test('indivisible Japanese names fit the attribute frame before distributing rea
     checkLine(title);
   };
   check();
-  close(span(title.flatItemList[0]), 959, 6);
+  // 整组等分，首尾至少各留 0.3 个横压后的母字字身。
+  const group = title.flatItemList[0];
+  const count = group.rt.text.length;
+  close(span(group), group.ruby.width * (count - 1) / count);
+  assert.ok(group.ruby.width - span(group) >= 0.6 * title.fontSize * title.lastSegmentScaleX);
   card.setData({ name: '[鉄獣式撃滅兵装(トライブリゲード・アームズ)]“[Mouser(マウザー)]”', nameFinish: 'silver-prism', nameTextAlign: 'right' });
   await card.ready;
   check();
@@ -66,7 +71,9 @@ test('indivisible Japanese names fit the attribute frame before distributing rea
   card.setData({ name: '[世(せ)]', nameTextAlign: 'center', nameFinish: '' });
   await card.ready;
   close(title.lastSegmentScaleX, 1);
-  close(find(title, '世').rt.rtNode.x, title.width / 2);
+  const world = find(title, '世');
+  close(world.ruby.rubyNode.x + world.ruby.width / 2, title.width / 2);
+  close(world.rt.rtNode.x, nativeCenter(world, title.fontSize));
 });
 
 test('XG narrows progressively past 60% without shifting the title or changing its width', async t => {
@@ -332,7 +339,7 @@ test('neighboring readings move apart without narrowing independent groups on th
   checkLine(text);
   assert.ok(find(text, 'L').rt.rtNode.scaleX < 1);
   close(span(find(text, '竜')), original);
-  close(displacement(find(text, '竜')), 0);
+  close(find(text, '竜').rt.rtNode.x, nativeCenter(find(text, '竜'), text.fontSize));
 });
 
 test('isolated letters with long readings use independent Japanese side bearings and weighted avoidance', t => {
@@ -349,11 +356,12 @@ test('isolated letters with long readings use independent Japanese side bearings
     close(letter.ruby.paddingLeft, 0);
     close(letter.ruby.paddingRight, 0);
     assert.ok(displacement(letter) < 0 && displacement(summon) > -displacement(letter));
-    close(displacement(find(text, '喚')), 0);
+    close(find(text, '喚').rt.rtNode.x, nativeCenter(find(text, '喚'), text.fontSize * scale));
     checkLine(text);
   }
   text.set({ fontSizeScale: 1, text: 'て[X(エクシーズ)][素(そ)][材(ざい)]' });
-  for (const base of ['X', '素', '材']) close(displacement(find(text, base)), 0);
+  close(displacement(find(text, 'X')), 0);
+  for (const base of ['素', '材']) close(find(text, base).rt.rtNode.x, nativeCenter(find(text, base), text.fontSize));
   text.set({ text: 'の[P(ペンデュラム)][召(しょう)][喚(かん)]' });
   assert.ok(displacement(find(text, '召')) > 5);
   assert.ok(Math.abs(displacement(find(text, '喚'))) <= 2.6 + 1e-5);
@@ -365,12 +373,15 @@ test('mixed letter spacing excludes short, grouped and explicit readings and nev
   for (const [text, options] of [
     ['の[X(え)]モ', {}], ['の[EX(エクストラ)]モ', {}], ['の[X(エクシーズ)]モ', { rtScaleXOverride: 1 }],
     ['の[X(エクシーズ)]モ', { rtScaleXOverride: null, jpParagraph: undefined }],
-    ['の[X(エクシーズ)]モ', { jpTitle: true, sideBearingMode: 'title' }],
   ]) {
     value.set({ text, ...options });
     for (const ruby of value.rubyList) close(ruby.gapBefore ?? 0, 0);
   }
-  value.set({ jpTitle: false, sideBearingMode: 'optical', jpParagraph: {} });
+  value.set({ jpTitle: true, sideBearingMode: 'title' });
+  const title = positions(value);
+  value.set({ text: 'のXモ' });
+  assert.deepEqual(positions(value), title);
+  value.set({ text: 'の[X(エクシーズ)]モ', jpTitle: false, sideBearingMode: 'optical', jpParagraph: {} });
   assert.ok(find(value, 'X').ruby.gapBefore > 6);
 });
 

@@ -19,7 +19,7 @@ type PositionedTextStyle = TextStyle & { top: number };
 interface SpellTrapLabelStyle extends PositionedTextStyle {
   scaleY?: number;
   rtScaleXOverride?: number;
-  icon: { marginTop?: number; marginRight?: number; marginLeft?: number };
+  icon: { left?: number; top?: number; marginTop?: number; marginRight?: number; marginLeft?: number };
 }
 
 interface CardStyle {
@@ -40,7 +40,7 @@ export interface Series2Style extends CardStyle {
 export interface YugiohStyle extends CardStyle {
   spellTrapLabel: SpellTrapLabelStyle & {
     right: number;
-    leftLabel?: Record<'spell' | 'trap', { scaleX: number; iconGap: number }>;
+    leftWidth?: Record<'spell' | 'trap', number>;
   };
   monsterTypeLine: CardStyle['monsterTypeLine'] & { lineHeight: number };
   cardText: CardStyle['cardText'] & {
