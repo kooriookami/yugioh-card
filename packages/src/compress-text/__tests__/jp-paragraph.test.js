@@ -68,19 +68,70 @@ test('Japanese effects plan the entire paragraph and apply tracking inside unbre
   assert.equal(text.group, group);
 });
 
-test('justified Japanese effects automatically fit a short final line without scaling glyphs', async t => {
+test('a short final line competes on paragraph cost and can still fit a lower line budget', async t => {
   const card = await readyCard(t, continuous);
   const text = card.cardTextNode;
-  const justified = [37, 74, 111, 146, 183];
+  // BETB-JP060 只超出五行容量约 1.9%，允许六行时常规评分保留七字末行。
+  const justified = [33, 70, 108, 142, 176, 183];
   assert.deepEqual(ends(text), justified);
   close(text.lastSegmentScaleX, 1);
-  close(text.getLineRemainWidth(text.rubyLineMap.get(4)), 0);
+  assert.ok(text.getLineRemainWidth(text.rubyLineMap.get(5)) > text.width / 2);
+  const height = text.height;
+  text.set({ height: 5 * text.getLineHeight() });
+  assert.deepEqual(ends(text), [33, 70, 110, 146, 183]);
+  close(text.lastSegmentScaleX, 1);
+  text.set({ height });
+  assert.deepEqual(ends(text), justified);
   card.setData({ cardTextAlign: 'left' });
   await card.ready;
   assert.equal(rows(text).length, 6);
   card.setData({ cardTextAlign: 'justify' });
   await card.ready;
   assert.deepEqual(ends(text), justified);
+});
+
+test('only a wrapped material paragraph gets its own single-line fit', t => {
+  // INFO-JP034 的素材。给效果段留足行数，单独检查首段处理。
+  const material = 'ドラゴン[族(ぞく)]・[光(ひかり)][属(ぞく)][性(せい)]・レベル８モンスター＋ドラゴン[族(ぞく)]・[闇(やみ)][属(ぞく)][性(せい)]・レベル８モンスター';
+  const body = effect.repeat(5);
+  const source = material + '\n' + body;
+  const text = make(t, { text: source });
+  const natural = rows(text);
+  assert.deepEqual(natural.slice(0, 2).map(row => row.length), [34, 5]);
+  text.set({ jpParagraph: { material: true } });
+  assert.deepEqual(rows(text), [natural[0] + natural[1], ...natural.slice(2)]);
+  const firstScale = text.rubyList[0].rubyNode.scaleX;
+  assert.ok(firstScale >= jpParagraph.minScale && firstScale < 1);
+  close(text.lastSegmentScaleX, 1);
+  assert.equal(text.segmentScaleX.size, 0);
+  const fitted = placements(text);
+  text.set({ compressSegments: [1] });
+  assert.ok(text.segmentScaleX.get(0) < 1);
+  text.set({ compressSegments: [] });
+  assert.deepEqual(placements(text), fitted);
+
+  // 无素材分界，或首段已含效果内容，均不应把整段挤成一行。
+  for (const first of [material, material + '。\n' + body, '①：' + source, '●' + source]) {
+    text.set({ text: first });
+    assert.equal(text.rubyList[0].rubyNode.scaleX, 1);
+    assert.ok(rows(text)[0].length < 39);
+  }
+});
+
+test('Japanese effects retry an infeasible line only when spacing is automatic', t => {
+  // LPG1-JP018 的开头。第 32 和第 40 字间的引号与注音组都不能拆开。
+  const prefix = '①：このカードが墓地に存在する限り１度だけ、自分はレベル５以上の';
+  const text = make(t, { text: prefix + '「[E・HERO(エレメンタルヒーロー)]」' + effect });
+  assert.equal(rows(text)[0], prefix + '「E・HERO」');
+  close(text.lastSegmentScaleX, 1);
+  close(text.getLineRemainWidth(text.rubyLineMap.get(0)), 0);
+  const automatic = placements(text);
+  for (const shrink of [0, jpParagraph.shrink]) {
+    text.set({ jpParagraph: { shrink } });
+    assert.equal(rows(text)[0], prefix);
+  }
+  text.set({ jpParagraph: {} });
+  assert.deepEqual(placements(text), automatic);
 });
 
 test('INFO-JP057 saves a line in the first list item without squeezing the last item', async t => {
@@ -375,8 +426,56 @@ test('a native digit inside a mixed reading keeps its measured width and the pla
   close(digit.x + digit.getBounds('content', 'local').width, group.width);
 });
 
-test('multi-character native runs and combining marks keep the generic layout intact', t => {
-  for (const prefix of ['[K99(ケーナイン)]', '[あか\u3099(よみ)]']) {
+test('Japanese paragraphs keep native digits together and only shrink gaps with known contours', t => {
+  const text = make(t, { text: '日日日日101' + '星'.repeat(10), width: 216 });
+  const [before, digits, after] = text.rubyList.slice(3, 6);
+  assert.equal(rows(text)[0], '日日日日101星');
+  assert.equal(digits.rubyNode.text, '101');
+  close(digits.width, digits.originalWidth * jpParagraph.emRatio);
+  assert.ok(before.gapBefore < 0);
+  close(digits.gapBefore, 0);
+  close(after.gapBefore, 0);
+
+  // 同一组有读音的母字里，101 保持一次塑形，整组跟随段落横压。
+  text.set({ text: '日日日日[K101(ケーナイン)]' + '星'.repeat(10), width: 240, height: 2 * text.getLineHeight() });
+  const { ruby, rt } = text.flatItemList.find(item => item.rt.text);
+  assert.ok(text.lastSegmentScaleX < 1);
+  close(ruby.rubyNode.scaleX, text.lastSegmentScaleX);
+  const [letter, run] = ruby.rubyNode.children;
+  assert.deepEqual([letter.text, run.text], ['K', '101']);
+  close(run.scaleX, jpParagraph.emRatio);
+  close((run.x + run.getBounds('content', 'local').width) * ruby.rubyNode.scaleX, ruby.width);
+  close(rt.rtNode.x, ruby.rubyNode.x + ruby.width / 2);
+});
+
+test('plain spaces use their measured width inside a line and trim at either edge without punctuation', t => {
+  const text = make(t, { text: '日日日日 ' + '星'.repeat(11), width: 220 });
+  const space = text.rubyList[4];
+  close(space.width, space.originalWidth * jpParagraph.emRatio);
+  assert.ok(space.width > 0 && space.rubyNode.x > 0);
+  assert.ok(space.rubyNode.x + space.width < text.width);
+
+  text.set({ text: '日'.repeat(7) + ' ' + '星'.repeat(11) });
+  const leading = text.rubyLineMap.get(1)[0];
+  assert.equal(leading.text, ' ');
+  close(leading.rubyNode.x + leading.width, 0);
+  text.set({ width: 225 });
+  const line = text.rubyLineMap.get(0);
+  assert.equal(line.at(-1).text, ' ');
+  close(line.at(-1).rubyNode.x, text.width);
+  close(text.getLineRemainWidth(line), 0);
+  close(text.bounds.width, text.width);
+
+  // 单独一行的普通空格仅扣一次。连续全角空格和带注音的占位符保留宽度。
+  text.set({ text: ' \n　　\n[ (よみ)]\n' + '星'.repeat(10), width: 252, height: 4 * text.getLineHeight() });
+  const occupied = line => text.width - text.getLineRemainWidth(text.rubyLineMap.get(line));
+  close(occupied(0), 0);
+  close(occupied(1), 2 * text.fontSize * jpParagraph.emRatio);
+  close(occupied(2), space.width);
+});
+
+test('combining marks, join controls and special spaces keep the generic layout intact', t => {
+  for (const prefix of ['[あか\u3099(よみ)]', 'A\u2060B', '甲\u200B乙', '１０\u00a0枚']) {
     const options = { text: prefix + 'モンスターを対象として発動できる。' + effect, width: 320, height: 270 };
     const actual = make(t, options);
     const generic = make(t, { ...options, jpParagraph: undefined });

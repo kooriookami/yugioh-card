@@ -8,6 +8,11 @@ interface Layout extends ReadingLayout {
   lineHeight: number;
 }
 
+interface ParagraphLayout extends Layout {
+  box: number;
+  expand: number;
+}
+
 interface Span {
   item: TextItem;
   start: number;
@@ -32,6 +37,9 @@ interface Row {
 }
 
 const fixed = /^[①-⑳●]$/u;
+// 原生片段按实测总宽排。组合记号（含异体选择符）、控制符及特殊空白保留通用排版。
+const nativeRun = /^(?:[ 　]+|[^\s\p{M}\p{Cc}\p{Cf}]+)$/u;
+const singleGlyph = /^\S$/u;
 
 // 每个现有断行单元只提供一个合法断点。单元内单独绘制的字形仍可分配字距。
 function measureSegment(segment: HardBreakSegment, metrics: GlyphResolver, fontSize: number, shrink: number, maxShrink: number) {
@@ -49,22 +57,24 @@ function measureSegment(segment: HardBreakSegment, metrics: GlyphResolver, fontS
       const start = glyphs.length;
       const parts = ruby.bodyRun?.segments;
       const count = parts?.length ?? 1;
+      const space = ruby.text === ' ' && !ruby.atomic;
       for (let i = 0; i < count; i++) {
         const part = parts?.[i];
         const char = part?.text ?? ruby.text;
-        // 混排中的原生单字（如 K9 的 9）复用实测宽度。多字塑形段、空白和组合字仍交回通用排版。
-        if (Array.from(char).length !== 1 || /[\s\u200B\u2060]/u.test(char)) return;
-        const prev = glyphs.at(-1);
+        if (!part?.metric && !nativeRun.test(char)) return;
         const pinned = fixed.test(char);
         const width = (part?.metric?.width ?? (part?.nativeWidth ?? ruby.originalWidth) / fontSize) * 1024;
-        if (!(width > 0)) return;
+        if (!(width > 0) || !Number.isFinite(width)) return;
         const pair = (i ? part?.gap : ruby.pairGapEm) ?? 0;
-        const clearance = prev ? metrics.clearance!(prev.char, char) : 0;
+        // 连续数字等原生字组内部不拆分，两侧缺少单字轮廓时也不借位收紧。
+        const prev = glyphs.at(-1);
+        const clearance = prev && singleGlyph.test(prev.char) && singleGlyph.test(char)
+          ? metrics.clearance!(prev.char, char) : 0;
         glyphs.push({
           char, width, pair: pair * 1024, fixed: pinned,
           room: pinned && prev?.fixed ? 0 : Math.max(0, Math.min(maxShrink, clearance - jpParagraph.clearance)),
-          trimStart: i === 0 ? Math.max(0, ruby.punctuationSpacing?.start ?? 0) * 1024 : 0,
-          trimEnd: i === count - 1 ? Math.max(0, ruby.punctuationSpacing?.end ?? 0) * 1024 : 0,
+          trimStart: space ? width : i === 0 ? Math.max(0, ruby.punctuationSpacing?.start ?? 0) * 1024 : 0,
+          trimEnd: space ? width : i === count - 1 ? Math.max(0, ruby.punctuationSpacing?.end ?? 0) * 1024 : 0,
         });
       }
       if (rt.text && !rt.width) return;
@@ -114,7 +124,8 @@ function planRow(
     });
   }
   const readings = planJpReadings(marks, layout);
-  if (readings) return { spans, positions, readings, width: x, trimStart, trimEnd };
+  // 一行仅有一个普通空格时，左端已扣完它的宽度。
+  if (readings) return { spans, positions, readings, width: x, trimStart, trimEnd: Math.min(x, trimEnd) };
 }
 
 type Segment = NonNullable<ReturnType<typeof measureSegment>>;
@@ -148,7 +159,8 @@ interface Choice {
 }
 
 // 不缩短的段保留原来的字距。每个更短的行数先试原宽，连同注音一起验证。
-function segmentChoices(data: Segment, normal: Paragraph | undefined, excess: number, box: number, layout: Layout, afterMaterial: boolean) {
+function segmentChoices(data: Segment, normal: Paragraph | undefined, excess: number, layout: ParagraphLayout, afterMaterial: boolean) {
+  const { box, expand } = layout;
   const choices: Choice[] = [];
   if (!normal) return [{ rows: [emptyRow(data.newline)], lastScale: 1, compression: 0, score: 0 }];
   const add = (source: Segment, plan: Paragraph) => {
@@ -162,21 +174,21 @@ function segmentChoices(data: Segment, normal: Paragraph | undefined, excess: nu
   if (count === 1) return choices;
   const tight = { ...data, glyphs: data.tightGlyphs };
   const min = Math.max(1, count - excess);
-  for (const { count: n, plan } of tightJpParagraphs(tight.glyphs, tight.cuts, box, min, count - 1)) {
+  for (const { count: n, plan } of tightJpParagraphs(tight.glyphs, tight.cuts, box, min, count - 1, expand)) {
     if (plan && add(tight, plan)) continue;
-    const compressed = planJpParagraph(data.glyphs, data.cuts, box, n, afterMaterial);
+    const compressed = planJpParagraph(data.glyphs, data.cuts, box, n, afterMaterial, expand);
     if (compressed?.lines.length === n) add(data, compressed);
   }
   return choices;
 }
 
 // 以省下的行数为状态。先最小化各段横压损失的平方和，再比较断点和字距。
-function tightenBody(body: Segment[], layout: Layout, box: number, limit: number, material: boolean) {
+function tightenBody(body: Segment[], layout: ParagraphLayout, limit: number, afterMaterial: boolean) {
   const plans = [];
   let total = 0;
   let multiline = 0;
   for (const { glyphs, cuts } of body) {
-    const normal = glyphs.length ? planJpParagraph(glyphs, cuts, box, limit, false) : undefined;
+    const normal = glyphs.length ? planJpParagraph(glyphs, cuts, layout.box, limit, false, layout.expand) : undefined;
     if (glyphs.length && normal?.scale !== 1) return;
     const count = normal?.lines.length ?? 1;
     total += count;
@@ -191,7 +203,7 @@ function tightenBody(body: Segment[], layout: Layout, box: number, limit: number
   for (const [index, data] of body.entries()) {
     const normal = plans[index];
     const count = normal?.lines.length ?? 1;
-    const candidates = segmentChoices(data, normal, excess, box, layout, material && index === 0);
+    const candidates = segmentChoices(data, normal, excess, layout, afterMaterial && index === 0);
     const next = new Map<number, Choice>();
     for (const [saved, prev] of best) {
       for (const candidate of candidates) {
@@ -211,23 +223,11 @@ function tightenBody(body: Segment[], layout: Layout, box: number, limit: number
   return best.get(excess);
 }
 
-// 所有段落及注音都适配后才提交，任一段无解时原场景可以继续按通用流程排版。
-function planRows(segments: HardBreakSegment[], metrics: GlyphResolver, layout: Layout, options: JpParagraphOptions) {
-  const em = layout.fontSize * jpParagraph.emRatio;
-  const box = layout.width * 1024 / em;
-  const expand = options.pendulum ? jpParagraph.pendulumExpand : jpParagraph.expand;
-  const maxLines = Math.floor(layout.height / layout.lineHeight + 1e-8);
-  if (maxLines < segments.length) return;
+function planRows(measured: Segment[], layout: ParagraphLayout, maxLines: number, options: JpParagraphOptions) {
+  const { box, expand } = layout;
   const start = options.material ? 1 : 0;
-  const shrink = options.shrink ?? jpParagraph.shrink;
-  let canTighten = !options.pendulum && shrink > 0 && segments.length - start > 1;
-  const maxShrink = canTighten ? options.shrink ?? jpParagraph.overflowShrink : shrink;
-  const measured: Segment[] = [];
-  for (const segment of segments) {
-    const data = measureSegment(segment, metrics, layout.fontSize, shrink, maxShrink);
-    if (!data) return;
-    measured.push(data);
-  }
+  let afterMaterial = !!options.material;
+  let canTighten = !options.pendulum && (options.shrink ?? jpParagraph.shrink) > 0 && measured.length - start > 1;
   const rows: Row[] = [];
   let lastScale = 1;
   let materialLines = 0;
@@ -237,18 +237,28 @@ function planRows(segments: HardBreakSegment[], metrics: GlyphResolver, layout: 
       rows.push(emptyRow(data.newline));
       continue;
     }
-    const remaining = maxLines - rows.length - (segments.length - index - 1);
-    const plan = planJpParagraph(data.glyphs, data.cuts, box, remaining, !!options.material && index === 1, expand);
+    const remaining = maxLines - rows.length - (measured.length - index - 1);
+    let plan = planJpParagraph(data.glyphs, data.cuts, box, remaining, afterMaterial && index === 1, expand);
+    // 仅为确实折行的独立素材段试排一行。含效果编号、列表或完整句子的首段可能已混入效果。
+    if (index < start && measured.length > 1 && plan && plan.lines.length > 1 &&
+      !/[①-⑳][：:]|[●。]/u.test(data.glyphs.map(g => g.char).join(''))) {
+      const single = planJpParagraph(data.glyphs, data.cuts, box, 1, false, expand);
+      if (single) {
+        plan = single;
+        // 独排素材只扣一行，剩余正文从普通段落开始计分。
+        afterMaterial = false;
+      }
+    }
     const hasOtherLines = index < measured.length - 1 || rows.length - materialLines > index - start;
     if (canTighten && index >= start && hasOtherLines && (!plan || plan.scale < 1)) {
       canTighten = false;
-      const body = tightenBody(measured.slice(start), layout, box, maxLines - materialLines, !!options.material);
+      const body = tightenBody(measured.slice(start), layout, maxLines - materialLines, afterMaterial);
       if (body) return { rows: rows.slice(0, materialLines).concat(body.rows), lastScale: body.lastScale };
     }
     if (!plan) return;
     const placed = placeSegment(data, plan, layout, index < start);
     if (!placed) return;
-    if (index === segments.length - 1) lastScale = plan.scale;
+    if (index === measured.length - 1) lastScale = plan.scale;
     rows.push(...placed);
   }
   return { rows, lastScale };
@@ -257,7 +267,25 @@ function planRows(segments: HardBreakSegment[], metrics: GlyphResolver, layout: 
 export function layoutJpEffect(
   segments: HardBreakSegment[], metrics: GlyphResolver, layout: Layout, options: JpParagraphOptions,
 ) {
-  const plan = planRows(segments, metrics, layout, options);
+  const maxLines = Math.floor(layout.height / layout.lineHeight + 1e-8);
+  if (maxLines < segments.length) return;
+  const box = layout.width * 1024 / (layout.fontSize * jpParagraph.emRatio);
+  const expand = options.pendulum ? jpParagraph.maxExpand : jpParagraph.expand;
+  const shrink = options.shrink ?? jpParagraph.shrink;
+  const maxShrink = options.shrink ?? jpParagraph.overflowShrink;
+  const measured: Segment[] = [];
+  for (const segment of segments) {
+    const data = measureSegment(segment, metrics, layout.fontSize, shrink, maxShrink);
+    if (!data) return;
+    measured.push(data);
+  }
+  // 常规选行无解才放宽一次。复用实测字宽和安全净空，显式字距限制始终优先。
+  let plan = planRows(measured, { ...layout, box, expand }, maxLines, options);
+  if (!plan && options.shrink === undefined) {
+    const tight = measured.map(data => ({ ...data, glyphs: data.tightGlyphs }));
+    plan = planRows(tight, { ...layout, box, expand: jpParagraph.maxExpand }, maxLines, options);
+  }
+  // 所有段落及注音都适配后才提交，失败时原场景仍可按通用流程排版。
   if (!plan) return;
   for (const [line, row] of plan.rows.entries()) {
     const y = line * layout.lineHeight;

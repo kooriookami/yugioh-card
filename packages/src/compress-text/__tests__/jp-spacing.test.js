@@ -278,6 +278,23 @@ test('Latin pairs keep proportional widths, with title tightening only when cont
   assert.ok(optical(t, 'ＡＶ').rubyList.every(ruby => !ruby.bodyRun));
 });
 
+test('optical spacing measures centered punctuation on either side of Latin letters', t => {
+  const title = getGlyphMetrics('ygo-jp', 'title', fonts.fonts);
+  const body = getGlyphMetrics('ygo-jp', 'optical', fonts.fonts);
+  for (const mark of '・：；') {
+    for (const [a, b] of ['S' + mark, mark + 'X']) {
+      close(title.pair(a, b), 0);
+      assert.notEqual(body.pair(a, b), 0);
+    }
+  }
+  // 实卡扣去行内统一字距后，相对半角标点框多出的间距中位数，单位为 1024 UPM。
+  for (const [text, gap] of [['S・', 130], ['・X', 70], ['：S', 116]]) {
+    const actual = step(optical(t, text)) - step(make(t, { text }));
+    assert.ok(Math.abs(actual - gap) < 6, text + ' ' + actual);
+  }
+  for (const [a, b] of ['、S', 'X「', 'A日', 'のP', 'X！', '？Y']) close(body.pair(a, b), 0);
+});
+
 test('unreadable paths fall back to base metrics and do not affect other loaded font entries', t => {
   const entry = { status: 'loaded', fontData: fonts.fonts.get('ygo-jp').fontData };
   const font = getFontInfo(entry);

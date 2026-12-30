@@ -317,9 +317,19 @@ try {
   const nine = k9.rubyNode.children.at(-1);
   check(edge.rubyLineMap.size === 4 && nine.text === '9' && equal(nine.x + nine.getBounds('content', 'local').width, k9.width),
     '混排注音组 K9 使用半角数字的实际绘制宽度');
+  edge.set({ text: '日日日日[K101(ケーナイン)]' + '星'.repeat(10), width: 240, height: 2 * edge.getLineHeight() });
+  const digits = edge.flatItemList.find(item => item.rt.text).ruby;
+  check(edge.rubyLineMap.size === 2 && digits.rubyNode.children.at(-1).text === '101' &&
+    digits.rubyNode.scaleX < 1 && equal(digits.rubyNode.scaleX, edge.lastSegmentScaleX),
+    '多位数字保持原生塑形，随整组母字一起横压');
+  edge.set({
+    text: '①：このカードが墓地に存在する限り１度だけ、自分はレベル５以上の「[E・HERO(エレメンタルヒーロー)]」このカードをデッキに戻して発動できる。',
+    width: 1172, height: 265,
+  });
+  check(lineEnds(edge) === '40,59' && equal(edge.lastSegmentScaleX, 1), '常规断点无解时放宽字距，保持「E・HERO」和注音完整');
   cards[0].setData(paragraphs[1]);
   await cards[0].ready;
-  check(lineEnds(cards[0].cardTextNode) === '37,74,111,146,183', '日文正文默认尝试收回短末行');
+  check(lineEnds(cards[0].cardTextNode) === '33,70,108,142,176,183', '日文正文按整段代价选择断点，允许保留短末行');
   check(cards[0].cardTextNode.y === 1544 && equal(cards[0].cardTextNode.getLineHeight(), 38 * 1.18),
     '魔陷正文使用独立的顶部坐标和行高');
   cards[0].setData(paragraphs[4]);

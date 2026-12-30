@@ -3,9 +3,9 @@ export const jpParagraph = {
   // 在 1172px 的框内，标称 38px 的正文约能排 32140u。纵向行高仍按原字号计算。
   emRatio: 1172 * 1024 / (32140 * 38),
   shrink: 55,
-  overflowShrink: 75, // 多段正文合计超高时，只给需要省行的段落更多收紧空间。
+  overflowShrink: 75, // 多段省行或整栏无解时的收紧上限。
   expand: 68,
-  pendulumExpand: 90, // 灵摆栏较窄，允许短行在效果编号前结束。
+  maxExpand: 90, // 灵摆上栏以及常规选行无解时，允许更短的行在效果编号前结束。
   clearance: 32,
   rubyGap: 0.5,
   rubyOverhang: 0.75, // 正文行边可借用的注音字身数，左右分别计算。
@@ -19,7 +19,6 @@ export const jpParagraph = {
   minScale: 0.70,
   scaleStep: 0.005,
   scaleThreshold: 0.98,
-  compactOverflow: 0.025, // 自然宽度超出整行容量不超过 2.5% 时，尝试收回短末行。
 };
 
 export interface JpParagraphOptions {
@@ -43,7 +42,6 @@ interface Boundary {
   index: number;
   cost: number;
   section: boolean;
-  inside: boolean;
 }
 
 interface Candidate {
@@ -80,20 +78,17 @@ function scoreBreaks(glyphs: JpGlyph[], cuts: number[], tightening: boolean): Bo
       if (char === '「') inQuote = true;
       if (char === '」') inQuote = false;
     }
-    if (!j || j === text.length) return { index: j, cost: 0, section: false, inside: false };
+    if (!j || j === text.length) return { index: j, cost: 0, section: false };
     const a = text[j - 1];
     const b = text[j];
     const section = numbered.test(b) && text[j + 1] === '：';
     const suffix = text.slice(Math.max(0, j - 3), j).join('');
     let cost = 0;
-    let inside = false;
     if (numbered.test(b)) cost = section ? -3 : 0;
     else if ('。、'.includes(a)) cost = -1.5;
     else if ('「『（：'.includes(a) || (/[０-９]/u.test(a) && '０１２３４５６７８９体枚種個度タ以下回つ倍年'.includes(b))) {
       cost = 12;
-      inside = true;
     } else if (!words.has(offset)) {
-      inside = true;
       // 较长片假名词可在长音、拨音附近换行。
       const long = 'ンー'.includes(a) && kana.test(text[j - 2]) && kana.test(b) && kana.test(text[j + 1]);
       const middle = /^[ァ-ヺー][ンー][ァ-ヺー]$/u.test(suffix) && kana.test(b) && kana.test(text[j + 1]);
@@ -108,7 +103,7 @@ function scoreBreaks(glyphs: JpGlyph[], cuts: number[], tightening: boolean): Bo
     if (a === '」' || b === '「') cost -= 1.2;
     if (inQuote) cost += 0.8;
     if (/[そこ]の$/u.test(suffix)) cost += 0.6;
-    return { index: j, cost, inside, section };
+    return { index: j, cost, section };
   });
 }
 
@@ -134,7 +129,8 @@ function measure(glyphs: JpGlyph[], cuts: number[], box: number, maxLines: numbe
   const edges = scoreBreaks(glyphs, cuts, tightening);
   const minimum = width.map((value, i) => value - capacity[i]);
   const monotone = minimum.every((v, i) => i === 0 || v >= minimum[i - 1]);
-  const total = width[n] - glyphs[0].trimStart - glyphs[n - 1].trimEnd;
+  // 单独成行的半角空格同时处在两端，可扣的空白最多为它本身的宽度。
+  const total = Math.max(0, width[n] - glyphs[0].trimStart - glyphs[n - 1].trimEnd);
   const rows = cuts.map((i, from) => {
     const options: Candidate[] = [];
     const first = glyphs[i];
@@ -142,7 +138,7 @@ function measure(glyphs: JpGlyph[], cuts: number[], box: number, maxLines: numbe
       const j = cuts[to];
       const last = glyphs[j - 1];
       const gaps = j - i - 1;
-      const natural = width[j] - width[i] - first.pair - first.trimStart - last.trimEnd;
+      const natural = Math.max(0, width[j] - width[i] - first.pair - first.trimStart - last.trimEnd);
       const room = capacity[j] - capacity[i + 1];
       if (j !== n && natural + gaps * expand < box - epsilon) continue;
       if (natural - room > maxWidth + epsilon) {
@@ -210,7 +206,7 @@ function search(m: Measurement, limit: number, scale: number, center: number, co
   for (let i = depth - 1; i >= 0; i--) {
     const { from, adjustment } = back[i][to];
     const edge = m.edges[to];
-    lines.push({ start: m.edges[from].index, end: edge.index, adjustment, inside: edge.inside });
+    lines.push({ start: m.edges[from].index, end: edge.index, adjustment });
     to = from;
   }
   return { lines: lines.reverse(), scale, score: best };
@@ -224,14 +220,7 @@ export function planJpParagraph(
   if (!m) return;
   const capacity = (maxLines * box - m.fixed) / Math.max(epsilon, m.total - m.fixed);
   const normal = search(m, maxLines, 1, jpParagraph.normalCenter);
-  if (normal && capacity >= jpParagraph.scaleThreshold) {
-    const whole = Math.floor(m.total / box);
-    if (whole >= 1 && whole < normal.lines.length && m.total <= whole * box * (1 + jpParagraph.compactOverflow)) {
-      const shorter = search(m, whole, 1, jpParagraph.normalCenter, true);
-      if (shorter && !shorter.lines.some(line => line.inside)) return shorter;
-    }
-    return normal;
-  }
+  if (normal && capacity >= jpParagraph.scaleThreshold) return normal;
   const center = afterMaterial ? jpParagraph.afterMaterialCenter : jpParagraph.denseCenter;
   let best: ReturnType<typeof search>;
   const steps = Math.round((1 - jpParagraph.minScale) / jpParagraph.scaleStep);
@@ -244,8 +233,8 @@ export function planJpParagraph(
 }
 
 // 保持字形原宽，只比较指定行数的断点。复用同一份测量结果试排不同的行数。
-export function* tightJpParagraphs(glyphs: JpGlyph[], cuts: number[], box: number, min: number, max: number) {
-  const m = measure(glyphs, cuts, box, max, jpParagraph.expand, true);
+export function* tightJpParagraphs(glyphs: JpGlyph[], cuts: number[], box: number, min: number, max: number, expand: number) {
+  const m = measure(glyphs, cuts, box, max, expand, true);
   for (let n = max; n >= min; n--) {
     yield { count: n, plan: m && search(m, n, 1, jpParagraph.normalCenter, true) };
   }

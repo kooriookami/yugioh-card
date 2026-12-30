@@ -69,8 +69,12 @@ export const createJpSpacing = (mode: 'title' | 'optical', measurements: GlyphMe
 
   const isRegular = (char: string) => !circled.test(char) && !!baseMetric(char);
   const adjust = (a: string, b: string, distance: number, trimRight: number, trimLeft: number) => {
-    if (latin.test(a) !== latin.test(b) || /[！？]/u.test(a + b)) return 0;
-    if (latin.test(a)) {
+    if (/[！？]/u.test(a + b)) return 0;
+    const leftLatin = latin.test(a);
+    const rightLatin = latin.test(b);
+    // 正文字母旁的居中标点仍按半角框计算轮廓间距，其他混排边界保留单字度量。
+    if (leftLatin !== rightLatin && (title || !centered.test(leftLatin ? b : a))) return 0;
+    if (leftLatin && rightLatin) {
       const delta = optical.tracking - optical.strength * distance;
       return (title ? Math.min(0, delta) : delta) / 1024;
     }

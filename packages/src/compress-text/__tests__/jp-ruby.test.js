@@ -255,11 +255,18 @@ test('grouped effect readings follow half of the internal tracking on expanded, 
   }
 });
 
-test('material readings keep the original spread across wrapped lines in both layout paths', t => {
+test('material readings retain their spread when one line would exceed the compression limit', t => {
   const term = '[捕食植物(プレデター・プランツ)]';
-  const text = body(t, term + 'の'.repeat(12) + term + '\nこの' + term + 'の'.repeat(24), {
+  const sample = repeats => term + 'の'.repeat(repeats) + term + '\nこの' + term + 'の'.repeat(24);
+  const text = body(t, sample(12), {
     width: 475, jpParagraph: { material: true },
   });
+  const [left, right] = text.flatItemList.filter(item => item.rt.text);
+  assert.equal(left.ruby.line, right.ruby.line);
+  assert.ok(left.ruby.rubyNode.scaleX < 1);
+  checkLine(text, jpParagraph.rubyOverhang * text.rtFontSize);
+
+  text.set({ text: sample(19) });
   for (const textAlign of ['justify', 'left']) {
     text.set({ textAlign });
     const [first, second, effect] = text.flatItemList.filter(item => item.rt.text);

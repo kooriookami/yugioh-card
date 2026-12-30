@@ -732,7 +732,11 @@ export class CompressText extends TextGroup {
     this.#lineTrims?.clear();
     plan.rows.forEach(({ trimStart, trimEnd, readings }, line) => {
       this.#drawJpReadings(readings, line);
-      if (trimStart || trimEnd) this.#lineTrims?.set(line, { start: trimStart, end: trimEnd });
+      // 只有普通空格需要裁边时，通用标点排版不会预先创建记录。
+      if (trimStart || trimEnd) {
+        this.#lineTrims ??= new Map();
+        this.#lineTrims.set(line, { start: trimStart, end: trimEnd });
+      }
     });
     this.updateRubyLineMap();
     return true;
