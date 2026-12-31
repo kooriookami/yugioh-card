@@ -1,5 +1,6 @@
 import type { IImage, ILeaferImage } from '@leafer-ui/interface';
-import { type Canvas, ImageManager } from 'leafer-unified';
+import { ImageManager } from '#leafer';
+import type { LightCanvas } from './light.ts';
 import { artworkBoxes, ocgTextBottom } from './frame-layout.ts';
 
 // 灵摆效果栏上框线的上沿，也是上方卡图可见区域的下界。
@@ -8,7 +9,7 @@ export const pendulumArtBottom = 1264;
 interface Strip { x: number; y: number; width: number; height: number }
 
 // 保持原坐标裁切，避免旋转、缩放 SVG 改变压边的明暗与角钉的抗锯齿。只读回窄条内的原生像素。
-function readStrips(canvas: Canvas, strips: Strip[]) {
+function readStrips(canvas: LightCanvas, strips: Strip[]) {
   return strips.map(({ x, y, width, height }) => ({
     x, y, width,
     data: canvas.context.getImageData(x, y, width, height).data,
@@ -18,7 +19,7 @@ function readStrips(canvas: Canvas, strips: Strip[]) {
 // 普通卡的效果栏在底框上，灵摆卡则与插画框共用一张素材。缓存只随这两张原图的生命周期保留。
 const frames = new WeakMap<object, WeakMap<object, ReturnType<typeof readStrips>>>();
 
-export function sampleFrame(canvas: Canvas, artworkMask: IImage, frame: IImage, pendulum: boolean, includeEffect: boolean,
+export function sampleFrame(canvas: LightCanvas, artworkMask: IImage, frame: IImage, pendulum: boolean, includeEffect: boolean,
   target: Uint8ClampedArray) {
   const ctx = canvas.context;
   const strips: Strip[] = [];

@@ -1,4 +1,12 @@
+import type { ICanvas, ICanvasContext2D, IPointData, IUI } from '@leafer-ui/interface';
 import { isBrowser } from '../utils/index.ts';
+
+// 反光模块只暴露绘制所需的画布接口，避免发布声明依赖某个平台的实现类。
+export interface LightCanvas extends ICanvas {
+  readonly context: ICanvasContext2D;
+  draw(ui: IUI, offset?: IPointData, scale?: number | IPointData, rotation?: number): void;
+  paint(): void;
+}
 
 export interface CardLightData {
   /** 在浏览器中播放纸面、罕贵度、卡名、钢印和角标反光。纸面和闪膜的白光峰值分别为 13.5% 和 20%。 */

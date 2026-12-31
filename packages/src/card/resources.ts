@@ -1,6 +1,6 @@
 import type { IImagePaint, ILeaferImage, IUI, IText } from '@leafer-ui/interface';
-import { ImageManager } from 'leafer-unified';
-import { fontFamilies } from '../utils/font-loader.ts';
+import { ImageManager } from '#leafer';
+import { fontFamilies, fontFamilyKey } from '../utils/font-loader.ts';
 import { resourceError, type ResourceError } from '../utils/resource-error.ts';
 import type { Card } from './index.ts';
 
@@ -39,10 +39,19 @@ export const visitVisible = (card: CardResources, visit: (node: IUI) => void) =>
   card.leafer!.children.forEach(walk);
 };
 
-const collectNodeFonts = (node: IUI, families: Set<string>) => {
+const collectNodeFonts = (node: IUI, families: Set<string>, features?: Map<string, Set<string>>) => {
   if (node.tag === 'Text') {
-    const { text, fontFamily } = node as IText;
-    if (text !== '' && text != null) fontFamilies(fontFamily).forEach(family => families.add(family));
+    const { text, fontFamily, featureSettings } = node as IText & { featureSettings?: string };
+    if (text === '' || text == null) return;
+    for (const family of fontFamilies(fontFamily)) {
+      families.add(family);
+      if (features && featureSettings) {
+        const key = fontFamilyKey(family);
+        let list = features.get(key);
+        if (!list) features.set(key, list = new Set());
+        list.add(featureSettings);
+      }
+    }
   }
 };
 
@@ -76,9 +85,10 @@ const collectImages = (card: CardResources) => {
 /** 同一轮绘制后的字体和图片依赖通过一次可见节点遍历获取。 */
 export const collectResources = (card: CardResources) => {
   const fonts = new Set<string>();
+  const features = new Map<string, Set<string>>();
   const images: ImageRequirements = new Map();
-  visitVisible(card, node => { collectNodeFonts(node, fonts); collectNodeImages(node, images); });
-  return { fonts, images };
+  visitVisible(card, node => { collectNodeFonts(node, fonts, features); collectNodeImages(node, images); });
+  return { fonts, features, images };
 };
 
 /** 观察 Leafer 已有的图片加载，保留并释放自己的引用及回调。 */

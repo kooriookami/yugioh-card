@@ -1,9 +1,20 @@
 import type { IFontWeight } from '@leafer-ui/interface';
 import type { SideBearingMode } from '../compress-text/glyph-metrics.ts';
+import type { FontFeatures } from '../utils/font-features.ts';
 
-interface TextStyle {
-  fontSize: number;
+interface FontStyle {
   fontFamily?: string;
+  fontFeatures?: FontFeatures;
+  rtFontFeatures?: FontFeatures;
+}
+
+/** 每次切换样式都显式传递两个开关，未设置的区域恢复字体默认值。 */
+export const fontStyle = ({ fontFamily, fontFeatures, rtFontFeatures }: FontStyle) => ({
+  fontFamily, fontFeatures, rtFontFeatures,
+});
+
+interface TextStyle extends FontStyle {
+  fontSize: number;
   fontWeight?: IFontWeight;
   lineHeight?: number;
   letterSpacing?: number;
@@ -22,7 +33,7 @@ interface SpellTrapLabelStyle extends PositionedTextStyle {
   icon: { left?: number; top?: number; marginTop?: number; marginRight?: number; marginLeft?: number };
 }
 
-interface CardStyle {
+interface CardStyle extends FontStyle {
   fontFamily: string;
   sideBearingMode?: SideBearingMode;
   punctuationTrim?: boolean;

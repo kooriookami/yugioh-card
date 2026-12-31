@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { useCanvas } from 'leafer-unified';
+import { useCanvas } from '#leafer';
 import skia from 'skia-canvas';
 import { YugiohCard } from '../../../index.ts';
 import { CompressText } from '../compress-text.ts';
@@ -47,19 +47,19 @@ const make = (t, overrides = {}) => {
 test('Japanese effects plan the entire paragraph and apply tracking inside unbreakable groups', async t => {
   const card = await readyCard(t, field);
   const text = card.cardTextNode;
-  assert.deepEqual(ends(text), [33, 70, 107, 144, 179, 215, 245]);
-  assert.ok(rows(text)[1].endsWith('できる。その'));
-  assert.ok(rows(text)[2].endsWith('「アシュトラ」'));
+  assert.deepEqual(ends(text), [37, 74, 111, 148, 185, 222, 245]);
+  assert.ok(rows(text)[1].endsWith('できる。その裏側表示'));
+  assert.ok(rows(text)[2].endsWith('「アシュトラ」カードを'));
   close(text.bounds.width, 1172);
   close(text.bounds.height, 7 * 38 * 1.18);
   close(text.lastSegmentScaleX, 1);
-  // 同一个不可断的「カー」在第一行放宽，第二行收紧。末行保留自然宽度。
+  // 同一个不可断的「カー」在第三行放宽，第二行收紧。末行保留自然宽度。
   const step = index => {
     const ruby = text.rubyLineMap.get(index).find(r => r.text === 'カー');
     const [a, b] = ruby.rubyNode.children;
     return b.x - a.x;
   };
-  assert.ok(step(0) > step(6) && step(6) > step(1));
+  assert.ok(step(2) > step(6) && step(6) > step(1));
   assert.ok(text.getLineRemainWidth(text.rubyLineMap.get(6)) > 100);
   assert.match((await card.leafer.export('png', { screenshot: true })).data, /^data:image\/png;base64,/);
   const group = text.group;
@@ -71,7 +71,11 @@ test('Japanese effects plan the entire paragraph and apply tracking inside unbre
 test('a short final line competes on paragraph cost and can still fit a lower line budget', async t => {
   const card = await readyCard(t, continuous);
   const text = card.cardTextNode;
-  // BETB-JP060 只超出五行容量约 1.9%，允许六行时常规评分保留七字末行。
+  const standard = [37, 74, 113, 148, 183];
+  assert.deepEqual(ends(text), standard);
+  close(text.lastSegmentScaleX, 1);
+  // BETB-JP060 在 1150px 下，允许六行时常规评分保留七字末行。
+  text.set({ width: 1150 });
   const justified = [33, 70, 108, 142, 176, 183];
   assert.deepEqual(ends(text), justified);
   close(text.lastSegmentScaleX, 1);
@@ -82,12 +86,14 @@ test('a short final line competes on paragraph cost and can still fit a lower li
   close(text.lastSegmentScaleX, 1);
   text.set({ height });
   assert.deepEqual(ends(text), justified);
+  text.set({ width: config.width });
+  assert.deepEqual(ends(text), standard);
   card.setData({ cardTextAlign: 'left' });
   await card.ready;
   assert.equal(rows(text).length, 6);
   card.setData({ cardTextAlign: 'justify' });
   await card.ready;
-  assert.deepEqual(ends(text), justified);
+  assert.deepEqual(ends(text), standard);
 });
 
 test('only a wrapped material paragraph gets its own single-line fit', t => {
@@ -97,7 +103,7 @@ test('only a wrapped material paragraph gets its own single-line fit', t => {
   const source = material + '\n' + body;
   const text = make(t, { text: source });
   const natural = rows(text);
-  assert.deepEqual(natural.slice(0, 2).map(row => row.length), [34, 5]);
+  assert.deepEqual(natural.slice(0, 2).map(row => row.length), [36, 3]);
   text.set({ jpParagraph: { material: true } });
   assert.deepEqual(rows(text), [natural[0] + natural[1], ...natural.slice(2)]);
   const firstScale = text.rubyList[0].rubyNode.scaleX;
@@ -121,7 +127,7 @@ test('only a wrapped material paragraph gets its own single-line fit', t => {
 test('Japanese effects retry an infeasible line only when spacing is automatic', t => {
   // LPG1-JP018 的开头。第 32 和第 40 字间的引号与注音组都不能拆开。
   const prefix = '①：このカードが墓地に存在する限り１度だけ、自分はレベル５以上の';
-  const text = make(t, { text: prefix + '「[E・HERO(エレメンタルヒーロー)]」' + effect });
+  const text = make(t, { width: 1145, text: prefix + '「[E・HERO(エレメンタルヒーロー)]」' + effect });
   assert.equal(rows(text)[0], prefix + '「E・HERO」');
   close(text.lastSegmentScaleX, 1);
   close(text.getLineRemainWidth(text.rubyLineMap.get(0)), 0);
@@ -138,8 +144,8 @@ test('INFO-JP057 saves a line in the first list item without squeezing the last 
   const card = await readyCard(t, dragon);
   const text = card.cardTextNode;
   const actual = rows(text);
-  assert.deepEqual(actual.map(row => row.length), [35, 21, 38, 36, 35, 26, 34, 21]);
-  assert.ok(actual[2].endsWith('そのモンスターとは'));
+  assert.deepEqual(actual.map(row => row.length), [35, 21, 37, 37, 35, 26, 34, 21]);
+  assert.ok(actual[2].endsWith('そのモンスターと'));
   assert.deepEqual(actual.map(row => row.startsWith('●')), [false, false, true, false, true, false, true, false]);
   close(text.fontSize, 38);
   close(text.bounds.width, 1172);
@@ -154,20 +160,23 @@ test('INFO-JP057 saves a line in the first list item without squeezing the last 
     previous = { line: ruby.line, right: rect.x + rect.width };
   }
   const original = placements(text);
+  // 在较窄的正文框内，首个条目需要局部收紧才能从三行变为两行。
+  text.set({ width: 1150 });
+  assert.deepEqual(rows(text).map(row => row.length), [35, 21, 38, 36, 35, 26, 34, 21]);
   text.set({ height: 9 * text.getLineHeight() });
   assert.deepEqual(rows(text).map(row => row.length), [35, 21, 36, 34, 4, 35, 26, 34, 21]);
   text.set({ height: config.height, jpParagraph: { shrink: 55 } });
   assert.deepEqual(rows(text).slice(2, 4).map(row => row.length), [37, 37]);
   text.set({ jpParagraph: { shrink: 0 } });
   assert.ok(text.lastSegmentScaleX < 0.7);
-  text.set({ jpParagraph: {} });
+  text.set({ width: config.width, jpParagraph: {} });
   assert.deepEqual(placements(text), original);
 });
 
 test('two paragraphs can each save a line, preserving material and explicit blank lines', t => {
   const [lead, item] = dragon.cardText.split('\n');
   const text = make(t, {
-    text: ['素材', item, '', lead, item].join('\n'), jpParagraph: { material: true },
+    width: 1150, text: ['素材', item, '', lead, item].join('\n'), jpParagraph: { material: true },
   });
   assert.deepEqual(rows(text).map(row => row.length), [2, 38, 36, 0, 35, 21, 38, 36]);
   assert.equal(rows(text)[0], '素材');
@@ -176,7 +185,7 @@ test('two paragraphs can each save a line, preserving material and explicit blan
 
   // A one-line condition leaves only one flexible paragraph, with its usual scale.
   text.set({ text: '説明\n' + item, height: 3 * text.getLineHeight(), jpParagraph: {} });
-  const single = make(t, { text: item, height: 2 * text.getLineHeight() });
+  const single = make(t, { width: text.width, text: item, height: 2 * text.getLineHeight() });
   assert.deepEqual(rows(text).slice(1), rows(single));
   assert.ok(single.lastSegmentScaleX < 1);
   close(text.lastSegmentScaleX, single.lastSegmentScaleX);
@@ -210,7 +219,7 @@ test('the material line and circled numbers stay at full scale, adjacent ruby do
   close(text.y, 1584);
   close(text.y + text.height, 1845);
   close(text.getLineHeight(), 38 * 1.16);
-  close(text.lastSegmentScaleX, 0.82);
+  close(text.lastSegmentScaleX, 0.835);
   assert.ok(text.bounds.height <= text.getHeightLimit());
   close(text.bounds.width, text.width);
   let count = 0;
@@ -218,7 +227,7 @@ test('the material line and circled numbers stay at full scale, adjacent ruby do
   for (const { ruby, rt } of text.flatItemList) {
     if (ruby.text === '\n') continue;
     const fixed = ruby.line === 0 || /[①②]/u.test(ruby.text);
-    close(ruby.rubyNode.scaleX, fixed ? 1 : 0.82);
+    close(ruby.rubyNode.scaleX, fixed ? 1 : 0.835);
     if (!rt.rtNode) continue;
     const rect = rt.rtNode.getBounds('content', 'local');
     if (prev?.line === ruby.line) assert.ok(rect.x >= prev.right - 1e-5, ruby.text);
@@ -284,8 +293,8 @@ test('Japanese pendulum effects use their own line height and spacing budget abo
   close(rtNode.scaleX, 0.8);
   assert.ok(Math.abs((rtNode.children.at(-1).x - rtNode.children[0].x) * rtNode.scaleX - 39) < 0.1);
 
-  // 在 955px 的临界宽度下，只有灵摆栏的 90u 扩张额度足以在第一个句号处断行。
-  upper.set({ width: 955 });
+  // 在 935px 的临界宽度下，只有灵摆栏的 90u 扩张额度足以在第一个句号处断行。
+  upper.set({ width: 935 });
   assert.equal(ends(upper)[0], 27);
   upper.set({ jpParagraph: {} });
   assert.equal(ends(upper)[0], 29);
@@ -296,7 +305,7 @@ test('Japanese pendulum effects use their own line height and spacing budget abo
   await card.ready;
   close(lower.y, 1544);
   close(lower.getLineHeight(), 38 * 1.18);
-  assert.deepEqual(ends(lower), [33, 70, 107, 144, 179, 215, 245]);
+  assert.deepEqual(ends(lower), [37, 74, 111, 148, 185, 222, 245]);
   card.setData({ cardLayout: 'pendulum', textStylePreset: 'custom1' });
   await card.ready;
   close(upper.y, 1285);
@@ -321,9 +330,9 @@ test('font arrival recomposes once, and explicit spacing controls keep their own
   const text = withTextLayoutContext({ fontVersion: 0, loadedFonts: new Map() }, () => make(t));
   assert.ok(text.rubyList.every(r => !r.bodyRun));
   withTextLayoutContext({ fontVersion: 1, loadedFonts: fonts.fonts }, () => text.set({}));
-  assert.deepEqual(ends(text), [33, 70, 107, 144, 179, 215, 245]);
+  assert.deepEqual(ends(text), [37, 74, 111, 148, 185, 222, 245]);
   text.set({ jpParagraph: { shrink: 0 } });
-  assert.deepEqual(ends(text), [33, 68, 102, 139, 175, 210, 245]);
+  assert.deepEqual(ends(text), [35, 70, 107, 143, 179, 215, 245]);
   for (const extra of [
     { textAlign: 'left' }, { compressSegments: [1] }, { letterSpacing: 1 }, { strokeWidth: 1 },
     { sideBearingMode: 'title' }, { sideBearingMode: 'native' }, { text: 'す'.repeat(500) },
@@ -340,11 +349,11 @@ test('font arrival recomposes once, and explicit spacing controls keep their own
 test('paragraph boundaries preserve explicit empty lines and font size changes', t => {
   const text = make(t, { text: '素材\n\n' + field.cardText, height: 410 });
   assert.deepEqual(rows(text).slice(0, 2), ['素材', '']);
-  assert.deepEqual(ends(text, 2), [33, 70, 107, 144, 179, 215, 245]);
+  assert.deepEqual(ends(text, 2), [37, 74, 111, 148, 185, 222, 245]);
   text.set({ fontSizeScale: 0.8 });
   assert.ok(text.currentLine < 8);
   text.set({ fontSizeScale: 1 });
-  assert.deepEqual(ends(text, 2), [33, 70, 107, 144, 179, 215, 245]);
+  assert.deepEqual(ends(text, 2), [37, 74, 111, 148, 185, 222, 245]);
 });
 
 test('body spacing for long readings stays inside the line while ruby can overhang both edges', t => {
@@ -441,7 +450,7 @@ test('a native digit inside a mixed reading keeps its measured width and the pla
 });
 
 test('Japanese paragraphs keep native digits together and only shrink gaps with known contours', t => {
-  const text = make(t, { text: '日日日日101' + '星'.repeat(10), width: 216 });
+  const text = make(t, { text: '日日日日101' + '星'.repeat(10), width: 211 });
   const [before, digits, after] = text.rubyList.slice(3, 6);
   assert.equal(rows(text)[0], '日日日日101星');
   assert.equal(digits.rubyNode.text, '101');
@@ -463,7 +472,7 @@ test('Japanese paragraphs keep native digits together and only shrink gaps with 
 });
 
 test('plain spaces use their measured width inside a line and trim at either edge without punctuation', t => {
-  const text = make(t, { text: '日日日日 ' + '星'.repeat(11), width: 220 });
+  const text = make(t, { text: '日日日日 ' + '星'.repeat(11), width: 215 });
   const space = text.rubyList[4];
   close(space.width, space.originalWidth * jpParagraph.emRatio);
   assert.ok(space.width > 0 && space.rubyNode.x > 0);

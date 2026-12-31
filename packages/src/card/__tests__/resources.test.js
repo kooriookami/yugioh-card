@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Group, Text, Rect, useCanvas } from 'leafer-unified';
+import { Group, Text, Rect, useCanvas } from '#leafer';
 import skia from 'skia-canvas';
 import { collectFonts, collectResources, registerImageSample } from '../resources.ts';
 

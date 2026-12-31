@@ -19,6 +19,7 @@
 | 行首括号留白过大、句号恰好挤到下一行 | [行首行尾的标点留白](line-edge-punctuation.md) | [LinePunctuation](../packages/src/compress-text/layout/line-punctuation.ts) | [行边标点](../packages/src/compress-text/__tests__/line-punctuation.test.js) |
 | 正文能放几行、末行笔画是否碰到攻守线 | [现代 OCG 的末行基线](compress-text-height-fix.md#现代-ocg-的末行基线) | [纸面范围](../packages/src/card/frame-layout.ts) · [字体下伸](../packages/src/compress-text/layout/baseline.ts) | [整卡墨迹](../packages/src/card/__tests__/node-render.test.js) |
 | 正文突然变窄、切小字或超高，指定段倍率不符合预期 | [行高、横向压缩与小字回退](compress-text-height-fix.md) | [正文倍率](../packages/src/compress-text/layout/body-scale.ts) · [高度试排](../packages/src/compress-text/layout/trial-layout.ts) | [高度边界](../packages/src/compress-text/__tests__/height.test.js) · [试排一致性](../packages/src/compress-text/__tests__/trial-layout.test.js) |
+| 同一字体在不同卡片中切换字形、进宽或注音 | [字体特性](compress-text-refactor.md#字体特性) · [字体维护与复测](jp-font-sidebearings.md#字体维护与复测) | [绘制节点](../packages/src/compress-text/feature-text.ts) · [字体加载](../packages/src/utils/font-loader.ts) | [切换与绘制](../packages/src/compress-text/__tests__/font-features.test.js) · [就绪与重试](../packages/src/card/__tests__/font-registration.test.js) |
 | 日文实卡的字距、断点、注音或首行位置与输出有差异 | [日文 OCG 的字距、断行与注音](jp-font-sidebearings.md) | [栏位样式](../packages/src/yugioh-card/style/jp-style.ts) · [字距](../packages/src/compress-text/jp-spacing.ts) · [整段选行](../packages/src/compress-text/layout/jp-paragraph.ts) | [字距](../packages/src/compress-text/__tests__/jp-spacing.test.js) · [断点](../packages/src/compress-text/__tests__/jp-paragraph.test.js) · [注音](../packages/src/compress-text/__tests__/jp-ruby.test.js) |
 | 日文卡名首末位置、魔陷图标或种族行不齐 | [卡名单行试排](jp-font-sidebearings.md#卡名的单行试排) · [魔陷标签与种族行](jp-font-sidebearings.md#魔陷标签与种族行) | [单行跨度](../packages/src/compress-text/layout/jp-title.ts) · [标签布局](../packages/src/yugioh-card/index.ts) · [术语](../packages/src/yugioh-card/monster-type-line.ts) | [标签](../packages/src/compress-text/__tests__/line-punctuation.test.js) · [种族行](../packages/src/compress-text/__tests__/jp-type-line.test.js) |
 | 移动或改色触发整段重排、批量导出变慢 | [排版更新、缓存与性能验证](text-layout-performance.md) | [文字更新](../packages/src/compress-text/compress-text.ts) · [布局与像素对照](../tools/perf/check-layout.mjs) | [连续更新](../packages/src/compress-text/__tests__/updates.test.js) |
@@ -54,6 +55,8 @@
 - **断点相同，越往下偏得越多。** 优先核对行高和字号。各行都偏移相同距离则先看 `top`。最后检查[高度预算与压缩](compress-text-height-fix.md)，避免用移动文本框来补偿行距。
 
 ## 维护与验证
+
+- [库清单](../packages/package.json)用包内条件导入 `#leafer` 选择引擎。浏览器和默认入口使用 `leafer`，Node 使用 `@leafer/node`，由 [Card](../packages/src/card/index.ts) 注册调用方提供的 Skia。[库构建](../vite.config.js)保留条件导入和清单映射，让源码与安装包都按实际运行环境选择入口。单一环境的调试页和 Node 工具直接导入对应的引擎。
 
 - [矢量素材图谱](../tools/svg-atlas/README.md)维护 SVG 源件和落版数据。用 `pnpm atlas` 打开，更新源件后运行 `pnpm atlas:sync --write` 将运行时清单同步到 [静态资源目录](../src/assets/yugioh-card/)。`pnpm atlas:check` 核对内容与配方，`pnpm atlas:render` 用真实卡片类检查坐标和必需资源。应用只需部署运行时资源。
 - 设计文档只说明当前实现、设计依据和验证方法。按 [AGENTS.md](../AGENTS.md) 在代码变更时同步改写受影响的内容，核对源码入口、公式、示例和测试。版本变化见 [CHANGELOG.md](../CHANGELOG.md)，对外用法和迁移说明在[三语文档站](../docs/)维护。

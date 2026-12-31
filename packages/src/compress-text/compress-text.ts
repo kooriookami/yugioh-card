@@ -16,8 +16,10 @@
  * 在浏览器环境中，模块还会在字体加载完成后自动重新执行一次排版，以确保测量结果准确。
  */
 import type { IGroup, IText, ITextInputData, IUIInputData } from '@leafer-ui/interface';
-import { Group, Text } from 'leafer-unified';
+import { Group } from '#leafer';
+import { createTextLeaf, loadTextFeatures } from './feature-text.ts';
 import { isBrowser } from '../utils/index.ts';
+import { featureSettings, normalizeFeatures, type FontFeatures } from '../utils/font-features.ts';
 import { fontFamilies, fontFamilyKey, subscribeFontChanges, type FontEntry } from '../utils/font-loader.ts';
 import { emergencyBreakOffsets, emergencyBreaks, parseBreakText } from './breaking/split-break-word.ts';
 import { textGraphemes } from './breaking/text-graphemes.ts';
@@ -82,6 +84,7 @@ export class CompressText extends TextGroup {
   // 这些实例选项由 set() 统一赋值，并用 Group 的属性保存位置和尺寸。
   declare text: TextSettings['text'];
   declare fontFamily: string;
+  declare fontFeatures?: FontFeatures;
   declare fontSize: number;
   declare fontWeight: TextSettings['fontWeight'];
   declare lineHeight: number;
@@ -93,6 +96,7 @@ export class CompressText extends TextGroup {
   declare color: TextSettings['color'];
   declare strokeWidth: number;
   declare rtFontFamily: string;
+  declare rtFontFeatures?: FontFeatures;
   declare rtFontSize: number;
   declare rtFontWeight: TextSettings['rtFontWeight'];
   declare rtLineHeight: number;
@@ -219,6 +223,15 @@ export class CompressText extends TextGroup {
     const defaults = this.defaultData as unknown as Record<string, unknown>;
     const properties = this as unknown as Record<string, unknown>;
     Object.keys(data).forEach(key => {
+      if (key === 'fontFeatures' || key === 'rtFontFeatures') {
+        const next = normalizeFeatures(values[key] as FontFeatures | undefined);
+        if (featureSettings(this[key]) !== featureSettings(next)) {
+          this[key] = next;
+          needCompressText = true;
+          changed = true;
+        }
+        return;
+      }
       if (key === 'jpTitle') {
         const next = values[key] === 'ink' ? 'ink' : values[key] === true;
         if (this.#jpTitle !== next) {
@@ -392,7 +405,7 @@ export class CompressText extends TextGroup {
   getHeightLimit() {
     if (this.bottomClearance === undefined || !this.height) return this.height;
     if (this.#baselines === undefined) {
-      const metrics = getGlyphMeasurements(this.fontFamily, layoutFonts.get(this));
+      const metrics = getGlyphMeasurements(this.fontFamily, layoutFonts.get(this), this.fontFeatures);
       this.#baselines = metrics && measureBaselines(metrics, this.bottomClearance);
     }
     return this.#baselines?.heightLimit(this.height, this.getCurrentFontSize() * this.fontSizeScale, this.getLineHeight()) ?? this.height;
@@ -527,6 +540,7 @@ export class CompressText extends TextGroup {
     return {
       text: ruby.text,
       fontFamily: this.fontFamily,
+      fontFeatures: this.fontFeatures,
       fontSize: this.fontSize * this.fontSizeScale,
       fontWeight: ruby.bold ? 'bold' : this.fontWeight,
       lineHeight: this.fontSize * this.lineHeight * this.fontSizeScale,
@@ -545,6 +559,7 @@ export class CompressText extends TextGroup {
     return {
       text: rt.text,
       fontFamily: this.rtFontFamily,
+      fontFeatures: this.rtFontFeatures,
       fontSize: this.rtFontSize * this.fontSizeScale,
       fontWeight: this.rtFontWeight,
       lineHeight: this.rtFontSize * this.rtLineHeight * this.fontSizeScale,
@@ -565,7 +580,7 @@ export class CompressText extends TextGroup {
   createRubyNode(ruby: ParsedRuby): IText | IGroup {
     const metrics = glyphResolvers.get(this);
     const bodyRun = createBodyRun(this.getRubyTextStyle(ruby), metrics);
-    const rubyNode = bodyRun?.node ?? new Text(this.getRubyTextStyle(ruby) as ITextInputData);
+    const rubyNode = bodyRun?.node ?? createTextLeaf(this.getRubyTextStyle(ruby));
     const bounds = isInvisibleLayoutText(ruby.text) ? { width: 0 } : bodyRun ? { width: bodyRun.width } : rubyNode.getBounds('content', 'inner');
     const spacingWidth = ruby.text === ' ' ? this.wordSpacing : 0;
 
@@ -584,10 +599,10 @@ export class CompressText extends TextGroup {
 
   /** 创建注音节点，在居中锚点下测量自然占宽。 */
   createRtNode(rt: Annotation) {
-    const rtNode = new Text({
+    const rtNode = createTextLeaf({
       ...this.getRtTextStyle(rt),
       around: { type: 'percent', x: 0.5, y: 0 },
-    } as ITextInputData);
+    });
 
     this.group!.add(rtNode);
     rt.rtNode = rtNode;
@@ -693,9 +708,9 @@ export class CompressText extends TextGroup {
    */
   compressText() {
     const fonts = layoutFonts.get(this);
-    const metrics = getGlyphMetrics(this.fontFamily, sideBearingModes.get(this), fonts);
+    const metrics = getGlyphMetrics(this.fontFamily, sideBearingModes.get(this), fonts, this.fontFeatures);
     glyphResolvers.set(this, metrics);
-    this.#resolvePunctuation = this.#punctuationTrim && getPunctuationSpacing(this.fontFamily, this.#punctuationTrim, fonts, metrics);
+    this.#resolvePunctuation = this.#punctuationTrim && getPunctuationSpacing(this.fontFamily, this.#punctuationTrim, fonts, metrics, this.fontFeatures);
     this.resetCompressionState();
     this.#refreshPunctuationLayout();
     this.#itemPunctuation = this.#punctuationLayout && new LinePunctuation();
@@ -717,6 +732,16 @@ export class CompressText extends TextGroup {
     }
     this.createBounds();
     this.add(this.group!);
+    if (!fonts && isBrowser && (this.fontFeatures || this.rtFontFeatures)) {
+      const group = this.group;
+      const update = () => {
+        if (this.group === group) this.onFontsLoaded?.();
+      };
+      if (this.rubyList.length) loadTextFeatures(this.fontFamily, this.fontFeatures, update);
+      if (this.rtFontFeatures && this.flatItemList.some(({ rt }) => rt.rtNode)) {
+        loadTextFeatures(this.rtFontFamily, this.rtFontFeatures, update);
+      }
+    }
   }
 
   // 母字试排、行边借位和最终注音定位共享同一次字体检查和字号换算。
@@ -727,13 +752,13 @@ export class CompressText extends TextGroup {
     const region = this.#singleLineTitle ? 'title' : this.#jpParagraph && mode === 'optical' ? 'body' : undefined;
     const eligible = region && this.width > 0 && this.rtFontSize > 0 && this.fontSizeScale > 0 &&
       this.rtScaleXOverride === null && this.constructor === CompressText && this.flatItemList.some(({ rt }) => rt.text);
-    const metrics = eligible && !this.rtLetterSpacing && !this.rtStrokeWidth && getGlyphMeasurements(this.rtFontFamily, layoutFonts.get(this));
+    const metrics = eligible && !this.rtLetterSpacing && !this.rtStrokeWidth && getGlyphMeasurements(this.rtFontFamily, layoutFonts.get(this), this.rtFontFeatures);
     return {
       width: this.width, fontSize, fontSizeScale: this.fontSizeScale, maxLetterSpacing: this.#maxRtLetterSpacing(),
       maxOverhang: em, strokeOutset: Math.max(0, this.rtStrokeWidth) / 2,
       region: eligible ? region : undefined, rubyEm: em,
       edgeOverhang: metrics && region === 'body' ? jpParagraph.rubyOverhang * em : 0,
-      parentMetrics: metrics ? getGlyphMeasurements(this.fontFamily, layoutFonts.get(this)) : undefined,
+      parentMetrics: metrics ? getGlyphMeasurements(this.fontFamily, layoutFonts.get(this), this.fontFeatures) : undefined,
       resolveRuby: metrics && region ? createJpRubyResolver(metrics, region, em, fontSize) : undefined,
     };
   }
@@ -742,7 +767,7 @@ export class CompressText extends TextGroup {
     if (this.#jpTitle !== 'ink' || !this.#singleLineTitle || this.textAlign !== 'left' ||
       this.letterSpacing || this.wordSpacing || this.compressSegments.length || this.strokeWidth ||
       this.rtScaleXOverride !== null || this.constructor !== CompressText) return false;
-    const metrics = getGlyphMeasurements(this.fontFamily, layoutFonts.get(this));
+    const metrics = getGlyphMeasurements(this.fontFamily, layoutFonts.get(this), this.fontFeatures);
     const em = this.getCurrentFontSize() * this.fontSizeScale;
     const plan = metrics && measureJpTitle(this.rubyList, metrics, em, this.width);
     if (!plan) return false;

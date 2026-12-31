@@ -54,7 +54,7 @@ export function positionMonsterTypeLine(line: CompressText) {
   if (width > line.width) return;
 
   // 先校验整行，再写回节点。包括「雷（いかずち）」在内的常规读音最多四个假名。
-  const metrics = getGlyphMeasurements(line.rtFontFamily, getTextLayoutContext()?.loadedFonts);
+  const metrics = getGlyphMeasurements(line.rtFontFamily, getTextLayoutContext()?.loadedFonts, line.rtFontFeatures);
   const placements = [];
   let index = 0;
   let lastEnd = 0;

@@ -1,4 +1,4 @@
-import type { Canvas } from 'leafer-unified';
+import type { LightCanvas } from './light.ts';
 import { noise } from './foil-math.ts';
 import { writeLit } from './rarity-diffraction.ts';
 import {
@@ -40,7 +40,7 @@ function reflectionCurves() {
 let curves: ReturnType<typeof reflectionCurves> | undefined;
 
 // 方块边长随光位连续变化。只预存每个像素的光位，逐帧在缓冲区内合成细框和亮角。
-export function prepareSquares(canvas: Canvas, w: number, h: number, coverage: Uint8ClampedArray, stock: Uint8ClampedArray) {
+export function prepareSquares(canvas: LightCanvas, w: number, h: number, coverage: Uint8ClampedArray, stock: Uint8ClampedArray) {
   const { room, direct, gloss, sweep, edge } = curves ??= reflectionCurves();
   const image = canvas.context.createImageData(w, h);
   const rgba = image.data, lanes = new Uint16Array(w * h);

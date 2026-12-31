@@ -4,7 +4,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { Text, LeaferEvent, useCanvas } from 'leafer-unified';
+import { Text, LeaferEvent, useCanvas } from '#leafer';
 import skia from 'skia-canvas';
 import { CompressText } from '../../compress-text/compress-text.ts';
 import { getGlyphMetrics } from '../../compress-text/glyph-metrics.ts';
@@ -52,7 +52,7 @@ const makeCard = (t, fonts, family = 'ygo-jp') => {
       card.native = new Text({ text: 'A', fontSize: 38 });
       card.leafer.children.push(card.label, card.native);
     }
-    card.label.set({ text: card.data.text, fontFamily: card.data.family, fontSize: 38, width: 1000, textAlign: 'left', sideBearingMode: 'title' });
+    card.label.set({ text: card.data.text, fontFamily: card.data.family, fontFeatures: card.data.fontFeatures, fontSize: 38, width: 1000, textAlign: 'left', sideBearingMode: 'title' });
     card.native.set({ fontFamily: card.data.family });
     card.position = card.label.bounds.width;
     card.nativePosition = card.native.getBounds('content', 'inner').width;
@@ -75,7 +75,13 @@ const browser = t => {
   const fonts = new Set();
   globalThis.document = { baseURI: 'http://localhost/', fonts };
   globalThis.FontFace = class {
-    constructor(family) { this.family = family; this.loading = deferred(); faces.push(this); }
+    constructor(family, data, { featureSettings }) {
+      this.family = family;
+      this.data = data;
+      this.settings = featureSettings;
+      this.loading = deferred();
+      faces.push(this);
+    }
     load() { return this.loading.promise; }
   };
   globalThis.fetch = async url => {
@@ -102,6 +108,64 @@ const settle = async card => {
   card.leafer.render();
   await card.ready;
 };
+
+test('a feature face shares the loaded bytes and delays only the cards using it until a fresh frame', async t => {
+  const env = browser(t);
+  const resource = env.resource('a');
+  const { card, readiness } = makeCard(t, resource, '"YGO-JP"');
+  const modern = makeCard(t, resource).card;
+  const pending = card.ready;
+  card.setData({ fontFeatures: { OLDS: true } });
+  const sibling = makeCard(t, resource).card;
+  sibling.setData({ fontFeatures: { OLDS: true } });
+  await flush();
+  env.faces[0].loading.resolve();
+  await settle(modern);
+  assert.equal(card.ready, pending);
+  assert.equal(card.leafer.frames.size, 0);
+  assert.equal(env.faces.length, 2);
+  const [base, variant] = env.faces;
+  assert.equal(variant.data, base.data);
+  assert.equal(variant.settings, '"OLDS" 1');
+  assert.equal(card.label.fontFamily, '"YGO-JP"');
+  const group = card.label.group;
+  sibling.setData({ fontFeatures: undefined });
+  await settle(sibling);
+  const unusedDraws = sibling.draws;
+  variant.loading.resolve();
+  await flush();
+  assert.equal(readiness.pending, true);
+  assert.notEqual(card.label.group, group);
+  assert.equal(sibling.draws, unusedDraws);
+  await settle(card);
+
+  sibling.setData({ fontFeatures: { OLDS: true } });
+  const cached = sibling.label.group;
+  await settle(sibling);
+  assert.equal(sibling.label.group, cached, 'cached features are used synchronously');
+  assert.equal(env.faces.length, 2);
+});
+
+test('feature failure keeps the base usable and retries only the feature on a new cycle', async t => {
+  const env = browser(t);
+  const resource = env.resource('a');
+  const { card } = makeCard(t, resource);
+  card.setData({ fontFeatures: { OLDS: true } });
+  await flush();
+  env.faces[0].loading.resolve();
+  await flush();
+  const cause = new Error('feature unavailable');
+  env.faces[1].loading.reject(cause);
+  await assert.rejects(card.ready, error => error.code === 'RESOURCE_FAILED' && error.cause === cause &&
+    error.resource === 'http://localhost/a/ygo-jp.woff2');
+  assert.equal(getLoadedFontEntry('ygo-jp'), resource.fonts.get('ygo-jp'));
+  card.setData({});
+  await flush();
+  assert.equal(env.faces.length, 3);
+  assert.equal(env.faces[2].data, env.faces[0].data);
+  env.faces[2].loading.resolve();
+  await settle(card);
+});
 
 test('a settled card follows another directory replacing its font, including unchanged updates and disposal', async t => {
   const env = browser(t);

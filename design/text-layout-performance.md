@@ -14,7 +14,7 @@
 
 | 传给同一实例的变化 | 默认实现的处理 | 检查点 |
 | --- | --- | --- |
-| 值相同，字体版本未变 | 保留原排版 | 新数组按内容比较时仅适用于 `compressSegments` 等明确处理的配置 |
+| 值相同，字体版本未变 | 保留原排版 | `compressSegments` 比较数组内容，`fontFeatures` 和 `rtFontFeatures` 比较规范化后的标签与开关值 |
 | 只改 `x`、`y`、`visible`、`zIndex` | 更新容器 | 文字 Group 和局部坐标保持不变 |
 | 只改 `color`、`rtColor`，或同时移动容器 | 两种颜色都是字符串时执行 `updateColors()` | 正文、逐字绘制的字形、成组注音都要更新。有描边的注音仍取正文颜色作描边 |
 | 文字、字宽、字号、行距、段落策略等发生变化 | 调用 `compressText()` | 重建断行和注音位置。复杂填充改色也走完整流程 |
@@ -34,7 +34,7 @@
 | [卡名材质](name-finish.md) | 按本轮文字组保存字形蒙版生成的压边、切面和绘制缓冲区。更新光向只改变笔画颜色 | 改变材质或光向无需重做字距和注音，换字体时随排版重建 |
 | [高度试排](../packages/src/compress-text/layout/trial-layout.ts) | `findScaleXForHeight` 的候选倍率用数值计算高度，最终布局再写节点 | 试排次数不等于实际绘制次数。改写相关方法时需要保留完整布局路径 |
 | [末行基线](../packages/src/compress-text/layout/baseline.ts) | `getHeightLimit()` 在本轮排版首次需要时测量字形下伸，切换字号只重算像素值。`resetCompressionState()` 清除本轮记录 | 通用路径的短正文若还留有一整个字身和底部净空，可直接确认放得下，避免为高度检查解码大字体 |
-| [字形度量](../packages/src/compress-text/glyph-metrics.ts) 和 [字形轮廓](../packages/src/compress-text/glyph-profile.ts) | 结合实际加载的字体记录复用字形信息 | 同名字体可能来自不同资源目录，换字体后必须重新确定度量 |
+| [字形度量](../packages/src/compress-text/glyph-metrics.ts) 和 [字形轮廓](../packages/src/compress-text/glyph-profile.ts) | 按实际加载的字体记录及特性组合复用度量和字偶距，轮廓按实际字形复用 | 同名字体可能来自不同资源目录，换字体后必须重新确定度量 |
 
 卡内文字从[绘制上下文](../packages/src/compress-text/layout-context.ts)取得 `fontVersion` 和已加载字体。浏览器里独立使用的 `CompressText` 还会响应 `document.fonts` 和字体注册通知，匹配正文及注音字体，合并待执行的重排。对应验证见 [browser-fonts.test.js](../packages/src/compress-text/__tests__/browser-fonts.test.js) 和[字体时序验证](card-ready.md#12-回归测试与浏览器验证)。
 
@@ -51,7 +51,8 @@ node --experimental-strip-types tools/perf/check-layout.mjs --cases=tools/perf/b
 
 - 同一输入运行两遍可以排查字体、画布和图片解码的波动。改动本身需要改变排版时，按样本核对预期差异，再用同一份代码比较源码与发布包。
 - [入口选择](../tools/perf/runtime-entry.js) 默认从 `packages` 加载源码，`--entry=dist` 可检查构建目录。资源从当前工作目录的 `src/assets/yugioh-card` 读取，对照时应使用同一份字体和图片。
-- 验证发布包时执行 `pnpm build:lib`，在 `dist` 内用 `pnpm pack` 生成包，安装到独立消费目录。指定 `--entry=<消费目录>/node_modules/yugioh-card` 和 `--runtime=<消费目录>/node-runtime.js`。后者应从消费目录导出 `Leafer`、`useCanvas`、`skia`，让实际绘制和引擎初始化使用同一份依赖。
+- 验证发布包时执行 `pnpm build:lib`，在 `dist` 内用 `pnpm pack` 生成包，安装到独立消费目录。指定 `--entry=<消费目录>/node_modules/yugioh-card` 和 `--runtime=<消费目录>/node-runtime.js`。后者从消费目录的 `@leafer/node` 导出 `Leafer`、`useCanvas`，从 `skia-canvas` 导出默认值并命名为 `skia`，让绘制和初始化共用引擎。浏览器验证入口从 `leafer` 导出 `Leafer`。检查安装包保留了 [条件导入](../packages/package.json) 和 `#leafer` 引用，浏览器产物只包含 Web 入口。
+- 对照历史基线时运行 `node tools/perf/prepare-baseline.mjs`。断行和排版重构的样本分别追加 `--breaking` 和 `--refactor`。[准备脚本](../tools/perf/prepare-baseline.mjs)在测试缓存中将快照的引擎导入改为 `#leafer`，其余排版逻辑取自指定提交。
 
 ### 浏览器对照
 

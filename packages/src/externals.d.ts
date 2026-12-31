@@ -1,8 +1,3 @@
-// The browser and Node entry points expose the same Leafer API used by the library.
-declare module 'leafer-unified' {
-  export { Canvas, Group, Image, ImageManager, Leafer, LeaferEvent, Path, Rect, Resource, Text, useCanvas } from 'leafer';
-}
-
 declare module 'lodash-unified' {
   export function isPlainObject(value: unknown): value is Record<string, unknown>;
 }

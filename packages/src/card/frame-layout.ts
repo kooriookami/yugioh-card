@@ -1,5 +1,5 @@
 import type { IGroup, ILeafer, IRect } from '@leafer-ui/interface';
-import { Group, Image } from 'leafer-unified';
+import { Group, Image } from '#leafer';
 import { leaferVisibility } from '../utils/index.ts';
 
 // 600 ppi 设计坐标。插画略压在开口内沿下，阴影留白已计入罩层的位置。

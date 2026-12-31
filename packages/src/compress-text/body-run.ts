@@ -1,14 +1,15 @@
 import type { IGroup, IText, ITextInputData } from '@leafer-ui/interface';
-import { Group, Text } from 'leafer-unified';
+import { Group } from '#leafer';
+import { createTextLeaf } from './feature-text.ts';
 import { textGraphemes } from './breaking/text-graphemes.ts';
 import type { GlyphMetric, GlyphResolver } from './glyph-metrics.ts';
 import type { TextLeafStyle, TextPaint } from './layout/types.ts';
 
 /** 仅用于已确认可按单个字符绘制的固定术语及假名注音。 */
-export function createGlyphGroup(style: TextLeafStyle, origins: number[]) {
+export function createGlyphGroup(style: TextLeafStyle, origins: number[]): IGroup {
   const group = new Group();
   for (const [i, x] of origins.entries()) {
-    group.add(new Text({ ...style, text: style.text[i], x } as ITextInputData));
+    group.add(createTextLeaf({ ...style, text: style.text[i], x }));
   }
   return group;
 }
@@ -64,7 +65,7 @@ export const createBodyRun = (style: TextLeafStyle, metrics: GlyphResolver | nul
     if (!index) first = edge;
     if (last && edge) segment.gap = metrics.pair?.(last, edge);
     last = segment.metric ? segment.text : nativeEdge(segment.text, 'last');
-    segment.node = new Text({ ...style, text: segment.text, letterSpacing: segment.metric ? 0 : style.letterSpacing } as ITextInputData);
+    segment.node = createTextLeaf({ ...style, text: segment.text, letterSpacing: segment.metric ? 0 : style.letterSpacing });
     node.add(segment.node);
   }
   const run: BodyRun = {

@@ -1,5 +1,6 @@
 import type { IImage, IUI } from '@leafer-ui/interface';
-import { type Canvas, ImageManager } from 'leafer-unified';
+import { ImageManager } from '#leafer';
+import type { LightCanvas } from './light.ts';
 import type { RushDuelCard } from '../rush-duel-card/index.ts';
 import type { YugiohCard } from '../yugioh-card/index.ts';
 import { pendulumCenters } from './frame-layout.ts';
@@ -9,7 +10,7 @@ type Face = YugiohCard | RushDuelCard;
 type Nodes = (IUI | null)[];
 interface Box { x: number; y: number; width: number; height: number }
 
-function drawNodes(canvas: Canvas, nodes: Nodes, dx = 0, dy = 0) {
+function drawNodes(canvas: LightCanvas, nodes: Nodes, dx = 0, dy = 0) {
   for (const node of nodes) {
     if (!node?.visible) continue;
     canvas.context.save();
@@ -28,7 +29,7 @@ function decorations(card: Face) {
 }
 
 // 压纹与分光需要纸面原色。普通墨字不参与取样。
-export function stockPixels(card: Face, canvas: Canvas, regions?: Box[]) {
+export function stockPixels(card: Face, canvas: LightCanvas, regions?: Box[]) {
   const { cardWidth: w, cardHeight: h } = card;
   const ctx = canvas.context;
   // 局部膜只读开口和图标，保留抗锯齿边缘的实际底色。空卡图不需要回读整张卡。
@@ -60,7 +61,7 @@ export function stockPixels(card: Face, canvas: Canvas, regions?: Box[]) {
 // 图框的开口只取自素材自身的透明度。按已解码的图像共享，换图或释放资源时不保留旧版。
 const openings = new WeakMap<object, Uint8Array>();
 
-export function artworkOpening(card: Face, canvas: Canvas, bottom: number) {
+export function artworkOpening(card: Face, canvas: LightCanvas, bottom: number) {
   const frame = ('rankNode' in card ? card.artworkMaskNode : card.cardFrameNode)!;
   const source = ImageManager.get({ url: frame.url! });
   try {
@@ -103,7 +104,7 @@ interface Patch extends Box {
 }
 
 // 把分散的素材紧排在同一块临时画布上，一次回读。坐标仍以卡面为原点，光位不跟随裁切移动。
-export function sampleSymbols(card: Face, canvas: Canvas, coverage: Uint8ClampedArray, fixedSymbols: boolean) {
+export function sampleSymbols(card: Face, canvas: LightCanvas, coverage: Uint8ClampedArray, fixedSymbols: boolean) {
   const patches: Patch[] = [], icons: Patch[] = [], covers: Patch[] = [], marks: Mark[] = [];
   let width = 0, height = 0;
   function add(nodes: Nodes, role: Patch['role'], box = bounds(nodes)) {
@@ -176,7 +177,7 @@ export interface Artwork extends Box {
 // 使用原图的 cover / top 取景。浮雕需要卡图边缘以外的邻近像素，连续覆膜需要整卡原色。
 interface Crop { whole: boolean; pad: number; bottom: number }
 
-export function sampleArtwork(card: Face, canvas: Canvas, { whole, pad, bottom }: Crop): Artwork | undefined {
+export function sampleArtwork(card: Face, canvas: LightCanvas, { whole, pad, bottom }: Crop): Artwork | undefined {
   const { artworkNode: art, cardWidth: w, cardHeight: h } = card;
   if (!whole && !art?.visible) return;
   // 主体估计使用完整原画，普通覆膜只读到灵摆文字栏上沿。

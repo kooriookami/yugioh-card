@@ -1,5 +1,5 @@
 import type { IGroup } from '@leafer-ui/interface';
-import { Canvas } from 'leafer-unified';
+import { Canvas } from '#leafer';
 import type { CompressText } from '../compress-text/index.ts';
 import type { CompressTextOptions } from '../compress-text/layout/types.ts';
 import type { CardLightData, LightLayer } from './light.ts';

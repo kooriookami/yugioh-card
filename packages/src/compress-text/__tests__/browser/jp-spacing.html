@@ -99,6 +99,14 @@ const check = (condition, label) => {
   if (!condition) throw new Error(label);
 };
 const equal = (a, b) => Math.abs(a - b) < 1e-7;
+// 逐字注音按末字的一个字身计宽。Firefox 的合成粗体会增加文字节点的测量进宽。
+const readingBounds = node => {
+  const box = node.getBounds('content', 'local');
+  const letters = node.children;
+  if (!letters?.length) return box;
+  const last = letters.at(-1);
+  return { x: box.x, width: (last.x - letters[0].x + last.fontSize) * node.scaleX };
+};
 window.addEventListener('unhandledrejection', event => unhandled.push(String(event.reason)));
 try {
   await fetch('/jp-test-reset', { method: 'POST' });
@@ -117,6 +125,8 @@ try {
     const text = new CompressText({ text: content, fontFamily: 'ygo-jp', fontSize: 38, width: 1000, textAlign: 'left', sideBearingMode, ...extra });
     temporary.push(text); return text;
   };
+  const oldStyle = { fontFeatures: { OLDS: true }, fontSize: 80 };
+  const oldBefore = make('αⅢ', 'native', oldStyle);
   const before = make('日あー');
   const optical = make('フィールド。そ', 'optical');
   const paragraph = make(paragraphs[0].cardText, 'optical', {
@@ -140,25 +150,52 @@ try {
   await fetch('/jp-test-release', { method: 'POST' });
   await resource.promise;
   await Promise.all(cards.map(card => card.ready));
-  check(lineEnds(paragraph) === '33,70,107,144,179,215,245', '字体就绪后按整段选择断点');
+  check(lineEnds(paragraph) === '37,74,111,148,185,222,245', '字体就绪后按整段选择断点');
   check(paragraph.getHeightLimit() > paragraph.height, '字体就绪后按实际下伸重新计算末行预算');
   check(before.rubyList.some(ruby => ruby.bodyRun), '独立 CompressText 在二进制字体注册完成后自动重排');
+  check(Math.abs(oldBefore.bounds.width - 160) < 0.001, '独立排版在特性字体就绪后自动重排');
+  const switching = make('[αⅢ(αⅢ)]', 'native', { ...oldStyle, rtFontFamily: 'ygo-jp', rtFontSize: 20 });
+  // Firefox 的合成粗体会增加进宽。用同一引擎、同字重的独立 Text 作对照。
+  const defaultBody = make('αⅢ', 'native', { fontSize: 80 });
+  const defaultReading = make('αⅢ', 'native', { fontSize: 20, fontWeight: 'bold' });
+  const oldReading = make('αⅢ', 'native', { ...oldStyle, fontSize: 20, fontWeight: 'bold' });
+  check(equal(switching.flatItemList[0].ruby.normalWidth, 160) && equal(switching.flatItemList[0].rt.width, defaultReading.bounds.width),
+    'OLDS 只改变指定的母字，注音保持默认');
+  switching.set({ fontFeatures: undefined, rtFontFeatures: { OLDS: true } });
+  check(defaultBody.bounds.width < 160 && oldReading.bounds.width > defaultReading.bounds.width
+    && equal(switching.flatItemList[0].ruby.normalWidth, defaultBody.bounds.width)
+    && equal(switching.flatItemList[0].rt.width, oldReading.bounds.width), '清除母字特性并单独切换注音');
+  const probe = new CompressText({ text: 'Ａ', fontFamily: 'ygo-jp', fontSize: 80, width: 120, textAlign: 'left' });
+  const probeView = new Leafer({ view: document.createElement('div'), width: 120, height: 120 });
+  probeView.add(probe);
+  const renderProbe = async fontFeatures => {
+    probe.set({ fontFeatures });
+    return (await probeView.export('png', { screenshot: true })).data;
+  };
+  try {
+    const normal = await renderProbe(undefined);
+    const alternate = await renderProbe(oldStyle.fontFeatures);
+    check(normal !== alternate && equal(probe.bounds.width, 80) && normal === await renderProbe(undefined),
+      '进宽相同的全角英字可切换轮廓，关闭 OLDS 后 PNG 恢复一致');
+  } finally {
+    probeView.destroy(true);
+  }
   const font = getFontInfo(resource.fonts.get('ygo-jp'));
   const origins = optical.rubyList.flatMap(ruby => ruby.rubyNode.children.map(node => ruby.rubyNode.x + node.x));
-  const step = index => (origins[index + 1] - origins[index]) * 1024 / optical.fontSize;
-  check(Math.abs(step(0) - 839) < 1 && Math.abs(step(3) - 888) < 1 && equal(step(5), 412),
-    '加载完成后按笔画调整「フィ」「ルド」，句号接普通字时前进 412u');
-  check(font.unitsPerEm === 1024 && font.hasGlyphForCodePoint(0x65E5), '从实际 WOFF2 动态读取字体单位和字符覆盖');
-  check(equal(make('日').bounds.width, 834 * 38 / 1024), '日：占宽为 834/1024 em');
-  check(equal(make('あ').bounds.width, 861 * 38 / 1024), 'あ：占宽为 861/1024 em');
-  check(equal(make('三').bounds.width, 1027 * 38 / 1024)
-    && equal(make('ー').bounds.width, 907 * 38 / 1024), '基础度量恢复汉字补白，长音符按文档参与缩减');
+  const step = index => (origins[index + 1] - origins[index]) * 1000 / optical.fontSize;
+  check(Math.abs(step(0) - 821) < 1 && Math.abs(step(3) - 869) < 1 && equal(step(5), 400),
+    '加载完成后按笔画调整「フィ」「ルド」，句号接普通字时前进 400u');
+  check(font.unitsPerEm === 1000 && font.hasGlyphForCodePoint(0x65E5), '从实际 WOFF2 动态读取字体单位和字符覆盖');
+  check(equal(make('日').bounds.width, 816 * 38 / 1000), '日：占宽为 816/1000 em');
+  check(equal(make('あ').bounds.width, 841 * 38 / 1000), 'あ：占宽为 841/1000 em');
+  check(equal(make('三').bounds.width, 1004 * 38 / 1000)
+    && equal(make('ー').bounds.width, 886 * 38 / 1000), '基础度量恢复汉字补白，长音符按文档参与缩减');
   for (const [char, padding] of [['０', 30], ['１', 30], ['①', 0]]) {
     const { advanceWidth, bbox } = font.glyphForCodePoint(char.codePointAt(0));
     const left = Math.round(bbox.minX);
     const right = Math.round(advanceWidth - bbox.maxX);
     const width = advanceWidth - left - right + Math.ceil(left * 0.5 + padding) + Math.ceil(right * 0.5 + padding);
-    check(equal(make(char).bounds.width, width * 38 / 1024), `${char} 的左右留白减半后各补 ${padding}u`);
+    check(equal(make(char).bounds.width, width * 38 / 1000), `${char} 的左右留白减半后各补 ${padding}u`);
   }
   check(equal(make('日', 'native').bounds.width, 38), '原生模式保留字体原始占宽');
   for (const content of ['コーヒー', 'スーパー', 'ーー', '々〆ゝゞ', 'ｰ', 'ﾞ', 'ﾟ']) {
@@ -196,8 +233,8 @@ try {
   check(cluster.rubyList.every(ruby => !ruby.bodyRun) && cluster.rubyList.map(ruby => ruby.text).join('') === '葛\u{E0100}か\u3099A\u0301', '字素簇与 IVS 保留完整');
   const small = make('[日あー(X)]\n[日あー(X)]', 'title', { height: 30, autoSmallSize: true, smallFontSize: 10, lineHeight: 1.1, letterSpacing: 2 });
   check(small.isSmallSize && small.rubyList.filter(ruby => ruby.bodyRun).every(ruby => equal(ruby.width, ruby.bodyRun.width * ruby.rubyNode.scaleX)), '小字回退同时更新逻辑宽度和内部绘制位置');
-  const other = make('日', 'title', { fontFamily: 'ygo-sc' });
-  check(getFontInfo(resource.fonts.get('ygo-sc')).unitsPerEm === 1000 && other.rubyList[0].bodyRun && other.bounds.width < make('日', 'native', { fontFamily: 'ygo-sc' }).bounds.width, '另一字体、1000 单位字框同样可用，无固定字体配置');
+  const other = make('日', 'title', { fontFamily: 'ygo-tc' });
+  check(getFontInfo(resource.fonts.get('ygo-tc')).unitsPerEm === 1024 && other.rubyList[0].bodyRun && other.bounds.width < make('日', 'native', { fontFamily: 'ygo-tc' }).bounds.width, '另一字体、1024 单位字框同样可用，无固定字体配置');
   for (const [host, sideBearingMode] of [['original', 'native'], ['optical', 'optical'], ['title', 'title']]) {
     const view = new Leafer({ view: document.querySelector(`#${host}`), width: 620, height: 220 }); views.push(view);
     const text = new CompressText({ text: document.querySelector('#input').value, fontFamily: 'ygo-jp', fontSize: 32, rtFontSize: 13, rtOffsetY: -8, width: 596, height: 190, x: 12, y: 22, textAlign: 'left', sideBearingMode, punctuationTrim: 'both' });
@@ -233,6 +270,19 @@ try {
     check(png.startsWith('data:image/png;base64,') && png.length > 10000, `${card.tag} 实际 PNG 导出成功`);
     exports.push(png.length);
   }
+  for (const card of cards) card.setData({ name: 'αⅢ', cardText: 'αⅢ' });
+  await Promise.all(cards.map(card => card.ready));
+  check(cards.every((card, index) => card.nameNode.fontFamily === 'ygo-jp'
+    && Math.abs(card.nameNode.rubyList[0].normalWidth / card.nameNode.fontSize - [1.344, 2][index]) < 0.001),
+    '同一字体下现代卡和第二期卡名分别使用默认与 OLDS 进宽');
+  check(cards[1].cardTextNode.fontFeatures?.OLDS && !cards[0].cardTextNode.fontFeatures
+    && !cards[1].nameNode.rtFontFeatures, '第二期日文正文继承 OLDS，现代正文与注音不受影响');
+  cards[1].setData({ textStylePreset: 'custom1' });
+  await cards[1].ready;
+  check(!cards[1].nameNode.fontFeatures && !cards[1].cardTextNode.fontFeatures, '切换自定义样式后清除 OLDS');
+  cards[1].setData({ textStylePreset: '', ...data });
+  await cards[1].ready;
+  check(cards[1].nameNode.fontFeatures?.OLDS, '切回第二期日文后恢复 OLDS');
   cards[0].setData({ name: '[予幻なき世界に託す約束(エフェメ・ラル・テオリアライズ)]', cardLayout: 'spell' });
   await cards[0].ready;
   const title = cards[0].nameNode;
@@ -253,7 +303,8 @@ try {
     cards[0].setData({ name: `ギアギアギア [XG(クロスギガント${'ト'.repeat(n - 7)})]` });
     await cards[0].ready;
     const { ruby, rt } = title.flatItemList.find(item => item.ruby.text === 'XG');
-    const width = rt.rtNode.getBounds('content', 'local').width;
+    // 逐字组的逻辑宽度是首末原点跨度加一个字身。Firefox 给末字附加的合成粗体宽度会随横压变小。
+    const { width } = readingBounds(rt.rtNode);
     if (width + 1e-5 < previousWidth || !equal(title.bounds.width, titleWidth) || ruby.paddingLeft || ruby.paddingRight) {
       throw new Error(`XG 的 ${n} 字读音出现突缩或影响了母字`);
     }
@@ -314,8 +365,8 @@ try {
     textAlign: 'justify', punctuationTrim: 'both', jpParagraph: {},
   });
   const [leftP, rightP] = edge.flatItemList.filter(item => item.rt.text);
-  const leftBox = leftP.rt.rtNode.getBounds('content', 'local');
-  const rightBox = rightP.rt.rtNode.getBounds('content', 'local');
+  const leftBox = readingBounds(leftP.rt.rtNode);
+  const rightBox = readingBounds(rightP.rt.rtNode);
   check(leftP.ruby.line === 0 && rightP.ruby.line === 0 && !leftP.ruby.paddingLeft && !rightP.ruby.paddingRight
     && Math.abs(leftBox.x + 9.75) < 0.001 && Math.abs(rightBox.x + rightBox.width - edge.width - 9.75) < 0.001
     && equal(edge.getLineRemainWidth(edge.rubyLineMap.get(0)), 0), '行首、行尾的长注音可各伸出 0.75 个注音字身，正文保留整行');
@@ -331,7 +382,7 @@ try {
     '多位数字保持原生塑形，随整组母字一起横压');
   edge.set({
     text: '①：このカードが墓地に存在する限り１度だけ、自分はレベル５以上の「[E・HERO(エレメンタルヒーロー)]」このカードをデッキに戻して発動できる。',
-    width: 1172, height: 261, bottomClearance: 2,
+    width: 1145, height: 261, bottomClearance: 2,
   });
   check(lineEnds(edge) === '40,59' && equal(edge.lastSegmentScaleX, 1), '常规断点无解时放宽字距，保持「E・HERO」和注音完整');
   cards[0].setData({ ...paragraphs[1], spellTrapIcon: 'continuous' });
@@ -345,15 +396,15 @@ try {
   const hou = label.flatItemList.find(({ rt }) => rt.text === 'ほう').rt;
   check(equal(inkEnd, icon.x - 6) && hou.rtNode.children?.length === 2 && icon.x === 1156 && icon.y === 261,
     '魔法标签按卡名单行排版和注音，末笔与独立图标保持间隙');
-  check(lineEnds(cards[0].cardTextNode) === '33,70,108,142,176,183', '日文正文按整段代价选择断点，允许保留短末行');
+  check(lineEnds(cards[0].cardTextNode) === '37,74,113,148,183', '日文正文按整段代价选择断点，BETB-JP060 在常规宽度下排成五行');
   check(cards[0].cardTextNode.y === 1544 && equal(cards[0].cardTextNode.getLineHeight(), 38 * 1.18),
     '魔陷正文使用独立的顶部坐标和行高');
   cards[0].setData(paragraphs[4]);
   await cards[0].ready;
   const list = cards[0].cardTextNode;
   const counts = [...list.rubyLineMap.values()].map(row => Array.from(row.map(r => r.text).join('').trimEnd()).length);
-  check(counts.join(',') === '35,21,38,36,35,26,34,21' && equal(list.lastSegmentScaleX, 1),
-    'INFO-JP057 收紧第一个条目的字距，四段各占两行，末段保持原宽');
+  check(counts.join(',') === '35,21,37,37,35,26,34,21' && equal(list.lastSegmentScaleX, 1),
+    'INFO-JP057 四段各占两行，末段保持原宽');
   cards[0].setData({ ...paragraphs[2], monsterTypeLine: '[恐(きょう)][竜(りゅう)][族(ぞく)]／リンク／[効(こう)][果(か)]' });
   await cards[0].ready;
   const typeLine = cards[0].monsterTypeLineNode;
@@ -364,7 +415,7 @@ try {
   const linkBody = cards[0].cardTextNode;
   check(cards[0].monsterTypeLineNode.y === 1530 && linkBody.y === 1584 && linkBody.y + linkBody.height === 1845 &&
     linkBody.bounds.height <= linkBody.getHeightLimit(), '怪兽正文第六行按末行基线容纳在攻守线上方');
-  check(lineEnds(linkBody, 1) === '43,85,129,172,216' && equal(linkBody.lastSegmentScaleX, 0.82),
+  check(lineEnds(linkBody, 1) === '43,85,129,172,216' && equal(linkBody.lastSegmentScaleX, 0.835),
     '素材行保留原宽，剩余空间由效果段联合选行和压缩');
   check(linkBody.rubyList.filter(r => r.line === 0 || /^[①②]$/u.test(r.text)).every(r => r.rubyNode.scaleX === 1),
     '素材条件和带圈数字不参与末段压缩');
@@ -372,7 +423,7 @@ try {
   const margin = linkBody.rtFontSize * linkBody.fontSizeScale * 0.75;
   for (const { ruby, rt } of linkBody.flatItemList) {
     if (!rt.rtNode) continue;
-    const { x, width } = rt.rtNode.getBounds('content', 'local');
+    const { x, width } = readingBounds(rt.rtNode);
     if (x < -margin - 0.001 || x + width > linkBody.width + margin + 0.001 || (lastReading?.line === ruby.line && x < lastReading.end - 0.001)) {
       throw new Error(`第 ${ruby.line + 1} 行注音越界或重叠 ${rt.text}`);
     }

@@ -1,4 +1,4 @@
-export { Leafer } from 'leafer-unified';
+export { Leafer } from '#leafer';
 export { YugiohCard, YugiohSeries2Card } from '../../../../index.ts';
 export { CompressText } from '../../compress-text.ts';
 export { getBrowserFontResource } from '../../../utils/font-loader.ts';

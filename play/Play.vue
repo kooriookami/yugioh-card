@@ -169,7 +169,7 @@
 </template>
 
 <script setup>
-import { Leafer } from 'leafer-unified';
+import { Leafer } from 'leafer';
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { CompressText } from '/packages/src/compress-text';
 import { ocgTextBox } from '/packages/src/card/frame-layout.ts';

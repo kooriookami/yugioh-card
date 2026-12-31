@@ -1,5 +1,5 @@
 import type { IImage, ILeafer } from '@leafer-ui/interface';
-import { Canvas, LeaferEvent } from 'leafer-unified';
+import { Canvas, LeaferEvent } from '#leafer';
 import type { RushDuelCard } from '../rush-duel-card/index.ts';
 import type { YugiohCard } from '../yugioh-card/index.ts';
 import type { LightSurface } from './light.ts';

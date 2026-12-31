@@ -1,5 +1,6 @@
 import type { IImage, ILeafer } from '@leafer-ui/interface';
-import { Canvas } from 'leafer-unified';
+import { Canvas } from '#leafer';
+import type { LightCanvas } from './light.ts';
 import { isBrowser } from '../utils/index.ts';
 import { writeDiffraction } from './rarity-diffraction.ts';
 import { front, gain, lightLane, phaseIndex, steps } from './rarity-math.ts';
@@ -10,7 +11,7 @@ let silver: Float32Array | undefined;
 export function createStampLight(leafer: ILeafer, w: number, h: number, stamp: IImage, paper: IImage,
   image = stamp.image!.view, stock = paper.image!.view) {
   const x = stamp.x!, y = stamp.y!, width = stamp.width!, height = stamp.height!;
-  const canvas = new Canvas({ x, y, width, height, pixelRatio: 1, hittable: false, zIndex: 27 });
+  const canvas: LightCanvas = new Canvas({ x, y, width, height, pixelRatio: 1, hittable: false, zIndex: 27 });
   const ctx = canvas.context;
   // 仅取效果栏中钢印所在的小块底纸，避开上层的正文和攻守数值。灵摆卡的底纸在卡图罩层上。
   let ink, base;

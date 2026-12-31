@@ -1,4 +1,4 @@
-import { Resource } from 'leafer-unified';
+import { Resource } from '#leafer';
 import { loadWithTimeout, resourceError, type ResourceError } from './resource-error.ts';
 
 interface SkiaFontLibrary {
@@ -20,6 +20,13 @@ export interface FontEntry {
   promise: Promise<void> | null;
   face?: FontFace | null;
   fontData?: Uint8Array;
+  /** 浏览器用同一份字节创建按特性区分的绘制字体，清单只包含原家族。 */
+  featureFaces?: Map<string, FeatureFace>;
+  requestFeatures?(settings: string, retry: boolean): FeatureFace;
+}
+
+interface FeatureFace extends FontEntry {
+  family: string;
 }
 
 export interface FontResource {
@@ -113,6 +120,35 @@ const createResource = (path: string, fontOwner: FontOwner): FontResource => {
   };
 };
 
+let featureId = 0;
+
+function loadFeatureFace(source: FontEntry, data: ArrayBuffer, settings: string, retry: boolean, fontSet: FontFaceSet, url: string) {
+  const cache = source.featureFaces ??= new Map();
+  const previous = cache.get(settings);
+  if (previous && !(retry && previous.status === 'failed') &&
+    !(previous.status === 'loaded' && !fontSet.has(previous.face!))) return previous;
+
+  // 名字只在浏览器 Canvas 内部使用。换目录注册同名字体时，新字节不能命中旧字体。
+  const variant: FeatureFace = {
+    family: `__ygo_feature_${++featureId}`, status: 'loading', error: null, promise: null,
+  };
+  cache.set(settings, variant);
+  variant.promise = loadWithTimeout(async () => {
+    const face = variant.face = new FontFace(variant.family, data, { display: 'swap', featureSettings: settings });
+    await face.load();
+    if (variant.status === 'loading') fontSet.add(face);
+  }, url).then(() => {
+    variant.status = 'loaded';
+  }, cause => {
+    variant.status = 'failed';
+    variant.error = resourceError('font', url, cause);
+    if (variant.face) fontSet.delete(variant.face);
+    throw variant.error;
+  });
+  variant.promise.catch(() => {});
+  return variant;
+}
+
 const loadBrowserFace = (resource: FontResource, family: string, fontSet: FontFaceSet) => {
   const url = `${resource.path}/${family}.woff2`;
   const entry: FontEntry = { status: 'loading', error: null, promise: null, face: null };
@@ -124,6 +160,7 @@ const loadBrowserFace = (resource: FontResource, family: string, fontSet: FontFa
     if (!response.ok) throw new Error(`Font returned HTTP ${response.status}`);
     const data = await response.arrayBuffer();
     entry.fontData = new Uint8Array(data);
+    entry.requestFeatures = (settings, retry) => loadFeatureFace(entry, data, settings, retry, fontSet, url);
     const face = entry.face = new FontFace(family, data, { display: 'swap' });
     await face.load();
     if (entry.status === 'loading') fontSet.add(face);

@@ -50,7 +50,7 @@ try {
 
 ## 4. 如何判断哪些资源必需
 
-[visitVisible](../packages/src/card/resources.ts) 跳过隐藏或透明度为零的子树。非空 `Text` 的字体列表按逗号拆分。图片依赖包括两类，按 URL 去重。
+[visitVisible](../packages/src/card/resources.ts) 跳过隐藏或透明度为零的子树。非空 `Text` 的字体列表按逗号拆分。节点使用 OpenType 特性时，同时按原始家族收集特性组合，忽略空节点和隐藏栏位。图片依赖包括两类，按 URL 去重。
 
 - 节点的 `fill` 和 `stroke` 支持多层画笔。收集时跳过不可见、透明度为零和空地址的项，保留各图片对应的目标节点及属性。
 - [千年膜](name-finish.md#千年膜)通过 `registerImageSample` 在膜层 Canvas 上登记[象形文字纹样](../src/assets/yugioh-card/yugioh/image/parallel-millennium.svg)。采样图按所属节点的可见性收集，共用 `CardImages` 的加载、失败、重试和释放机制。它不增加 `fill` 或 `stroke` 刷新目标，原图也不会直接显示在卡面上。
@@ -71,6 +71,10 @@ try {
 - 浏览器先请求 `font-list.json`，可见节点用到的条目才从 `idle` 开始加载。一次下载的字节同时用于 `FontFace` 和轮廓解析。`document.fonts.ready` 可能在清单返回前就已完成。
 - Node 按绝对目录同步读取清单、注册所有字体并保存字节，以传入的 Skia `FontLibrary` 区分环境。图片和视图仍需异步等待。
 - 独立布局可用内部 `loadFontBrowser()` 显式预载整个目录。它对各字体任务使用 `allSettled`，单个字体的成败仍要查对应记录。
+
+浏览器为当前注册的 `FontEntry` 按[特性组合](compress-text-refactor.md#字体特性)缓存独立的 `FontFace`，直接使用该条目已有的二进制数据。内部绘制名不会进入字体清单、文件路径或调用方的 `fontFamily`。例如现代卡和第 2 期都只需 `ygo-jp.woff2`，只有第 2 期默认日文样式的可见文字需等待 `OLDS`。同名注册变化时，特性缓存随字体记录切换。
+
+`requiredFonts()` 跟随当前可见节点，等待所需特性加载、重新测量和绘制。若特性已缓存，本轮同步排版即可使用。特性失败时，错误保留原字体 URL 和原因，基础字体仍可用，显式新周期只重试失败的特性。独立 `CompressText` 另行请求所用特性，完成回调只更新仍在使用的文字组。Node 用 Skia 直接选择特性，无额外异步字体依赖。
 
 ## 6. 字体变化如何传给排版
 
@@ -130,6 +134,7 @@ Leafer 的资源队列跨实例共享，其他卡的任务可能延迟本卡视�
 | --- | --- |
 | 等待中更新、超时、同步失败和销毁 | [readiness.test.js](../packages/src/card/__tests__/readiness.test.js) 与 [resources.test.js](../packages/src/card/__tests__/resources.test.js) |
 | 清单、字体注册、同名替换和独立文本 | [font-loader.test.js](../packages/src/utils/__tests__/font-loader.test.js)、[font-registration.test.js](../packages/src/card/__tests__/font-registration.test.js)、[browser-fonts.test.js](../packages/src/compress-text/__tests__/browser-fonts.test.js) |
+| 同一字体的特性切换、进宽、同宽异形与重试 | [特性测试](../packages/src/compress-text/__tests__/font-features.test.js)、[注册测试](../packages/src/card/__tests__/font-registration.test.js)和[浏览器日文字距页](../packages/src/compress-text/__tests__/browser/jp-spacing.html) |
 | 真实 Skia、五种卡片导出、箔面描边与光向 | [node-render.test.js](../packages/src/card/__tests__/node-render.test.js) · [name-finish.test.js](../packages/src/card/__tests__/name-finish.test.js) |
 | 千年膜的采样图按需加载 | [rarity.test.js](../packages/src/card/__tests__/rarity.test.js) 按闪膜图案检查图片清单，[浏览器测试](../packages/src/card/__tests__/browser/index.html)检查未选千年膜时没有请求纹样 |
 | 切换、卸载、实际失败和重复点击 | [export-image.test.js](../src/components/__tests__/export-image.test.js) |

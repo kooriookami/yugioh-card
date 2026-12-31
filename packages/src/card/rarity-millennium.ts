@@ -1,4 +1,5 @@
-import { type Canvas, ImageManager } from 'leafer-unified';
+import { ImageManager } from '#leafer';
+import type { LightCanvas } from './light.ts';
 import { cosine, sine } from './foil-math.ts';
 import { writeDiffraction } from './rarity-diffraction.ts';
 import {
@@ -64,7 +65,7 @@ function scatter(pixels: Uint8ClampedArray, w: number, h: number) {
 }
 
 // 七列为一个重复单元。取 SVG 的 alpha，复用暂存画布的另一通道记录闪点。
-export function millenniumPattern(scratch: Canvas, url: string, w: number, h: number) {
+export function millenniumPattern(scratch: LightCanvas, url: string, w: number, h: number) {
   const source = ImageManager.get({ url });
   const ctx = scratch.context;
   const { columnWidth: step, columns } = filmSampling.millennium;

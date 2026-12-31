@@ -19,6 +19,22 @@
 
 样式定义见 [style-types.ts](../packages/src/card/style-types.ts)。`inheritProp` 使栏位可继承公共文字选项。现代 OCG 的 `cardText.top` 表示有类型行时的坐标，`topWithoutTypeLine` 用于无类型行，魔陷可覆盖 `spellTrapTop`、`spellTrapLineHeight`。各个起点由样式单独指定，类型行的实测高度不参与正文定位。
 
+## 字体特性
+
+[样式表](../packages/src/card/style-types.ts)和 `CompressText` 分别用 `fontFeatures`、`rtFontFeatures` 控制母字与注音。两者都是区分大小写的四字符 OpenType 标签到布尔值的映射。值为 `true` 开启，`false` 关闭，未指定的标签沿用引擎默认值。栏位可覆盖整张特性表。样式切换显式传入两个属性，避免旧预设遗留特性。卡片数据由样式选择，不需要在 JSON 中配置特性。
+
+```ts
+// 单独排版时，切换同一字体中的早期字形。
+const text = new CompressText({ text: 'αⅢ', width: 300, fontFamily: 'ygo-jp', fontFeatures: { OLDS: true } });
+text.set({ color: 'red' });           // 省略属性，保留选择
+text.set({ fontFeatures: undefined }); // 回到字体默认值
+```
+
+[特性规范化](../packages/src/utils/font-features.ts)保留有效标签，按标签排序并复制为不可变对象。相同开关换序无需重新测量。字形度量、字偶距和注音轮廓按字体和特性组合隔离。原生片段、逐字节点和注音统一经 [createTextLeaf](../packages/src/compress-text/feature-text.ts) 创建。
+
+- 浏览器将同一份字体字节交给带 `featureSettings` 的 `FontFace`。Leafer 生成测量和绘制所用的字体串时才选取内部名称，样式和节点保留原 `fontFamily`。[字体就绪](card-ready.md#5-字体缓存为什么分两层)覆盖该步骤。
+- Skia 设置 `font` 会重置特性，故在同步量宽和绘制时分别在指定字体后设置 `fontFeatureSettings`。结束后恢复画布状态与测量方法。未选取特性的节点直接使用 Leafer `Text`。
+
 ## 一次完整排版
 
 `CompressText` 是 Leafer `Group`。入口 `set()` 先判断是否能复用结果，详见[更新与性能](text-layout-performance.md)。需要重新测量时，`compressText()` 依次执行下列步骤。

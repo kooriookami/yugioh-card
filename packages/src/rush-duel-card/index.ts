@@ -1,12 +1,12 @@
 import type { IGroup, IImage, ILeafer, IRect } from '@leafer-ui/interface';
-import { Group, Image, Rect, Text } from 'leafer-unified';
+import { Group, Image, Rect, Text } from '#leafer';
 import { artworkBoxes, setArtwork } from '../card/frame-layout.ts';
 import { nameDefaults, setCardName, type NameFinishData } from '../card/name-finish.ts';
 import { setRarity } from '../card/rarity.ts';
 import type { rushRarities } from '../card/rarity-light.ts';
 import { Card, type CardOptions } from '../card/index.ts';
 import { leaferVisibility } from '../utils/index.ts';
-import type { RushDuelStyle } from '../card/style-types.ts';
+import { fontStyle, type RushDuelStyle } from '../card/style-types.ts';
 import { CompressText } from '../compress-text/index.ts';
 import scStyle from './style/sc-style.ts';
 import jpStyle from './style/jp-style.ts';
@@ -141,7 +141,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
       this.leafer.add(this.nameNode);
     }
     return setCardName(this.nameNode, this.data, {
-      fontFamily: name.fontFamily,
+      ...fontStyle(name),
       fontSize: name.fontSize,
       letterSpacing: name.letterSpacing || 0,
       color: this.data.nameColor || 'black',
@@ -241,7 +241,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
     leftText.set({
       text: leftBracket + this.spellTrapName,
       punctuationTrim: spellTrapLabel.punctuationTrim ? 'start' : undefined,
-      fontFamily: spellTrapLabel.fontFamily,
+      ...fontStyle(spellTrapLabel),
       fontSize: spellTrapLabel.fontSize,
       fontWeight: spellTrapLabel.fontWeight,
       letterSpacing,
@@ -263,7 +263,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
     rightText.set({
       text: rightBracket,
       punctuationTrim: spellTrapLabel.punctuationTrim ? 'end' : undefined,
-      fontFamily: spellTrapLabel.fontFamily,
+      ...fontStyle(spellTrapLabel),
       fontSize: spellTrapLabel.fontSize,
       fontWeight: spellTrapLabel.fontWeight,
       letterSpacing,
@@ -325,7 +325,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
     this.monsterTypeLineNode.set({
       text: leftBracket + this.data.monsterTypeLine + rightBracket,
       punctuationTrim: monsterTypeLine.punctuationTrim ? 'both' : undefined,
-      fontFamily: monsterTypeLine.fontFamily,
+      ...fontStyle(monsterTypeLine),
       fontSize: monsterTypeLine.fontSize,
       fontWeight: monsterTypeLine.fontWeight,
       strokeWidth: this.data.bodyTextStrokeWidth,
@@ -353,7 +353,7 @@ export class RushDuelCard extends Card<RushDuelCardData> {
     this.cardTextNode.set({
       text: this.data.cardText,
       punctuationTrim: cardText.punctuationTrim ? 'both' : undefined,
-      fontFamily: cardText.fontFamily,
+      ...fontStyle(cardText),
       fontSize: cardText.fontSize,
       fontSizeScale: this.data.bodyTextFontSizeScale,
       textAlign: this.data.cardTextAlign,

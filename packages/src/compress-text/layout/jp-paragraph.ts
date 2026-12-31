@@ -1,7 +1,9 @@
-/** 日文效果正文的横向度量。字宽、字偶距和每隙附加量均按 1024u/em 表示。 */
+import { jpUnitsPerEm } from '../jp-units.ts';
+
+/** 日文效果正文的横向度量。字宽、字偶距和每隙附加量均按 1000u/em 表示。 */
 export const jpParagraph = {
   // 在 1172px 的框内，标称 38px 的正文约能排 32140u。纵向行高仍按原字号计算。
-  emRatio: 1172 * 1024 / (32140 * 38),
+  emRatio: 1172 * jpUnitsPerEm / (32140 * 38),
   shrink: 55,
   overflowShrink: 75, // 多段省行或整栏无解时的收紧上限。
   expand: 68,

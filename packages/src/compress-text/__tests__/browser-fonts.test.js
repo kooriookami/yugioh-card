@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { useCanvas } from 'leafer-unified';
+import { useCanvas } from '#leafer';
 import skia from 'skia-canvas';
 
 // 使用真实 CompressText 和测量后端，仅控制浏览器字体完成事件。

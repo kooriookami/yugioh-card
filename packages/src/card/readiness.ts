@@ -1,5 +1,5 @@
 import type { IUI, ILeafer } from '@leafer-ui/interface';
-import { LeaferEvent } from 'leafer-unified';
+import { LeaferEvent } from '#leafer';
 import { withTextLayoutContext } from '../compress-text/layout-context.ts';
 import { fontFamilyKey, getLoadedFontEntry, subscribeFontChanges, type FontEntry, type FontResource } from '../utils/font-loader.ts';
 import { defaultResourceTimeout, readyError, resourceError } from '../utils/resource-error.ts';
@@ -15,6 +15,8 @@ export class CardReadiness {
   revision = 0;
   fontVersion = 0;
   loadedFonts = new Map<string, FontEntry>();
+  private features = new Map<string, Set<string>>();
+  private watchedFeatures = new WeakSet<FontEntry>();
   pending = false;
   private retryFailedFonts = true;
   disposed = false;
@@ -117,7 +119,14 @@ export class CardReadiness {
     for (const [family, entry] of fonts.fonts) {
       // 资源记录只决定必需依赖；度量必须来自当前绘制环境中实际注册的字体。
       const current = fonts.fontOwner ? getLoadedFontEntry(family, fonts.fontOwner) : entry;
-      if (current?.status === 'loaded') loaded.set(family, current);
+      if (current?.status !== 'loaded') continue;
+      loaded.set(family, current);
+      if (current.featureFaces) {
+        for (const settings of this.features.get(fontFamilyKey(family)) ?? []) {
+          const variant = current.featureFaces.get(settings);
+          if (variant?.status === 'loaded') loaded.set(variant.family, variant);
+        }
+      }
     }
     return loaded;
   }
@@ -135,10 +144,13 @@ export class CardReadiness {
       this.card.leafer!.children.forEach(invalidate);
     }
     withTextLayoutContext({ fontVersion: this.fontVersion, loadedFonts: loaded }, () => this.card.draw());
-    this.loadedFonts = loaded;
     this.hasDrawn = true;
     const resources = collectResources(this.card);
     this.families = resources.fonts;
+    // 样式可能在 draw 中切换。浏览器已缓存的特性在这次同步绘制中就已生效。
+    const refresh = this.fonts?.requestFont && (this.features.size || resources.features.size);
+    this.features = resources.features;
+    this.loadedFonts = refresh ? this.currentFonts() : loaded;
     this.imageRequirements = resources.images;
   }
 
@@ -171,6 +183,21 @@ export class CardReadiness {
         const entry = this.fonts.requestFont?.(match[0], retry) ?? match[1];
         if (entry.status === 'failed') throw entry.error;
         required.push([match[0], entry]);
+        // 同名字体可能由另一个目录最后注册。特性必须来自当前用于绘制和度量的字节。
+        const settingsList = this.features.get(key);
+        if (entry.status !== 'loaded' || !settingsList) continue;
+        const current = getLoadedFontEntry(family, this.fonts.fontOwner);
+        if (!current?.requestFeatures) continue;
+        for (const settings of settingsList) {
+          const variant = current.requestFeatures(settings, retry);
+          if (variant.status === 'failed') throw variant.error;
+          if (variant.promise && variant.status === 'loading' && !this.watchedFeatures.has(variant)) {
+            this.watchedFeatures.add(variant);
+            const changed = () => this.schedule();
+            variant.promise.then(changed, changed);
+          }
+          required.push([variant.family, variant]);
+        }
       } else if (projectFont.test(key)) {
         throw resourceError('font', `${this.fonts.path}/${family}.woff2`, new Error('Font is missing from font-list.json'));
       }
@@ -254,6 +281,7 @@ export class CardReadiness {
     this.unsubscribeFontChanges?.();
     this.afterImages = undefined;
     this.images.destroy();
+    this.features.clear();
     this.imageRequirements?.clear();
   }
 }

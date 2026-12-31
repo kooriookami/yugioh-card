@@ -1,10 +1,10 @@
 import type { IGroup, IImage, ILeafer, IRect } from '@leafer-ui/interface';
-import { Group, Image, Rect } from 'leafer-unified';
+import { Group, Image, Rect } from '#leafer';
 import { setArtwork, setStars } from '../card/frame-layout.ts';
 import { nameDefaults, setCardName, type NameFinishData } from '../card/name-finish.ts';
 import { Card, type CardOptions } from '../card/index.ts';
 import { leaferVisibility } from '../utils/index.ts';
-import type { Series2Style } from '../card/style-types.ts';
+import { fontStyle, type Series2Style } from '../card/style-types.ts';
 import { CompressText } from '../compress-text/index.ts';
 import jpStyle from './style/jp-style.ts';
 import custom1Style from './style/custom1-style.ts';
@@ -135,7 +135,7 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
       this.leafer.add(this.nameNode);
     }
     const foil = setCardName(this.nameNode, this.data, {
-      fontFamily: name.fontFamily,
+      ...fontStyle(name),
       sideBearingMode: name.sideBearingMode,
       fontSize: name.fontSize,
       letterSpacing: name.letterSpacing || 0,
@@ -201,7 +201,7 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
     rightText.set({
       text: rightBracket,
       punctuationTrim: trimPunctuation ? 'end' : undefined,
-      fontFamily: spellTrapLabel.fontFamily,
+      ...fontStyle(spellTrapLabel),
       sideBearingMode: spellTrapLabel.sideBearingMode,
       fontSize: spellTrapLabel.fontSize,
       letterSpacing,
@@ -221,7 +221,7 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
     leftText.set({
       text: leftBracket + this.spellTrapName,
       punctuationTrim: trimPunctuation ? 'start' : undefined,
-      fontFamily: spellTrapLabel.fontFamily,
+      ...fontStyle(spellTrapLabel),
       sideBearingMode: spellTrapLabel.sideBearingMode,
       fontSize: spellTrapLabel.fontSize,
       letterSpacing,
@@ -297,7 +297,7 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
     this.monsterTypeLineNode.set({
       text: leftBracket + this.data.monsterTypeLine + rightBracket,
       punctuationTrim: jpStyle.monsterTypeLine.punctuationTrim ? 'both' : undefined,
-      fontFamily: monsterTypeLine.fontFamily,
+      ...fontStyle(monsterTypeLine),
       sideBearingMode: monsterTypeLine.sideBearingMode,
       fontSize: monsterTypeLine.fontSize,
       strokeWidth: this.data.bodyTextStrokeWidth,
@@ -332,7 +332,7 @@ export class YugiohSeries2Card extends Card<YugiohSeries2CardData> {
     this.cardTextNode.set({
       text: this.data.cardText,
       punctuationTrim: jpStyle.cardText.punctuationTrim ? 'both' : undefined,
-      fontFamily: cardText.fontFamily,
+      ...fontStyle(cardText),
       sideBearingMode: cardText.sideBearingMode,
       fontSize: cardText.fontSize,
       fontSizeScale: this.data.bodyTextFontSizeScale,

@@ -1,5 +1,5 @@
 import type { IImage, ILeafer, ILeaferInputData, IRect } from '@leafer-ui/interface';
-import { Text, Leafer, LeaferEvent, useCanvas } from 'leafer-unified';
+import { Text, Leafer, LeaferEvent, useCanvas } from '#leafer';
 import { isBrowser, isNode } from '../utils/index.ts';
 import { getBrowserCardFonts, getNodeFontResource, type SkiaCanvas } from '../utils/font-loader.ts';
 import { createCornerLight } from './corner-light.ts';

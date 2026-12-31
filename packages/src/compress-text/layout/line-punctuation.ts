@@ -1,3 +1,4 @@
+import type { FontFeatures } from '../../utils/font-features.ts';
 import type { FontEntry } from '../../utils/font-loader.ts';
 import { textGraphemes } from '../breaking/text-graphemes.ts';
 import { getGlyphMeasurements, type GlyphResolver } from '../glyph-metrics.ts';
@@ -26,13 +27,13 @@ const isPunctuation = (char: string | undefined) => char !== undefined && (cjkPu
 
 export const isInvisibleLayoutText = (text: string) => text === '\n' || text === '\u200B' || text === '\u2060';
 
-export const getPunctuationSpacing = (fontFamily: string, trim: PunctuationTrim, fonts?: ReadonlyMap<string, FontEntry>, metrics?: GlyphResolver | null) => {
+export const getPunctuationSpacing = (fontFamily: string, trim: PunctuationTrim, fonts?: ReadonlyMap<string, FontEntry>, metrics?: GlyphResolver | null, features?: FontFeatures) => {
   let measurements: ReturnType<typeof getGlyphMeasurements> | undefined;
   return (text: string): PunctuationSpacing | undefined => {
     const start = trim !== 'end' && isPunctuation(text[0]);
     const end = trim !== 'start' && isPunctuation(text.at(-1));
     if (!start && !end) return;
-    if (measurements === undefined) measurements = getGlyphMeasurements(fontFamily, fonts);
+    if (measurements === undefined) measurements = getGlyphMeasurements(fontFamily, fonts, features);
     if (!measurements) return;
     const { units, getMeasurement } = measurements;
     // 有选择符或组合记号的字素可能使用另一字形，只有单码点才可使用该度量。

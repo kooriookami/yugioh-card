@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { useCanvas } from 'leafer-unified';
+import { useCanvas } from '#leafer';
 import skia from 'skia-canvas';
 import { YugiohCard } from '../../../index.ts';
 import { CompressText } from '../compress-text.ts';
@@ -247,7 +247,7 @@ test('equal-length readings follow the final parent width, with distinct title a
 
 test('grouped effect readings follow half of the internal tracking on expanded, tightened and scaled lines', t => {
   const text = body(t, 'の[転生炎獣(サラマングレイト)]' + 'の'.repeat(34));
-  for (const [width, height, expands] of [[470, 385, true], [510, 385, false], [545, 96, true]]) {
+  for (const [width, height, expands] of [[460, 385, true], [500, 385, false], [545, 96, true]]) {
     text.set({ width, height });
     const item = find(text, '転生炎獣');
     const before = item.ruby.originalWidth * jpParagraph.emRatio * text.lastSegmentScaleX;
@@ -299,7 +299,7 @@ test('single-line effects respect the spacing cap, original spread and non-Han g
     close(span(plant), plant.ruby.width * 0.9 - 6.5 * scale);
     close(span(kana), kana.ruby.width * 0.9 - 13 * scale);
     // RV02 的「海晶乙女」若直接套用 0.96，会比原来的注音窄约 6px。
-    close(span(find(text, '海晶乙女')), 116.8 * scale, 0.01);
+    close(span(find(text, '海晶乙女')), 117.04 * scale, 0.01);
     checkLine(text);
   }
 });

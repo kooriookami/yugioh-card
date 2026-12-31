@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
-import { useCanvas } from 'leafer-unified';
+import { useCanvas } from '@leafer/node';
 import skia from 'skia-canvas';
 import { japaneseText, textOptionsFor } from './layout-cases.js';
 import { moduleLoader } from './runtime-entry.js';

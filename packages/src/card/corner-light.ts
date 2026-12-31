@@ -1,5 +1,6 @@
 import type { IImage, ILeafer } from '@leafer-ui/interface';
-import { Canvas } from 'leafer-unified';
+import { Canvas } from '#leafer';
+import type { LightCanvas } from './light.ts';
 import { isBrowser } from '../utils/index.ts';
 import { front, lightLane, litChannel, phaseIndex, steps } from './rarity-math.ts';
 import { makeSweepTable } from './smooth-light.ts';
@@ -37,7 +38,7 @@ function sampleCorner(original: Uint8ClampedArray, kind: string, cols: number, r
 export function createCornerLight(leafer: ILeafer, w: number, h: number, node: IImage, kind: string, image = node.image!.view) {
   // 首次就绪时图片节点可能还未更新自身尺寸。角标按素材原尺寸落版。
   const x = node.x!, y = node.y!, width: number = image.width, height: number = image.height;
-  const canvas = new Canvas({ x, y, width, height, pixelRatio: scale, zIndex: 121, hittable: false });
+  const canvas: LightCanvas = new Canvas({ x, y, width, height, pixelRatio: scale, zIndex: 121, hittable: false });
   const ctx = canvas.context;
   const cols = width * scale, rows = height * scale;
   let sample = samples.get(image);

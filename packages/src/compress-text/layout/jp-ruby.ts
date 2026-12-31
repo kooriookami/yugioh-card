@@ -3,6 +3,7 @@ import type { GlyphMeasurements } from '../glyph-metrics.ts';
 import { getContourDistance } from '../glyph-profile.ts';
 import { rtStretchTargetWidthRatio } from './body-scale.ts';
 import type { JpReading, TextItem } from './types.ts';
+import { jpUnitsPerEm } from '../jp-units.ts';
 
 // 第 13 期日文 OCG 扫描样本的近似值。tracking 按注音字号计算，借位阈值按母字字号计算。
 const rubySpacing = {
@@ -35,7 +36,7 @@ const kana = /^[ぁ-ゖゝゞァ-ヺ・ーヽヾ＝]+$/u;
 const han = /\p{Script=Han}/u;
 const letter = /^[A-Za-z]$/u;
 const japanese = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー０-９]$/u;
-const distances = new WeakMap<GlyphMeasurements['font'], Map<string, number | null>>();
+const distances = new WeakMap<GlyphMeasurements, Map<string, number | null>>();
 
 // 读音可以使用的两侧余白总和。单个卡名字母需要容纳「P（ペンデュラム）」这类读音。
 export function jpRubyAllowance(region: 'title' | 'body', grouped: boolean, em: number, parentEm: number) {
@@ -95,11 +96,11 @@ function bodyStretchSpan(reading: JpReading, n: number, span: number, em: number
 /** 全角假名的自然原点，和母字宽度、注音组的压缩或展开无关。 */
 export function jpKanaOrigins(metrics: GlyphMeasurements, text: string, em: number, tracking: number) {
   if (!kana.test(text)) return;
-  const { font, units, getMeasurement } = metrics;
-  let pairs = distances.get(font);
+  const { units, getMeasurement } = metrics;
+  let pairs = distances.get(metrics);
   if (!pairs) {
     pairs = new Map();
-    distances.set(font, pairs);
+    distances.set(metrics, pairs);
   }
 
   const origins = [0];
@@ -114,7 +115,7 @@ export function jpKanaOrigins(metrics: GlyphMeasurements, text: string, em: numb
       pairs.set(key, distance);
     }
     if (distance === null) return;
-    const step = em * (1 + tracking - rubySpacing.contourScale * distance / 1024);
+    const step = em * (1 + tracking - rubySpacing.contourScale * distance / jpUnitsPerEm);
     if (step + em * rubySpacing.condensedTracking <= 0) return;
     origins.push(origins[i - 1] + step);
   }

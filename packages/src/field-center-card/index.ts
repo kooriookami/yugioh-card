@@ -1,5 +1,5 @@
 import type { IImage, ILeafer, IRect } from '@leafer-ui/interface';
-import { Group, Image, Path, Rect } from 'leafer-unified';
+import { Group, Image, Path, Rect } from '#leafer';
 import { setArtwork } from '../card/frame-layout.ts';
 import { Card, type CardOptions } from '../card/index.ts';
 

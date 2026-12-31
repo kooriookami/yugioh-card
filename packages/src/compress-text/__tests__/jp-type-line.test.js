@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
-import { useCanvas } from 'leafer-unified';
+import { useCanvas } from '#leafer';
 import skia from 'skia-canvas';
 import { YugiohCard } from '../../../index.ts';
 import { getNodeFontResource } from '../../utils/font-loader.ts';
@@ -23,8 +23,8 @@ test('Japanese type terms retain their internal spacing across break units and f
   const card = await makeCard(t, 'サイキック[族(ぞく)]／シンクロ／チューナー／[効(こう)][果(か)]');
   const line = card.monsterTypeLineNode;
   const check = () => {
-    close(line.x + line.rubyList[0].rubyNode.x, 78 + 1 / 3);
-    close(line.x + line.rubyList.at(-1).rubyNode.x, 1017);
+    close(line.x + line.rubyList[0].rubyNode.x, 78.315);
+    close(line.x + line.rubyList.at(-1).rubyNode.x, 1016.982);
     close(line.bounds.width, 918.22);
     const cluster = line.rubyList.find(ruby => ruby.text === 'チュー').rubyNode;
     close(cluster.children[1].x * cluster.scaleX, 40 + 1 / 3);

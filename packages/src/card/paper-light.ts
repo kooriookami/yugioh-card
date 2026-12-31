@@ -1,12 +1,13 @@
 import type { ILeafer } from '@leafer-ui/interface';
-import { Canvas } from 'leafer-unified';
+import { Canvas } from '#leafer';
+import type { LightCanvas } from './light.ts';
 import { front, lightAxis, lightLane, paperWhite } from './rarity-math.ts';
 import type { createStampLight } from './stamp-light.ts';
 
 type StampLight = ReturnType<typeof createStampLight>;
 
 // 将每行连续的空白段一次性裁入纸面。局部素材还要保留包围盒之外的区域。
-function clipGaps(canvas: Canvas, coverage: Uint8ClampedArray, region = canvas) {
+function clipGaps(canvas: LightCanvas, coverage: Uint8ClampedArray, region = canvas) {
   const ctx = canvas.context;
   const x = region.x!, y = region.y!, w = region.width!, h = region.height!;
   ctx.beginPath();
@@ -29,7 +30,7 @@ function clipGaps(canvas: Canvas, coverage: Uint8ClampedArray, region = canvas) 
 }
 
 export function createPaperLight(leafer: ILeafer, w: number, h: number, rounded: boolean, coverage?: Uint8ClampedArray, stamp?: StampLight) {
-  const canvas = new Canvas({ width: w, height: h, pixelRatio: 1, hittable: false, zIndex: 35 });
+  const canvas: LightCanvas = new Canvas({ width: w, height: h, pixelRatio: 1, hittable: false, zIndex: 35 });
   const ctx = canvas.context;
   if (stamp) clipGaps(canvas, stamp.coverage, stamp.canvas);
   if (rounded) {

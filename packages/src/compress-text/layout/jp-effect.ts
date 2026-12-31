@@ -2,6 +2,7 @@ import type { GlyphResolver } from '../glyph-metrics.ts';
 import type { HardBreakSegment, JpReading, TextItem } from './types.ts';
 import { distributeJpGaps, jpParagraph, planJpParagraph, tightJpParagraphs, type JpGlyph, type JpParagraphOptions } from './jp-paragraph.ts';
 import { planJpReadings, type ReadingLayout } from './jp-readings.ts';
+import { jpUnitsPerEm } from '../jp-units.ts';
 
 interface Layout extends ReadingLayout {
   height: number;
@@ -63,7 +64,7 @@ function measureSegment(segment: HardBreakSegment, metrics: GlyphResolver, fontS
         const char = part?.text ?? ruby.text;
         if (!part?.metric && !nativeRun.test(char)) return;
         const pinned = fixed.test(char);
-        const width = (part?.metric?.width ?? (part?.nativeWidth ?? ruby.originalWidth) / fontSize) * 1024;
+        const width = (part?.metric?.width ?? (part?.nativeWidth ?? ruby.originalWidth) / fontSize) * jpUnitsPerEm;
         if (!(width > 0) || !Number.isFinite(width)) return;
         const pair = (i ? part?.gap : ruby.pairGapEm) ?? 0;
         // 连续数字等原生字组内部不拆分，两侧缺少单字轮廓时也不借位收紧。
@@ -71,10 +72,10 @@ function measureSegment(segment: HardBreakSegment, metrics: GlyphResolver, fontS
         const clearance = prev && singleGlyph.test(prev.char) && singleGlyph.test(char)
           ? metrics.clearance!(prev.char, char) : 0;
         glyphs.push({
-          char, width, pair: pair * 1024, fixed: pinned,
+          char, width, pair: pair * jpUnitsPerEm, fixed: pinned,
           room: pinned && prev?.fixed ? 0 : Math.max(0, Math.min(maxShrink, clearance - jpParagraph.clearance)),
-          trimStart: space ? width : i === 0 ? Math.max(0, ruby.punctuationSpacing?.start ?? 0) * 1024 : 0,
-          trimEnd: space ? width : i === count - 1 ? Math.max(0, ruby.punctuationSpacing?.end ?? 0) * 1024 : 0,
+          trimStart: space ? width : i === 0 ? Math.max(0, ruby.punctuationSpacing?.start ?? 0) * jpUnitsPerEm : 0,
+          trimEnd: space ? width : i === count - 1 ? Math.max(0, ruby.punctuationSpacing?.end ?? 0) * jpUnitsPerEm : 0,
         });
       }
       if (rt.text && !rt.width) return;
@@ -93,7 +94,7 @@ function planRow(
 ): Row | undefined {
   const start = spans[0].start;
   const end = spans.at(-1)!.end;
-  const px = layout.fontSize * jpParagraph.emRatio / 1024;
+  const px = layout.fontSize * jpParagraph.emRatio / jpUnitsPerEm;
   const trimStart = glyphs[start].trimStart * px * (glyphs[start].fixed ? 1 : scale);
   const trimEnd = glyphs[end - 1].trimEnd * px * (glyphs[end - 1].fixed ? 1 : scale);
   const gaps = distributeJpGaps(glyphs, start, end, adjustment, scale);
@@ -269,7 +270,7 @@ export function layoutJpEffect(
 ) {
   const maxLines = Math.floor(layout.height / layout.lineHeight + 1e-8);
   if (maxLines < segments.length) return;
-  const box = layout.width * 1024 / (layout.fontSize * jpParagraph.emRatio);
+  const box = layout.width * jpUnitsPerEm / (layout.fontSize * jpParagraph.emRatio);
   const expand = options.pendulum ? jpParagraph.maxExpand : jpParagraph.expand;
   const shrink = options.shrink ?? jpParagraph.shrink;
   const maxShrink = options.shrink ?? jpParagraph.overflowShrink;

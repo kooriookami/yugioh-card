@@ -3,6 +3,7 @@ import { TTFFont } from 'fontkit/formats/TTFFont';
 import { WOFFFont } from 'fontkit/formats/WOFFFont';
 import { WOFF2Font } from 'fontkit/formats/WOFF2Font';
 import type { FontEntry } from './font-loader.ts';
+import type { FontFeatures } from './font-features.ts';
 
 registerFormat(TTFFont);
 registerFormat(WOFFFont);
@@ -18,6 +19,7 @@ export interface FontInfo {
   unitsPerEm: number;
   glyphForCodePoint(codePoint: number): FontGlyph;
   hasGlyphForCodePoint(codePoint: number): boolean;
+  layout(text: string, features: FontFeatures): { glyphs: FontGlyph[] };
 }
 
 const parsedFonts = new WeakMap<FontEntry, FontInfo | null>();

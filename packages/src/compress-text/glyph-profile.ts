@@ -1,10 +1,11 @@
 import type { FontGlyph } from '../utils/font-info.ts';
+import { jpUnitsPerEm } from './jp-units.ts';
 
-// 以 1024 UPM 为基准。相向笔画在高度上每错开 1u，可多收紧 verticalWeight 个单位的轮廓距离。
+// 以 1000 UPM 为基准。相向笔画在高度上每错开 1u，可多收紧 verticalWeight 个单位的轮廓距离。
 const verticalWeight = 0.75;
 const pitch = 4;
-const rows = 1024 / pitch;
-const bottom = -144;
+const rows = jpUnitsPerEm / pitch;
+const bottom = -140;
 
 // 两次线性扫描，计算 min_z(edge(z) + penalty × |i−z|)。
 function spread(edge: Float32Array, penalty: number) {
@@ -84,7 +85,7 @@ const profiles = new WeakMap<FontGlyph, ReturnType<typeof profile>>();
 const getProfile = (glyph: FontGlyph, units: number) => {
   if (!profiles.has(glyph)) {
     try {
-      profiles.set(glyph, profile(glyph, 1024 / units));
+      profiles.set(glyph, profile(glyph, jpUnitsPerEm / units));
     } catch {
       profiles.set(glyph, null);
     }

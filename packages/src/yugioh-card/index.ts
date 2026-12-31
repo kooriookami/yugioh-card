@@ -1,11 +1,11 @@
 import type { IGroup, IImage, ILeafer, IRect } from '@leafer-ui/interface';
-import { Group, Image, Rect, Text } from 'leafer-unified';
+import { Group, Image, Rect, Text } from '#leafer';
 import { linkDirections, ocgTextBottom, ocgTextBox, pendulumCenters, setArtwork, setStars } from '../card/frame-layout.ts';
 import { nameDefaults, setCardName, type NameFinishData } from '../card/name-finish.ts';
 import { setRarity } from '../card/rarity.ts';
 import { ocgFilmRarities, ocgRarities, resolveParallel, type OcgRarity, type Parallel } from '../card/rarity-light.ts';
 import { Card, type CardOptions } from '../card/index.ts';
-import type { YugiohStyle } from '../card/style-types.ts';
+import { fontStyle, type YugiohStyle } from '../card/style-types.ts';
 import { CompressText } from '../compress-text/index.ts';
 import { numberToFull, leaferVisibility } from '../utils/index.ts';
 import { positionMonsterTypeLine } from './monster-type-line.ts';
@@ -202,7 +202,7 @@ export class YugiohCard extends Card<YugiohCardData> {
       this.leafer.add(this.nameNode);
     }
     return setCardName(this.nameNode, this.data, {
-      fontFamily: name.fontFamily,
+      ...fontStyle(name),
       sideBearingMode: name.sideBearingMode,
       jpTitle: fitInk ? 'ink' : jpTitle,
       fontSize: name.fontSize,
@@ -276,7 +276,7 @@ export class YugiohCard extends Card<YugiohCardData> {
     rightText.set({
       text: rightBracket,
       punctuationTrim: trimPunctuation ? 'end' : undefined,
-      fontFamily: spellTrapLabel.fontFamily,
+      ...fontStyle(spellTrapLabel),
       sideBearingMode: spellTrapLabel.sideBearingMode,
       fontSize: spellTrapLabel.fontSize,
       letterSpacing,
@@ -302,7 +302,7 @@ export class YugiohCard extends Card<YugiohCardData> {
       width: leftWidth ?? 0,
       textAlign: 'left',
       punctuationTrim: trimPunctuation ? 'start' : undefined,
-      fontFamily: spellTrapLabel.fontFamily,
+      ...fontStyle(spellTrapLabel),
       sideBearingMode: spellTrapLabel.sideBearingMode,
       fontSize: spellTrapLabel.fontSize,
       letterSpacing,
@@ -383,7 +383,7 @@ export class YugiohCard extends Card<YugiohCardData> {
     this.pendulumEffectNode.set({
       text: this.data.pendulumEffect,
       punctuationTrim: this.#languageStyle?.pendulumEffect.punctuationTrim ? 'both' : undefined,
-      fontFamily: pendulumEffect.fontFamily,
+      ...fontStyle(pendulumEffect),
       sideBearingMode: pendulumEffect.sideBearingMode,
       jpParagraph: pendulumEffect.sideBearingMode === 'optical' ? { pendulum: true } : undefined,
       fontSize: pendulumEffect.fontSize,
@@ -464,7 +464,7 @@ export class YugiohCard extends Card<YugiohCardData> {
     this.monsterTypeLineNode.set({
       text: leftBracket + this.data.monsterTypeLine + rightBracket,
       punctuationTrim: this.#languageStyle?.monsterTypeLine.punctuationTrim ? 'both' : undefined,
-      fontFamily: monsterTypeLine.fontFamily,
+      ...fontStyle(monsterTypeLine),
       sideBearingMode: monsterTypeLine.sideBearingMode,
       fontSize: monsterTypeLine.fontSize,
       strokeWidth: this.data.bodyTextStrokeWidth,
@@ -509,6 +509,7 @@ export class YugiohCard extends Card<YugiohCardData> {
     this.cardTextNode.set({
       text: this.data.cardText,
       punctuationTrim: this.#languageStyle?.cardText.punctuationTrim ? 'both' : undefined,
+      ...fontStyle(cardText),
       fontFamily,
       sideBearingMode: cardText.sideBearingMode,
       jpParagraph: cardText.sideBearingMode === 'optical' ? {

@@ -105,7 +105,7 @@ test('concurrent browser font requests share the actual pending manifest and fon
 
 for (const order of [[0, 1], [1, 0]]) {
   test(`same-family metadata follows successful registration order ${order.join(' → ')}`, async t => {
-    const env = browser(t, async () => ({ ok: true, json: async () => ['shared-font'] }), url => url.includes('/fonts-a/') ? 'ygo-jp' : 'ygo-sc');
+    const env = browser(t, async () => ({ ok: true, json: async () => ['shared-font'] }), url => url.includes('/fonts-a/') ? 'ygo-tc' : 'ygo-jp');
     const resources = [getBrowserFontResource('/fonts-a'), getBrowserFontResource('/fonts-b')];
     const notified = [];
     const unsubscribe = subscribeFontChanges(event => {

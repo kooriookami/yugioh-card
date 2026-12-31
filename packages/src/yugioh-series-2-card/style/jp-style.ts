@@ -3,6 +3,7 @@ import type { Series2Style } from '../../card/style-types.ts';
 
 export default inheritProp<Series2Style>({
   fontFamily: 'ygo-jp',
+  fontFeatures: { OLDS: true },
   punctuationTrim: true,
   name: {
     top: 136,

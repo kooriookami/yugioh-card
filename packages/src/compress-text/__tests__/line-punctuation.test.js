@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { useCanvas } from 'leafer-unified';
+import { useCanvas } from '#leafer';
 import skia from 'skia-canvas';
 import { YugiohCard, YugiohSeries2Card, RushDuelCard } from '../../../index.ts';
 import { getNodeFontResource } from '../../utils/font-loader.ts';
@@ -231,7 +231,7 @@ test('modern Japanese labels use title layout and leave room for the independent
     if (spellTrapIcon) assert.deepEqual([icon.x, icon.y], [1156, 261]);
     assert.deepEqual([right.x, right.y, left.y, left.fontSize, left.scaleX], [1227, 252, 252, 80, 1]);
     close(firstGlyphX(right.rubyList[0]), 0);
-    close(right.bounds.width, 21.328125);
+    close(right.bounds.width, 21.36);
     close(left.bounds.width, width);
     close(left.x + left.bounds.width, spellTrapIcon ? icon.x - 6 : right.x);
     const title = make(t, {

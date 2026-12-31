@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import skia from 'skia-canvas';
-import { useCanvas } from 'leafer-unified';
+import { useCanvas } from '#leafer';
 import { CompressText } from '../compress-text.ts';
 import { getNodeFontResource } from '../../utils/font-loader.ts';
 

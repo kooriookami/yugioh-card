@@ -1,5 +1,5 @@
 import type { IImage, ILeafer } from '@leafer-ui/interface';
-import { Image } from 'leafer-unified';
+import { Image } from '#leafer';
 import { Card, type CardOptions } from '../card/index.ts';
 import { leaferVisibility } from '../utils/index.ts';
 

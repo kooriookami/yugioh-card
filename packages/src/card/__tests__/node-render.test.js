@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { Canvas, Platform, Resource, useCanvas } from 'leafer-unified';
+import { Canvas, Platform, Resource, useCanvas } from '#leafer';
 import skia from 'skia-canvas';
 import { YugiohCard, RushDuelCard, YugiohBackCard, FieldCenterCard, YugiohSeries2Card } from '../../../index.ts';
 import { collectResources } from '../resources.ts';

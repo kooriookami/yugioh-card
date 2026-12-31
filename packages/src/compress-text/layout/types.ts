@@ -3,10 +3,12 @@ import type { BodyRun } from '../body-run.ts';
 import type { SideBearingMode } from '../glyph-metrics.ts';
 import type { PunctuationSpacing, PunctuationTrim } from './line-punctuation.ts';
 import type { JpParagraphOptions } from './jp-paragraph.ts';
+import type { FontFeatures } from '../../utils/font-features.ts';
 
 export interface TextSettings {
   text: string | number;
   fontFamily: string;
+  fontFeatures?: FontFeatures;
   fontSize: number;
   fontWeight: IFontWeight;
   lineHeight: number;
@@ -18,6 +20,7 @@ export interface TextSettings {
   color: IFill & IStroke;
   strokeWidth: number;
   rtFontFamily: string;
+  rtFontFeatures?: FontFeatures;
   rtFontSize: number;
   rtFontWeight: IFontWeight;
   rtLineHeight: number;
@@ -46,7 +49,7 @@ export type CompressTextOptions = IGroupInputData & Partial<TextSettings> & {
   punctuationTrim?: PunctuationTrim;
 };
 export type TextPaint = Omit<ITextInputData, 'stroke'> & { stroke?: IStroke | null };
-export type TextLeafStyle = TextPaint & { text: string; fontSize: number; lineHeight: number; letterSpacing: number };
+export type TextLeafStyle = TextPaint & { text: string; fontSize: number; lineHeight: number; letterSpacing: number; fontFeatures?: FontFeatures };
 
 export interface ParsedRuby {
   text: string;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
-import { Leafer, useCanvas } from 'leafer-unified';
+import { Leafer, useCanvas } from '#leafer';
 import skia from 'skia-canvas';
 import { YugiohCard } from '../../../index.ts';
 import { createCornerLight } from '../corner-light.ts';

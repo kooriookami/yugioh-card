@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ImageManager } from 'leafer-unified';
+import { ImageManager } from '@leafer/node';
 import skia from 'skia-canvas';
 import { FieldCenterCard, RushDuelCard, YugiohBackCard, YugiohCard, YugiohSeries2Card, fieldCenterBackgrounds } from '../../../packages/index.ts';
 import { collectResources } from '../../../packages/src/card/resources.ts';

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import path from 'node:path';
-import { Group, Text, ImageManager, LeaferEvent, useCanvas } from 'leafer-unified';
+import { Group, Text, ImageManager, LeaferEvent, useCanvas } from '#leafer';
 import skia from 'skia-canvas';
 import { CompressText } from '../../compress-text/compress-text.ts';
 import { resourceError } from '../../utils/resource-error.ts';

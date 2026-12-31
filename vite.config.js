@@ -17,6 +17,8 @@ const publishManifest = {
   },
 };
 const packageExternalSet = new Set([
+  // 保留包内条件导入，由消费端按浏览器或 Node 环境选择绘制引擎。
+  ...Object.keys(packageManifest.imports ?? {}),
   ...Object.keys(packageManifest.dependencies ?? {}),
   ...Object.keys(packageManifest.peerDependencies ?? {}),
 ]);

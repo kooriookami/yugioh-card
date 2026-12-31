@@ -19,13 +19,15 @@ export const numberToFull = (value: number | string) => {
 // 继承css样式
 export const inheritProp = <T extends object>(obj: T, parentObj: Record<string, unknown> = {}): T => {
   const props = obj as Record<string, unknown>;
-  const inheritPropList = ['fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'lineHeight', 'letterSpacing', 'wordSpacing', 'sideBearingMode', 'punctuationTrim'];
+  const inheritPropList = ['fontFamily', 'fontFeatures', 'rtFontFeatures', 'fontSize', 'fontStyle', 'fontWeight', 'lineHeight', 'letterSpacing', 'wordSpacing', 'sideBearingMode', 'punctuationTrim'];
   inheritPropList.forEach(inherit => {
     if (!Object.hasOwn(obj, inherit) && Object.hasOwn(parentObj, inherit)) {
       props[inherit] = parentObj[inherit];
     }
   });
   Object.keys(obj).forEach(key => {
+    // 特性表是一个属性值，不能把字体样式递归写进标签表。
+    if (key === 'fontFeatures' || key === 'rtFontFeatures') return;
     const value = props[key];
     if (isPlainObject(value)) {
       inheritProp(value, props);

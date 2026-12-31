@@ -1,7 +1,8 @@
 import type { GlyphMeasurements, GlyphMetric, GlyphResolver } from './glyph-metrics.ts';
 import { getContourDistance, getTitleDistance } from './glyph-profile.ts';
+import { jpUnitsPerEm } from './jp-units.ts';
 
-// 横排实卡的近似参数，除 strength 外均为 1024 UPM 下的距离。
+// 横排实卡的近似参数，除 strength 外均为 1000 UPM 下的距离。
 const optical = {
   tracking: 70,
   strength: 0.45,
@@ -56,7 +57,7 @@ const getDelta = (a: string, b: string, distance: number, isRegular: (char: stri
 
   let delta = optical.tracking - optical.strength * distance;
   for (const ch of [a, b]) {
-    if (centered.test(ch)) delta += (1 - optical.strength) * 256;
+    if (centered.test(ch)) delta += (1 - optical.strength) * jpUnitsPerEm / 4;
     if (circled.test(ch)) delta += optical.circledNumber;
   }
   if (b === '。') delta += optical.period;
@@ -86,14 +87,14 @@ export const createJpSpacing = (mode: 'title' | 'optical', measurements: GlyphMe
     if (leftLatin !== rightLatin && !centered.test(leftLatin ? b : a)) return 0;
     if (leftLatin && rightLatin) {
       const delta = optical.tracking - optical.strength * distance;
-      return (title ? Math.min(0, delta) : delta) / 1024;
+      return (title ? Math.min(0, delta) : delta) / jpUnitsPerEm;
     }
     // 全角标点只扣相邻一侧多出的空白。用半角框估算距离，再扣掉单字框已做的调整。
-    // 例如「。そ」两字绘制原点的间距应为 512 - 100 = 412u。
+    // 例如「。そ」两字绘制原点的间距应为 500 - 100 = 400u。
     const removed = (closing.test(a) || centered.test(a) ? trimRight : 0)
       + (opening.test(b) || centered.test(b) ? trimLeft : 0);
-    const delta = getDelta(a, b, distance - removed * 1024, isRegular);
-    return delta / 1024 - removed + trimRight + trimLeft;
+    const delta = getDelta(a, b, distance - removed * jpUnitsPerEm, isRegular);
+    return delta / jpUnitsPerEm - removed + trimRight + trimLeft;
   };
 
   // 断行和光学字偶距共用轮廓。未知轮廓不提供额外的收紧额度。
@@ -117,13 +118,13 @@ export const createJpSpacing = (mode: 'title' | 'optical', measurements: GlyphMe
       const tracking = titleSpacing.tracking + (kanaDigraph.test(key) ? titleSpacing.smallKana : 0);
       const delta = tracking - titleSpacing.strength * weighted;
       // 目标按原生进宽计算。扣除单字框已经做过的调整，并限制进一步收紧的幅度。
-      const current = distance - (trimRight + trimLeft) * 1024;
+      const current = distance - (trimRight + trimLeft) * jpUnitsPerEm;
       const target = Math.max(distance + delta, Math.min(current, titleSpacing.minClearance));
-      gap = (target - current) / 1024;
+      gap = (target - current) / jpUnitsPerEm;
     } else if (enabled && first && second && distance !== null) {
       gap = adjust(a, b, distance, trimRight, trimLeft);
     }
-    const clearance = distance === null ? 0 : distance + (gap - trimRight - trimLeft) * 1024;
+    const clearance = distance === null ? 0 : distance + (gap - trimRight - trimLeft) * jpUnitsPerEm;
     const value = { gap, clearance };
     if (pairs.size >= 16384) pairs.clear();
     pairs.set(key, value);
