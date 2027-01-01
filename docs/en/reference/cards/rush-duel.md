@@ -36,7 +36,7 @@ Import `RushDuelCard` from `yugioh-card`. Pass card fields in the constructor's 
 | `name` | `string` | `''` | Card name |
 | `nameColor` | `string` | `''` | Ink color. An empty string uses black |
 | `nameFinish` | `enum` | `''` | [Name finish](../effects.md#name-finish). `''`, `silver`, `gold`, `blue`, `red`, `silver-prism`, `gold-prism`, `blue-prism`, `red-prism` |
-| `animateLight` | `boolean` | `false` | [Light animation](../effects.md#animate-light) runs in browsers only. Each cycle lasts five seconds at up to 120 fps |
+| `animateLight` | `boolean` | `false` | [Light animation](../effects.md#animate-light) runs in browsers only. Each cycle lasts five seconds |
 | `cardLayout` | `enum` | `'monster'` | `monster` Monster, `spell` Spell, `trap` Trap |
 | `attribute` | `enum` | `'dark'` | Monster Attributes include `dark` DARK, `light` LIGHT, `earth` EARTH, `water` WATER, `fire` FIRE, `wind` WIND, `divine` DIVINE, `''` Hide the Attribute |
 | `spellTrapIcon` | `enum` | `''` | `''` No icon, `equip` Equip, `field` Field, `quick-play` Quick-Play, `ritual` Ritual, `continuous` Continuous, `counter` Counter |

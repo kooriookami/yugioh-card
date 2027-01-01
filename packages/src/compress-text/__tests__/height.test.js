@@ -26,7 +26,7 @@ for (const [content, lines] of [['ABC\nDEF', 2], ['ABC\nDEF\nGHI', 3], ['ABC\n\n
     const text = makeText(t, { text: content, height: lines * 21 });
     closeTo(text.bounds.height, lines * 21);
     assert.equal(text.lastSegmentScaleX, 1);
-    assert.equal(Boolean(text.doesOverflowHeight(text.rubyList.at(-1))), false);
+    assert.equal(text.doesOverflowHeight(), false);
     for (const ruby of text.rubyList.filter(ruby => ruby.text !== '\n' && ruby.line >= 0)) closeTo(ruby.rubyNode.y, ruby.line * 21);
   });
 }
@@ -55,18 +55,17 @@ test('a physical text box fits the last baseline independently of horizontal spa
     text: Array(6).fill('効果').join('\n'), fontFamily: 'ygo-jp', fontSize: 38, lineHeight: 1.16,
     height: 261, width: 1172, bottomClearance: 2,
   });
-  const overflow = () => text.doesOverflowHeight(text.rubyList.at(-1));
   const limit = text.getHeightLimit();
   assert.ok(text.bounds.height > text.height && text.bounds.height <= limit);
   for (const sideBearingMode of ['optical', 'title', 'native']) {
     text.set({ sideBearingMode });
     closeTo(text.getHeightLimit(), limit);
-    assert.equal(overflow(), false);
+    assert.equal(text.doesOverflowHeight(), false);
   }
   text.set({ fontSizeScale: 1.05 });
-  assert.equal(overflow(), true);
+  assert.equal(text.doesOverflowHeight(), true);
   text.set({ fontSizeScale: 1, bottomClearance: undefined });
-  assert.equal(overflow(), true);
+  assert.equal(text.doesOverflowHeight(), true);
   closeTo(text.getHeightLimit(), text.height);
 });
 
@@ -83,7 +82,7 @@ test('descenders follow the active font and small-size fallback', t => {
   text.set({ text: Array(7).fill('gyp9').join('\n') });
   assert.equal(text.getCurrentFontSize(), 36);
   assert.ok(text.getHeightLimit() > italic);
-  assert.equal(text.doesOverflowHeight(text.rubyList.at(-1)), false);
+  assert.equal(text.doesOverflowHeight(), false);
   text.set({ fontFamily: 'not-loaded' });
   closeTo(text.getHeightLimit(), text.height);
 });
@@ -94,11 +93,9 @@ test('floating-point tails do not trigger the one-line height limit, real shorta
   const exact = makeText(t, { ...options, height: 57.12 });
   closeTo(exact.lastSegmentScaleX, normal.lastSegmentScaleX);
   assert.equal(exact.currentLine, 0);
-  assert.equal(exact.reachedSingleLineHeightLimit(exact.rubyList.at(-1)), false);
-  assert.equal(Boolean(exact.doesOverflowHeight(exact.rubyList.at(-1))), false);
+  assert.equal(exact.doesOverflowHeight(), false);
   exact.height = 57.1199;
-  assert.equal(exact.reachedSingleLineHeightLimit(exact.rubyList.at(-1)), true);
-  assert.equal(Boolean(exact.doesOverflowHeight(exact.rubyList.at(-1))), true);
+  assert.equal(exact.doesOverflowHeight(), true);
 });
 
 for (const content of ['ABC', 'ABC\nDEF']) {
@@ -108,7 +105,7 @@ for (const content of ['ABC', 'ABC\nDEF']) {
     assert.equal(text.lastSegmentScaleX, 1);
     closeTo(text.bounds.height, content.includes('\n') ? 21 : 10.5);
     assert.ok(text.layoutCalls <= 70);
-    assert.equal(Boolean(text.doesOverflowHeight(text.rubyList.at(-1))), false);
+    assert.equal(text.doesOverflowHeight(), false);
   });
 }
 
@@ -152,7 +149,7 @@ for (const options of [{ autoSmallSize: false }, { autoSmallSize: true, smallFon
     assert.ok(text.layoutCalls <= 70);
     assert.equal(text.lastSegmentScaleX, 1);
     assert.equal(text.isSmallSize, options.autoSmallSize && options.smallFontSize === 10);
-    assert.equal(Boolean(text.doesOverflowHeight(text.rubyList.at(-1))), true);
+    assert.equal(text.doesOverflowHeight(), true);
     assert.ok(text.rubyList.filter(ruby => ruby.text !== '\n').every(ruby => ruby.rubyNode.visible && ruby.rubyNode.scaleX > 0));
     assert.ok(text.bounds.height > text.height);
   });
@@ -181,7 +178,7 @@ test('line height uses fontSizeScale locally and applies group scaling once', t 
     const text = makeText(t, { text: 'ABC\n\nDEF', fontSizeScale, height, scaleX: 0.5, scaleY: 2 });
     closeTo(text.bounds.height, height * 2);
     assert.equal(text.lastSegmentScaleX, 1);
-    assert.equal(Boolean(text.doesOverflowHeight(text.rubyList.at(-1))), false);
+    assert.equal(text.doesOverflowHeight(), false);
     text.createBounds();
     closeTo(text.bounds.height, height * 2);
   }
@@ -190,7 +187,11 @@ test('line height uses fontSizeScale locally and applies group scaling once', t 
 test('switching between normal, fallback and unresolvable states matches a fresh layout', t => {
   const initial = { text: 'ABC\nDEF', autoSmallSize: true, smallFontSize: 10 };
   const reused = makeText(t, { ...initial, height: 42 });
-  const snapshot = text => ({ small: text.isSmallSize, scale: text.lastSegmentScaleX, bounds: { ...text.bounds }, rows: text.rubyList.filter(ruby => ruby.text !== '\n').map(ruby => [ruby.rubyNode.x, ruby.rubyNode.y, ruby.width, ruby.height, ruby.rubyNode.fontSize]) });
+  const snapshot = text => ({
+    small: text.isSmallSize, scale: text.lastSegmentScaleX, bounds: text.bounds,
+    rows: text.rubyList.filter(ruby => ruby.text !== '\n')
+      .map(({ rubyNode, width }) => [rubyNode.x, rubyNode.y, width, rubyNode.lineHeight, rubyNode.fontSize]),
+  });
   for (const height of [30, 8, 42, 30, 42]) {
     reused.set({ height });
     const fresh = makeText(t, { ...initial, height });

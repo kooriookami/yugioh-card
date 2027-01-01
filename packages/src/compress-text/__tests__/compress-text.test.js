@@ -199,13 +199,12 @@ test('CompressText overflow helper reflects current layout height', () => {
     width: 180,
     height: 60,
   });
-  const lastRuby = instance.rubyList[instance.rubyList.length - 1];
 
   instance.currentY = 0;
-  assert.equal(instance.doesOverflowHeight(lastRuby), false);
+  assert.equal(instance.doesOverflowHeight(), false);
 
   instance.currentY = instance.height;
-  assert.equal(instance.doesOverflowHeight(lastRuby), true);
+  assert.equal(instance.doesOverflowHeight(), true);
 });
 
 test('CompressText keeps unresolvable one-line height readable and stops searching', () => {
@@ -225,10 +224,9 @@ test('CompressText keeps unresolvable one-line height readable and stops searchi
 
   instance.set({ height: 12 });
 
-  const lastRuby = instance.rubyList[instance.rubyList.length - 1];
   assert.equal(instance.lastSegmentScaleX, 1);
   assert.ok(instance.rubyList.every(ruby => ruby.rubyNode.scaleX > 0));
-  assert.equal(instance.doesOverflowHeight(lastRuby), true);
+  assert.equal(instance.doesOverflowHeight(), true);
   assert.ok(updateTextScaleCount < 40);
 });
 

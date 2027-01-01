@@ -130,7 +130,7 @@ try {
   const before = make('日あー');
   const optical = make('フィールド。そ', 'optical');
   const paragraph = make(paragraphs[0].cardText, 'optical', {
-    width: 1172, height: 370, bottomClearance: 2, lineHeight: 1.18, rtFontSize: 13, textAlign: 'justify',
+    width: 1174, height: 370.125, bottomClearance: 2, fontSize: 37.5, lineHeight: 1.2, rtFontSize: 13, textAlign: 'justify',
     punctuationTrim: 'both', jpParagraph: {},
   });
   const lineEnds = (text, skip = 0) => {
@@ -150,7 +150,7 @@ try {
   await fetch('/jp-test-release', { method: 'POST' });
   await resource.promise;
   await Promise.all(cards.map(card => card.ready));
-  check(lineEnds(paragraph) === '37,74,111,148,185,222,245', '字体就绪后按整段选择断点');
+  check(lineEnds(paragraph) === '33,70,107,144,179,216,245', '字体就绪后按整段选择断点');
   check(paragraph.getHeightLimit() > paragraph.height, '字体就绪后按实际下伸重新计算末行预算');
   check(before.rubyList.some(ruby => ruby.bodyRun), '独立 CompressText 在二进制字体注册完成后自动重排');
   check(Math.abs(oldBefore.bounds.width - 160) < 0.001, '独立排版在特性字体就绪后自动重排');
@@ -249,7 +249,7 @@ try {
   const exports = [];
   for (const card of cards) {
     const modern = card instanceof YugiohCard;
-    const name = make(data.name, modern ? 'title' : 'native', { fontSize: card.nameNode.fontSize });
+    const name = make(data.name, modern ? 'title' : 'native', { fontSize: card.nameNode.fontSize, jpTitle: modern && 'ink' });
     const effect = make(data.cardText, modern ? 'optical' : 'native', { fontSize: card.cardTextNode.fontSize });
     check(card.nameNode.rubyList.length === name.rubyList.length
       && card.nameNode.rubyList.every((ruby, index) => equal(ruby.normalWidth, name.rubyList[index].normalWidth))
@@ -295,10 +295,31 @@ try {
   cards[0].setData({ name: '[動(どう)][点(てん)]する[P(ペンデュラム)]', cardText: 'の[P(ペンデュラム)]モンスター' });
   await cards[0].ready;
   const pReading = text => text.flatItemList.find(item => item.ruby.text === 'P').rt.rtNode;
-  check(equal(pReading(title).scaleX, 1) && equal(pReading(cards[0].cardTextNode).scaleX, 0.8),
+  const bodyP = pReading(cards[0].cardTextNode);
+  const rubySpan = node => (node.children.at(-1).x - node.children[0].x) * node.scaleX;
+  const firstBaseline = text => text.y + text.getLineHeight() / 2 + text.fontSize * 0.35;
+  const readingRise = text => {
+    const { ruby, rt } = text.flatItemList.find(({ rt }) => rt.rtNode);
+    const first = rt.rtNode.children?.[0] ?? rt.rtNode;
+    return ruby.rubyNode.y + firstBaseline(text) - text.y - rt.rtNode.y - first.lineHeight / 2 - first.fontSize * 0.35;
+  };
+  check(equal(title.fontSize, 13 * 600 / 72) && equal(firstBaseline(title), 198.5) && equal(readingRise(title), 83.4),
+    '现代日文卡名按 13 pt 排版，母字和注音基线分别为 198.5 和 115.1 px');
+  check(equal(pReading(title).scaleX, 1) && equal(bodyP.scaleX, 0.785) && Math.abs(rubySpan(bodyP) - 41.75) < 0.25,
     '同一长读音分别使用卡名和正文的可用空间');
+  cards[0].setData({ name: '[R.B.(リボルボット)]バルカンロケット', cardText: '「[R.B.(リボルボット)]」の「[No.(ナンバーズ)]107」' });
+  await cards[0].ready;
+  const [initials, numbered] = cards[0].cardTextNode.flatItemList.filter(({ rt }) => rt.rtNode).map(({ rt }) => rt.rtNode);
+  check(equal(initials.scaleX, 1) && Math.abs(rubySpan(initials) - 62.85) < 0.15 && numbered.scaleX < 1,
+    '正文独立缩写保留自然跨度，紧接编号的缩写在句点处收住');
+  check(Math.abs(rubySpan(title.flatItemList[0].rt.rtNode) - 142.2) < 0.3,
+    'WPP7-JP014 卡名中的独立缩写按整个英文词展开读音');
+  cards[0].setData({ name: '[P.U.N.K.(パンク)][JAM(ジャム)]ドラゴン・ドライブ' });
+  await cards[0].ready;
+  check(title.lastSegmentScaleX < 1 && title.flatItemList.slice(0, 2).every(({ ruby, rt }) =>
+    equal(rubySpan(rt.rtNode), ruby.width * 2 / 3)), '相邻英文词分别按横压后的母字宽度展开读音');
   let previousWidth = 0;
-  const titleWidth = make('ギアギアギア [XG()]', 'title', { jpTitle: 'ink', fontSize: 108, rtFontSize: 20, width: 1032 }).bounds.width;
+  const titleWidth = make('ギアギアギア [XG()]', 'title', { jpTitle: 'ink', fontSize: title.fontSize, rtFontSize: title.rtFontSize, width: title.width }).bounds.width;
   for (let n = 7; n <= 20; n++) {
     cards[0].setData({ name: `ギアギアギア [XG(クロスギガント${'ト'.repeat(n - 7)})]` });
     await cards[0].ready;
@@ -361,7 +382,7 @@ try {
   check(equal(effectSpan - materialSpan, grouped.rtFontSize / 2),
     '正文的「捕食植物」整组比素材条件多展开半个注音字身');
   const edge = make('[P(ペンデュラム)]モンスターと[P(ペンデュラム)]モンスターを選ぶ。このカードをデッキに戻して発動できる。', 'optical', {
-    width: 240, height: 270, fontSize: 38, lineHeight: 1.17, rtFontSize: 13,
+    width: 240, height: 270, fontSize: 37.5, lineHeight: 1.2, rtFontSize: 13,
     textAlign: 'justify', punctuationTrim: 'both', jpParagraph: {},
   });
   const [leftP, rightP] = edge.flatItemList.filter(item => item.rt.text);
@@ -382,7 +403,7 @@ try {
     '多位数字保持原生塑形，随整组母字一起横压');
   edge.set({
     text: '①：このカードが墓地に存在する限り１度だけ、自分はレベル５以上の「[E・HERO(エレメンタルヒーロー)]」このカードをデッキに戻して発動できる。',
-    width: 1145, height: 261, bottomClearance: 2,
+    width: 1174, height: 261.0625, bottomClearance: 2,
   });
   check(lineEnds(edge) === '40,59' && equal(edge.lastSegmentScaleX, 1), '常规断点无解时放宽字距，保持「E・HERO」和注音完整');
   cards[0].setData({ ...paragraphs[1], spellTrapIcon: 'continuous' });
@@ -396,14 +417,16 @@ try {
   const hou = label.flatItemList.find(({ rt }) => rt.text === 'ほう').rt;
   check(equal(inkEnd, icon.x - 6) && hou.rtNode.children?.length === 2 && icon.x === 1156 && icon.y === 261,
     '魔法标签按卡名单行排版和注音，末笔与独立图标保持间隙');
-  check(lineEnds(cards[0].cardTextNode) === '37,74,113,148,183', '日文正文按整段代价选择断点，BETB-JP060 在常规宽度下排成五行');
-  check(cards[0].cardTextNode.y === 1544 && equal(cards[0].cardTextNode.getLineHeight(), 38 * 1.18),
-    '魔陷正文使用独立的顶部坐标和行高');
+  const spell = cards[0].cardTextNode;
+  check(lineEnds(spell) === '33,70,108,142,176,183', '日文正文按整段代价选择断点，BETB-JP060 自动排版保留七字末行');
+  check(spell.x === 109 && spell.width === 1174 && spell.fontSize === 37.5 &&
+    equal(firstBaseline(spell), 1579.5) && equal(spell.getLineHeight(), 45), '魔陷正文使用独立的基线和行距');
+  check(spell.rtFontSize === 13.25 && equal(readingRise(spell), 29.125), '魔陷注音与母字基线相距 29.125 px');
   cards[0].setData(paragraphs[4]);
   await cards[0].ready;
   const list = cards[0].cardTextNode;
   const counts = [...list.rubyLineMap.values()].map(row => Array.from(row.map(r => r.text).join('').trimEnd()).length);
-  check(counts.join(',') === '35,21,37,37,35,26,34,21' && equal(list.lastSegmentScaleX, 1),
+  check(counts.join(',') === '35,21,38,36,35,26,34,21' && equal(list.lastSegmentScaleX, 1),
     'INFO-JP057 四段各占两行，末段保持原宽');
   cards[0].setData({ ...paragraphs[2], monsterTypeLine: '[恐(きょう)][竜(りゅう)][族(ぞく)]／リンク／[効(こう)][果(か)]' });
   await cards[0].ready;
@@ -413,10 +436,14 @@ try {
     && equal(typeLine.rubyList[0].rubyNode.scaleX * typeLine.fontSize, 275 / 6),
     '日文种族行使用术语间隔和独立的 15 px 假名排版');
   const linkBody = cards[0].cardTextNode;
-  check(cards[0].monsterTypeLineNode.y === 1530 && linkBody.y === 1584 && linkBody.y + linkBody.height === 1845 &&
+  check(cards[0].monsterTypeLineNode.y === 1530 && equal(firstBaseline(linkBody), 1619.125) && linkBody.y + linkBody.height === 1845 &&
     linkBody.bounds.height <= linkBody.getHeightLimit(), '怪兽正文第六行按末行基线容纳在攻守线上方');
-  check(lineEnds(linkBody, 1) === '43,85,129,172,216' && equal(linkBody.lastSegmentScaleX, 0.835),
+  check(lineEnds(linkBody, 1) === '43,85,129,172,216' && equal(linkBody.lastSegmentScaleX, 0.8),
     '素材行保留原宽，剩余空间由效果段联合选行和压缩');
+  check(linkBody.rtFontSize === 13.25 && equal(readingRise(linkBody), 29.125), '怪兽正文行距不同，注音抬高量与魔陷相同');
+  const materialLink = linkBody.flatItemList.filter(item => item.ruby.text === 'L').at(-1);
+  check(equal(materialLink.ruby.rubyNode.scaleX, 0.8) && equal(materialLink.rt.rtNode.scaleX, 1)
+    && Math.abs(rubySpan(materialLink.rt.rtNode) - 22.58) < 0.3, 'L素材 的母字随段落横压，空间充足时「リンク」保留原宽');
   check(linkBody.rubyList.filter(r => r.line === 0 || /^[①②]$/u.test(r.text)).every(r => r.rubyNode.scaleX === 1),
     '素材条件和带圈数字不参与末段压缩');
   let lastReading;
@@ -436,13 +463,14 @@ try {
   cards[0].setData({ ...data, ...paragraphs[3] });
   await cards[0].ready;
   const upper = cards[0].pendulumEffectNode;
-  check(upper.y === 1288 && upper.y + upper.height === 1505 && upper.rtOffsetY === -6 &&
-    cards[0].cardTextNode.y === 1584, '灵摆效果和下栏正文使用独立的顶部坐标');
+  check(upper.x === 218 && upper.width === 952 && equal(firstBaseline(upper), 1322.5) && upper.y + upper.height === 1505 &&
+    equal(firstBaseline(cards[0].cardTextNode), 1617.875), '灵摆上下栏分别按首行基线定位');
   check(upper.rubyList.some(ruby => ruby.bodyRun), '切回日文并切换灵摆时正确更新留白');
-  check(lineEnds(upper) === '27,54,84,114,121' && equal(upper.bounds.height, 5 * 38 * 1.14),
+  check(lineEnds(upper) === '27,54,84,114,121' && equal(upper.bounds.height, 5 * 130 / 3),
     '灵摆栏允许在效果编号前放宽字距，五行保持在框内');
-  check(upper.rtFontSize === 12 && cards[0].cardTextNode.rtFontSize === 13 &&
-    equal(cards[0].cardTextNode.getLineHeight(), 38 * 1.16), '灵摆卡上下栏分别使用各自的注音字号和行高');
+  check(upper.rtFontSize === 12.4 && equal(readingRise(upper), 29.925) &&
+    Math.abs(rubySpan(pReading(upper)) - 39.12) < 0.15 && cards[0].cardTextNode.rtFontSize === 13.25 &&
+    equal(cards[0].cardTextNode.getLineHeight(), 44.125), '灵摆卡上下栏分别使用各自的注音字号和行高');
   cards[1].setData({ cardLayout: 'monster', atk: 3000, def: 2500 });
   await cards[1].ready;
   check(cards[1].battleStatsNode.children.every(text => text.rubyList.every(ruby => !ruby.bodyRun)), '第二期攻守文字使用原生字距');

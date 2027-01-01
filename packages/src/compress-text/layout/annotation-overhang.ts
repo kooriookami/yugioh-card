@@ -1,6 +1,7 @@
-import { getBodyScaleX, getFittedRtWidth, getRtStretchSpacing } from './body-scale.ts';
+import { fixedScaleX, getBodyScaleX, getFittedRtWidth, getRtStretchSpacing, type BodyLayout } from './body-scale.ts';
+import { isWordSpace } from './en-paragraph.ts';
 import { isInvisibleLayoutText, LinePunctuation, type PunctuationLayout } from './line-punctuation.ts';
-import type { BreakUnit, HardBreakSegment, RubyLayout, TextItem } from './types.ts';
+import type { BreakUnit, RubyLayout, TextItem } from './types.ts';
 
 export interface AnnotationOverhangLayout {
   fontSize: number;
@@ -66,16 +67,16 @@ export class AnnotationLine {
     this.#lastRuby.paddingLeft = this.#lastRuby.paddingRight = padding;
   }
 
-  addItems(items: BreakUnit, segmentScaleX?: number, lastSegmentScaleX = 1) {
+  addItems(items: BreakUnit, fixed?: number, auto = 1) {
     for (const item of items) {
       if (item.ruby.text === '\n') continue;
-      this.#add(item, getBodyScaleX(item.ruby.text, segmentScaleX, true, lastSegmentScaleX));
+      this.#add(item, getBodyScaleX(item.ruby.text, fixed, auto));
     }
   }
 
   #add(item: TextItem, scaleX: number) {
     const { ruby, rt } = item;
-    // 字偶只属于同一行。末段有不缩放的符号时，按较小倍率调整间隔。
+    // 字偶只属于同一行。遇到不缩放的符号时，按较小倍率调整间隔。
     const gap = ruby.pairGapEm && this.#previousScale !== undefined
       ? ruby.pairGapEm * this.#layout.fontSize * Math.min(this.#previousScale, scaleX) : 0;
     this.#previousScale = scaleX;
@@ -132,9 +133,9 @@ type VisitLine = (segmentIndex: number, start: number, end: number, wrapped: boo
 
 /** 共用候选行宽来断行。只有确定属于同行的正文才提供借位空间。 */
 export const layoutAnnotationLines = (
-  segments: readonly HardBreakSegment[], width: number, segmentScales: ReadonlyMap<number, number>, lastSegmentScaleX: number,
-  layout: AnnotationOverhangLayout, punctuation?: PunctuationLayout, visitLine?: VisitLine,
+  body: BodyLayout, auto: number, layout: AnnotationOverhangLayout, punctuation?: PunctuationLayout, visitLine?: VisitLine,
 ) => {
+  const { hardBreakSegments: segments, width } = body;
   const line = new AnnotationLine(layout, punctuation);
   let lineCount = 1;
   let hasItems = false;
@@ -145,22 +146,22 @@ export const layoutAnnotationLines = (
     hasItems = true;
     const endsWithBreak = lastItems.some(({ ruby }) => ruby.text === '\n');
     const segmentEnd = segment.length - Number(endsWithBreak);
-    const segmentScale = segmentScales.get(segmentIndex);
-    const lastScale = segmentIndex === segments.length - 1 ? lastSegmentScaleX : 1;
+    const fixed = fixedScaleX(body, segmentIndex);
     let start = 0;
     do {
       line.reset();
       let fittingEnd = start;
       let firstNonEmpty = start;
       for (let index = start; index < segmentEnd; index++) {
-        line.addItems(segment[index], segmentScale, lastScale);
+        line.addItems(segment[index], fixed, auto);
         const occupiedWidth = line.width;
         if (firstNonEmpty === start && (line.advance || occupiedWidth)) firstNonEmpty = index + 1;
         if (!width || occupiedWidth <= width) fittingEnd = index + 1;
         // 右侧邻字可能减少两边的补白，候选行暂时超宽时仍可继续试排。
         else if (line.minimumWidth > width) break;
       }
-      const end = Math.max(fittingEnd, firstNonEmpty);
+      let end = Math.max(fittingEnd, firstNonEmpty);
+      while (body.enParagraph && end < segmentEnd && isWordSpace(segment[end])) end++;
       const wrapped = end < segmentEnd || endsWithBreak;
       const hardBreak = end === segmentEnd && endsWithBreak ? lastItems : undefined;
       visitLine?.(segmentIndex, start, end, wrapped, hardBreak);

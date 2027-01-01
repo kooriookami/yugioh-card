@@ -34,7 +34,7 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `name` | `string` | `''` | Card name |
 | `nameColor` | `string` | `''` | Ink color. An empty string uses the frame default |
 | `nameFinish` | `enum` | `''` | [Name finish](../effects.md#name-finish). `''`, `silver`, `gold`, `blue`, `red`, `silver-prism`, `gold-prism`, `blue-prism`, `red-prism` |
-| `animateLight` | `boolean` | `false` | [Light animation](../effects.md#animate-light) runs in browsers only. Each cycle lasts five seconds at up to 120 fps |
+| `animateLight` | `boolean` | `false` | [Light animation](../effects.md#animate-light) runs in browsers only. Each cycle lasts five seconds |
 | `nameTextAlign` | `enum` | `'left'` | `left` Left, `center` Centered, `right` Right |
 | `cardLayout` | `enum` | `'monster'` | `monster` Monster, `spell` Spell, `trap` Trap, `pendulum` Pendulum |
 | `attribute` | `enum` | `'dark'` | Monster Attributes include `dark` DARK, `light` LIGHT, `earth` EARTH, `water` WATER, `fire` FIRE, `wind` WIND, `divine` DIVINE, `''` Hide the Attribute |
@@ -51,10 +51,10 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `atk` | `number` | `0` | ATK. `-1` shows `?` and `-2` shows `∞` |
 | `def` | `number` | `0` | DEF. `-1` shows `?` and `-2` shows `∞` |
 | `linkArrows` | `number[]` | `[]` | [Link Arrow positions](#link-arrows) |
-| `cardText` | `string` | `''` | Card Text. `\n` starts a new segment |
+| `cardText` | `string` | `''` | Use `\n` to start a new segment. For English Fusion, Synchro, Xyz and Link Monsters, put the material requirements in the first segment on their own |
 | `compressCardTextSegments` | `number[]` | `[]` | Fit each selected segment on one line. Numbering starts at `1` |
 | `cardTextAlign` | `enum` | `'justify'` | `left` Left, `center` Centered, `right` Right, `justify` Justified |
-| `bodyTextFontSizeScale` | `number` | `1` | Font size multiplier for Card Text, Pendulum Effect, and their ruby text |
+| `bodyTextFontSizeScale` | `number` | `1` | Font size multiplier for Card Text, Pendulum Effect and their ruby text. In the default English style, values above `1` disable automatic font size reduction for Card Text |
 | `bodyTextStrokeWidth` | `number` | `0` | Stroke width for Card Text, Pendulum Effect, the monster type line, and their ruby text |
 | `cardNumber` | `string` | `''` | Set number |
 | `password` | `string` | `''` | Card password. A string preserves leading zeros |
@@ -66,21 +66,9 @@ Import `YugiohCard` from `yugioh-card`. Pass card fields in the constructor's `d
 | `roundCorners` | `boolean` | `true` | Round the corners |
 | `renderScale` | `number` | `1` | Scale relative to native dimensions |
 
-### Japanese effect text {#jp-effect-text}
+### Japanese ruby {#jp-ruby}
 
-With the default Japanese style and justified alignment, multiline `cardText` adjusts spacing on each line and chooses a horizontal scale to fit the available height. If only a few characters wrap onto the last line, the layout engine automatically tries to tighten spacing to save a line. It preserves explicit line breaks.
-
-Explicit segment compression, body text strokes and other alignments use the general layout rules. The card name, monster type line and Pendulum Effect box follow their own layout rules.
-
-### Japanese ruby in names and card text {#jp-ruby}
-
-The default Japanese style spaces kana separately for `name` and `cardText`. Use `[竜(りゅう)]` for one character or `[異解△(イカイ)]` for a shared reading. A name with one reading across the entire title still fits on one line.
-
-The card name is laid out first, then the ruby adjusts to fit. Short readings can spread across several characters. You can annotate an abbreviation in parts, as in `[C(カオス)][i(イマジナリー)][No.(ナンバーズ)]1000`. Long readings share the width of the abbreviation, leaving the digits clear.
-
-In Card Text and Pendulum Effects, ruby stays centered over its base when possible. In `て[X(エクシーズ)][召(しょう)][喚(かん)]`, the space on each side of X adjusts independently. Neighboring readings can move by different amounts to avoid overlap.
-
-Ruby can extend up to 0.75 ruby em beyond either end of a line. Very long readings use nearby space and narrow to keep neighboring short readings close to their centers. Card text with a stroke uses the general ruby rules.
+Use `[文字(読み)]` in `name`, `cardText` or `pendulumEffect` to add a reading to a single character, as in `[竜(りゅう)]`, or to a group, as in `[異解△(イカイ)]`.
 
 ### Link Arrows and Link Rating {#link-arrows}
 

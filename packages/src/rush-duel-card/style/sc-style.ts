@@ -1,16 +1,16 @@
 import { inheritProp } from '../../utils/index.ts';
-import type { RushDuelStyle } from '../../card/style-types.ts';
+import { pt, textLinePt, type RushDuelStyle } from '../../card/style-types.ts';
 
 export default inheritProp<RushDuelStyle>({
   fontFamily: 'rd-sc',
   name: {
     fontFamily: 'rd-sc-name',
     top: 71,
-    fontSize: 92,
+    fontSize: pt(11.04),
   },
   spellTrapLabel: {
     top: 1476,
-    fontSize: 46,
+    fontSize: pt(5.52),
     fontWeight: 'bold',
     letterSpacing: 2,
     icon: {
@@ -20,13 +20,12 @@ export default inheritProp<RushDuelStyle>({
   },
   monsterTypeLine: {
     top: 1476,
-    fontSize: 46,
+    fontSize: pt(5.52),
     fontWeight: 'bold',
     letterSpacing: 2,
   },
   cardText: {
     top: 1561,
-    fontSize: 39,
-    lineHeight: 1.39,
+    ...textLinePt(4.68, 6.5052),
   },
 });

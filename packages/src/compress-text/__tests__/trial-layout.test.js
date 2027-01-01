@@ -22,7 +22,8 @@ test('width trial can fit a previously overflowing prefix after adding a neighbo
   ];
   const lines = [];
   const count = layoutAnnotationLines(
-    [segment], 35, new Map(), 1, { fontSize: 38, maxOverhang: 13, maxLetterSpacing: 0, strokeOutset: 0 }, undefined,
+    { hardBreakSegments: [segment], width: 35, segmentScaleX: new Map() }, 1,
+    { fontSize: 38, maxOverhang: 13, maxLetterSpacing: 0, strokeOutset: 0 }, undefined,
     (_segment, start, end) => { lines.push([start, end]); },
   );
   assert.equal(count, 2);

@@ -1,9 +1,5 @@
-import { jpUnitsPerEm } from '../jp-units.ts';
-
 /** 日文效果正文的横向度量。字宽、字偶距和每隙附加量均按 1000u/em 表示。 */
 export const jpParagraph = {
-  // 在 1172px 的框内，标称 38px 的正文约能排 32140u。纵向行高仍按原字号计算。
-  emRatio: 1172 * jpUnitsPerEm / (32140 * 38),
   shrink: 55,
   overflowShrink: 75, // 多段省行或整栏无解时的收紧上限。
   expand: 68,
@@ -11,12 +7,9 @@ export const jpParagraph = {
   clearance: 32,
   rubyGap: 0.5,
   rubyOverhang: 0.75, // 正文行边可借用的注音字身数，左右分别计算。
-  normalCenter: 10,
-  shortCenter: 12,
-  denseCenter: 5,
-  afterMaterialCenter: -8,
+  center: 5, // 需要撑满的行共用这一字隙偏好，不预先加到字宽上。
   spread: 32,
-  denseSpread: 30,
+  endingShrink: 3, // 原宽段落自然收尾时，每隙收紧的目标量。
   lineCost: 2,
   minScale: 0.70,
   scaleStep: 0.005,
@@ -160,10 +153,9 @@ function measure(glyphs: JpGlyph[], cuts: number[], box: number, maxLines: numbe
 type Measurement = NonNullable<ReturnType<typeof measure>>;
 
 // 用行数和段内断点作为状态，先数值试排，最后一次回溯才写入行结果。
-function search(m: Measurement, limit: number, scale: number, center: number, compact = false) {
+function search(m: Measurement, limit: number, scale: number, compact = false) {
   const dense = scale < 1;
   const end = m.edges.length - 1;
-  const spread = dense ? jpParagraph.denseSpread : jpParagraph.spread;
   let prev = new Float64Array(end + 1).fill(Infinity);
   prev[0] = 0;
   const back: Step[][] = [];
@@ -187,11 +179,13 @@ function search(m: Measurement, limit: number, scale: number, center: number, co
         const edge = m.edges[row.to];
         const section = edge.section ? (compact ? 1.5 : dense || from === 0 ? -1 : 0) : 0;
         const penalty = (edge.cost + section) * (dense ? 0.65 : 1);
-        const prefer = !dense && !compact && (from === 0 || m.total < 4 * m.box) ? jpParagraph.shortCenter : center;
-        const cost = prev[from] + jpParagraph.lineCost + penalty + ((delta - (fill ? prefer : 0)) / spread) ** 2;
+        const target = fill ? jpParagraph.center : 0;
+        const cost = prev[from] + jpParagraph.lineCost + penalty + ((delta - target) / jpParagraph.spread) ** 2;
         if (cost >= next[row.to]) continue;
         next[row.to] = cost;
-        chosen[row.to] = { from, adjustment };
+        // 末行微调只用于回溯落字，不改变断点评分。已有更大的收紧量时沿用原值。
+        const ending = fill ? adjustment : Math.min(adjustment, -Math.min(row.room, row.gaps * jpParagraph.endingShrink));
+        chosen[row.to] = { from, adjustment: ending };
       }
     }
     if (!chosen.length) break;
@@ -215,20 +209,19 @@ function search(m: Measurement, limit: number, scale: number, center: number, co
 }
 
 export function planJpParagraph(
-  glyphs: JpGlyph[], cuts: number[], box: number, maxLines: number, afterMaterial: boolean, expand = jpParagraph.expand,
+  glyphs: JpGlyph[], cuts: number[], box: number, maxLines: number, expand = jpParagraph.expand,
 ) {
   if (!glyphs.length || maxLines < 1) return;
   const m = measure(glyphs, cuts, box, maxLines, expand);
   if (!m) return;
   const capacity = (maxLines * box - m.fixed) / Math.max(epsilon, m.total - m.fixed);
-  const normal = search(m, maxLines, 1, jpParagraph.normalCenter);
+  const normal = search(m, maxLines, 1);
   if (normal && capacity >= jpParagraph.scaleThreshold) return normal;
-  const center = afterMaterial ? jpParagraph.afterMaterialCenter : jpParagraph.denseCenter;
   let best: ReturnType<typeof search>;
   const steps = Math.round((1 - jpParagraph.minScale) / jpParagraph.scaleStep);
   for (let step = 1; step <= steps; step++) {
     const scale = Number((1 - step * jpParagraph.scaleStep).toFixed(6));
-    const plan = search(m, maxLines, scale, center);
+    const plan = search(m, maxLines, scale);
     if (plan && (!best || plan.score < best.score)) best = plan;
   }
   return best ?? normal;
@@ -238,7 +231,7 @@ export function planJpParagraph(
 export function* tightJpParagraphs(glyphs: JpGlyph[], cuts: number[], box: number, min: number, max: number, expand: number) {
   const m = measure(glyphs, cuts, box, max, expand, true);
   for (let n = max; n >= min; n--) {
-    yield { count: n, plan: m && search(m, n, 1, jpParagraph.normalCenter, true) };
+    yield { count: n, plan: m && search(m, n, 1, true) };
   }
 }
 

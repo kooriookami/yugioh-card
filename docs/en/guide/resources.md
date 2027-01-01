@@ -21,4 +21,4 @@ card-assets/
 
 Point `resourcePath` to the parent of `yugioh/` and the other card directories. If rendering fails, check the URL or path in the error, then check the directory layout and package version.
 
-All five card types use SVG files in their `image/` directories. Replace the entire asset tree including the font manifests. Serve SVG files as `image/svg+xml`. The renderer uses the new filenames without PNG fallback. The six Rush Duel frames include the folded corner. The renderer generates rarity effects. Your artwork can still use PNG or JPEG.
+Serve the SVG files in `image/` as `image/svg+xml`. When upgrading, replace the entire asset directory. Older PNG frames are incompatible. You can still use PNG or JPEG for your artwork.

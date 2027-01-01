@@ -1,15 +1,15 @@
 import { inheritProp } from '../../utils/index.ts';
-import type { YugiohStyle } from '../../card/style-types.ts';
+import { pt, textLinePt, type YugiohStyle } from '../../card/style-types.ts';
 
 export default inheritProp<YugiohStyle>({
   fontFamily: 'ygo-sc',
   name: {
     top: 97,
-    fontSize: 108,
+    fontSize: pt(12.96),
   },
   spellTrapLabel: {
     top: 254,
-    fontSize: 76,
+    fontSize: pt(9.12),
     right: 134,
     letterSpacing: 2,
     icon: {
@@ -19,21 +19,18 @@ export default inheritProp<YugiohStyle>({
   },
   pendulumEffect: {
     top: 1282,
-    fontSize: 36,
+    ...textLinePt(4.32, 5.184),
     letterSpacing: 2,
-    lineHeight: 1.2,
   },
   monsterTypeLine: {
     top: 1530,
-    fontSize: 44,
+    ...textLinePt(5.28, 6.336),
     letterSpacing: 2,
-    lineHeight: 1.2,
   },
   cardText: {
     top: 1581,
     topWithoutTypeLine: 1528,
-    fontSize: 36,
+    ...textLinePt(4.32, 5.184),
     letterSpacing: 2,
-    lineHeight: 1.2,
   },
 });

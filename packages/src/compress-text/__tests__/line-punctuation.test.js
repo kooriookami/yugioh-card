@@ -156,7 +156,7 @@ test('OCG only trims line-edge punctuation in Japanese, including after language
     ['tc', 'custom2', 149],
     ['sc', '', 134],
     ['tc', '', 138],
-    ['en', '', 145],
+    ['en', '', 136],
     ['kr', '', 142],
     ['astral', '', 144],
     ['jp', '', 146],
@@ -236,7 +236,7 @@ test('modern Japanese labels use title layout and leave room for the independent
     close(left.x + left.bounds.width, spellTrapIcon ? icon.x - 6 : right.x);
     const title = make(t, {
       text: '【' + card.spellTrapName, width, fontSize: 80, rtFontSize: 23, rtOffsetY: -9,
-      sideBearingMode: 'title', jpTitle: 'ink', punctuationTrim: 'start',
+      sideBearingMode: 'title', jpTitle: 'label', punctuationTrim: 'start',
     });
     assert.deepEqual(positions(left), positions(title));
     const reading = left.flatItemList.find(({ rt }) => rt.text.length > 1).rt;

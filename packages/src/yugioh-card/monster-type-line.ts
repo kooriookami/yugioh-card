@@ -1,3 +1,4 @@
+import { pt } from '../card/style-types.ts';
 import { createGlyphGroup } from '../compress-text/body-run.ts';
 import type { CompressText } from '../compress-text/index.ts';
 import { getGlyphMeasurements, type GlyphMeasurements } from '../compress-text/glyph-metrics.ts';
@@ -44,7 +45,7 @@ export function positionMonsterTypeLine(line: CompressText) {
     termGaps.get(term[0])?.forEach((gap, i) => { gaps[term.index + i] = gap; });
   }
 
-  const em = 5.5 * 600 / 72;
+  const em = pt(5.5);
   const stroke = Math.max(0, line.strokeWidth) / 2;
   // 保留左括号约 0.59px 的墨迹边距，容器坐标仍为整数。
   const left = 0.59 - start * em + stroke;

@@ -1,8 +1,10 @@
 import type { GlyphMeasurements } from '../glyph-metrics.ts';
 import type { TextItem } from './types.ts';
 
+export const defaultLineHeightRatio = 1.15;
+
 // Leafer Text 的字母基线位于行框中心下方 0.35 em。
-const baseline = (size: number, pitch: number) => pitch / 2 + size * 0.35;
+export const baseline = (size: number, pitch = size * defaultLineHeightRatio) => pitch / 2 + size * 0.35;
 
 function descentEm(metrics: GlyphMeasurements, text: string) {
   let depth = -Infinity;
@@ -19,8 +21,12 @@ export function measureBaselines(metrics: GlyphMeasurements, clearance: number) 
   if (descent === undefined) return null;
   return {
     // 将末基线的约束等价换成完整行框的高度预算，换小字号时沿用同一份 em 度量。
-    heightLimit(height: number, size: number, pitch: number) {
-      return height - clearance - baseline(size, pitch) - descent * size + pitch;
+    heightLimit(height: number, size: number, pitch: number, allowTightening = false) {
+      const limit = height - clearance - baseline(size, pitch) - descent * size + pitch;
+      if (!allowTightening || pitch <= size || limit < pitch) return limit;
+      // 再排一行会有 n 个行间隙。最多临时借用能由 fitLastLine 收回的底部净空。
+      const gaps = Math.floor(limit / pitch);
+      return limit + Math.min(clearance, gaps * (pitch - size));
     },
     // 排完只核对末行。若有深下伸字形，保留首基线和断点，母字和注音一起均摊偏差。
     fitLastLine(items: TextItem[], line: number, height: number, size: number, pitch: number, strokeWidth: number) {

@@ -34,7 +34,7 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `name` | `string` | `''` | 卡名 |
 | `nameColor` | `string` | `''` | 普通印色，空字符串使用卡框默认色 |
 | `nameFinish` | `enum` | `''` | [卡名材质](../effects.md#name-finish)。`''`、`silver`、`gold`、`blue`、`red`、`silver-prism`、`gold-prism`、`blue-prism`、`red-prism` |
-| `animateLight` | `boolean` | `false` | [流光动画](../effects.md#animate-light)仅在浏览器中播放，每五秒循环一次，最高 120 帧/秒 |
+| `animateLight` | `boolean` | `false` | [流光动画](../effects.md#animate-light)仅在浏览器中播放，每五秒循环一次 |
 | `nameTextAlign` | `enum` | `'left'` | `left` 左对齐、`center` 居中、`right` 右对齐 |
 | `cardLayout` | `enum` | `'monster'` | `monster` 怪兽、`spell` 魔法、`trap` 陷阱、`pendulum` 灵摆 |
 | `attribute` | `enum` | `'dark'` | 怪兽属性可选 `dark` 暗、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 风、`divine` 神、`''` 隐藏属性 |
@@ -51,10 +51,10 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `atk` | `number` | `0` | 攻击力。`-1` 显示 `?`，`-2` 显示 `∞` |
 | `def` | `number` | `0` | 守备力。`-1` 显示 `?`，`-2` 显示 `∞` |
 | `linkArrows` | `number[]` | `[]` | [连接标记位置](#link-arrows) |
-| `cardText` | `string` | `''` | 卡片正文，`\n` 分段 |
+| `cardText` | `string` | `''` | 卡片正文，用 `\n` 分段。英文融合、同调、超量和连接怪兽的素材要求可单独写在第一段 |
 | `compressCardTextSegments` | `number[]` | `[]` | 指定段各压成一行，段号从 `1` 开始 |
 | `cardTextAlign` | `enum` | `'justify'` | `left` 左对齐、`center` 居中、`right` 右对齐、`justify` 两端对齐 |
-| `bodyTextFontSizeScale` | `number` | `1` | 卡片正文、灵摆效果文本及其注音的字号倍率 |
+| `bodyTextFontSizeScale` | `number` | `1` | 正文、灵摆效果及其注音的字号倍率。默认英文样式下，设为大于 `1` 可关闭正文自动缩小 |
 | `bodyTextStrokeWidth` | `number` | `0` | 卡片正文、灵摆效果文本、怪兽种族与类型行及其注音的描边宽度 |
 | `cardNumber` | `string` | `''` | 收录编号 |
 | `password` | `string` | `''` | 卡片密码，字符串保留前导零 |
@@ -66,21 +66,9 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 | `roundCorners` | `boolean` | `true` | 使用圆角 |
 | `renderScale` | `number` | `1` | 卡片原始尺寸的倍率 |
 
-### 日文效果正文 {#jp-effect-text}
+### 日文注音 {#jp-ruby}
 
-默认日文样式的多行 `cardText` 在两端对齐时自动调整每行字距，并按剩余高度选择横向压缩比例。若段末只剩几个字，排版会尝试略微收紧字距，少排一行。原文中的显式换行会保留。
-
-指定 `compressCardTextSegments`、启用正文描边或选择其他对齐方式时，沿用通用排版。卡名、种族行及灵摆效果栏不受这套规则影响。
-
-### 日文卡名和正文的注音 {#jp-ruby}
-
-默认日文样式下，`name` 和 `cardText` 分别按自己的字号调整假名间距。用 `[竜(りゅう)]` 给单字注音，或用 `[異解△(イカイ)]` 让几个字共用一组读音。整名共用读音时，卡名仍会适配单行宽度。
-
-卡名先排好母字，再沿水平方向调整注音。短读音可以在多个母字上方分散排列。连续的字母缩写可以分开标注，例如 `[C(カオス)][i(イマジナリー)][No.(ナンバーズ)]1000`。读音过长时会共用缩写的宽度，后面的数字不参与分配。
-
-正文和灵摆效果的注音优先居中。遇到 `て[X(エクシーズ)][召(しょう)][喚(かん)]` 这样的组合，会分别调整 X 两侧的间距。相邻读音发生冲突时可以左右错开，移动量可以不同。
-
-行首和行尾的注音可以各伸出 0.75 个注音字身。超长读音会利用两侧空白并收窄，减少对相邻短读音的挤压。正文启用描边时沿用通用注音规则。
+在 `name`、`cardText` 或 `pendulumEffect` 中用 `[文字(読み)]` 标注读音。可以逐字标注，如 `[竜(りゅう)]`，也可以让几个字共用一个读音，如 `[異解△(イカイ)]`。
 
 ### 连接标记与 LINK 数值 {#link-arrows}
 

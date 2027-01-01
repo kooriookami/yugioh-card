@@ -20,7 +20,7 @@
 | 文字、字宽、字号、行距、段落策略等发生变化 | 调用 `compressText()` | 重建断行和注音位置。复杂填充改色也走完整流程 |
 | 绘制上下文的 `fontVersion` 改变 | 即使 `set({})` 也重排 | 排除沿用 fallback 字体宽度的可能 |
 
-`set` 只处理传入的键。普通属性显式传 `null` 或 `undefined` 会取默认值，省略则保留现值。`compressSegments` 先规范化为去重、升序的正整数。`jpTitle`、`jpParagraph`、`punctuationTrim`、`sideBearingMode` 各自比较内部配置，段落选项检查 `material`、`pendulum` 和 `shrink`。
+`set` 只处理传入的键。普通属性显式传 `null` 或 `undefined` 会取默认值，省略则保留现值。`compressSegments` 先规范化为去重、升序的正整数。`jpTitle`、`jpParagraph`、`punctuationTrim` 各自比较内部配置，日文段落选项检查 `material`、`pendulum` 和 `shrink`。
 
 以上复用路径依赖已知的实现。发生变化时，缺失或已销毁的 Group、子类实例、被替换的排版方法都可能要求完整执行。改变这些判断请先看 [updates.test.js](../packages/src/compress-text/__tests__/updates.test.js)，尤其是连续改色后再改宽度的结果。
 
@@ -32,7 +32,7 @@
 | `findLargestFittingTextFragment` 和 `fittingEnds` | 采用默认测量方法时，以选中的片段对象为键保存字素结束位置 | 继续拆长词时省去重复分段，仍按真实文本测量前缀 |
 | `relayoutBody` 与行尾查找 | 默认顺序布局中从最近放置的索引向前找，重排时重置并恢复被隐藏的尾空格 | 避免每行从整段末尾开始扫描。直接调用或改写辅助方法时保留保守查找 |
 | [卡名材质](name-finish.md) | 按本轮文字组保存字形蒙版生成的压边、切面和绘制缓冲区。更新光向只改变笔画颜色 | 改变材质或光向无需重做字距和注音，换字体时随排版重建 |
-| [高度试排](../packages/src/compress-text/layout/trial-layout.ts) | `findScaleXForHeight` 的候选倍率用数值计算高度，最终布局再写节点 | 试排次数不等于实际绘制次数。改写相关方法时需要保留完整布局路径 |
+| [高度试排](../packages/src/compress-text/layout/trial-layout.ts) | 指定段和素材在首次布局前算好倍率。`findScaleXForHeight` 用数值计算候选高度，`compressRuby` 只写回选中的倍率 | 默认路径的 `heightTrialNodeWrites` 应为 0。改写相关方法时保留完整布局路径 |
 | [末行基线](../packages/src/compress-text/layout/baseline.ts) | `getHeightLimit()` 在本轮排版首次需要时测量字形下伸，切换字号只重算像素值。`resetCompressionState()` 清除本轮记录 | 通用路径的短正文若还留有一整个字身和底部净空，可直接确认放得下，避免为高度检查解码大字体 |
 | [字形度量](../packages/src/compress-text/glyph-metrics.ts) 和 [字形轮廓](../packages/src/compress-text/glyph-profile.ts) | 按实际加载的字体记录及特性组合复用度量和字偶距，轮廓按实际字形复用 | 同名字体可能来自不同资源目录，换字体后必须重新确定度量 |
 

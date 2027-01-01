@@ -69,13 +69,17 @@ function measureSegment(segment: HardBreakSegment, metrics: GlyphResolver, fontS
         const pair = (i ? part?.gap : ruby.pairGapEm) ?? 0;
         // 连续数字等原生字组内部不拆分，两侧缺少单字轮廓时也不借位收紧。
         const prev = glyphs.at(-1);
-        const clearance = prev && singleGlyph.test(prev.char) && singleGlyph.test(char)
+        const single = singleGlyph.test(char);
+        const edges = single ? metrics.lineEdges?.(char, width / jpUnitsPerEm, part?.metric?.offset ?? 0) : undefined;
+        const clearance = prev && single && singleGlyph.test(prev.char)
           ? metrics.clearance!(prev.char, char) : 0;
+        const startTrim = edges?.start ?? (i === 0 ? Math.max(0, ruby.punctuationSpacing?.start ?? 0) : 0);
+        const endTrim = edges?.end ?? (i === count - 1 ? Math.max(0, ruby.punctuationSpacing?.end ?? 0) : 0);
         glyphs.push({
           char, width, pair: pair * jpUnitsPerEm, fixed: pinned,
           room: pinned && prev?.fixed ? 0 : Math.max(0, Math.min(maxShrink, clearance - jpParagraph.clearance)),
-          trimStart: space ? width : i === 0 ? Math.max(0, ruby.punctuationSpacing?.start ?? 0) * jpUnitsPerEm : 0,
-          trimEnd: space ? width : i === count - 1 ? Math.max(0, ruby.punctuationSpacing?.end ?? 0) * jpUnitsPerEm : 0,
+          trimStart: space ? width : startTrim * jpUnitsPerEm,
+          trimEnd: space ? width : endTrim * jpUnitsPerEm,
         });
       }
       if (rt.text && !rt.width) return;
@@ -94,7 +98,7 @@ function planRow(
 ): Row | undefined {
   const start = spans[0].start;
   const end = spans.at(-1)!.end;
-  const px = layout.fontSize * jpParagraph.emRatio / jpUnitsPerEm;
+  const px = layout.fontSize / jpUnitsPerEm;
   const trimStart = glyphs[start].trimStart * px * (glyphs[start].fixed ? 1 : scale);
   const trimEnd = glyphs[end - 1].trimEnd * px * (glyphs[end - 1].fixed ? 1 : scale);
   const gaps = distributeJpGaps(glyphs, start, end, adjustment, scale);
@@ -121,6 +125,7 @@ function planRow(
     marks.push({
       ...span.item, center: left + width / 2, width,
       adjacent: !!spans[index - 1]?.item.rt.text,
+      following: spans[index + 1]?.item.ruby.text,
       bodyWidthBeforeJustify: material ? undefined : before,
     });
   }
@@ -160,7 +165,7 @@ interface Choice {
 }
 
 // 不缩短的段保留原来的字距。每个更短的行数先试原宽，连同注音一起验证。
-function segmentChoices(data: Segment, normal: Paragraph | undefined, excess: number, layout: ParagraphLayout, afterMaterial: boolean) {
+function segmentChoices(data: Segment, normal: Paragraph | undefined, excess: number, layout: ParagraphLayout) {
   const { box, expand } = layout;
   const choices: Choice[] = [];
   if (!normal) return [{ rows: [emptyRow(data.newline)], lastScale: 1, compression: 0, score: 0 }];
@@ -177,19 +182,19 @@ function segmentChoices(data: Segment, normal: Paragraph | undefined, excess: nu
   const min = Math.max(1, count - excess);
   for (const { count: n, plan } of tightJpParagraphs(tight.glyphs, tight.cuts, box, min, count - 1, expand)) {
     if (plan && add(tight, plan)) continue;
-    const compressed = planJpParagraph(data.glyphs, data.cuts, box, n, afterMaterial, expand);
+    const compressed = planJpParagraph(data.glyphs, data.cuts, box, n, expand);
     if (compressed?.lines.length === n) add(data, compressed);
   }
   return choices;
 }
 
 // 以省下的行数为状态。先最小化各段横压损失的平方和，再比较断点和字距。
-function tightenBody(body: Segment[], layout: ParagraphLayout, limit: number, afterMaterial: boolean) {
+function tightenBody(body: Segment[], layout: ParagraphLayout, limit: number) {
   const plans = [];
   let total = 0;
   let multiline = 0;
   for (const { glyphs, cuts } of body) {
-    const normal = glyphs.length ? planJpParagraph(glyphs, cuts, layout.box, limit, false, layout.expand) : undefined;
+    const normal = glyphs.length ? planJpParagraph(glyphs, cuts, layout.box, limit, layout.expand) : undefined;
     if (glyphs.length && normal?.scale !== 1) return;
     const count = normal?.lines.length ?? 1;
     total += count;
@@ -204,7 +209,7 @@ function tightenBody(body: Segment[], layout: ParagraphLayout, limit: number, af
   for (const [index, data] of body.entries()) {
     const normal = plans[index];
     const count = normal?.lines.length ?? 1;
-    const candidates = segmentChoices(data, normal, excess, layout, afterMaterial && index === 0);
+    const candidates = segmentChoices(data, normal, excess, layout);
     const next = new Map<number, Choice>();
     for (const [saved, prev] of best) {
       for (const candidate of candidates) {
@@ -227,7 +232,6 @@ function tightenBody(body: Segment[], layout: ParagraphLayout, limit: number, af
 function planRows(measured: Segment[], layout: ParagraphLayout, maxLines: number, options: JpParagraphOptions) {
   const { box, expand } = layout;
   const start = options.material ? 1 : 0;
-  let afterMaterial = !!options.material;
   let canTighten = !options.pendulum && (options.shrink ?? jpParagraph.shrink) > 0 && measured.length - start > 1;
   const rows: Row[] = [];
   let lastScale = 1;
@@ -239,21 +243,17 @@ function planRows(measured: Segment[], layout: ParagraphLayout, maxLines: number
       continue;
     }
     const remaining = maxLines - rows.length - (measured.length - index - 1);
-    let plan = planJpParagraph(data.glyphs, data.cuts, box, remaining, afterMaterial && index === 1, expand);
+    let plan = planJpParagraph(data.glyphs, data.cuts, box, remaining, expand);
     // 仅为确实折行的独立素材段试排一行。含效果编号、列表或完整句子的首段可能已混入效果。
     if (index < start && measured.length > 1 && plan && plan.lines.length > 1 &&
       !/[①-⑳][：:]|[●。]/u.test(data.glyphs.map(g => g.char).join(''))) {
-      const single = planJpParagraph(data.glyphs, data.cuts, box, 1, false, expand);
-      if (single) {
-        plan = single;
-        // 独排素材只扣一行，剩余正文从普通段落开始计分。
-        afterMaterial = false;
-      }
+      const single = planJpParagraph(data.glyphs, data.cuts, box, 1, expand);
+      if (single) plan = single;
     }
     const hasOtherLines = index < measured.length - 1 || rows.length - materialLines > index - start;
     if (canTighten && index >= start && hasOtherLines && (!plan || plan.scale < 1)) {
       canTighten = false;
-      const body = tightenBody(measured.slice(start), layout, maxLines - materialLines, afterMaterial);
+      const body = tightenBody(measured.slice(start), layout, maxLines - materialLines);
       if (body) return { rows: rows.slice(0, materialLines).concat(body.rows), lastScale: body.lastScale };
     }
     if (!plan) return;
@@ -270,7 +270,7 @@ export function layoutJpEffect(
 ) {
   const maxLines = Math.floor(layout.height / layout.lineHeight + 1e-8);
   if (maxLines < segments.length) return;
-  const box = layout.width * jpUnitsPerEm / (layout.fontSize * jpParagraph.emRatio);
+  const box = layout.width * jpUnitsPerEm / layout.fontSize;
   const expand = options.pendulum ? jpParagraph.maxExpand : jpParagraph.expand;
   const shrink = options.shrink ?? jpParagraph.shrink;
   const maxShrink = options.shrink ?? jpParagraph.overflowShrink;
@@ -300,13 +300,13 @@ export function layoutJpEffect(
       ruby.paddingLeft = ruby.paddingRight = 0;
       ruby.rubyNode.x = first.x;
       ruby.rubyNode.y = y;
-      ruby.rubyNode.scaleX = run ? first.scale : first.scale * jpParagraph.emRatio;
+      ruby.rubyNode.scaleX = first.scale;
       if (!run) continue;
       // 同一注音下的多个字仍共用 Group，字缝调整落实到组内各个字的原点。
       run.width = ruby.width / first.scale;
       for (const [i, part] of run.segments.entries()) {
         const pos = row.positions[start + i];
-        const sx = pos.scale * jpParagraph.emRatio / first.scale;
+        const sx = pos.scale / first.scale;
         part.node!.scaleX = sx;
         part.node!.x = (pos.x - first.x) / first.scale + (part.metric?.offset ?? 0) * layout.fontSize * sx;
       }

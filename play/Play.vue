@@ -77,7 +77,12 @@
 
           <label class="field">
             <span>高度</span>
-            <el-input-number v-model="editableConfig.height" :min="0" :step="10" />
+            <el-input-number
+              v-model="editableConfig.height"
+              :min="0"
+              :step="10"
+              :precision="editableConfig.jpParagraph ? 4 : undefined"
+            />
           </label>
 
           <label class="field">
@@ -91,7 +96,7 @@
               v-model="editableConfig.lineHeight"
               :min="0.5"
               :step="0.01"
-              :precision="2"
+              :precision="editableConfig.jpParagraph ? 6 : 2"
             />
           </label>
 
@@ -102,7 +107,11 @@
 
           <label class="field">
             <span>rtOffsetY</span>
-            <el-input-number v-model="editableConfig.rtOffsetY" :step="1" />
+            <el-input-number
+              v-model="editableConfig.rtOffsetY"
+              :step="1"
+              :precision="editableConfig.jpParagraph ? 6 : undefined"
+            />
           </label>
 
           <label class="field">
@@ -218,7 +227,7 @@ const removeKanjiKana = (text = '') => {
   return text.replace(rubyPlainTextPattern, '$1');
 };
 
-const jpEffectConfig = (style, { width, height, bottomClearance }, lineHeight = style.lineHeight) => ({
+const jpEffectConfig = (style, { width, height, bottomClearance }, spellTrap = false) => ({
   fontFamily: style.fontFamily,
   sideBearingMode: style.sideBearingMode,
   punctuationTrim: 'both',
@@ -226,14 +235,14 @@ const jpEffectConfig = (style, { width, height, bottomClearance }, lineHeight = 
   height,
   bottomClearance,
   fontSize: style.fontSize,
-  lineHeight,
+  lineHeight: spellTrap ? style.spellTrapLineHeight : style.lineHeight,
   rtFontSize: style.rtFontSize,
-  rtOffsetY: style.rtOffsetY,
+  rtOffsetY: spellTrap ? style.spellTrapRtOffsetY : style.rtOffsetY,
 });
-const jpBodyBox = ocgTextBox('full', jpStyle.cardText.spellTrapTop);
-const jpBodyConfig = jpEffectConfig(jpStyle.cardText, jpBodyBox, jpStyle.cardText.spellTrapLineHeight);
-const jpMonsterConfig = jpEffectConfig(jpStyle.cardText, ocgTextBox('stats', jpStyle.cardText.top));
-const jpPendulumConfig = jpEffectConfig(jpStyle.pendulumEffect, ocgTextBox('upper', jpStyle.pendulumEffect.top));
+const jpBodyBox = ocgTextBox('full', jpStyle.cardText, jpStyle.cardText.spellTrapTop);
+const jpBodyConfig = jpEffectConfig(jpStyle.cardText, jpBodyBox, true);
+const jpMonsterConfig = jpEffectConfig(jpStyle.cardText, ocgTextBox('stats', jpStyle.cardText));
+const jpPendulumConfig = jpEffectConfig(jpStyle.pendulumEffect, ocgTextBox('upper', jpStyle.pendulumEffect));
 
 const cases = [
   ...jpExamples.map(card => ({
@@ -256,15 +265,15 @@ const cases = [
     description: '减小卡名框宽度，观察母字压缩后「異解△」的读音分布和「P」的左右借位。',
     config: {
       text: '[異解△(イカイ)]の[竜(りゅう)]と[P(ペンデュラム)]',
-      fontFamily: 'ygo-jp',
-      sideBearingMode: 'title',
+      fontFamily: jpStyle.name.fontFamily,
+      sideBearingMode: jpStyle.name.sideBearingMode,
       jpTitle: 'ink',
       width: 1032,
       height: 200,
-      fontSize: 108,
+      fontSize: jpStyle.name.fontSize,
       lineHeight: 1.15,
-      rtFontSize: 20,
-      rtOffsetY: -2,
+      rtFontSize: jpStyle.name.rtFontSize,
+      rtOffsetY: jpStyle.name.rtOffsetY,
       textAlign: 'left',
     },
   },

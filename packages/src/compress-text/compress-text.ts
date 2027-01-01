@@ -9,7 +9,7 @@
  * 2. 按显式换行符分组构建布局输入。
  * 3. 创建正文与注音节点并测量尺寸。
  * 4. 对超宽连续纯文本执行布局阶段的回退切段。
- * 5. 根据宽高限制横向压缩指定段或末段，必要时切换到小字。
+ * 5. 按栏位规则压缩独立段和自动适配的正文，必要时切换到小字。
  * 6. 完成正文对齐、注音定位与最终边界统计。
  *
  * 其中，超长连续文本的处理属于布局阶段的回退逻辑，不会改变默认分词模块的基础语义。
@@ -26,11 +26,12 @@ import { textGraphemes } from './breaking/text-graphemes.ts';
 import { getTextLayoutContext } from './layout-context.ts';
 import { getGlyphMeasurements, getGlyphMetrics, type GlyphResolver, type SideBearingMode } from './glyph-metrics.ts';
 import { createBodyRun, createGlyphGroup, nativeEdge } from './body-run.ts';
-import { getBodyScaleX, getFittedRtWidth, getRtStretchSpacing, lastSegmentUnscaledSymbols, minRtScaleX, rtStretchTargetWidthRatio } from './layout/body-scale.ts';
+import { fixedScaleX, getBodyScaleX, getFittedRtWidth, getRtStretchSpacing, minRtScaleX, rtStretchTargetWidthRatio, unscaledSymbols } from './layout/body-scale.ts';
 import { AnnotationLine, layoutAnnotationLines, type AnnotationOverhangLayout } from './layout/annotation-overhang.ts';
 import { getPunctuationSpacing, isInvisibleLayoutText, LinePunctuation, type PunctuationLayout, type PunctuationSpacing, type PunctuationTrim } from './layout/line-punctuation.ts';
-import { trialLayoutHeight } from './layout/trial-layout.ts';
-import { measureBaselines } from './layout/baseline.ts';
+import { trialLayoutHeight, wrapsAtWidth } from './layout/trial-layout.ts';
+import { defaultLineHeightRatio, measureBaselines } from './layout/baseline.ts';
+import { englishParagraph, englishWidth, justifyEnglishLine } from './layout/en-paragraph.ts';
 import { layoutJpEffect } from './layout/jp-effect.ts';
 import { measureJpTitle } from './layout/jp-title.ts';
 import { jpParagraph, type JpParagraphOptions } from './layout/jp-paragraph.ts';
@@ -57,10 +58,10 @@ const normalizeSegmentNumbers = (value: unknown) => {
   return [...new Set(numbers)].sort((a, b) => a - b);
 };
 
-const defaultLineHeightRatio = 1.15; // 默认正文与注音行高倍率。
 const annotationFitLimit = 32; // 不可断项放不进整行时，试算可保留的最小注音宽度。
 const segmentScaleSteps = 1000; // 指定段倍率以千分之一为步长。
 const scaleXSearchPrecision = 0.01; // 高度压缩时二分搜索的停止精度。
+const enScaleXPrecision = 0.00001; // 英文整栏约 0.01 px，避免接近断点时把单词挤到上一行。
 const scaleXSearchLimit = 32; // 每个字号档位的搜索预算，避免无解时持续到浮点下溢。
 const smallFontFallbackScaleXThreshold = 0.7; // autoSmallSize 触发切换到小字模式的缩放阈值。
 const exceedsHeight = (actual: number, limit: number) => actual - limit > 8 * Number.EPSILON * Math.max(1, Math.abs(actual), Math.abs(limit));
@@ -77,8 +78,9 @@ export class CompressText extends TextGroup {
   #itemPunctuation?: LinePunctuation;
   #lineTrims?: Map<number, PunctuationSpacing>;
   #lineLayout?: AnnotationOverhangLayout & ReadingLayout;
-  #jpTitle: boolean | 'ink' = false;
+  #jpTitle: CompressTextOptions['jpTitle'] = false;
   #jpParagraph?: JpParagraphOptions;
+  #english?: ReturnType<typeof englishParagraph>;
   #baselines?: ReturnType<typeof measureBaselines>;
 
   // 这些实例选项由 set() 统一赋值，并用 Group 的属性保存位置和尺寸。
@@ -108,6 +110,8 @@ export class CompressText extends TextGroup {
   declare fontSizeScale: number;
   declare autoSmallSize: boolean;
   declare smallFontSize: number;
+  declare smallLineHeight?: number;
+  declare enParagraph?: TextSettings['enParagraph'];
   declare width: number;
   declare height: number;
   declare bottomClearance?: number;
@@ -184,7 +188,7 @@ export class CompressText extends TextGroup {
     };
 
     this.fontLayoutVersion = getTextLayoutContext()?.fontVersion;
-    this.initData(data);
+    this.set({ ...this.defaultData, ...data });
 
     if (isBrowser && this.fontLayoutVersion === undefined) {
       this.onFontsLoaded = event => {
@@ -203,12 +207,7 @@ export class CompressText extends TextGroup {
     }
   }
 
-  /**
-   * 批量更新实例配置。
-   *
-   * 仅当传入值与当前实例值不同的时候才会触发重新排版，避免无意义的重复计算。
-   * 未提供的字段会回退到默认值语义，与现有 set 行为保持一致。
-   */
+  /** 只更新传入的字段。显式传入 undefined 时恢复该字段的默认值。 */
   set(data?: CompressTextOptions): void;
   set(data: IUIInputData): void;
   set(data: CompressTextOptions | IUIInputData = {}) {
@@ -233,7 +232,7 @@ export class CompressText extends TextGroup {
         return;
       }
       if (key === 'jpTitle') {
-        const next = values[key] === 'ink' ? 'ink' : values[key] === true;
+        const next = values[key] === 'ink' || values[key] === 'label' ? values[key] : values[key] === true;
         if (this.#jpTitle !== next) {
           this.#jpTitle = next;
           needCompressText = true;
@@ -284,7 +283,7 @@ export class CompressText extends TextGroup {
         else if (!containerProperties.has(key)) needCompressText = true;
       }
     });
-    if (changed && !needCompressText && (this.constructor !== CompressText || !defaultTextMethods.every(([name, method]) => this[name] === method))) {
+    if (changed && !needCompressText && (this.constructor !== CompressText || !usesDefaultLayout(this))) {
       needCompressText = true;
     }
     const canUpdateColors = typeof this.color === 'string' && typeof this.rtColor === 'string';
@@ -320,15 +319,6 @@ export class CompressText extends TextGroup {
     super.destroy();
   }
 
-  /**
-   * 使用默认配置初始化实例数据。
-   *
-   * 该方法会将默认配置与传入配置合并后交给 set，确保初始化和后续更新走同一条赋值逻辑。
-   */
-  initData(data: CompressTextOptions = {}) {
-    this.set(Object.assign({}, this.defaultData, data));
-  }
-
   // 解析与缓存
 
   /**
@@ -337,7 +327,7 @@ export class CompressText extends TextGroup {
    * 该过程会处理：
    * 1. bold 标签切换。
    * 2. 显式换行符。
-   * 3. lastSegmentUnscaledSymbols 中的特殊字符。
+   * 3. 自动横压时保持原宽的特殊字符。
    * 4. ruby 标记与 rt 文本拆分。
    *
    * 返回结果中的每一项都是一个 itemList，itemList 由 ruby/rt 成对结构组成，
@@ -356,7 +346,7 @@ export class CompressText extends TextGroup {
     }
     // 首次出现的文本不分配第二份解析树；确实重排同一文本时再建立缓存。
     const tokens: ParsedToken[][] | null = cached?.text === text ? [] : null;
-    const list = parseBreakText(text, lastSegmentUnscaledSymbols).map(parts => {
+    const list = parseBreakText(text, unscaledSymbols).map(parts => {
       tokens?.push(parts.map(part => [part.text, part.rt, part.bold, part.atomic]));
       return parts.map(part => create(part.text, part.rt, part.bold, part.atomic));
     });
@@ -394,7 +384,8 @@ export class CompressText extends TextGroup {
 
   /** 正文行框使用局部逻辑高度；Group 缩放仅在最终边界输出时应用。 */
   getLineHeight() {
-    return this.getCurrentFontSize() * this.lineHeight * this.fontSizeScale;
+    const ratio = this.isSmallSize ? this.smallLineHeight ?? this.lineHeight : this.lineHeight;
+    return this.getCurrentFontSize() * ratio * this.fontSizeScale;
   }
 
   getLayoutHeight() {
@@ -408,7 +399,8 @@ export class CompressText extends TextGroup {
       const metrics = getGlyphMeasurements(this.fontFamily, layoutFonts.get(this), this.fontFeatures);
       this.#baselines = metrics && measureBaselines(metrics, this.bottomClearance);
     }
-    return this.#baselines?.heightLimit(this.height, this.getCurrentFontSize() * this.fontSizeScale, this.getLineHeight()) ?? this.height;
+    return this.#baselines?.heightLimit(this.height, this.getCurrentFontSize() * this.fontSizeScale, this.getLineHeight(),
+      !!this.enParagraph) ?? this.height;
   }
 
   /**
@@ -433,7 +425,7 @@ export class CompressText extends TextGroup {
   /**
    * 重置压缩阶段的临时状态。
    *
-   * 每次完整重排前都会调用，重新计算指定段和末段的横向倍率以及小字状态。
+   * 每次完整重排前都会调用，重新计算独立段和自动适配的横向倍率以及小字状态。
    */
   resetCompressionState() {
     this.#baselines = undefined;
@@ -487,15 +479,6 @@ export class CompressText extends TextGroup {
   }
 
   /**
-   * 创建一个不带注音的纯文本 item。
-   *
-   * 该方法是 createTextItem 的纯文本特化版本，主要供超宽回退切段时复用。
-   */
-  createPlainTextItem(text: string, bold = false) {
-    return this.createTextItem(text, '', bold);
-  }
-
-  /**
    * 将字符串按字素簇边界拆分，保留组合字符和变体选择符。
    *
    * 超宽回退切段也不能拆开一个字素簇。
@@ -517,7 +500,7 @@ export class CompressText extends TextGroup {
    * 主要供超宽回退逻辑使用，生成 item 后立即附带 rubyNode、宽高等测量信息。
    */
   createMeasuredPlainTextItem(text: string, bold = false): TextItem {
-    const item = this.createPlainTextItem(text, bold);
+    const item = this.createTextItem(text, '', bold);
     this.createRubyNode(item.ruby);
     return item as TextItem;
   }
@@ -579,20 +562,22 @@ export class CompressText extends TextGroup {
    */
   createRubyNode(ruby: ParsedRuby): IText | IGroup {
     const metrics = glyphResolvers.get(this);
-    const bodyRun = createBodyRun(this.getRubyTextStyle(ruby), metrics);
-    const rubyNode = bodyRun?.node ?? createTextLeaf(this.getRubyTextStyle(ruby));
-    const bounds = isInvisibleLayoutText(ruby.text) ? { width: 0 } : bodyRun ? { width: bodyRun.width } : rubyNode.getBounds('content', 'inner');
+    const style = this.getRubyTextStyle(ruby);
+    const bodyRun = createBodyRun(style, metrics);
+    const rubyNode = bodyRun?.node ?? createTextLeaf(style);
+    let width = 0;
+    if (!isInvisibleLayoutText(ruby.text)) {
+      if (bodyRun) width = bodyRun.width;
+      else if (this.enParagraph && !this.letterSpacing) width = englishWidth(rubyNode as IText);
+      else width = rubyNode.getBounds('content', 'inner').width;
+    }
     const spacingWidth = ruby.text === ' ' ? this.wordSpacing : 0;
 
     const measured = ruby as RubyLayout;
     measured.rubyNode = rubyNode;
     measured.bodyRun = bodyRun;
     measured.punctuationSpacing = this.#resolvePunctuation?.(ruby.text);
-    measured.originalWidth = bounds.width + spacingWidth;
-    measured.normalWidth = measured.originalWidth;
-    measured.originalHeight = measured.text === '\n' ? 0 : this.getLineHeight();
-    measured.width = measured.originalWidth;
-    measured.height = measured.originalHeight;
+    measured.width = measured.originalWidth = measured.normalWidth = width + spacingWidth;
 
     return rubyNode;
   }
@@ -624,7 +609,7 @@ export class CompressText extends TextGroup {
         ruby.paddingLeft = ruby.paddingRight = 0;
       }
       if (layout.region === 'body' && layout.parentMetrics) {
-        spaceJpRubyLetters(this.flatItemList, layout.parentMetrics, layout.fontSize);
+        spaceJpRubyLetters(this.flatItemList, layout.parentMetrics);
       }
       return;
     }
@@ -708,25 +693,30 @@ export class CompressText extends TextGroup {
    */
   compressText() {
     const fonts = layoutFonts.get(this);
-    const metrics = getGlyphMetrics(this.fontFamily, sideBearingModes.get(this), fonts, this.fontFeatures);
+    this.resetCompressionState();
+    this.rebuildParseCache();
+    let metrics = getGlyphMetrics(this.fontFamily, sideBearingModes.get(this), fonts, this.fontFeatures);
+    if (this.#singleLineTitle && this.#jpTitle !== 'label' && metrics?.forName) {
+      const name = this.rubyList.map(ruby => ruby.text).join('');
+      metrics = metrics.forName(textGraphemes(name).filter(ch => !isInvisibleLayoutText(ch)));
+    }
     glyphResolvers.set(this, metrics);
     this.#resolvePunctuation = this.#punctuationTrim && getPunctuationSpacing(this.fontFamily, this.#punctuationTrim, fonts, metrics, this.fontFeatures);
-    this.resetCompressionState();
     this.#refreshPunctuationLayout();
     this.#itemPunctuation = this.#punctuationLayout && new LinePunctuation();
-    this.rebuildParseCache();
     this.resetGroup();
     this.createRuby();
     const title = this.#layoutJpTitle();
-    if (!title) this.relayoutBody();
-    if (title || !this.#layoutJpParagraphs(metrics, this.#lineLayout ?? this.#readingLayout())) {
+    // 有独立单行段时，compressRuby 会先算好各段倍率再做首次布局。
+    if (!title && !this.#singleLineSegments.length) this.relayoutBody();
+    if (title || !this.#layoutJpParagraphs(metrics)) {
       if (!title) {
         this.compressRuby();
         this.alignRuby();
       }
       if (!this.#lineLayout?.resolveRuby || !this.#layoutJpReadings(this.#lineLayout)) this.placeRt();
     }
-    if (this.#baselines && !this.doesOverflowHeight(this.rubyList.at(-1))) {
+    if (this.#baselines && !this.doesOverflowHeight()) {
       this.#baselines.fitLastLine(this.flatItemList, this.currentLine, this.height, this.getCurrentFontSize() * this.fontSizeScale,
         this.getLineHeight(), this.strokeWidth);
     }
@@ -764,7 +754,7 @@ export class CompressText extends TextGroup {
   }
 
   #layoutJpTitle() {
-    if (this.#jpTitle !== 'ink' || !this.#singleLineTitle || this.textAlign !== 'left' ||
+    if ((this.#jpTitle !== 'ink' && this.#jpTitle !== 'label') || !this.#singleLineTitle || this.textAlign !== 'left' ||
       this.letterSpacing || this.wordSpacing || this.compressSegments.length || this.strokeWidth ||
       this.rtScaleXOverride !== null || this.constructor !== CompressText) return false;
     const metrics = getGlyphMeasurements(this.fontFamily, layoutFonts.get(this), this.fontFeatures);
@@ -788,14 +778,14 @@ export class CompressText extends TextGroup {
     return true;
   }
 
-  #layoutJpParagraphs(metrics: GlyphResolver | null, readings: ReadingLayout) {
+  #layoutJpParagraphs(metrics: GlyphResolver | null) {
     if (!this.#jpParagraph || sideBearingModes.get(this) !== 'optical' || !metrics?.clearance ||
       this.textAlign !== 'justify' || this.textJustifyLast || !this.width || !this.height ||
       this.compressSegments.length || this.letterSpacing || this.wordSpacing || this.rtLetterSpacing ||
       this.strokeWidth || this.rtStrokeWidth || this.rtScaleXOverride !== null ||
       this.currentLine + 1 <= this.hardBreakSegments.length || this.constructor !== CompressText) return false;
     const plan = layoutJpEffect(this.hardBreakSegments, metrics, {
-      ...readings,
+      ...(this.#lineLayout ?? this.#readingLayout()),
       height: this.getHeightLimit(),
       lineHeight: this.getLineHeight(),
     }, this.#jpParagraph);
@@ -807,7 +797,7 @@ export class CompressText extends TextGroup {
     this.#lineTrims?.clear();
     plan.rows.forEach(({ trimStart, trimEnd, readings }, line) => {
       this.#drawJpReadings(readings, line);
-      // 只有普通空格需要裁边时，通用标点排版不会预先创建记录。
+      // 只有普通字、圈号或空格需要调整行边时，通用标点排版可能没有预建记录。
       if (trimStart || trimEnd) {
         this.#lineTrims ??= new Map();
         this.#lineTrims.set(line, { start: trimStart, end: trimEnd });
@@ -824,7 +814,11 @@ export class CompressText extends TextGroup {
     this.rubyList.forEach(ruby => {
       this.createRubyNode(ruby);
     });
+    this.#english = this.enParagraph && englishParagraph(
+      this.hardBreakSegments, this.compressSegments, this.enParagraph === 'material', this.fontSize * this.fontSizeScale, this.width,
+    );
     this.applyOverflowFallback();
+    this.#english?.measureBullets();
     if (!this.rubyList.some(ruby => ruby.punctuationSpacing)) {
       this.#punctuationLayout = undefined;
       this.#itemPunctuation = undefined;
@@ -1055,23 +1049,24 @@ export class CompressText extends TextGroup {
     return high > 0 ? high / segmentScaleSteps : undefined;
   }
 
-  /** 一次计算全部指定段的倍率，再刷新正文的位置和行数。 */
+  get #singleLineSegments() {
+    return this.#english?.singleLines ?? this.compressSegments;
+  }
+
+  /** 一次计算全部独立段的倍率，再刷新正文的位置和行数。 */
   updateSegmentScales() {
     this.segmentScaleX.clear();
-    for (const number of this.compressSegments) {
+    for (const number of this.#singleLineSegments) {
       const segmentIndex = number - 1;
-      if (segmentIndex >= this.hardBreakSegments.length) break;
+      if (!this.width || segmentIndex >= this.hardBreakSegments.length) break;
       const scaleX = this.calculateSegmentScaleX(this.hardBreakSegments[segmentIndex]);
       if (scaleX !== undefined) this.segmentScaleX.set(segmentIndex, scaleX);
     }
     this.relayoutBody();
   }
 
-  /**
-   * 判断当前布局状态下末尾 ruby 是否已经超出高度限制。
-   */
-  doesOverflowHeight(lastRuby?: RubyLayout) {
-    if (!this.height || !lastRuby) return false;
+  doesOverflowHeight() {
+    if (!this.height || !this.rubyList.length) return false;
     const height = this.getLayoutHeight();
     // 末行以下还有一个字身时，原生排版的短文本无需解码整套字体。
     if (this.bottomClearance !== undefined &&
@@ -1079,18 +1074,9 @@ export class CompressText extends TextGroup {
     return exceedsHeight(height, this.getHeightLimit());
   }
 
-  /**
-   * 判断当前高度压缩是否已经达到单行收敛边界。
-   *
-   * 当文本已经被压缩到一行，但单行本身的高度仍然超过容器高度时，
-   * 继续做横向压缩也无法进一步降低高度，应直接停止压缩。
-   */
-  reachedSingleLineHeightLimit(lastRuby?: RubyLayout) {
-    return !!(this.height && lastRuby && this.currentLine === 0 && exceedsHeight(this.getLineHeight(), this.getHeightLimit()));
-  }
-
-  /** 固定前缀的实际换行也计入下界；最后一个硬换行之后至少需要一行。 */
+  /** 英文效果段会一起重排，只能按每个显式段至少一行估计下界。通用路径保留固定前缀的实际行数。 */
   getMinimumLayoutHeight() {
+    if (this.enParagraph && this.rubyList.length) return this.hardBreakSegments.length * this.getLineHeight();
     let lines = this.rubyList.length ? 1 : 0;
     for (const ruby of this.rubyList) if (ruby.text === '\n') lines = ruby.line + 2;
     return lines * this.getLineHeight();
@@ -1098,45 +1084,36 @@ export class CompressText extends TextGroup {
 
   /** 试算指定正文倍率的行高，不移动任何节点。 */
   measureLayoutHeight(lastSegmentScaleX: number) {
-    return trialLayoutHeight(
-      this.hardBreakSegments, this.width, this.getLineHeight(), this.segmentScaleX,
-      lastSegmentScaleX, this.#punctuationLayout, this.#lineLayout,
-    );
+    return trialLayoutHeight(this, this.getLineHeight(), lastSegmentScaleX, this.#punctuationLayout, this.#lineLayout);
   }
 
-  /** 搜索满足高度限制的末段横向倍率，无解返回 null。 */
+  /** 搜索满足高度限制的最大自动横向倍率，无解返回 null。 */
   findScaleXForHeight() {
-    const lastRuby = this.rubyList[this.rubyList.length - 1];
-    if (!this.doesOverflowHeight(lastRuby)) return this.lastSegmentScaleX;
+    if (!this.doesOverflowHeight()) return this.lastSegmentScaleX;
     const limit = this.getHeightLimit();
     if (exceedsHeight(this.getMinimumLayoutHeight(), limit)) return null;
     let lowerScaleX = 0;
     let upperScaleX = this.lastSegmentScaleX;
-    let bestScaleX: number | null = null;
     // 自定义布局辅助方法的实例继续使用原路径，保留扩展行为。
-    const numericTrial = defaultTextMethods.every(([name, method]) => this[name] === method);
-    let tried = false;
+    const numericTrial = usesDefaultLayout(this);
+    const precision = this.enParagraph ? enScaleXPrecision : scaleXSearchPrecision;
+    const testThreshold = this.enParagraph && !this.isSmallSize && upperScaleX > smallFontFallbackScaleXThreshold;
     for (let iteration = 0; iteration < scaleXSearchLimit; iteration++) {
-      const candidateScaleX = (lowerScaleX + upperScaleX) / 2;
+      // 先验证临界值本身。恰好能以 70% 排下时，二分精度不能误触小字。
+      const candidateScaleX = testThreshold && !iteration ? smallFontFallbackScaleXThreshold : (lowerScaleX + upperScaleX) / 2;
       if (!(candidateScaleX > 0) || candidateScaleX === lowerScaleX || candidateScaleX === upperScaleX) break;
-      this.lastSegmentScaleX = candidateScaleX;
-      tried = true;
-      if (!numericTrial) this.relayoutBody();
+      if (!numericTrial) {
+        this.lastSegmentScaleX = candidateScaleX;
+        this.relayoutBody();
+      }
       const overflow = numericTrial
         ? exceedsHeight(this.measureLayoutHeight(candidateScaleX), limit)
-        : this.doesOverflowHeight(lastRuby);
-      if (overflow) {
-        upperScaleX = candidateScaleX;
-      } else {
-        lowerScaleX = candidateScaleX;
-        bestScaleX = candidateScaleX;
-      }
-      // 保持原先成功路径的试排顺序和精度，避免正常压缩比例发生变化。
-      if (!overflow && upperScaleX - lowerScaleX <= scaleXSearchPrecision) break;
+        : this.doesOverflowHeight();
+      if (overflow) upperScaleX = candidateScaleX;
+      else lowerScaleX = candidateScaleX;
+      if (!overflow && upperScaleX - lowerScaleX <= precision) break;
     }
-    // 同步最后一次候选的节点，调用方随后应用选中的最佳倍率。
-    if (numericTrial && tried) this.relayoutBody();
-    return bestScaleX;
+    return lowerScaleX || null;
   }
 
   // 压缩与对齐
@@ -1144,12 +1121,12 @@ export class CompressText extends TextGroup {
   /**
    * 根据当前宽高限制计算正文压缩比例。
    *
-   * 将选中的显式段尽量收进一行。高度不足时，继续搜索可用的末段倍率。
+   * 将独立段尽量收进一行。高度不足时，英文效果段共用倍率，通用压缩只调整末段。
    *
    * 当开启 autoSmallSize 且缩放过小时，会切换到 smallFontSize 再重新计算。
    */
   compressRuby() {
-    if (this.compressSegments.length && this.width) this.updateSegmentScales();
+    if (this.#singleLineSegments.length) this.updateSegmentScales();
     const normalScaleX = this.findScaleXForHeight();
     let selectedScaleX = normalScaleX ?? 1;
     const canUseSmall = this.autoSmallSize && this.fontSizeScale <= 1 && !this.isSmallSize && this.smallFontSize > 0 && this.smallFontSize < this.fontSize;
@@ -1193,102 +1170,52 @@ export class CompressText extends TextGroup {
     this.relayoutBody();
   }
 
-  /**
-   * 获取当前需要参与对齐处理的行数。
-   *
-   * 当存在压缩、居中、右对齐或最后一行也需要 justify 时，需要把最后一行也纳入对齐。
-   */
-  getAlignLineCount() {
-    return this.lastSegmentScaleX < 1 || ['center', 'right'].includes(this.textAlign) || this.textJustifyLast ? this.currentLine + 1 : this.currentLine;
+  /** 逻辑右边界包含注音补白，扣除行末标点收掉的空隙。 */
+  #lineEnd(items: RubyLayout[]) {
+    const trim = this.#lineTrims?.get(items[0]?.line)?.end ?? 0;
+    const last = items.findLast(ruby => trim ? !isInvisibleLayoutText(ruby.text) : ruby.text !== '\n');
+    return last && { x: last.rubyNode.x!, width: last.width, padding: last.paddingRight || 0, trim };
   }
 
-  /**
-   * 获取某一行在当前布局后的剩余可用宽度。
-   */
-  getLineRemainWidth(lineList: RubyLayout[]) {
-    const endTrim = this.#lineTrims?.get(lineList[0]?.line ?? -1)?.end ?? 0;
-    const lastRuby = lineList.findLast(ruby => endTrim ? !isInvisibleLayoutText(ruby.text) : ruby.text !== '\n');
-    if (!lastRuby) return 0;
-    const lastRubyNode = lastRuby.rubyNode;
-    const lastPaddingRight = lastRuby.paddingRight || 0;
-
-    return this.width - lastRubyNode.x! - lastRuby.width - lastPaddingRight + endTrim;
+  getLineRemainWidth(items: RubyLayout[]) {
+    const end = this.#lineEnd(items);
+    // 保留逐项扣减的顺序，避免折算为整行宽度后改变临界位置的浮点值。
+    return end ? this.width - end.x - end.width - end.padding + end.trim : 0;
   }
 
-  /**
-   * 按给定偏移规则整体移动一行 ruby 的 x 坐标。
-   */
-  offsetRubyLine(lineList: RubyLayout[], offsetStep: (index: number) => number) {
-    lineList.forEach((ruby, index) => {
-      ruby.rubyNode.x = ruby.rubyNode.x! + offsetStep(index);
-    });
-  }
-
-  /**
-   * 对单行 ruby 执行居中对齐。
-   */
-  alignCenterLine(lineList: RubyLayout[], remainWidth: number) {
-    this.offsetRubyLine(lineList, () => remainWidth / 2);
-  }
-
-  /**
-   * 对单行 ruby 执行右对齐。
-   */
-  alignRightLine(lineList: RubyLayout[], remainWidth: number) {
-    this.offsetRubyLine(lineList, () => remainWidth);
-  }
-
-  /**
-   * 对单行 ruby 执行两端对齐。
-   *
-   * 仅当当前行存在至少两个可参与分配的项且末尾不是显式换行符时才会生效。
-   */
-  alignJustifyLine(lineList: RubyLayout[], remainWidth: number) {
-    if (lineList.length <= 1 || lineList[lineList.length - 1].text === '\n') {
-      return;
-    }
-
-    const items = this.#lineTrims?.has(lineList[0].line)
-      ? lineList.filter(ruby => !isInvisibleLayoutText(ruby.text))
-      : lineList;
+  alignJustifyLine(items: RubyLayout[], remaining: number) {
     if (items.length <= 1) return;
-    const gap = remainWidth / (items.length - 1);
-    this.offsetRubyLine(items, index => index * gap);
-  }
-
-  /**
-   * 根据当前 textAlign 对单行 ruby 应用对应的对齐逻辑。
-   */
-  alignRubyLine(lineList: RubyLayout[], remainWidth: number) {
-    if (this.textAlign === 'center') {
-      this.alignCenterLine(lineList, remainWidth);
-    } else if (this.textAlign === 'right') {
-      this.alignRightLine(lineList, remainWidth);
-    } else if (this.textAlign === 'justify') {
-      this.alignJustifyLine(lineList, remainWidth);
+    const hardBreak = items.at(-1)!.text === '\n';
+    const line = items[0].line;
+    if (this.#english) {
+      const last = hardBreak || (line === this.currentLine && !this.textJustifyLast);
+      return justifyEnglishLine(items, remaining, last);
     }
+    if (hardBreak || (line === this.currentLine && !this.textJustifyLast && this.lastSegmentScaleX >= 1)) return;
+    const visible = this.#lineTrims?.has(line) ? items.filter(ruby => !isInvisibleLayoutText(ruby.text)) : items;
+    if (visible.length <= 1) return;
+    const gap = remaining / (visible.length - 1);
+    visible.forEach(({ rubyNode }, i) => { rubyNode.x! += i * gap; });
   }
 
-  /**
-   * 对所有需要处理的行执行正文对齐。
-    *
-    * 该方法会根据当前对齐模式遍历每一行，并在存在剩余宽度时应用对应的对齐策略。
-   */
+  /** 先收行首留白，再用剩余宽度对齐。英文段尾的词空有独立上限。 */
   alignRuby() {
-    for (const [line, { start }] of this.#lineTrims ?? []) {
-      if (start) this.offsetRubyLine(this.rubyLineMap.get(line)!, () => -start);
-    }
-    const alignLine = this.getAlignLineCount();
-    for (let line = 0; line < alignLine; line++) {
-      const lineList = this.rubyLineMap.get(line);
-      if (!lineList?.length) {
-        continue;
+    for (const [line, items] of this.rubyLineMap) {
+      const start = this.#lineTrims?.get(line)?.start;
+      if (start) {
+        for (const { rubyNode } of items) rubyNode.x! -= start;
       }
-      const remainWidth = this.getLineRemainWidth(lineList);
-      if (remainWidth > 0) {
-        this.alignRubyLine(lineList, remainWidth);
+      if (this.textAlign === 'left') continue;
+      const remaining = this.getLineRemainWidth(items);
+      if (remaining <= 0) continue;
+      if (this.textAlign === 'justify') this.alignJustifyLine(items, remaining);
+      else {
+        const offset = this.textAlign === 'center' ? remaining / 2 : remaining;
+        for (const { rubyNode } of items) rubyNode.x! += offset;
       }
     }
+    this.#english?.positionBullets(this.getCurrentFontSize() * this.fontSizeScale, this.getLineHeight(),
+      () => getGlyphMeasurements(this.fontFamily, layoutFonts.get(this), this.fontFeatures));
   }
 
   #maxRtLetterSpacing() {
@@ -1308,6 +1235,7 @@ export class CompressText extends TextGroup {
       lines.get(ruby.line)!.push({
         ruby, rt, center: ruby.rubyNode.x! + ruby.width / 2, width: ruby.width,
         adjacent: !!this.flatItemList[index - 1]?.rt.text,
+        following: this.flatItemList[index + 1]?.ruby.text,
         bodyWidthBeforeJustify: this.#jpParagraph && !material ? ruby.width : undefined,
       });
     }
@@ -1433,12 +1361,9 @@ export class CompressText extends TextGroup {
   /**
    * 按所属的显式段为一个 itemList 的正文应用横向倍率。
    */
-  applyBodyScaleXToItems(itemList: BreakUnit, segmentIndex: number, isLastSegment: boolean) {
-    const segmentScaleX = this.segmentScaleX.get(segmentIndex);
-    for (const item of itemList) {
-      const { ruby } = item;
-      const scaleX = getBodyScaleX(ruby.text, segmentScaleX, isLastSegment, this.lastSegmentScaleX);
-      this.applyBodyScaleX(ruby, scaleX);
+  applyBodyScaleXToItems(itemList: BreakUnit, fixed?: number) {
+    for (const { ruby } of itemList) {
+      this.applyBodyScaleX(ruby, getBodyScaleX(ruby.text, fixed, this.lastSegmentScaleX));
     }
   }
 
@@ -1455,16 +1380,6 @@ export class CompressText extends TextGroup {
   }
 
   /**
-   * 判断当前 itemList 在当前位置是否需要换到下一行。
-   */
-  shouldWrapItemList(itemList: BreakUnit, itemWidth: number) {
-    const hasBreak = itemList.some(item => item.ruby.text === '\n');
-    const isOverWidth = this.width && this.currentX && this.currentX + itemWidth > this.width;
-
-    return hasBreak || isOverWidth;
-  }
-
-  /**
    * 顺序定位一个 itemList 中所有 ruby 的坐标。
    */
   positionItemListRuby(itemList: BreakUnit) {
@@ -1478,18 +1393,18 @@ export class CompressText extends TextGroup {
    *
    * 包括缩放、换行判断以及最终定位。
    */
-  layoutItemList(itemList: BreakUnit, segmentIndex: number, isLastSegment: boolean) {
+  layoutItemList(itemList: BreakUnit, fixed?: number) {
     if (itemList.some(item => item.ruby.text === '\n')) {
       this.positionItemListRuby(itemList);
       this.addLine();
       return;
     }
-    this.applyBodyScaleXToItems(itemList, segmentIndex, isLastSegment);
+    this.applyBodyScaleXToItems(itemList, fixed);
     const itemWidth = this.getItemWidth(itemList);
     const edges = this.#measurePunctuation(itemList);
     const reduction = this.#linePunctuation?.reduction(edges) ?? 0;
 
-    if (this.shouldWrapItemList(itemList, itemWidth - reduction)) {
+    if (wrapsAtWidth(this, this.currentX, itemList, itemWidth - reduction)) {
       this.addLine();
     }
 
@@ -1501,30 +1416,26 @@ export class CompressText extends TextGroup {
    * 布局一个显式换行分组中的所有 itemList。
    */
   layoutSegment(segment: HardBreakSegment, segmentIndex: number) {
-    const isLastSegment = segmentIndex === this.hardBreakSegments.length - 1;
-
-    segment.forEach(itemList => {
-      this.layoutItemList(itemList, segmentIndex, isLastSegment);
-    });
+    const fixed = fixedScaleX(this, segmentIndex);
+    for (const items of segment) this.layoutItemList(items, fixed);
   }
 
   #layoutMeasuredLines(layout: AnnotationOverhangLayout) {
     const line = new AnnotationLine(layout, this.#punctuationLayout, true);
     layoutAnnotationLines(
-      this.hardBreakSegments, this.width, this.segmentScaleX, this.lastSegmentScaleX, layout, this.#punctuationLayout,
+      this, this.lastSegmentScaleX, layout, this.#punctuationLayout,
       (segmentIndex, start, end, wrapped, hardBreak) => {
         const segment = this.hardBreakSegments[segmentIndex];
-        const isLast = segmentIndex === this.hardBreakSegments.length - 1;
-        const segmentScale = this.segmentScaleX.get(segmentIndex);
+        const fixed = fixedScaleX(this, segmentIndex);
         line.reset();
         for (let index = start; index < end; index++) {
-          line.addItems(segment[index], segmentScale, isLast ? this.lastSegmentScaleX : 1);
+          line.addItems(segment[index], fixed, this.lastSegmentScaleX);
         }
         line.finish();
         this.#linePunctuation?.append(line.punctuation);
         for (let index = start; index < end; index++) {
           const items = segment[index];
-          this.applyBodyScaleXToItems(items, segmentIndex, isLast);
+          this.applyBodyScaleXToItems(items, fixed);
           this.positionItemListRuby(items);
         }
         if (hardBreak) this.positionItemListRuby(hardBreak);
@@ -1541,7 +1452,7 @@ export class CompressText extends TextGroup {
   relayoutBody() {
     const previous = this.#orderedLayout;
     // 自定义辅助方法可能改变排版顺序，保守保留完整的行尾扫描。
-    this.#orderedLayout = defaultTextMethods.every(([name, method]) => this[name] === method);
+    this.#orderedLayout = usesDefaultLayout(this);
     try {
       this.resetLayoutPosition();
       // 试排中的行尾空格可能在下一轮回到行内，先恢复节点并清除旧行号。
@@ -1558,36 +1469,30 @@ export class CompressText extends TextGroup {
     } finally { this.#orderedLayout = previous; }
   }
 
-  /**
-   * 切换字号后更新所有 ruby 尺寸，并按新宽度重新计算指定段倍率。
-   *
-   * 更新后会立即重新布局，以确保新的字号、宽度和高度信息全部生效。
-   */
+  /** 换档从原字号度量重算，独立段和效果段都重新试排。 */
   updateFontSize() {
     this.lastSegmentScaleX = 1;
     const fontSize = this.getCurrentFontSize();
     const fontSizeRatio = fontSize / this.fontSize;
+    const size = fontSize * this.fontSizeScale;
+    const pitch = this.getLineHeight();
     if (this.#linePunctuation) this.#refreshPunctuationLayout();
     if (this.#lineLayout) this.#lineLayout = this.#readingLayout();
-    this.rubyList.forEach(ruby => {
-      const rubyNode = ruby.rubyNode;
+    for (const ruby of this.rubyList) {
       if (ruby.bodyRun) {
-        ruby.width = ruby.originalWidth = ruby.bodyRun.resize(fontSize * this.fontSizeScale, this.getLineHeight());
+        ruby.width = ruby.originalWidth = ruby.bodyRun.resize(size, pitch);
       } else {
-        const textNode = rubyNode as IText;
-        textNode.fontSize = fontSize * this.fontSizeScale;
-        textNode.lineHeight = this.getLineHeight();
-        // 从本次排版的原字号测量计算，避免恢复候选时累计缩放。
-        const width = ruby.punctuationSpacing && this.letterSpacing && fontSizeRatio !== 1
+        const textNode = ruby.rubyNode as IText;
+        textNode.fontSize = size;
+        textNode.lineHeight = pitch;
+        ruby.width = ruby.originalWidth = ruby.punctuationSpacing && this.letterSpacing && fontSizeRatio !== 1
           ? textNode.getBounds('content', 'inner').width
           : ruby.normalWidth * fontSizeRatio;
-        ruby.width = ruby.originalWidth = width;
       }
-      ruby.height = ruby.originalHeight = ruby.text === '\n' ? 0 : this.getLineHeight();
-    });
+    }
+    this.#english?.measureBullets();
     this.fitAnnotationWidths();
-    if (this.compressSegments.length && this.width) this.updateSegmentScales();
-    else this.relayoutBody();
+    this.updateSegmentScales();
   }
 
   /**
@@ -1645,33 +1550,22 @@ export class CompressText extends TextGroup {
 
   // 边界
 
-  /**
-   * 根据当前行分组结果统计最终渲染边界。
-   *
-   * 结果会写入 this.bounds，供外部或后续逻辑读取。
-   */
   createBounds() {
+    let width = 0;
+    for (const items of this.rubyLineMap.values()) {
+      const end = this.#lineEnd(items);
+      if (end) width = Math.max(width, end.x + end.width + end.padding - end.trim);
+    }
     this.bounds = {
-      width: 0,
-      height: 0,
+      width: width * this.scaleX!,
+      height: this.getLayoutHeight() * this.scaleY!,
     };
-    this.rubyLineMap.forEach((lineList, line) => {
-      const endTrim = this.#lineTrims?.get(line)?.end ?? 0;
-      const lastRuby = lineList.findLast(ruby => endTrim ? !isInvisibleLayoutText(ruby.text) : ruby.text !== '\n');
-      if (!lastRuby) return;
-      const lastRubyNode = lastRuby.rubyNode;
-      const lastPaddingRight = lastRuby.paddingRight || 0;
-      this.bounds.width = Math.max(this.bounds.width, lastRubyNode.x! + lastRuby.width + lastPaddingRight - endTrim);
-    });
-    this.bounds.height = this.getLayoutHeight();
-    this.bounds.width *= this.scaleX!;
-    this.bounds.height *= this.scaleY!;
   }
 }
 
 const fittingEnds = new WeakMap<TextItem, number>();
 const defaultMeasurementMethods = [
-  'findLargestFittingTextFragment', 'createMeasuredPlainTextItem', 'createRubyNode', 'createPlainTextItem', 'createTextItem',
+  'findLargestFittingTextFragment', 'createMeasuredPlainTextItem', 'createRubyNode', 'createTextItem',
   'getRubyTextStyle', 'getTextCharList', 'getTextCharLength', 'destroyRubyNode',
 ].map(name => {
   const key = name as keyof CompressText;
@@ -1684,3 +1578,5 @@ const defaultTextMethods = Object.getOwnPropertyNames(CompressText.prototype)
     const key = name as keyof CompressText;
     return [key, CompressText.prototype[key]] as const;
   });
+
+const usesDefaultLayout = (text: CompressText) => defaultTextMethods.every(([name, method]) => text[name] === method);

@@ -166,8 +166,9 @@ export class YugiohCard extends Card<YugiohCardData> {
     this.drawPendulumEffect();
     this.drawCardNumber();
     this.drawLinkArrows(linkArrows);
-    this.drawMonsterTypeLine();
+    // 英文类型行跟随正文实际采用的字号档。
     this.drawCardText();
+    this.drawMonsterTypeLine();
     this.drawBattleStats(linkArrows.size);
     this.drawPassword();
     this.drawCopyrightMark();
@@ -192,10 +193,12 @@ export class YugiohCard extends Card<YugiohCardData> {
   }
 
   drawName() {
-    const { name } = this.style;
+    const style = this.style;
+    const { name } = style;
     const textAlign = this.data.nameTextAlign || 'left';
     const jpTitle = name.sideBearingMode === 'title';
     const fitInk = jpTitle && this.showAttribute && textAlign === 'left';
+    const box = !this.showAttribute ? { width: 1161 } : fitInk ? { left: 112, width: 1032 } : name;
 
     if (!this.nameNode) {
       this.nameNode = new CompressText();
@@ -203,6 +206,7 @@ export class YugiohCard extends Card<YugiohCardData> {
     }
     return setCardName(this.nameNode, this.data, {
       ...fontStyle(name),
+      compressSegments: style === enStyle ? [1] : [],
       sideBearingMode: name.sideBearingMode,
       jpTitle: fitInk ? 'ink' : jpTitle,
       fontSize: name.fontSize,
@@ -213,9 +217,9 @@ export class YugiohCard extends Card<YugiohCardData> {
       rtFontSize: name.rtFontSize,
       rtOffsetY: name.rtOffsetY,
       rtColor: this.autoNameColor,
-      width: fitInk ? 1032 : this.showAttribute ? 1033 : 1161,
+      width: box.width ?? 1033,
       height: 200,
-      x: fitInk ? 112 : 116,
+      x: box.left ?? 116,
       y: name.top,
       zIndex: 30,
     });
@@ -298,7 +302,7 @@ export class YugiohCard extends Card<YugiohCardData> {
     const endX = iconUrl ? spellTrapIcon.x! - (icon.marginLeft ?? 0) : rightText.x;
     leftText.set({
       text: leftBracket + this.spellTrapName,
-      jpTitle: spellTrapLabel.sideBearingMode === 'title' ? 'ink' : false,
+      jpTitle: spellTrapLabel.sideBearingMode === 'title' ? 'label' : false,
       width: leftWidth ?? 0,
       textAlign: 'left',
       punctuationTrim: trimPunctuation ? 'start' : undefined,
@@ -378,7 +382,8 @@ export class YugiohCard extends Card<YugiohCardData> {
       this.leafer.add(this.pendulumEffectNode);
     }
 
-    const { pendulumEffect } = this.style;
+    const style = this.style;
+    const { pendulumEffect } = style;
 
     this.pendulumEffectNode.set({
       text: this.data.pendulumEffect,
@@ -386,6 +391,7 @@ export class YugiohCard extends Card<YugiohCardData> {
       ...fontStyle(pendulumEffect),
       sideBearingMode: pendulumEffect.sideBearingMode,
       jpParagraph: pendulumEffect.sideBearingMode === 'optical' ? { pendulum: true } : undefined,
+      enParagraph: style === enStyle ? 'effect' : undefined,
       fontSize: pendulumEffect.fontSize,
       fontSizeScale: this.data.bodyTextFontSizeScale,
       strokeWidth: this.data.bodyTextStrokeWidth,
@@ -395,7 +401,7 @@ export class YugiohCard extends Card<YugiohCardData> {
       rtFontSize: pendulumEffect.rtFontSize,
       rtStrokeWidth: this.data.bodyTextStrokeWidth,
       rtOffsetY: pendulumEffect.rtOffsetY,
-      ...ocgTextBox('upper', pendulumEffect.top),
+      ...ocgTextBox('upper', pendulumEffect),
       visible: this.data.cardLayout === 'pendulum',
       zIndex: 30,
     });
@@ -455,33 +461,39 @@ export class YugiohCard extends Card<YugiohCardData> {
       this.leafer.add(this.monsterTypeLineNode);
     }
 
-    const { monsterTypeLine } = this.style;
+    const style = this.style;
+    const { monsterTypeLine: area } = style;
+    const { fontSize, lineHeight } = this.cardTextNode?.isSmallSize && area.small ? area.small : area;
+    const { monsterTypeLine, cardLayout } = this.data;
+    // 英文斜杠自带两侧留白，只去掉分隔符旁的空格，保留种族名内部的空格。
+    const text = style === enStyle && typeof monsterTypeLine === 'string'
+      ? monsterTypeLine.replace(/[ \u3000]*[/／][ \u3000]*/gu, '/') : monsterTypeLine;
     const useHalfwidth = usesHalfwidthBrackets(this.data.language);
     const leftBracket = useHalfwidth ? '[' : '【';
     const rightBracket = useHalfwidth ? ']' : '】';
 
     const previous = this.monsterTypeLineNode.group;
     this.monsterTypeLineNode.set({
-      text: leftBracket + this.data.monsterTypeLine + rightBracket,
+      text: leftBracket + text + rightBracket,
       punctuationTrim: this.#languageStyle?.monsterTypeLine.punctuationTrim ? 'both' : undefined,
-      ...fontStyle(monsterTypeLine),
-      sideBearingMode: monsterTypeLine.sideBearingMode,
-      fontSize: monsterTypeLine.fontSize,
+      ...fontStyle(area),
+      sideBearingMode: area.sideBearingMode,
+      fontSize,
       strokeWidth: this.data.bodyTextStrokeWidth,
-      lineHeight: monsterTypeLine.lineHeight,
-      letterSpacing: monsterTypeLine.letterSpacing || 0,
-      wordSpacing: monsterTypeLine.wordSpacing || 0,
-      rtFontSize: monsterTypeLine.rtFontSize,
+      lineHeight,
+      letterSpacing: area.letterSpacing || 0,
+      wordSpacing: area.wordSpacing || 0,
+      rtFontSize: area.rtFontSize,
       rtStrokeWidth: this.data.bodyTextStrokeWidth,
-      rtOffsetY: monsterTypeLine.rtOffsetY,
-      width: 1172,
+      rtOffsetY: area.rtOffsetY,
+      width: area.width ?? 1172,
       height: 100,
-      x: 111,
-      y: monsterTypeLine.top,
+      x: area.left ?? 111,
+      y: cardLayout === 'pendulum' ? area.pendulumTop ?? area.top : area.top,
       visible: leaferVisibility(this.showMonsterTypeLine),
       zIndex: 30,
     });
-    if (this.style === jpStyle && this.monsterTypeLineNode.group !== previous) {
+    if (style === jpStyle && this.monsterTypeLineNode.group !== previous) {
       positionMonsterTypeLine(this.monsterTypeLineNode);
     }
   }
@@ -492,18 +504,23 @@ export class YugiohCard extends Card<YugiohCardData> {
       this.leafer.add(this.cardTextNode);
     }
 
-    const { cardText } = this.style;
-    const { cardLayout } = this.data;
-    let { fontFamily, lineHeight } = cardText;
-    if (this.data.language === 'en' && !this.data.textStylePreset &&
-      ((cardLayout === 'monster' && this.data.monsterFrame === 'normal') || (cardLayout === 'pendulum' && this.data.pendulumFrame === 'normal-pendulum'))) {
-      fontFamily = 'ygo-en-italic';
-    }
+    const style = this.style;
+    const { cardText } = style;
+    const { cardLayout, monsterFrame, pendulumFrame } = this.data;
+    const frame = cardLayout === 'pendulum' ? pendulumFrame.replace('-pendulum', '')
+      : cardLayout === 'monster' ? monsterFrame : cardLayout;
+    const material = ['fusion', 'synchro', 'xyz', 'link'].includes(frame);
+    let { fontFamily, lineHeight, rtOffsetY } = cardText;
+    if (style === enStyle && frame === 'normal') fontFamily = 'ygo-en-italic';
 
     const spellTrap = cardLayout === 'spell' || cardLayout === 'trap';
+    const monsterTop = cardLayout === 'pendulum' ? cardText.pendulumTop ?? cardText.top : cardText.top;
     const top = spellTrap ? cardText.spellTrapTop ?? cardText.topWithoutTypeLine
-      : this.showMonsterTypeLine ? cardText.top : cardText.topWithoutTypeLine;
-    if (spellTrap) lineHeight = cardText.spellTrapLineHeight ?? lineHeight;
+      : this.showMonsterTypeLine ? monsterTop : cardText.topWithoutTypeLine;
+    if (spellTrap) {
+      lineHeight = cardText.spellTrapLineHeight ?? lineHeight;
+      rtOffsetY = cardText.spellTrapRtOffsetY ?? rtOffsetY;
+    }
 
     const area = this.showBattleStats ? 'stats' : cardLayout === 'pendulum' ? 'pendulum' : 'full';
     this.cardTextNode.set({
@@ -512,9 +529,8 @@ export class YugiohCard extends Card<YugiohCardData> {
       ...fontStyle(cardText),
       fontFamily,
       sideBearingMode: cardText.sideBearingMode,
-      jpParagraph: cardText.sideBearingMode === 'optical' ? {
-        material: cardLayout === 'monster' && ['fusion', 'synchro', 'xyz', 'link'].includes(this.data.monsterFrame),
-      } : undefined,
+      jpParagraph: cardText.sideBearingMode === 'optical' ? { material: cardLayout === 'monster' && material } : undefined,
+      enParagraph: style === enStyle ? (material ? 'material' : 'effect') : undefined,
       fontSize: cardText.fontSize,
       fontSizeScale: this.data.bodyTextFontSizeScale,
       textAlign: this.data.cardTextAlign,
@@ -525,10 +541,11 @@ export class YugiohCard extends Card<YugiohCardData> {
       wordSpacing: cardText.wordSpacing || 0,
       rtFontSize: cardText.rtFontSize,
       rtStrokeWidth: this.data.bodyTextStrokeWidth,
-      rtOffsetY: cardText.rtOffsetY,
+      rtOffsetY,
       autoSmallSize: !!cardText.smallFontSize,
       smallFontSize: cardText.smallFontSize,
-      ...ocgTextBox(area, top),
+      smallLineHeight: cardText.smallLineHeight,
+      ...ocgTextBox(area, cardText, top),
       zIndex: 30,
     });
   }

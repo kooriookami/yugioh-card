@@ -5,6 +5,7 @@ import { Canvas, Platform, Resource, useCanvas } from '#leafer';
 import skia from 'skia-canvas';
 import { YugiohCard, RushDuelCard, YugiohBackCard, FieldCenterCard, YugiohSeries2Card } from '../../../index.ts';
 import { collectResources } from '../resources.ts';
+import { pt } from '../style-types.ts';
 import { getNodeFontResource } from '../../utils/font-loader.ts';
 
 const resourcePath = path.resolve('src/assets/yugioh-card');
@@ -67,7 +68,7 @@ test('all five card classes complete unchanged updates and export real assets', 
   }
 });
 
-function inkReader(t) {
+function inkReader(t, top = 1200, height = 760) {
   const sheet = new Canvas({ width: 1394, height: 2031, pixelRatio: 1 });
   t.after(() => sheet.destroy());
 
@@ -78,16 +79,19 @@ function inkReader(t) {
     ctx.save();
     sheet.draw(node, { x: node.x, y: node.y });
     ctx.restore();
-    const pixels = ctx.getImageData(0, 1200, 1394, 760).data;
-    let first = 1960, last = 0;
+    const pixels = ctx.getImageData(0, top, 1394, height).data;
+    let first = top + height, last = 0, left = 1394, right = 0;
     for (let i = 3; i < pixels.length; i += 4) {
       if (pixels[i] < 36) continue;
-      const y = 1200 + Math.floor(i / (1394 * 4));
+      const x = (i >> 2) % 1394;
+      const y = top + Math.floor(i / (1394 * 4));
       first = Math.min(first, y);
       last = y;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
     }
     assert.ok(first < last);
-    return { first, last };
+    return { first, last, left, right };
   };
 }
 
@@ -134,7 +138,7 @@ test('deep final glyphs use the leading without moving the first row or separati
   assert.ok(adjusted < step && adjusted > body.fontSize);
   for (const [i, { ruby, rt }] of readings().entries()) {
     assert.ok(Math.abs(ruby.rubyNode.y - i * adjusted) < 1e-6);
-    assert.equal(rt.rtNode.y, ruby.rubyNode.y + body.rtOffsetY);
+    assert.ok(Math.abs(rt.rtNode.y - ruby.rubyNode.y - body.rtOffsetY) < 1e-6);
   }
   assert.ok(ink(body).last < 1845 - 1);
   card.setData({ cardText: six });
@@ -155,6 +159,223 @@ test('modern text areas retain their default line counts across languages and pr
     await card.ready;
     assert.equal(capacity(card.cardTextNode), 8, style);
   }
+});
+
+const words = count => Array(count).fill('card').join(' ');
+const effects = count => [words(8), '●' + words(count), '●' + words(34), words(36)].join('\n');
+
+test('English names keep the short title at native width and fit long titles up to the attribute', async t => {
+  const ink = inkReader(t, 80, 160);
+  const card = makeCard(t, YugiohCard, { language: 'en', name: 'Theorealize', cardLayout: 'spell' });
+  await card.ready;
+  const title = card.nameNode;
+  const short = ink(title);
+  assert.equal(title.rubyList[0].rubyNode.scaleX, 1);
+  assert.ok(Math.abs(short.left - 107) <= 1 && Math.abs(short.right - 692) <= 1);
+  assert.ok(Math.abs(short.first - 122) <= 1 && Math.abs(short.last - 202) <= 1);
+  for (const name of ['Furtive Techniques Fur Hire, Fur All Your Ultimate Moves', 'W'.repeat(24)]) {
+    card.setData({ name });
+    await card.ready;
+    assert.equal(title.currentLine, 0);
+    assert.ok(title.bounds.width > 1032 && title.bounds.width <= 1035);
+    assert.ok(ink(title).right <= 1140);
+  }
+  card.setData({ cardLayout: 'monster', attribute: '', nameTextAlign: 'center' });
+  await card.ready;
+  assert.equal(title.width, 1161);
+  card.setData({ attribute: 'light', textStylePreset: 'custom1' });
+  await card.ready;
+  assert.deepEqual(title.compressSegments, []);
+  assert.equal(title.width, 1033);
+});
+
+test('English Spell and Trap icons move only the label to the left of the closing bracket', async t => {
+  const ink = inkReader(t, 236, 120);
+  const card = makeCard(t, YugiohCard, { language: 'en', cardLayout: 'spell' });
+  await card.ready;
+  const [end, label] = card.spellTrapLabelNode.children;
+  const bracket = ink(end);
+  assert.ok(Math.abs(bracket.right - 1246) <= 1 && Math.abs(bracket.last - bracket.first - 62) <= 1);
+  for (const [cardLayout, icon, left] of [['spell', 'quick-play', 764], ['trap', 'counter', 781]]) {
+    card.setData({ cardLayout, spellTrapIcon: '' });
+    await card.ready;
+    const plain = ink(label);
+    assert.ok(Math.abs(plain.left - left) <= 1);
+    card.setData({ spellTrapIcon: icon });
+    await card.ready;
+    const marked = ink(label);
+    assert.equal(plain.left - marked.left, 75);
+    assert.deepEqual(ink(end), bracket);
+    const { x, y, width } = card.spellTrapIconNode;
+    assert.deepEqual([x, y], [1151, 263]);
+    assert.ok(marked.right < x && x + width < bracket.left);
+  }
+});
+
+test('English Pendulum Effects share a scale across five lines independently of the lower text', async t => {
+  const pendulumEffect = [words(6), '●' + words(18), '●' + words(25), words(17)].join('\n');
+  const card = makeCard(t, YugiohCard, {
+    language: 'en', cardLayout: 'pendulum', pendulumFrame: 'fusion-pendulum', monsterTypeLine: 'Winged Beast／Fusion',
+    cardText: '2 monsters\n' + effects(18), compressCardTextSegments: [2], pendulumEffect,
+  });
+  await card.ready;
+  const upper = card.pendulumEffectNode;
+  const rows = [...upper.rubyLineMap.values()];
+  assert.equal(rows.length, 5);
+  assert.equal(upper.doesOverflowHeight(), false);
+  assert.ok(upper.lastSegmentScaleX < 0.7);
+  for (const row of rows) {
+    for (const r of row.filter(r => r.text === 'card')) assert.equal(r.rubyNode.scaleX, upper.lastSegmentScaleX);
+    if (row[0].text === '●') assert.equal(row[1].rubyNode.x, pt(5));
+  }
+  const type = card.monsterTypeLineNode;
+  assert.equal(type.text, '[Winged Beast/Fusion]');
+  assert.equal(card.data.monsterTypeLine, 'Winged Beast／Fusion');
+  const { first, last } = inkReader(t)(upper);
+  assert.ok(first >= 1277 && last < 1504);
+  card.setData({ textStylePreset: 'custom1' });
+  await card.ready;
+  assert.equal(type.text, '[Winged Beast／Fusion]');
+  assert.equal(upper.enParagraph, undefined);
+});
+
+test('English type lines keep hyphens and use the same spacing for both slashes', async t => {
+  const monsterTypeLine = 'Beast-Warrior　／ Fusion / Effect';
+  const card = makeCard(t, YugiohCard, { language: 'en', monsterFrame: 'fusion', monsterTypeLine });
+  await card.ready;
+  const line = card.monsterTypeLineNode;
+  assert.equal(card.data.monsterTypeLine, monsterTypeLine);
+  assert.equal(line.text, '[Beast-Warrior/Fusion/Effect]');
+  const { left, right } = inkReader(t, 1512, 90)(line);
+  assert.ok(Math.abs(left - 113) <= 1 && Math.abs(right - 1049) <= 1);
+});
+
+test('English multi-paragraph effects switch from six to seven lines as a group and back again', async t => {
+  const card = makeCard(t, YugiohCard, {
+    language: 'en', monsterFrame: 'effect', monsterTypeLine: 'Warrior / Effect', cardText: effects(18),
+  });
+  await card.ready;
+  const text = card.cardTextNode;
+  const ink = inkReader(t);
+  const check = (small, counts) => {
+    assert.equal(text.isSmallSize, small);
+    const type = card.monsterTypeLineNode;
+    assert.equal(type.text, '[Warrior/Effect]');
+    assert.ok(Math.abs(ink(type).right - (small ? 618 : 643)) <= 1);
+    assert.equal(text.getCurrentFontSize(), pt(small ? 4.2 : 5));
+    assert.ok(Math.abs(text.getLineHeight() - pt(small ? 4.4 : 5.1)) < 1e-8);
+    const lines = [...text.rubyLineMap.values()];
+    assert.deepEqual(lines.map(row => row.filter(r => r.text === 'card').length), counts);
+    assert.equal(text.doesOverflowHeight(), false);
+    for (const row of lines) {
+      for (const r of row.filter(r => r.text === 'card')) assert.equal(r.rubyNode.scaleX, text.lastSegmentScaleX);
+      if (row[0].text === '●') {
+        assert.equal(row[0].rubyNode.scaleX, 1);
+        assert.equal(row[0].rubyNode.fontSize, pt(5));
+        assert.equal(row[1].rubyNode.x, pt(5));
+      }
+    }
+  };
+  const regular = [8, 18, 18, 16, 18, 18];
+  check(false, regular);
+  const scale = text.lastSegmentScaleX;
+  assert.ok(scale > 0.7 && scale < 0.75);
+  card.setData({ cardText: effects(19) });
+  await card.ready;
+  check(true, [8, 17, 2, 17, 17, 18, 18]);
+  assert.ok(text.lastSegmentScaleX > scale);
+  card.setData({ compressCardTextSegments: [2] });
+  await card.ready;
+  assert.equal(text.isSmallSize, false);
+  assert.equal(text.currentLine, 5);
+  assert.ok(text.segmentScaleX.get(1) < 0.7);
+  assert.equal(text.rubyLineMap.get(1)[0].rubyNode.scaleX, text.segmentScaleX.get(1));
+  assert.equal(text.rubyLineMap.get(0)[0].rubyNode.scaleX, text.lastSegmentScaleX);
+  card.setData({ compressCardTextSegments: [], cardText: effects(18) });
+  await card.ready;
+  check(false, regular);
+  assert.equal(text.lastSegmentScaleX, scale);
+  assert.equal(text.segmentScaleX.size, 0);
+});
+
+test('English material lines fit independently at both sizes, using the active frame and preset', async t => {
+  const material = words(26) + '\n';
+  const card = makeCard(t, YugiohCard, {
+    language: 'en', monsterFrame: 'fusion', monsterTypeLine: 'Warrior / Fusion', cardText: material + words(91),
+  });
+  await card.ready;
+  const text = card.cardTextNode;
+  const first = () => text.rubyLineMap.get(0);
+  assert.equal(text.isSmallSize, false);
+  assert.equal(first().at(-1).text, '\n');
+  const scale = text.segmentScaleX.get(0);
+  assert.ok(scale < 0.7 && text.lastSegmentScaleX > 0.7);
+  assert.deepEqual(card.data.compressCardTextSegments, []);
+  card.setData({ cardLayout: 'pendulum', monsterFrame: 'normal', pendulumFrame: 'fusion-pendulum', cardText: material + effects(18) });
+  await card.ready;
+  assert.equal(text.fontFamily, 'ygo-en');
+  assert.equal(text.isSmallSize, true);
+  assert.equal(first().at(-1).text, '\n');
+  assert.ok(text.segmentScaleX.get(0) > scale);
+  card.setData({ cardText: '2 monsters\n' + effects(18) });
+  await card.ready;
+  assert.equal(text.segmentScaleX.get(0), 1);
+  assert.ok(text.lastSegmentScaleX < 1);
+  card.setData({ pendulumFrame: 'effect-pendulum', monsterFrame: 'fusion' });
+  await card.ready;
+  assert.equal(text.segmentScaleX.size, 0);
+  assert.equal(first()[0].rubyNode.scaleX, text.lastSegmentScaleX);
+  for (const data of [{ textStylePreset: 'custom1' }, { language: 'jp', textStylePreset: '' }]) {
+    card.setData(data);
+    await card.ready;
+    assert.equal(text.enParagraph, undefined);
+    assert.equal(text.smallLineHeight, undefined);
+  }
+});
+
+test('English line capacity follows the paper and the final ink clears the stats rule', async t => {
+  const rows = n => Array(n).fill('gypQ').join('\n');
+  const ink = inkReader(t);
+  const card = makeCard(t, YugiohCard, { language: 'en', monsterTypeLine: 'A' });
+  for (const count of [6, 7]) {
+    for (const monsterFrame of ['normal', 'effect']) {
+      card.setData({ monsterFrame, cardText: rows(count) });
+      await card.ready;
+      const text = card.cardTextNode;
+      assert.equal(text.isSmallSize, count === 7);
+      assert.equal(text.currentLine, count - 1);
+      assert.equal(text.y, 1584.5);
+      assert.equal(text.rubyList[0].rubyNode.y, 0);
+      assert.equal(text.doesOverflowHeight(), false);
+      const nominal = (count - 1) * text.getLineHeight();
+      const adjustment = nominal - text.rubyList.at(-1).rubyNode.y;
+      if (monsterFrame === 'normal') assert.ok(adjustment > 0 && adjustment <= 2);
+      else assert.equal(adjustment, 0);
+      assert.ok(ink(text).last < 1845 - 1);
+      card.setData({ cardText: rows(count - 1) + '\nAce.' });
+      await card.ready;
+      assert.equal(text.rubyList.at(-1).rubyNode.y, nominal);
+    }
+  }
+  for (const [data, small] of [
+    [{ showBattleStats: false }, false],
+    [{ showBattleStats: true, monsterTypeLine: '' }, false],
+    [{ cardLayout: 'spell', cardText: rows(8) }, false],
+    [{ cardLayout: 'trap', cardText: rows(9) }, true],
+    [{ cardText: rows(10) }, true],
+  ]) {
+    card.setData(data);
+    await card.ready;
+    const text = card.cardTextNode;
+    assert.equal(text.isSmallSize, small);
+    assert.equal(text.doesOverflowHeight(), false);
+  }
+  card.setData({ cardText: rows(11) });
+  await card.ready;
+  const text = card.cardTextNode;
+  assert.equal(text.currentLine, 10);
+  assert.equal(text.lastSegmentScaleX, 1);
+  assert.equal(text.doesOverflowHeight(), true);
 });
 
 test('field center clips artwork to the notched opening and switches only the active SVG layers', async t => {

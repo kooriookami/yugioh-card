@@ -1,6 +1,7 @@
 import type { IGroup, ILeafer, IRect } from '@leafer-ui/interface';
 import { Group, Image } from '#leafer';
 import { leaferVisibility } from '../utils/index.ts';
+import type { OcgTextArea } from './style-types.ts';
 
 // 600 ppi 设计坐标。插画略压在开口内沿下，阴影留白已计入罩层的位置。
 export const artworkBoxes = {
@@ -23,10 +24,11 @@ export function setArtwork(node: IRect, layout: keyof typeof artworkBoxes, url: 
 // 文字纸下沿和攻守分隔线与 SVG、罕贵度遮罩共用整卡坐标。
 export const ocgTextBottom = { upper: 1505, stats: 1845, pendulum: 1912, full: 1914 } as const;
 
-export function ocgTextBox(area: keyof typeof ocgTextBottom, top: number) {
+export function ocgTextBox(area: keyof typeof ocgTextBottom, style: OcgTextArea, top = style.top) {
   const upper = area === 'upper';
-  // 卡框只指定纸面范围和笔画到下沿的净空，行数由实际排版字号和字体决定。
-  return { x: upper ? 222 : 111, y: top, width: upper ? 950 : 1172, height: ocgTextBottom[area] - top, bottomClearance: 2 };
+  // 横向起点与栏宽可按文字样式校准，行数仍由实际字号、行距和纸面下沿决定。
+  const { left = upper ? 222 : 111, width = upper ? 950 : 1172 } = style;
+  return { x: left, y: top, width, height: ocgTextBottom[area] - top, bottomClearance: 2 };
 }
 
 // 先按整行中心排布，再取左右对应的整数坐标，避免按取整后的步长累计误差。

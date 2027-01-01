@@ -169,8 +169,8 @@ export const textSnapshot = text => JSON.parse(JSON.stringify({
   firstLineTextScale: text.segmentScaleX?.get(0) ?? text.firstSegmentScaleX ?? text.firstLineTextScale ?? 1,
   isSmallSize: text.isSmallSize,
   items: text.flatItemList.map(({ ruby, rt }) => ({
-    ruby: Object.fromEntries(['text', 'bold', 'originalWidth', 'normalWidth', 'width', 'height', 'originalHeight', 'paddingLeft', 'paddingRight', 'line'].map(key => [key, ruby[key]])),
-    rt: Object.fromEntries(['text', 'originalWidth', 'originalHeight', 'width', 'height'].map(key => [key, rt[key]])),
+    ruby: Object.fromEntries(['text', 'bold', 'originalWidth', 'normalWidth', 'width', 'paddingLeft', 'paddingRight', 'line'].map(key => [key, ruby[key]])),
+    rt: { text: rt.text, width: rt.width },
   })),
   nodes: nodeSnapshot(text),
 }));

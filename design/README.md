@@ -19,6 +19,8 @@
 | 行首括号留白过大、句号恰好挤到下一行 | [行首行尾的标点留白](line-edge-punctuation.md) | [LinePunctuation](../packages/src/compress-text/layout/line-punctuation.ts) | [行边标点](../packages/src/compress-text/__tests__/line-punctuation.test.js) |
 | 正文能放几行、末行笔画是否碰到攻守线 | [现代 OCG 的末行基线](compress-text-height-fix.md#现代-ocg-的末行基线) | [纸面范围](../packages/src/card/frame-layout.ts) · [字体下伸](../packages/src/compress-text/layout/baseline.ts) | [整卡墨迹](../packages/src/card/__tests__/node-render.test.js) |
 | 正文突然变窄、切小字或超高，指定段倍率不符合预期 | [行高、横向压缩与小字回退](compress-text-height-fix.md) | [正文倍率](../packages/src/compress-text/layout/body-scale.ts) · [高度试排](../packages/src/compress-text/layout/trial-layout.ts) | [高度边界](../packages/src/compress-text/__tests__/height.test.js) · [试排一致性](../packages/src/compress-text/__tests__/trial-layout.test.js) |
+| 英文卡名、魔陷标签和类型行如何定位，类型行怎样跟随正文换档 | [英文卡名、魔陷标签与类型行](compress-text-refactor.md#英文卡名魔陷标签与类型行) | [英文样式](../packages/src/yugioh-card/style/en-style.ts) · [字体生成](../tools/fonts/build-en-race.py) | [整卡墨迹](../packages/src/card/__tests__/node-render.test.js) |
+| 英文多段效果怎样共用字宽，六行何时变七行，灵摆上栏如何断行 | [英文正文](compress-text-height-fix.md#英文正文) | [分段与词空](../packages/src/compress-text/layout/en-paragraph.ts) | [临界值与断行](../packages/src/compress-text/__tests__/en-paragraph.test.js) · [整卡换档](../packages/src/card/__tests__/node-render.test.js) |
 | 同一字体在不同卡片中切换字形、进宽或注音 | [字体特性](compress-text-refactor.md#字体特性) · [字体维护与复测](jp-font-sidebearings.md#字体维护与复测) | [绘制节点](../packages/src/compress-text/feature-text.ts) · [字体加载](../packages/src/utils/font-loader.ts) | [切换与绘制](../packages/src/compress-text/__tests__/font-features.test.js) · [就绪与重试](../packages/src/card/__tests__/font-registration.test.js) |
 | 日文实卡的字距、断点、注音或首行位置与输出有差异 | [日文 OCG 的字距、断行与注音](jp-font-sidebearings.md) | [栏位样式](../packages/src/yugioh-card/style/jp-style.ts) · [字距](../packages/src/compress-text/jp-spacing.ts) · [整段选行](../packages/src/compress-text/layout/jp-paragraph.ts) | [字距](../packages/src/compress-text/__tests__/jp-spacing.test.js) · [断点](../packages/src/compress-text/__tests__/jp-paragraph.test.js) · [注音](../packages/src/compress-text/__tests__/jp-ruby.test.js) |
 | 日文卡名首末位置、魔陷图标或种族行不齐 | [卡名单行试排](jp-font-sidebearings.md#卡名的单行试排) · [魔陷标签与种族行](jp-font-sidebearings.md#魔陷标签与种族行) | [单行跨度](../packages/src/compress-text/layout/jp-title.ts) · [标签布局](../packages/src/yugioh-card/index.ts) · [术语](../packages/src/yugioh-card/monster-type-line.ts) | [标签](../packages/src/compress-text/__tests__/line-punctuation.test.js) · [种族行](../packages/src/compress-text/__tests__/jp-type-line.test.js) |
@@ -29,7 +31,7 @@
 
 1. **选卡种和数据。** 从[发布入口](../packages/index.ts)找到构造器。每个卡片类都定义自己的数据类型、默认值和 `draw()`。构造和后续的 `setData()` 都会触发同步预览。后续更新只合并传入且值不为 `undefined` 的字段。
 2. **确定卡面。** 卡片类按版式决定可见元素和位置，有文字的栏位再选择[样式](../packages/src/card/style-types.ts)和排版参数。先在卡片的 `drawName()`、`drawCardText()` 等方法检查输入，随后再看排版器。
-3. **排文字。** `CompressText` 解析文字、测量母字和读音、选择断点并定位。现代日文 OCG 在满足条件时使用专门的字距、整段排版和注音规则。逻辑宽度决定换行，字形墨迹只占其中一部分。
+3. **排文字。** `CompressText` 解析文字、测量母字和读音、选择断点并定位。现代日文 OCG 在满足条件时使用专门的字距、整段排版和注音规则。英文效果段共用横向倍率，素材行单独适配。逻辑宽度决定换行，字形墨迹只占其中一部分。
 4. **确认资源。** 绘制后按[可见节点](../packages/src/card/resources.ts)收集依赖。浏览器可能先显示备用字体，必需字体就绪后重测并更新相关位置。同步预览允许编辑器立即反馈，异步 `ready` 让导出等待最终排版和实际绘制。
 5. **导出。** 每次更新后重新读取并等待 `card.ready`，再导出。连续更新可能共用一个待完成的 Promise。需要保留每一版图像时按顺序更新、等待、导出和保存。示例见 [Node 渲染](../src/server.js) 和 [浏览器编辑器](../src/components/YugiohCard.vue)。
 

@@ -17,7 +17,35 @@
 | 类型和底框 | `monsterTypeLine`、`cardLayout`、`monsterFrame`、`pendulumFrame` | `drawMonsterTypeLine` 接收整行文字。`cardFrameUrl` 负责选底图 |
 | 卡面实际尺寸 | `renderScale` | [Card.applyCardScale](../packages/src/card/index.ts) 调整 Leafer 的尺寸与缩放。浏览器还处理设备像素比 |
 
-样式定义见 [style-types.ts](../packages/src/card/style-types.ts)。`inheritProp` 使栏位可继承公共文字选项。现代 OCG 的 `cardText.top` 表示有类型行时的坐标，`topWithoutTypeLine` 用于无类型行，魔陷可覆盖 `spellTrapTop`、`spellTrapLineHeight`。各个起点由样式单独指定，类型行的实测高度不参与正文定位。
+样式定义见 [style-types.ts](../packages/src/card/style-types.ts)。`inheritProp` 使栏位可继承公共文字选项。现代 OCG 的 `cardText.top` 表示有类型行时的坐标，灵摆下栏可用 `pendulumTop` 覆盖，无类型行取 `topWithoutTypeLine`。魔陷可覆盖 `spellTrapTop`、`spellTrapLineHeight` 和 `spellTrapRtOffsetY`。各个起点由样式单独指定，类型行的实测高度不参与正文定位。
+
+## 样式的字号和行距
+
+[现代 OCG](../packages/src/yugioh-card/style/)、[第 2 期](../packages/src/yugioh-series-2-card/style/)和 [Rush Duel](../packages/src/rush-duel-card/style/) 的样式用印刷 pt 声明字号和基线间距。实卡校准优先取整数或一位小数。只有跨样本复核能稳定改善基线或断行时才细分。扫描值的小数位不能证明原稿的输入精度。
+
+[换算函数](../packages/src/card/style-types.ts)以 0.0001 pt 为单位做整数运算，允许等值换算的样式保留四位小数。按 600 ppi 换算时，1 pt 对应 `600 / 72` 个逻辑像素，布局保留小数像素。
+
+- `pt(4.5)` 得到 37.5 px。母字、注音和小字共用这个换算。
+- `textLinePt(5, 5.1)` 表示字号 5 pt、基线间距 5.1 pt，行高倍率为 1.02。按首行基线定位的[日文正文](jp-font-sidebearings.md#先定位到栏位)先把字号和行距分别换成 px，再计算行框顶部与行高倍率。
+- 文本框、基线位置、注音偏移、固定字距和描边使用逻辑 px。排版器和调试页读取换算后的数值。`bodyTextFontSizeScale` 由排版器应用，`renderScale` 和设备像素比只影响整卡输出。
+
+[单位回归](../packages/src/card/__tests__/style-units.test.js)核对分数字号、四位小数行距和倍率。[行高与小字回退](compress-text-height-fix.md#一套行框贯穿测量和输出)说明切换字号后怎样计算每行的高度。
+
+## 英文卡名、魔陷标签与类型行
+
+[默认英文样式](../packages/src/yugioh-card/style/en-style.ts)按栏位声明字号。[卡片绘制](../packages/src/yugioh-card/index.ts)先排[下栏正文](compress-text-height-fix.md#英文正文)，再用正文实际选中的字号档排类型行。上栏和自定义文字预设不参与这个选择。
+
+| 栏位 | 字号 | 定位与字距 |
+| --- | --- | --- |
+| 卡名 | 19.2 pt | 使用 `ygo-en-name` 原生字距。有属性球时从 `(105, 53)` 起排，宽 1035。隐藏属性球时从 `x = 116` 起排，宽 1161。首段按单行适配，短卡名不拉伸 |
+| 魔陷标签 | 8.7 pt | 顶部为 254.5，右括号从 `x = 1220` 起排。图标中心在 `(1187, 299)`，出现图标时左段向左移 75 px，右括号不动 |
+| 怪兽类型行 | 常规 6.6 pt，小字 6.3 pt | 左端为 105，顶部为 1528.5，灵摆为 1527。两档行距都为 6.6 pt |
+
+魔陷标签和类型行共用 [`ygo-en-race`](../src/assets/yugioh-card/yugioh/font/ygo-en-race.woff2) 的原生进宽和字偶距。两处实卡的大写比例略有差异，字体采用统一的字高，在 1000 UPM 下 `H` 高 651，`h` 对应的小型大写高 550。方括号和斜杠的留白、连字符的收紧都在字体内完成。类型行渲染时把 `／` 和 `/` 及其两侧的半角、全角空格统一成 `/`，保留 `Winged Beast` 等词内空格和原始数据。
+
+[生成脚本](../tools/fonts/build-en-race.py)从固定的 Git 版本读取原字体。运行 `python tools/fonts/build-en-race.py` 重建，追加 `--check` 可只核对成品。浅克隆可传入原版 WOFF2 路径。更新字体时同步[素材表](../tools/svg-atlas/data/fonts.csv)中的 SHA-256。
+
+实卡核对时按卡框定位，卡名只取普通印刷样本。DUAD、DOOD、BPRO 和 BLZD 的 200 张普卡中，9 张卡框定位不稳，DUAD-EN007 的 `@` 和 BPRO-EN076 的 `★` 单独核对。其余 189 张中，88 张自然排开，101 张受宽度限制。[整卡测试](../packages/src/card/__tests__/node-render.test.js)检查卡名宽度、图标切换、类型行分隔符和换档后的实际墨迹。
 
 ## 字体特性
 
@@ -43,7 +71,7 @@ text.set({ fontFeatures: undefined }); // 回到字体默认值
 | --- | --- | --- |
 | 准备 | `getGlyphMetrics`、`resetCompressionState`、`rebuildParseCache`、`resetGroup` | 本轮字体、标点规则、解析项和新绘制组，清除上一轮的倍率 |
 | 先测正文 | `createRubyNode` → `applyOverflowFallback` | 用真实宽度决定是否拆超宽纯文本，得到最终的相邻项关系 |
-| 再测读音 | `createRuby` 内计算 `pairGapEm`、创建 `rtNode`、`fitAnnotationWidths`、`relayoutBody` | 母字与读音的试排宽度、初步行数和位置 |
+| 再测读音 | `createRuby` 内计算 `pairGapEm`、创建 `rtNode`、`fitAnnotationWidths` | 母字与读音的试排宽度 |
 | 选择布局 | `#layoutJpParagraphs` 或 `compressRuby` → `alignRuby` | 成功的日文整段方案已定位正文和读音。其余情况先定正文位置，再用 `#layoutJpReadings` 或 `placeRt` |
 | 输出 | 现代 OCG 正文按需调用 `fitLastLine`，然后 `createBounds` → `add` | 核对末行下伸，输出逻辑边界和子节点。随后卡片收集实际可见资源 |
 
@@ -61,15 +89,15 @@ text.set({ fontFeatures: undefined }); // 回到字体默认值
 | `parseList`、`flatItemList`、`rubyList` | 分别按断行单元、全部文字项、全部正文遍历。超宽回退后要一起刷新 |
 | `rubyLineMap` | 按实际视觉行分组。一段可排成多行，行号为负的项不参与对齐 |
 
-`normalWidth` 保留初始字号的测量，`originalWidth` 是当前字号尚未横压的宽度，`width` 是本轮正文实际占宽。两侧补白另存。`pairGapEm` 以 em 保存原始字偶距，`gapBefore` 是同行确认后的实际间隔。原生 `Text` 和 [BodyRun](../packages/src/compress-text/body-run.ts) 都要让节点位置与这些数值一致。
+`normalWidth` 保存初始进宽，`originalWidth` 保存当前字号横压前的进宽，`width` 是实际占宽。两侧补白另存。`pairGapEm` 是原始字偶距，`gapBefore` 是同行确认后的实际间隔。整行高度由 `getLineHeight()` 给出，原生 `Text` 和 [BodyRun](../packages/src/compress-text/body-run.ts) 共用。
 
 ### 断行、对齐和边界各自决定什么
 
 - [断行单元](text-breaking.md)决定允许换行的位置。[行边标点](line-edge-punctuation.md)与同一行的读音共同影响可容纳宽度。
-- `createRuby()` 建立母字组和读音并完成测宽。带属性、左齐的[现代日文卡名](jp-font-sidebearings.md#卡名的单行试排)和[魔陷标签左段](jp-font-sidebearings.md#魔陷标签与种族行)可直接按首末位置排成一行，读音跟随最终母字。其他文本先执行 `relayoutBody()`，再选择整段方案或通用压缩。
-- [高度与横向压缩](compress-text-height-fix.md)决定指定段、末段和小字号。`relayoutBody()` 在每次试排时恢复上次隐藏的行尾空格并重置坐标。
-- 通用 `alignRuby()` 先收行首空白。居中、右对齐包含末行。两端对齐只分配正的剩余宽度，至少需要两项，显式换行结尾不拉开。末行通常保留自然宽度，末段已横压或启用内部 `textJustifyLast` 时也会尝试分配。
-- `createBounds()` 读取各行最后有效项的右边界，计入右补白和行末挤量，再应用组缩放。右对齐文本的 `bounds.width` 可以包含左侧空白，不能当成字形墨迹之和。
+- `rebuildParseCache()` 确定母字和硬换行段。单行日文卡名用所有可见母字的原生进宽计算[整名收紧量](jp-font-sidebearings.md#卡名的轮廓采样)，不把本次结果写回共享字偶缓存。固定的魔陷标签只使用基础字距。
+- 带属性、左齐的[现代日文卡名](jp-font-sidebearings.md#卡名的单行试排)和[魔陷标签左段](jp-font-sidebearings.md#魔陷标签与种族行)可直接按首末位置排成一行。其余文本由[高度与横向压缩](compress-text-height-fix.md)确定独立段和字号档。`relayoutBody()` 在实际布局时恢复行尾空格并重置坐标。
+- `alignRuby()` 先收行首空白，再按各行余量对齐。居中和右齐包含末行。通用两端对齐跳过硬换行，末行仅在末段已横压或启用 `textJustifyLast` 时拉开。[英文正文](compress-text-height-fix.md#英文正文)只调整词空。
+- 对齐和 `createBounds()` 共用 `#lineEnd()` 读取末项、右补白和行末挤量。右对齐的 `bounds.width` 包含左侧空白。
 
 ## 注音排版
 
@@ -77,7 +105,7 @@ text.set({ fontFeatures: undefined }); // 回到字体默认值
 
 现代日文 OCG 的卡名、魔陷标签左段、效果正文和灵摆上栏先排母字，再按可用空间横压读音。[日文专用注音](jp-font-sidebearings.md#卡名与效果正文的注音)在 `fitAnnotationWidths()` 中将 `rt.minWidth` 设为 0，母字两侧不为读音增加占宽。正文两端的读音可各伸出 `0.75 × rtFontSize × fontSizeScale`，伸出部分不计入 `bounds.width`。
 
-正文和灵摆栏的[独立字母](jp-font-sidebearings.md#带读音的独立字母)可通过 `pairGapEm` 分别调整两侧间距。这些间隔随母字横压，换行后只保留同行一侧。`rt.spacedLetter` 影响注音的避让权重和最大偏移。
+现代日文卡名、正文和灵摆栏按[母字与注音的基线差](jp-font-sidebearings.md#先定位到栏位)设置 `rtOffsetY`。母字横压时，假名先按自己的字号、轮廓和笔画净距计算组宽，再在同行内避让和局部收窄。正文中的[独立字母](jp-font-sidebearings.md#带读音的独立字母)按读音长度和正文字身留位，通过 `pairGapEm` 分别调整两侧间距。这些间隔随母字横压，换行后只保留同行一侧。`rt.spacedLetter` 使注音优先按字母原宽试排，并影响组间避让权重。
 
 下面的通用规则适用于其他自动注音场景，例如第二期卡名和未启用日文专用排版的 `CompressText`。
 
@@ -104,7 +132,7 @@ text.set({ fontFeatures: undefined }); // 回到字体默认值
 
 字段按渲染职责命名。`cardText` 可容纳召唤条件、效果或背景文字。`monsterTypeLine` 表达完整的「龙族／灵摆／效果」，`cardLayout` 选择版式，`monsterFrame` 选择底框。`show…` 控制显隐，`animateLight`、`roundCorners` 和 `renderBackSide` 描述绘制行为。`cardNumber` 和 `password` 分别保存印刷编号和密码，后者用字符串保留前导零。
 
-- 卡名按模板与属性球预留宽度横压。现代日文 OCG 带属性且左齐时从 `x = 112` 起排，其他现代 OCG 卡名从 116 起排，第 2 期从 147 起排，Rush Duel 从 71 起排。可用宽度及遮罩位置见[卡框与取景](../tools/svg-atlas/INTEGRATION.md)。
+- 卡名按模板与属性球预留宽度横压。各语言的起点、可用宽度及遮罩位置见[卡框与取景](../tools/svg-atlas/INTEGRATION.md)。
 - 现代 OCG 正文和灵摆效果按[末行基线](compress-text-height-fix.md#现代-ocg-的末行基线)计算容量。怪兽与魔陷可各用自己的行高。英文通常怪兽按实际斜体度量，自动切小字时随字号重算。第 2 期正文从 `x = 149` 起排，有攻守栏时宽 704，通栏宽 1096。Rush Duel 的类型行与正文左对齐在 `x = 105`，正文宽 1184，下沿在 `y = 1890`。
 - `custom1`、`custom2` 按各自的字面和注音高度排版。现代框的灵摆上栏容纳 5 行，带类型与攻守栏的下栏容纳 6 行。二期带类型行的正文容纳 3 行。切换卡面语言时继续测量所选预设的字体。
 - `bodyTextFontSizeScale` 影响文字测量和换行，`renderScale` 缩放整张卡片。
@@ -133,4 +161,4 @@ text.set({ fontFeatures: undefined }); // 回到字体默认值
 
 查[通用排版测试](../packages/src/compress-text/__tests__/compress-text.test.js)、[日文注音测试](../packages/src/compress-text/__tests__/jp-ruby.test.js)和[连续更新测试](../packages/src/compress-text/__tests__/updates.test.js)。同一输入应分别核对新建和更新后的行号、正文补白、读音位置和边界。
 
-排查指定段压缩时，对照[段倍率与高度搜索](compress-text-height-fix.md)检查 `segmentScaleX` 的段索引，以及末段自动倍率是否适用。
+排查指定段压缩时，对照[段倍率与高度搜索](compress-text-height-fix.md)检查 `segmentScaleX` 的段索引。`lastSegmentScaleX` 在通用压缩中作用于末段，在英文正文中作用于所有未独立指定的效果段。

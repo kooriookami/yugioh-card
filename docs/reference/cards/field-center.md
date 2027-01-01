@@ -40,7 +40,7 @@ import CardExample from '../../.vitepress/components/CardExample.vue';
 
 ## 底纹选项 {#backgrounds}
 
-从 `yugioh-card` 导入 `fieldCenterBackgrounds` 可获得全部 18 个名称。正面按金框轮廓裁切 `artwork`。背面只加载所选外圈、中心底纹、魔法阵、标志和边框，切回正面沿用原来的卡图和语言。
+从 `yugioh-card` 导入 `fieldCenterBackgrounds` 可获得全部 18 个名称。正面按金框轮廓裁切 `artwork`。切换到背面再返回时，原来的卡图和语言会保留。
 
 - **银灰拉丝**　`silver`
 - **古埃及纹**　`egypt-blue`, `egypt-purple`, `egypt-pink`, `egypt-red`, `egypt-yellow`, `egypt-orange`, `egypt-black`

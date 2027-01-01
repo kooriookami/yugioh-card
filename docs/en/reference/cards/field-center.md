@@ -40,7 +40,7 @@ Replace `/artwork.png` in the example with your artwork URL.
 
 ## Background keys {#backgrounds}
 
-Import `fieldCenterBackgrounds` from `yugioh-card` for the 18 keys. The frame opening clips the artwork. The back loads only the selected outer and center backgrounds, circle, logo and edge. Switching back to the front restores the artwork and language.
+Import `fieldCenterBackgrounds` from `yugioh-card` for all 18 keys. The gold frame crops `artwork` on the front. Switching to the back and returning to the front preserves the artwork and language.
 
 - **Brushed silver**　`silver`
 - **Egyptian motifs**　`egypt-blue`, `egypt-purple`, `egypt-pink`, `egypt-red`, `egypt-yellow`, `egypt-orange`, `egypt-black`

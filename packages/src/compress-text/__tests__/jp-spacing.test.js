@@ -150,6 +150,8 @@ test('Japanese title fitting anchors the first origin and the last ink independe
     await card.ready;
   };
   close(title.x, 112);
+  close(title.fontSize, 13 * 600 / 72);
+  close(title.y + title.getLineHeight() / 2 + 0.35 * title.fontSize, 198.5);
   close(title.lastSegmentScaleX, 1);
   close(origins(title)[0], 0);
   close(title.bounds.width, origins(title).at(-1) + edge('ー', 'maxX'));
@@ -177,6 +179,48 @@ test('Japanese title fitting anchors the first origin and the last ink independe
   close(origins(title)[0], 0);
 });
 
+test('modern Japanese name positions follow short, mixed and compressed Series 13 prints', async t => {
+  const card = new YugiohCard({ skia, resourcePath, data: {
+    language: 'jp', cardLayout: 'monster', attribute: 'earth', renderScale: 0.15,
+  } });
+  t.after(() => card.leafer.destroy(true));
+  await card.ready;
+  const font = getFontInfo(fonts.fonts.get('ygo-jp'));
+  // 扫描图按卡框对齐到 1394 × 2031。比较所有非空字符的墨框中心，不对单字二次对齐。
+  const samples = [
+    {
+      code: 'WPP7-JP073', cardLayout: 'spell', name: '[魔(ま)][術(じゅつ)][師(し)]の[空(くう)][華(げ)]',
+      centers: [164.7, 274.7, 384.9, 484.5, 583.7, 689.6], tolerance: 1.5,
+    },
+    {
+      code: 'TH03-JP011', cardLayout: 'monster', name: '[H(ヒロイック)]・[C(チャレンジャー)] エクストラ・ソード',
+      centers: [150.5, 218.2, 281.6, 392.2, 485.7, 571.2, 662.6, 741.1, 808.6, 881.8, 968.9, 1062.7], tolerance: 4,
+    },
+    {
+      code: 'DOOD-JP075', cardLayout: 'trap', name: 'アルトメギア・ペリペティア－[激(げき)][動(どう)]－',
+      centers: [145.5, 204.7, 267.7, 317, 384.9, 441.4, 489.2, 547, 607.9, 665.1, 726.5, 782.1, 841.2, 904.5, 976.3, 1047, 1117.9],
+      tolerance: 4,
+    },
+  ];
+  for (const { code, cardLayout, name, centers, tolerance } of samples) {
+    card.setData({ cardLayout, name });
+    await card.ready;
+    const title = card.nameNode;
+    const offsets = origins(title);
+    const chars = Array.from(title.rubyList.map(item => item.text).join(''));
+    assert.equal(offsets.length, chars.length, code);
+    const actual = chars.flatMap((ch, i) => {
+      if (ch === ' ') return [];
+      const { minX, maxX } = font.glyphForCodePoint(ch.codePointAt(0)).bbox;
+      const center = (minX + maxX) * title.fontSize * title.lastSegmentScaleX / (2 * font.unitsPerEm);
+      return [title.x + offsets[i] + center];
+    });
+    assert.equal(actual.length, centers.length, code);
+    const error = actual.reduce((sum, x, i) => sum + Math.abs(x - centers[i]), 0) / actual.length;
+    assert.ok(error < tolerance, `${code} mean error ${error}px`);
+  }
+});
+
 test('title digit strings keep native shaping and their two boundary gaps across ruby splits', t => {
   const options = { jpTitle: 'ink', fontSize: 108, width: 280, height: 200 };
   const plain = make(t, { ...options, text: '日1234の' });
@@ -191,9 +235,54 @@ test('title digit strings keep native shaping and their two boundary gaps across
   }
 });
 
+test('name spacing follows the native length of the whole line without affecting label pairs', t => {
+  const value = make(t, { text: 'スト', jpTitle: 'ink', rtFontSize: 12 });
+  const short = step(value);
+  for (const [length, reduction] of [[6, 0], [9, 5], [12, 10], [16, 10], [6, 0]]) {
+    const tail = 'カ'.repeat(length - 2);
+    for (const prefix of ['スト', '[スト(テスト)]', '[ス(す)][ト(と)]']) {
+      value.set({ text: prefix + tail });
+      close(step(value), short - reduction);
+    }
+  }
+  value.set({ text: 'ストカカカカカカか\u3099' });
+  close(step(value), short - 5);
+  value.set({ text: 'ストカカカカカカ\u200bカ' });
+  close(step(value), short - 5);
+  value.set({ text: '魔法' });
+  close(step(value), 1000);
+  value.set({ jpTitle: 'label' });
+  assert.ok(step(value) > 1000);
+  for (const [text, space] of [['日カ', 30], ['盟－', 60], ['－ス', 30], ['日の', 0]]) {
+    value.set({ text, jpTitle: 'label' });
+    const fixed = step(value);
+    value.set({ jpTitle: 'ink' });
+    close(step(value), fixed + space);
+  }
+});
+
+test('name spaces retain their width inside a reading group and after a number', t => {
+  const value = make(t, { text: '日 日', jpTitle: 'ink', rtFontSize: 12 });
+  const em = value.fontSize;
+  // 「日」的分类字框是 816u。半角空格为 270u，全角空格保留整个字身。
+  close(origins(value).at(-1), (0.816 + 0.27) * em);
+  value.set({ text: '日　日' });
+  close(origins(value).at(-1), (0.816 + 1) * em);
+  value.set({ text: '日123 日' });
+  const expected = origins(value);
+  const digits = value.rubyList.find(item => item.text === '123');
+  close(expected.at(-1) - expected[1], digits.width + (0.33 - 0.095) * em);
+  for (const text of ['[日123 日(テスト)]', '日[123(に)] 日']) {
+    value.set({ text });
+    const actual = origins(value);
+    assert.equal(actual.length, expected.length);
+    actual.forEach((x, i) => close(x, expected[i]));
+  }
+});
+
 test('compressed Japanese titles tuck small katakana under the preceding strokes', t => {
   const name = 'エヴォルテクター シュバリエ';
-  const text = make(t, { text: name, fontSize: 108, width: 1032, height: 200, jpTitle: 'ink' });
+  const text = make(t, { text: name, fontSize: 13 * 600 / 72, width: 1032, height: 200, jpTitle: 'ink' });
   assert.equal(text.currentLine, 0);
   assert.ok(text.lastSegmentScaleX < 1 && text.bounds.width <= text.width);
   const font = getFontInfo(fonts.fonts.get('ygo-jp'));
@@ -218,7 +307,7 @@ test('title contours preserve clearance and apply once across reading boundaries
     assert.ok(title.clearance(a, b) >= 64, a + b);
   }
   for (const [a, b] of ['D-', '-H', '日 ', ' A', '日「', '１日', '日①']) close(title.pair(a, b), 0);
-  const plain = make(t, { text: 'ヴォ' });
+  const plain = make(t, { text: 'ヴォ', jpTitle: true });
   for (const text of ['[ヴォ(ヴォ)]', '[ヴ(ヴ)][ォ(ォ)]']) {
     const annotated = make(t, { text, jpTitle: true, rtFontSize: 12 });
     close(step(annotated), step(plain));
@@ -671,7 +760,7 @@ test('trimmed and native single-glyph renders have identical ink pixels', async 
 test('OCG separates Japanese title and optical effect spacing while Series 2 uses native advances', async t => {
   for (const Card of [YugiohCard, YugiohSeries2Card]) {
     const modern = Card === YugiohCard;
-    const titleAdvance = modern ? make(t, { text: '日あー' }).bounds.width / 38 : 3;
+    const titleAdvance = modern ? make(t, { text: '日あー', jpTitle: true }).bounds.width / 38 : 3;
     const bodyAdvance = modern ? make(t, { text: '日あー', sideBearingMode: 'optical' }).bounds.width / 38 : 3;
     const card = new Card({ resourcePath, skia, data: { language: 'jp', renderScale: 0.15, name: '[日あー(にち)]', monsterTypeLine: 'ドラゴン族／通常', cardText: '[日あー(にち)] ０１２３４５６７８９', cardLayout: 'spell', artwork: path.resolve('src/assets/image/blue-eyes.jpg') } });
     t.after(() => card.leafer.destroy(true));

@@ -5,8 +5,12 @@ import { useCanvas } from '#leafer';
 import skia from 'skia-canvas';
 import { YugiohCard } from '../../../index.ts';
 import { CompressText } from '../compress-text.ts';
+import { getGlyphMeasurements } from '../glyph-metrics.ts';
+import { getContourDistance } from '../glyph-profile.ts';
 import { withTextLayoutContext } from '../layout-context.ts';
 import { jpParagraph } from '../layout/jp-paragraph.ts';
+import { planJpReadings } from '../layout/jp-readings.ts';
+import { createJpRubyResolver } from '../layout/jp-ruby.ts';
 import { getNodeFontResource } from '../../utils/font-loader.ts';
 
 useCanvas('skia', skia);
@@ -109,6 +113,40 @@ test('XG narrows progressively past 60% without shifting the title or changing i
   close(find(title, 'XG').rt.rtNode.scaleX, 1);
 });
 
+test('title readings spread across standalone initials and separately annotated words', async t => {
+  const card = await cardWith(t, { name: '[R.B.(リボルボット)]バルカンロケット' });
+  const title = card.nameNode;
+  const initials = find(title, 'R.B.');
+  const node = initials.rt.rtNode;
+  const first = node.children[0];
+  close(title.y + node.y + first.lineHeight / 2 + first.fontSize * 0.35, 115.1);
+  close(node.scaleX, 1);
+  // WPP7-JP014「リ」至「ト」实卡墨框中心距约 142.8px。
+  const tip = getGlyphMeasurements('ygo-tip', fonts);
+  const center = char => {
+    const glyph = tip.getMeasurement(char);
+    return (glyph.left + glyph.advance - glyph.right) * title.rtFontSize / (2 * tip.units);
+  };
+  close(span(initials) + center('ト') - center('リ'), 142.8, 2);
+  checkLine(title);
+
+  card.setData({ name: '[P.U.N.K.(パンク)][JAM(ジャム)]ドラゴン・ドライブ' });
+  await card.ready;
+  assert.ok(title.lastSegmentScaleX < 1);
+  for (const word of ['P.U.N.K.', 'JAM']) {
+    const item = find(title, word);
+    close(span(item), item.ruby.width * 2 / 3);
+    close(displacement(item), 0);
+  }
+  checkLine(title);
+
+  card.setData({ name: '[Yum(ヤム)]' });
+  await card.ready;
+  const short = find(title, 'Yum');
+  close(span(short), (short.ruby.width + title.rtFontSize) / 3);
+  checkLine(title);
+});
+
 const prefixes = ['[C(カオス)][i(イマジナリー)][No.(ナンバーズ)]', '[CiNo.(カオスイマジナリーナンバーズ)]'];
 
 test('split and grouped CiNo. readings fit the ink of the prefix without moving 1000', async t => {
@@ -170,6 +208,30 @@ test('dotted abbreviations stop before digits in compressed effect and pendulum 
       }
       checkLine(text);
     }
+  }
+});
+
+test('standalone dotted terms keep their natural readings until a number follows', async t => {
+  const card = await cardWith(t, { cardText: '「[R.B.(リボルボット)]」と「[No.(ナンバーズ)]」モンスター' });
+  const text = card.cardTextNode;
+  for (const scale of [1, 0.75]) {
+    card.setData({ bodyTextFontSizeScale: scale });
+    await card.ready;
+    for (const [base, actual] of [['R.B.', 62.85], ['No.', 44.1]]) {
+      const term = find(text, base);
+      close(term.rt.rtNode.scaleX, 1);
+      close(span(term), actual * scale, 0.15);
+    }
+    checkLine(text);
+  }
+  for (const number of ['107', '１０７']) {
+    card.setData({ cardText: '「[No.(ナンバーズ)]' + number + '」' });
+    await card.ready;
+    const numberStart = text.rubyList.find(r => r.text.startsWith(number[0])).rubyNode.x;
+    const node = find(text, 'No.').rt.rtNode;
+    const rect = node.getBounds('content', 'local');
+    assert.ok(node.scaleX < 1 && rect.x + rect.width <= numberStart + 1e-5);
+    checkLine(text);
   }
 });
 
@@ -247,10 +309,10 @@ test('equal-length readings follow the final parent width, with distinct title a
 
 test('grouped effect readings follow half of the internal tracking on expanded, tightened and scaled lines', t => {
   const text = body(t, 'の[転生炎獣(サラマングレイト)]' + 'の'.repeat(34));
-  for (const [width, height, expands] of [[460, 385, true], [500, 385, false], [545, 96, true]]) {
+  for (const [width, height, expands] of [[475, 385, true], [485, 385, false], [545, 96, true]]) {
     text.set({ width, height });
     const item = find(text, '転生炎獣');
-    const before = item.ruby.originalWidth * jpParagraph.emRatio * text.lastSegmentScaleX;
+    const before = item.ruby.originalWidth * text.lastSegmentScaleX;
     const after = item.ruby.width;
     assert.equal(after > before, expands);
     assert.ok(Math.abs(after - before) > 1);
@@ -266,7 +328,7 @@ test('material readings retain their spread when one line would exceed the compr
   const term = '[捕食植物(プレデター・プランツ)]';
   const sample = repeats => term + 'の'.repeat(repeats) + term + '\nこの' + term + 'の'.repeat(24);
   const text = body(t, sample(12), {
-    width: 475, jpParagraph: { material: true },
+    width: 510, jpParagraph: { material: true },
   });
   const [left, right] = text.flatItemList.filter(item => item.rt.text);
   assert.equal(left.ruby.line, right.ruby.line);
@@ -279,7 +341,7 @@ test('material readings retain their spread when one line would exceed the compr
     const [first, second, effect] = text.flatItemList.filter(item => item.rt.text);
     assert.ok(second.ruby.line > first.ruby.line);
     for (const item of [first, second]) close(span(item), item.ruby.width * 0.9 - 13);
-    const before = textAlign === 'justify' ? effect.ruby.originalWidth * jpParagraph.emRatio : effect.ruby.width;
+    const before = textAlign === 'justify' ? effect.ruby.originalWidth : effect.ruby.width;
     // 「捕食植物」触发整组半个注音字身的补宽上限。
     close(span(effect), (before + effect.ruby.width) / 2 * 0.9 - 13 + 6.5);
     checkLine(text);
@@ -296,10 +358,11 @@ test('single-line effects respect the spacing cap, original spread and non-Han g
     await card.ready;
     const plant = find(text, '捕食植物');
     const kana = find(text, 'アイウエ');
-    close(span(plant), plant.ruby.width * 0.9 - 6.5 * scale);
-    close(span(kana), kana.ruby.width * 0.9 - 13 * scale);
+    const em = text.rtFontSize * scale;
+    close(span(plant), plant.ruby.width * 0.9 - em / 2);
+    close(span(kana), kana.ruby.width * 0.9 - em);
     // RV02 的「海晶乙女」若直接套用 0.96，会比原来的注音窄约 6px。
-    close(span(find(text, '海晶乙女')), 117.04 * scale, 0.01);
+    close(span(find(text, '海晶乙女')), 115.42 * scale, 0.01);
     checkLine(text);
   }
 });
@@ -307,13 +370,16 @@ test('single-line effects respect the spacing cap, original spread and non-Han g
 test('long readings borrow horizontal space and condense independently of the parent', async t => {
   const card = await cardWith(t, {
     name: '[動(どう)][点(てん)]する[P(ペンデュラム)]',
-    cardText: 'の[P(ペンデュラム)]モンスターと[EX(エクストラ)]デッキの[罠(トラップ)]カード',
+    cardText: 'の[P(ペンデュラム)]モンスターと[EX(エクストラ)]デッキの[罠(トラップ)]カードと[X(エクシーズ)]モンスター',
   });
   const titleP = find(card.nameNode, 'P');
   const bodyP = find(card.cardTextNode, 'P');
   close(titleP.rt.rtNode.scaleX, 1);
-  close(bodyP.rt.rtNode.scaleX, 0.8);
-  close(span(bodyP), 42, 1);
+  close(bodyP.rt.rtNode.scaleX, 0.785);
+  // 第 13 期正文里，分别测量首尾假名中心之间的跨度。
+  for (const [base, actual] of [['P', 41.75], ['X', 33.42], ['EX', 43.36], ['罠', 32.92]]) {
+    close(span(find(card.cardTextNode, base)), actual, 0.25);
+  }
   for (const item of [titleP, bodyP]) {
     assert.ok(span(item) > item.ruby.width);
     close(displacement(item), 0);
@@ -323,15 +389,65 @@ test('long readings borrow horizontal space and condense independently of the pa
   card.setData({ name: 'Start for ' + vs + '!', cardText: 'の「' + vs + '」モンスター' });
   await card.ready;
   for (const line of [card.nameNode, card.cardTextNode]) {
-    close(find(line, 'VS').rt.rtNode.scaleX, 0.8);
+    close(find(line, 'VS').rt.rtNode.scaleX, line === card.nameNode ? 0.8 : 0.785);
     checkLine(line);
   }
 });
 
+test('tight kana pairs leave room for bold strokes before centering and scaling the group', async t => {
+  const card = await cardWith(t, { cardText: 'の[X(エクシーズ)]と[P(ペンデュラム)]と[星(ルタルー)]の' });
+  const { getMeasurement, units } = getGlyphMeasurements('ygo-tip', fonts);
+  const text = card.cardTextNode;
+  for (const scale of [1, 0.75]) {
+    card.setData({ bodyTextFontSizeScale: scale });
+    await card.ready;
+    const protectedPairs = [];
+    for (const { rt } of text.flatItemList) {
+      if (!rt.rtNode) continue;
+      const { children } = rt.rtNode;
+      const em = children[0].fontSize;
+      close(children[0].x + children.at(-1).x + em, 0);
+      for (let i = 1; i < children.length; i++) {
+        const prev = children[i - 1];
+        const next = children[i];
+        const distance = getContourDistance(getMeasurement(prev.text).glyph, getMeasurement(next.text).glyph, units);
+        const clearance = distance + ((next.x - prev.x) / em - 1) * 1000;
+        assert.ok(clearance >= 64 - 1e-6);
+        if (clearance < 64 + 1e-6) protectedPairs.push(prev.text + next.text);
+      }
+    }
+    assert.deepEqual(protectedPairs, ['シー', 'ペン', 'ンデ', 'ルタ', 'ルー']);
+    checkLine(text);
+  }
+});
+
+test('neighboring shaped readings use their drawn widths across native measurement engines', t => {
+  // CH03-JP052 中「召喚」处在 82.5% 的行内。两端测得的「かん」原生宽度相差约半个像素。
+  const text = body(t, '[召(しょう)][喚(かん)]', { fontSize: 37.5, rtFontSize: 13.25 });
+  const items = text.flatItemList.map((item, i) => ({
+    ...item, adjacent: i > 0, center: 65.29 + i * 31.4, width: item.ruby.originalWidth * 0.825,
+  }));
+  const layout = {
+    region: 'body', width: 160, fontSize: 37.5, fontSizeScale: 1, rubyEm: 13.25, maxLetterSpacing: 0, edgeOverhang: 0,
+    parentMetrics: getGlyphMeasurements('ygo-jp', fonts),
+    resolveRuby: createJpRubyResolver(getGlyphMeasurements('ygo-tip', fonts), 'body', 13.25, 37.5),
+  };
+  const positionsFor = width => {
+    items[1].rt.width = width;
+    return planJpReadings(items, layout).map(({ center, scale }) => [center, scale]);
+  };
+  const placed = positionsFor(25.97);
+  assert.deepEqual(placed, positionsFor(26.5));
+  assert.ok(placed[0][1] > 0.99 && placed[0][1] < 1);
+  close(placed[1][1], 1);
+});
+
 test('neighboring readings move apart without narrowing independent groups on the same line', t => {
   const text = body(t, 'の[L(リンク)][召(しょう)][喚(かん)]を[竜(りゅう)]');
-  close(displacement(find(text, 'L')), -1.6, 0.2);
-  close(displacement(find(text, '召')), 1.6, 0.2);
+  const summon = find(text, '召');
+  const shift = summon.rt.rtNode.x - nativeCenter(summon, text.fontSize);
+  assert.ok(shift > 1 && shift < 1.5);
+  close(displacement(find(text, 'L')), -shift);
   close(find(text, 'L').rt.rtNode.scaleX, 1);
   const original = span(find(text, '竜'));
   checkLine(text);
@@ -368,6 +484,22 @@ test('isolated letters with long readings use independent Japanese side bearings
   checkLine(text);
 });
 
+test('isolated letters keep their body positions when the reading size changes on a compressed line', t => {
+  const text = body(t, 'この[L(リンク)]モンスターを[手(て)][札(ふだ)]に[加(くわ)]える。', {
+    width: 390, height: 45, fontSize: 37.5, lineHeight: 1.2, textAlign: 'justify', punctuationTrim: 'both',
+  });
+  const base = positions(text);
+  for (const rtFontSize of [13.25, 12.4]) {
+    text.set({ rtFontSize });
+    const link = find(text, 'L');
+    assert.deepEqual(positions(text), base);
+    assert.ok(link.ruby.rubyNode.scaleX < 0.8);
+    close(link.rt.rtNode.scaleX, 1);
+    close(span(link), rtFontSize * 1.72, 0.02);
+    checkLine(text);
+  }
+});
+
 test('mixed letter spacing excludes short, grouped and explicit readings and never leaks into titles', t => {
   const value = body(t, 'の[X(エクシーズ)]モ');
   for (const [text, options] of [
@@ -396,7 +528,7 @@ test('a very narrow line retains the independent letter spacing while only the r
   checkLine(text, 0.75 * text.rtFontSize);
   text.set({ text: sample, width: 500, height: 270 });
   const letter = find(text, 'P');
-  close(letter.rt.rtNode.scaleX, 0.8);
+  close(letter.rt.rtNode.scaleX, 0.785);
   close(letter.ruby.gapBefore, 7, 0.2);
   checkLine(text);
 });

@@ -34,7 +34,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `name` | `string` | `''` | カード名 |
 | `nameColor` | `string` | `''` | 通常印刷の色。空文字列で枠に応じた既定色を使用 |
 | `nameFinish` | `enum` | `''` | [カード名の加工](../effects.md#name-finish)。`''`、`silver`、`gold`、`blue`、`red`、`silver-prism`、`gold-prism`、`blue-prism`、`red-prism` |
-| `animateLight` | `boolean` | `false` | [光のアニメーション](../effects.md#animate-light)はブラウザのみで再生。5 秒周期、最大 120 fps |
+| `animateLight` | `boolean` | `false` | [光のアニメーション](../effects.md#animate-light)はブラウザのみで再生。5 秒周期 |
 | `nameTextAlign` | `enum` | `'left'` | `left` 左揃え、`center` 中央揃え、`right` 右揃え |
 | `cardLayout` | `enum` | `'monster'` | `monster` モンスター、`spell` 魔法、`trap` 罠、`pendulum` ペンデュラム |
 | `attribute` | `enum` | `'dark'` | モンスターの属性は `dark` 闇、`light` 光、`earth` 地、`water` 水、`fire` 炎、`wind` 風、`divine` 神、`''` 属性を非表示 |
@@ -51,10 +51,10 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `atk` | `number` | `0` | 攻撃力。`-1` は `?`、`-2` は `∞` を表示 |
 | `def` | `number` | `0` | 守備力。`-1` は `?`、`-2` は `∞` を表示 |
 | `linkArrows` | `number[]` | `[]` | [リンクマーカーの位置](#link-arrows) |
-| `cardText` | `string` | `''` | カードテキスト。`\n` で段を区切る |
+| `cardText` | `string` | `''` | カードテキスト。`\n` で段を区切る。英語の融合・シンクロ・エクシーズ・リンクモンスターでは、最初の段に素材の条件だけを記載できる |
 | `compressCardTextSegments` | `number[]` | `[]` | 指定した段を各1行に収める。段番号は `1` から |
 | `cardTextAlign` | `enum` | `'justify'` | `left` 左揃え、`center` 中央揃え、`right` 右揃え、`justify` 両端揃え |
-| `bodyTextFontSizeScale` | `number` | `1` | カードテキスト、ペンデュラム効果、およびそれぞれのルビの文字サイズ倍率 |
+| `bodyTextFontSizeScale` | `number` | `1` | カードテキスト、ペンデュラム効果とそれぞれのルビの文字サイズ倍率。英語の標準スタイルでは、`1` より大きい値を指定すると本文の文字サイズは自動で小さくならない |
 | `bodyTextStrokeWidth` | `number` | `0` | カードテキスト、ペンデュラム効果、種族・種類行、およびそれぞれのルビの縁取り幅 |
 | `cardNumber` | `string` | `''` | 収録番号 |
 | `password` | `string` | `''` | カードのパスワード。先頭のゼロを保つ文字列 |
@@ -66,21 +66,9 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 | `roundCorners` | `boolean` | `true` | 角を丸める |
 | `renderScale` | `number` | `1` | カードの基準サイズに対する倍率 |
 
-### 日本語の効果テキスト {#jp-effect-text}
+### 日本語のルビ {#jp-ruby}
 
-日本語の標準スタイルで両端揃えにした複数行の `cardText` は、行ごとに字間を調整し、残りの高さに合わせて横方向の縮小率を選びます。最終行に数文字だけ残る場合は、可能な範囲で字間を詰めて自動的に行数を減らします。明示的な改行は維持されます。
-
-段落を指定して圧縮する場合、本文の縁取りを有効にした場合、または両端揃え以外の場合は、通常の組版処理を使用します。カード名、種族欄、ペンデュラム効果欄には影響しません。
-
-### 日本語のカード名と本文のルビ {#jp-ruby}
-
-日本語の標準スタイルでは、`name` と `cardText` でルビの字間を個別に調整します。親文字が一字なら `[竜(りゅう)]`、複数の文字にまとめてルビを振る場合は `[異解△(イカイ)]` と入力します。カード名全体に一組のルビを振っても、名前は一行に収まります。
-
-カード名は親文字の配置を先に決めてから、ルビの位置と横幅を調整します。短いルビは複数の親文字の上に分散させます。英字の略称は `[C(カオス)][i(イマジナリー)][No.(ナンバーズ)]1000` のように分けて入力できます。長いルビは後ろの数字を含めず、略称全体の幅に合わせて配置します。
-
-本文とペンデュラム効果のルビは、できるだけ親文字の中央にそろえます。`て[X(エクシーズ)][召(しょう)][喚(かん)]` のような組み合わせでは、X の左右の字間を個別に調整します。隣り合うルビが重なりそうな場合は、それぞれ必要な分だけ左右にずらします。
-
-行頭と行末では、それぞれルビの 0.75 字分まではみ出すことがあります。特に長いルビは左右の空きを使いながら横幅を縮め、隣の短いルビがずれにくくなるようにします。本文に縁取りを付けた場合は通常のルビ処理を使います。
+`name`、`cardText`、`pendulumEffect` では、`[文字(読み)]` の形式でルビを振れます。`[竜(りゅう)]` のように1文字ずつ指定することも、`[異解△(イカイ)]` のように複数の文字にまとめて指定することもできます。
 
 ### リンクマーカーと LINK の数値 {#link-arrows}
 

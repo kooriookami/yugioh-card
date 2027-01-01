@@ -28,6 +28,8 @@
 <script type="module">
 import { Leafer, Rect } from 'leafer';
 import { CompressText } from '/packages/src/compress-text/compress-text.ts';
+import { ocgTextBox } from '/packages/src/card/frame-layout.ts';
+import enStyle from '/packages/src/yugioh-card/style/en-style.ts';
 import { getBrowserFontResource } from '/packages/src/utils/font-loader.ts';
 
 const resourcePath = '/src/assets/yugioh-card';
@@ -86,7 +88,7 @@ try {
     await frame();
     check(equal(exact.lastSegmentScaleX, normal.lastSegmentScaleX) && exact.lastSegmentScaleX > 0.8, '57.12 的浮点尾差不再把英文文字压到 50%');
     exact.height = 57.1199;
-    check(exact.doesOverflowHeight(exact.rubyList.at(-1)), '真实不足 0.0001 的高度仍会判为溢出');
+    check(exact.doesOverflowHeight(), '真实不足 0.0001 的高度仍会判为溢出');
   } finally { normal.destroy(); exact.destroy(); }
   const blocked = new MeasuredText({ text:'①'.repeat(40), fontFamily:'ygo-en', fontSize:20, lineHeight:1.05, width:60, height:42 });
   try {
@@ -96,6 +98,27 @@ try {
   const scaled = new MeasuredText({ text:'ABC\n\nDEF', fontFamily:'ygo-en', fontSize:20, lineHeight:1.05, width:200, height:47.25, fontSizeScale:0.75, scaleY:2 });
   try { await frame(); check(equal(scaled.bounds.height,94.5), 'fontSizeScale 与 Group 缩放分别且只应用一次'); }
   finally { scaled.destroy(); }
+
+  const words = n => Array(n).fill('card').join(' ');
+  const effects = n => [words(8), '●' + words(n), '●' + words(34), words(36)].join('\n');
+  const body = enStyle.cardText;
+  const english = new CompressText({
+    ...ocgTextBox('stats', body), fontFamily:body.fontFamily, fontSize:body.fontSize, lineHeight:body.lineHeight,
+    smallFontSize:body.smallFontSize, smallLineHeight:body.smallLineHeight, autoSmallSize:true,
+    enParagraph:'effect', text:effects(18),
+  });
+  const reference = new CompressText({ text:'card', fontFamily:body.fontFamily, fontSize:42 });
+  try {
+    await frame();
+    check(equal(english.rubyList[0].width / english.lastSegmentScaleX, reference.bounds.width * body.fontSize / 42), '英文小数字号按原生整数像素测量后还原词宽');
+    for (const [count, small, pattern] of [[18,false,'8,18,18,16,18,18'], [19,true,'8,17,2,17,17,18,18'], [18,false,'8,18,18,16,18,18']]) {
+      english.set({ text:effects(count) });
+      const rows = [...english.rubyLineMap.values()];
+      const lengths = rows.map(line => line.filter(r => r.text === 'card').length);
+      check(english.isSmallSize === small && lengths.join(',') === pattern && !english.doesOverflowHeight(),
+        '英文多段效果切换为 ' + rows.length + ' 行，断点和字号档正确');
+    }
+  } finally { english.destroy(); reference.destroy(); }
 
   const view = new Leafer({ width:300, height:360, fill:'white' }); views.push(view);
   const fractional = new MeasuredText({ text:Array(8).fill('HHH').join('\n'), fontFamily:'ygo-en', fontSize:36, lineHeight:1.2, width:250, textAlign:'left' });

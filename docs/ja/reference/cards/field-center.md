@@ -40,7 +40,7 @@ import CardExample from '../../../.vitepress/components/CardExample.vue';
 
 ## 背景の指定 {#backgrounds}
 
-`yugioh-card` の `fieldCenterBackgrounds` から 18 種類の名前を取得できます。表面では枠の形に合わせてイラストを切り抜きます。裏面では外周と中央の背景、魔法陣、ロゴと縁のみを読み込みます。表面に戻すと元のイラストと言語が適用されます。
+`yugioh-card` の `fieldCenterBackgrounds` から 18 種類の名前を取得できます。表面では金枠の形に合わせて `artwork` を切り抜きます。裏面に切り替えてから表面に戻しても、元のイラストと言語が保たれます。
 
 - **シルバー**　`silver`
 - **古代エジプト柄**　`egypt-blue`, `egypt-purple`, `egypt-pink`, `egypt-red`, `egypt-yellow`, `egypt-orange`, `egypt-black`

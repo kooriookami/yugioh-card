@@ -32,6 +32,9 @@ export interface TextSettings {
   fontSizeScale: number;
   autoSmallSize: boolean;
   smallFontSize: number;
+  smallLineHeight?: number;
+  /** 英文正文共用自动横向倍率。素材框型可将独立的首段留给素材。 */
+  enParagraph?: 'effect' | 'material';
   width: number;
   height: number;
   /** 启用末行基线约束，单位为局部 px。未设置时仍以完整行框判断。 */
@@ -43,8 +46,8 @@ export interface TextSettings {
 
 export type CompressTextOptions = IGroupInputData & Partial<TextSettings> & {
   sideBearingMode?: SideBearingMode;
-  /** 带属性的左齐卡名用首字原点到末笔的跨度约束整行。 */
-  jpTitle?: boolean | 'ink';
+  /** ink 和 label 均以首字原点到末笔约束整行。固定标签保留独立字距。 */
+  jpTitle?: boolean | 'ink' | 'label';
   jpParagraph?: JpParagraphOptions;
   punctuationTrim?: PunctuationTrim;
 };
@@ -66,9 +69,7 @@ export interface RubyLayout extends ParsedRuby {
   gapBefore?: number;
   originalWidth: number;
   normalWidth: number;
-  originalHeight: number;
   width: number;
-  height: number;
   line: number;
   paddingLeft?: number;
   paddingRight?: number;
@@ -96,6 +97,8 @@ export interface TextItem<Ruby extends ParsedRuby = RubyLayout> {
 export interface JpReading extends TextItem {
   /** 前一项母字也带读音。用于区分连续标注的缩写与隔字的两组读音。 */
   adjacent: boolean;
+  /** 紧接的母字，供句点结尾的缩写识别后续编号。 */
+  following?: string;
   center: number;
   width: number;
   /** 普通效果正文分配行内字距前的母字组宽，已计入横向倍率。卡名和素材条件不传。 */

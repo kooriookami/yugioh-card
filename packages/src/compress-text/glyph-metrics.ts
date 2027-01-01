@@ -26,10 +26,14 @@ export interface GlyphMetric {
 
 export interface GlyphResolver {
   (character: string): GlyphMetric | null;
+  /** 用整行母字的原生进宽确定卡名字距，独立于注音分组。 */
+  forName?(graphemes: readonly string[]): GlyphResolver;
   /** 在相邻两个逻辑字框之间增加的距离，单位 em。 */
   pair?(first: string, second: string): number;
   /** 光学调整后的轮廓间距，按 1000u/em 归一化。 */
   clearance?(first: string, second: string): number;
+  /** 正文行首和行尾从逻辑字框扣除的距离，单位 em。负值表示补回留白。 */
+  lineEdges?(char: string, width: number, offset: number): { start?: number; end: number } | undefined;
 }
 
 export type SideBearingMode = 'native' | 'title' | 'optical';

@@ -2,14 +2,14 @@
 
 [设计索引](README.md) · [CompressText 主流程](compress-text-refactor.md) · [高度测试](../packages/src/compress-text/__tests__/height.test.js)
 
-**只有减少行数，压窄文字才能降低正文高度。** 如果容器连一行都放不下，或者前面的段落已经占满容器，继续收窄末段也腾不出高度。通用排版先算高度下界，再做有限次试排。现代日文效果正文若成功采用[整段排版](jp-font-sidebearings.md)，会直接提交该方案，跳过通用的 `compressRuby()`。
+横压能减少自动折行，保留显式换行。英文正文按整栏压缩效果段，通用路径只自动压缩末段。现代日文采用[整段排版](jp-font-sidebearings.md)时跳过通用压缩。
 
 ## 一套行框贯穿测量和输出
 
-[CompressText](../packages/src/compress-text/compress-text.ts) 的 `getCurrentFontSize()` 在正常字号和小字号中选一档。`getLineHeight()`、`addLine()`、`getLayoutHeight()` 和 `createBounds()` 共用同一组局部坐标。
+[样式中的字号和行距](compress-text-refactor.md#样式的字号和行距)先换算为逻辑 px 字号和行高倍率。[CompressText](../packages/src/compress-text/compress-text.ts) 的 `getCurrentFontSize()` 在正常字号和小字号中选一档。`getLineHeight()`、`addLine()`、`getLayoutHeight()` 和 `createBounds()` 共用同一组局部坐标。
 
 ```text
-H = 当前字号 × lineHeight × fontSizeScale
+H = 当前字号 × 当前档行高倍率 × fontSizeScale
 currentY = currentLine × H                 // 行号从 0 开始
 局部高度 = 有排版项时 currentY + H，否则为 0
 bounds.height = 局部高度 × Group.scaleY
@@ -40,49 +40,67 @@ bounds.height = 局部高度 × Group.scaleY
 可排整行数 = max(0, floor(逻辑高度上限 / H))
 ```
 
-1. 从实际加载的正文字体读取 `Qy0123456789()（）①。` 中可用字形的下边界。取伸到基线以下的最大距离除以 `unitsPerEm`，再乘 `S` 得到 `D`。这组样字覆盖下伸字母、数字和中西文标点，避免字体中的制表线决定整栏行数。没有可用度量时按完整行框预览，字体就绪后重排。
-2. 日文整段选行、通用压缩和小字号试排都用 `getHeightLimit()`。例如英文魔陷 42 px 的第九行基线在 1905.84，距下沿 1914 仅 8.16 px，字体常规下伸约 8.74 px，因而只能排 8 行。切换到 36 px 时随字号重算基线、行距和下伸。
-3. 排得下的多行正文在靠近底线时复查末行字形，计入居中描边的一半。若实际下伸更深，`fitLastLine` 保持首行不动，把超出的高度均分到各个行间隙，从第二行起同步上移母字和注音。它不改变断点、字身大小、标称行高或 `bounds.height`。最多用掉行距超过字号的部分，异常描边、缺字回退或硬换行过多时仍可能越界。
+[基线计算](../packages/src/compress-text/layout/baseline.ts)取实际字体中 `Qy0123456789()（）①。` 的最大下伸，按当前字号换算。没有可用度量时按完整行框预览，字体就绪后重排。例如英文魔陷第九行常规基线在 1907.33，距下沿 1914 仅 6.67 px，连 8.67 px 的下伸也放不下。
 
-英文效果怪兽有类型行、隐藏攻守栏且切到 36 px 小字时，正文从 1584 起排，第九行基线在 1902.6。常规下伸约 7.49 px，加上净空后需要到 1912.09。普通怪兽框下沿为 1914，可排 9 行。灵摆下栏下沿为 1912，只能排 8 行。这个临界值需要保留小数。
+`fitLastLine` 复查末行实际笔画和描边半宽。需要时把超出量均摊到行间余白，首行不动，后续母字和注音同步上移。行距最多收至字号大小，断点和 `bounds.height` 保持不变。异常描边、缺字回退或硬换行过多时仍可能越界。
 
-核对时用 `getLayoutHeight()` 和 `getHeightLimit()` 比较局部逻辑量。再在输出图上分别检查类型行和首行注音、末行笔画和攻守线的距离。日文各栏的坐标与容量见[日文样式](jp-font-sidebearings.md#先定位到栏位)。
+[日文正文](jp-font-sidebearings.md#先定位到栏位)按首行基线反推顶部。核对容量时比较 `getLayoutHeight()` 与 `getHeightLimit()`，导出后另查首行注音和末行笔画。
+
+## 英文正文
+
+[现代卡](../packages/src/yugioh-card/index.ts)使用默认英文样式时给 `cardText` 和 `pendulumEffect` 分别传入 `enParagraph`。同一栏的效果段共用横向倍率，两栏独立试排。
+
+灵摆上栏从 `(223, 1279)` 起排，宽 946，下沿为 1505。字号 5 pt，行距 5.1 pt，词空另加 0.5 px，默认容纳五行。所有段都按效果排版，不识别素材，不切小字。
+
+下栏从 `x = 112.5` 起排，宽 1170。怪兽正体和斜体共用起点 1584.5，灵摆下栏从 1583.25 起排，无类型行时从 1527 起排，魔陷从 1531.5 起排。[怪兽类型行](compress-text-refactor.md#英文卡名魔陷标签与类型行)跟随下栏的字号档。
+
+| 字号档 | 字号 | 基线间距 | 有类型行和攻守栏的怪兽 | 魔法、陷阱 |
+| --- | --- | --- | --- | --- |
+| 常规 | 5 pt | 5.1 pt | 6 行 | 8 行 |
+| 小字 | 4.2 pt | 4.4 pt | 7 行 | 10 行 |
+
+行数按纸面高度和当前档行距计算，隐藏栏位或调整字号后会变化。英文试排最多借用 2 px 净空。若原本可排 `n` 行，多一行就有 `n` 个间隙，借用量不超过 `min(C, n × max(0, H − S))`。七行小字斜体以 `y` 收尾时，下伸为 0.256 em，六个间隙各收约 0.17 px。末行只有 `Ace.` 时无需收紧。
+
+1. [英文分段](../packages/src/compress-text/layout/en-paragraph.ts)将融合、同调、超量、连接及相应灵摆框型下栏的独立首段视为素材。只有一段、首段为空或以 `●` 开头时跳过。
+2. 下栏常规原宽超高时先试 70%，恰好放得下就保留常规档。独立段的倍率不参与切档。
+3. 无额外字距的原生文字用邻近整数 px 字号测量，再按实际字号还原进宽并绘制。这样可减少浏览器和 Skia 对小数字号取整造成的断点分歧。
+4. 上下栏都在试排前给英文逗号、句号、冒号和分号后的单个普通词空增加 0.035 em。附加量随字号和横向倍率缩放。[独立的 1 和后词](text-breaking.md#解析入口)共用一个断行单元，中间的空格仍参与两端对齐。段尾最多将词空总宽放宽 20%，余量均分。
+5. 段首 `●` 保持常规字号，左侧墨迹对齐，首词从一个常规字身处开始。手写空格时保留原间隔，不参与两端对齐。
+
+### 实卡核对
+
+DUAD、DOOD、BPRO 和 BLZD 英文首版扫描中，排除文案或分段不符、斜体及特殊字形后有 388 张，其中 86 张多段效果，3 张小字魔陷。常规和小字行距中位数约为 5.097 pt 和 4.393 pt。用前三个商品定值，在 BLZD 上将步长从 0.1 pt 细分到 0.01 pt 未降低末行平均误差，故两档都采用一位小数以内的拟合值。
+
+等 `card.ready` 后按 `rubyLineMap` 核对每段行数，再比较去空白后的各行累计字符数。DOOD-EN002 常规六行为 `1 + 1 + 2 + 2`，DUAD-EN001 小字七行为 `1 + 2 + 1 + 3`。另用 DUAD-EN031 检查独立素材行，DUAD-EN076 检查十行陷阱卡，BLZD-EN010 检查灵摆上栏带两个项目符号的 `1 + 1 + 2 + 1`。
+
+对比同一行的相邻单词，四种标点后的词空比普通词空宽约 0.035 em，BLZD 约为 0.034 em。388 张中的 1874 处段内折行和另选 30 张临界样本中的 153 处折行都没有以独立的 `1` 收尾，其他数字有反例。核对换档时，DOOD-EN036、BLZD-EN012 排小字七行，BLZD-EN022 保持常规六行。
 
 ## 两种不同的横向压缩
 
 | | 指定段压成一行 | 高度不足时自动压缩 |
 | --- | --- | --- |
 | 入口 | `updateSegmentScales()` → `calculateSegmentScaleX()` | `findScaleXForHeight()` → `measureLayoutHeight()` |
-| 范围 | `compressCardTextSegments` 指定的显式段，映射为 `compressSegments` | 只改变最后一个显式段的可压缩正文 |
-| 精度 | 按 0.001 的步长寻找可用倍率，最大为 1 | 每档字号最多 32 次，试到可行解且上下界相差不超过 0.01 时提前停止 |
+| 范围 | 英文卡名首段、`compressCardTextSegments` 指定的显式段及识别出的英文素材行 | 英文效果段按栏共享倍率，通用路径只改变末段 |
+| 精度 | 按 0.001 的步长寻找可用倍率，最大为 1 | 每档最多 32 次。可行解的上下界差在英文正文取 0.00001，通用路径取 0.01 |
 | 无可用倍率 | 不登记该段的指定倍率，保留常规折行 | 返回 `null`，交给小字选择和最终回退 |
 
 输入段号从 1 开始。只保留正整数，去重、排序，内部 `segmentScaleX` 用从 0 开始的段索引。简单段直接用剩余宽度除以原宽并向下取整到千分位。有字偶距、注音借位或行边标点时，需要按候选倍率重新算整行宽度。
 
-[getBodyScaleX](../packages/src/compress-text/layout/body-scale.ts) 优先采用指定段倍率。没有指定时，末段的 `●`、`①` 至 `⑩` 在通用自动缩放中保留原倍率。这个保护集合不同于[带圈数字的留白分类](jp-font-sidebearings.md)，后者覆盖 `①` 至 `⑳`。显式指定整段压缩时，保护符号也服从该段倍率。
+[getBodyScaleX](../packages/src/compress-text/layout/body-scale.ts) 优先采用独立段倍率。自动压缩的各段保留 `●`、`①` 至 `⑩` 的原倍率。这个保护集合不同于[带圈数字的留白分类](jp-font-sidebearings.md)，后者覆盖 `①` 至 `⑳`。显式指定整段压缩时，保护符号也服从该段倍率。
 
 ## 高度搜索怎样结束
 
-1. 没有高度限制、没有正文项或已经放得下时保留当前倍率。
-2. `getMinimumLayoutHeight()` 用最后一个硬换行所在的视觉行号加 2，计算固定前缀加末段至少一行的高度。没有硬换行且有正文时，下界是一行。前缀已发生的软折行也要计入。
-3. 下界已超高时直接返回 `null`。否则在 0 和当前倍率之间二分，记录已试过的最大可行倍率。候选必须为正且能推进区间。固定符号过多时，即使下界放得下也可能找不到解。
-4. 标准方法走 [trialLayoutHeight](../packages/src/compress-text/layout/trial-layout.ts)，只算行数和局部高度。存在注音借位时共用 `layoutAnnotationLines`，普通路径也按最终顺序累计宽度、换行和标点收缩。方法被覆写时走真实 `relayoutBody()` 以保留自定义行为。
-5. 数值试排结束后同步最后一次候选节点，`compressRuby()` 再应用选中的倍率。不能直接把最后一次失败的候选当成最终结果。
+`findScaleXForHeight()` 在当前字号溢出时先检查最少行数。英文每个显式段至少一行，通用路径保留末段之前的实际折行。下界已超高时直接返回 `null`。
+
+[数值试排](../packages/src/compress-text/layout/trial-layout.ts)在 0 和当前倍率之间二分，记录最大可行倍率。试排和定位共用换行、行边标点与注音借位规则。`compressRuby()` 只写回最终倍率。覆写布局方法时改用完整 `relayoutBody()`。
 
 ### 小字何时生效
 
-同时满足 `autoSmallSize`、`fontSizeScale <= 1`、当前未用小字和 `0 < smallFontSize < fontSize` 时，正常档无解或可行倍率**小于** 0.7 才触发小字。比如[英文正文](../packages/src/yugioh-card/style/en-style.ts)配置了 42 和 36 两档。
+启用 `autoSmallSize`、`fontSizeScale <= 1` 且 `0 < smallFontSize < fontSize` 时，常规档无解或自动倍率低于 70% 才试小字。`updateFontSize()` 从原宽重算文字和注音，改用 `smallLineHeight ?? lineHeight`，重新计算各独立段倍率。
 
-`updateFontSize()` 从原字号度量重算宽度、行高、注音可用宽度和指定段倍率，避免反复切换引入累计缩放。
+优先使用可行的小字结果。小字无解时恢复常规档的可行倍率。两档都无解则保留最后一档，自动倍率回到 1，独立段倍率保留。文字和真实边界继续可见，`card.ready` 成功不保证内容未越界。
 
-| 正常档 | 小字档 | 最终选择 |
-| --- | --- | --- |
-| 有解且未触发小字 | 未尝试 | 正常档的可行倍率 |
-| 触发小字 | 有解 | 使用小字及其倍率 |
-| 有解但太窄 | 无解 | 恢复正常字号及先前的可行倍率 |
-| 无解 | 不可用或也无解 | 保留最后使用的字号档，末段自动倍率回到 1，指定段倍率独立保留 |
-
-无解时保留可见文字及真实边界，允许越过容器。`card.ready` 成功只表明排版和绘制已完成。[日文卡名单行试排](jp-font-sidebearings.md#卡名的单行试排)优先按首字原点到末字墨迹的跨度计算横压，适用于带属性的左齐标题。其他单行日文卡名走通用排版，`#fitTitleWidth()` 在不超高时也检查实际占宽。读音使用排定后的母字位置，按可用空间横压，保持注音字号。
+[单行日文卡名](jp-font-sidebearings.md#卡名的单行试排)另查墨迹占宽。通用路径的 `#fitTitleWidth()` 在未超高时也检查宽度。
 
 ## 小数与像素为什么不能混用
 
@@ -92,6 +110,7 @@ bounds.height = 局部高度 × Group.scaleY
 
 ## 回归验证
 
+- [英文正文测试](../packages/src/compress-text/__tests__/en-paragraph.test.js)核对 70% 临界值、段尾词空、空行和带注音的试排。整卡测试检查六行与七行之间的切换、手动段和素材行，以及灵摆上栏独立排成五行。
 - [height.test.js](../packages/src/compress-text/__tests__/height.test.js) 覆盖空行、浮点临界、固定前缀、字号切换和无解退出。[trial-layout.test.js](../packages/src/compress-text/__tests__/trial-layout.test.js) 检查试排与实际布局是否一致。
 - [整卡渲染测试](../packages/src/card/__tests__/node-render.test.js) 核对各语种及预设的行数、深下伸字形和注音实际墨迹。[日文浏览器测试](../packages/src/compress-text/__tests__/browser/jp-spacing.html) 核对字体到达前后的预算和带素材行的断点。
 - 运行 `pnpm test:pages` 打开[高度验证页](../packages/src/compress-text/__tests__/browser/height.html)，对照橙色容器、逻辑边界和 1 倍、2 倍导出。比较同一实例反复更新后的结果与新实例。
