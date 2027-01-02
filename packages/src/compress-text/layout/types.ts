@@ -33,6 +33,8 @@ export interface TextSettings {
   autoSmallSize: boolean;
   smallFontSize: number;
   smallLineHeight?: number;
+  /** 现代简中效果栏使用中文标点进宽和段内断行。 */
+  scParagraph?: boolean;
   /** 英文正文共用自动横向倍率。素材框型可将独立的首段留给素材。 */
   enParagraph?: 'effect' | 'material';
   width: number;

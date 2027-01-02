@@ -31,6 +31,20 @@
 
 [单位回归](../packages/src/card/__tests__/style-units.test.js)核对分数字号、四位小数行距和倍率。[行高与小字回退](compress-text-height-fix.md#一套行框贯穿测量和输出)说明切换字号后怎样计算每行的高度。
 
+## 简中卡名、魔陷标签与类型行
+
+[现代简中默认样式](../packages/src/yugioh-card/style/sc-style.ts)使用 `ygo-sc` 的原生进宽。以下坐标和固定字距用逻辑 px 表示。
+
+| 栏位 | 字号 | 定位与字距 |
+| --- | --- | --- |
+| 卡名 | 13 pt | 带属性球时从 `(115, 95)` 起排，宽 1025。隐藏属性球时从 `x = 116` 起排，宽 1161。首段[单行适配](compress-text-height-fix.md#两种不同的横向压缩)，只在超宽时横压 |
+| 魔陷标签 | 9.5 pt | 顶部为 251，右括号固定在 `x = 1224`。六种图标共用圆心 `(1191, 297)`，显示图标时左段从 `x = 947` 移到 `868`，约让出一个全角字 |
+| 怪兽类型行 | 5.5 pt | 从 `(110.25, 1528.5)` 起排，字距 0.9，行框高 6.3 pt。类型行基线在正文首行上方约 42 px，灵摆卡两者一起上移 1.25 px |
+
+[绘制类型行](../packages/src/yugioh-card/index.ts)时，简中和英文默认样式把 `／`、`/` 及紧邻的半角和全角空格统一成 `/`。保留词内空格和原始数据。自定义文字预设沿用输入。
+
+校准卡名和魔陷标签时按卡名框四边定位，类型行按正文框定位。卡名只取普通印刷，排除压印、缺字和特殊字距。批量测量采用同印次样图，平卡扫描可用 NE02-SC030 和 BB01-SC046 复核。[整卡测试](../packages/src/card/__tests__/node-render.test.js)覆盖短名与长名、图标切换、类型行分隔符和灵摆位置。
+
 ## 英文卡名、魔陷标签与类型行
 
 [默认英文样式](../packages/src/yugioh-card/style/en-style.ts)按栏位声明字号。[卡片绘制](../packages/src/yugioh-card/index.ts)先排[下栏正文](compress-text-height-fix.md#英文正文)，再用正文实际选中的字号档排类型行。上栏和自定义文字预设不参与这个选择。
@@ -41,7 +55,7 @@
 | 魔陷标签 | 8.7 pt | 顶部为 254.5，右括号从 `x = 1220` 起排。图标中心在 `(1187, 299)`，出现图标时左段向左移 75 px，右括号不动 |
 | 怪兽类型行 | 常规 6.6 pt，小字 6.3 pt | 左端为 105，顶部为 1528.5，灵摆为 1527。两档行距都为 6.6 pt |
 
-魔陷标签和类型行共用 [`ygo-en-race`](../src/assets/yugioh-card/yugioh/font/ygo-en-race.woff2) 的原生进宽和字偶距。两处实卡的大写比例略有差异，字体采用统一的字高，在 1000 UPM 下 `H` 高 651，`h` 对应的小型大写高 550。方括号和斜杠的留白、连字符的收紧都在字体内完成。类型行渲染时把 `／` 和 `/` 及其两侧的半角、全角空格统一成 `/`，保留 `Winged Beast` 等词内空格和原始数据。
+魔陷标签和类型行共用 [`ygo-en-race`](../src/assets/yugioh-card/yugioh/font/ygo-en-race.woff2) 的原生进宽和字偶距。两处实卡的大写比例略有差异，字体采用统一的字高，在 1000 UPM 下 `H` 高 651，`h` 对应的小型大写高 550。方括号和斜杠的留白、连字符的收紧都在字体内完成。类型行与[简中](#简中卡名魔陷标签与类型行)共用分隔符处理，保留 `Winged Beast` 等词内空格。
 
 [生成脚本](../tools/fonts/build-en-race.py)从固定的 Git 版本读取原字体。运行 `python tools/fonts/build-en-race.py` 重建，追加 `--check` 可只核对成品。浅克隆可传入原版 WOFF2 路径。更新字体时同步[素材表](../tools/svg-atlas/data/fonts.csv)中的 SHA-256。
 
@@ -69,10 +83,10 @@ text.set({ fontFeatures: undefined }); // 回到字体默认值
 
 | 阶段 | 主要方法 | 此后可以使用的结果 |
 | --- | --- | --- |
-| 准备 | `getGlyphMetrics`、`resetCompressionState`、`rebuildParseCache`、`resetGroup` | 本轮字体、标点规则、解析项和新绘制组，清除上一轮的倍率 |
+| 准备 | `resetCompressionState`、`rebuildParseCache`、`scGlyphs` 或 `getGlyphMetrics`、`resetGroup` | 本轮字体、标点规则、解析项和新绘制组，清除上一轮的倍率 |
 | 先测正文 | `createRubyNode` → `applyOverflowFallback` | 用真实宽度决定是否拆超宽纯文本，得到最终的相邻项关系 |
 | 再测读音 | `createRuby` 内计算 `pairGapEm`、创建 `rtNode`、`fitAnnotationWidths` | 母字与读音的试排宽度 |
-| 选择布局 | `#layoutJpParagraphs` 或 `compressRuby` → `alignRuby` | 成功的日文整段方案已定位正文和读音。其余情况先定正文位置，再用 `#layoutJpReadings` 或 `placeRt` |
+| 选择布局 | `#layoutText` | [简中正文](compress-text-height-fix.md#简中正文)在段内选行并定位。日文整段排版同时定位读音。通用路径用 `compressRuby` 和 `alignRuby` 定位正文，再放置读音 |
 | 输出 | 现代 OCG 正文按需调用 `fitLastLine`，然后 `createBounds` → `add` | 核对末行下伸，输出逻辑边界和子节点。随后卡片收集实际可见资源 |
 
 正文在前，读音在后，原因是超宽回退会改变谁与谁相邻。断行前就把字偶距或读音位置写死，换行后容易把上一行的间隔带到行首。
@@ -161,4 +175,4 @@ text.set({ fontFeatures: undefined }); // 回到字体默认值
 
 查[通用排版测试](../packages/src/compress-text/__tests__/compress-text.test.js)、[日文注音测试](../packages/src/compress-text/__tests__/jp-ruby.test.js)和[连续更新测试](../packages/src/compress-text/__tests__/updates.test.js)。同一输入应分别核对新建和更新后的行号、正文补白、读音位置和边界。
 
-排查指定段压缩时，对照[段倍率与高度搜索](compress-text-height-fix.md)检查 `segmentScaleX` 的段索引。`lastSegmentScaleX` 在通用压缩中作用于末段，在英文正文中作用于所有未独立指定的效果段。
+排查指定段压缩时，对照[段倍率与高度搜索](compress-text-height-fix.md)检查 `segmentScaleX` 的段索引。`lastSegmentScaleX` 记录末段自动倍率。简中各段可单独收窄，核对前段时查看该段节点的 `scaleX`。英文正文所有未独立指定的效果段共享自动倍率。

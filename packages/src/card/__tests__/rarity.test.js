@@ -1712,7 +1712,7 @@ test('GR follows active Link Arrows and matches SR on antialiased spell symbols'
   await card.ready;
   assert.deepEqual(plate(card).context.getImageData(icon.x, icon.y, 72, 72).data, pixels);
   const coverage = setRarity(card).coverage;
-  const p = 262 * card.cardWidth + 1176;
+  const p = icon.y * card.cardWidth + icon.x + 28;
   assert.equal(coverage[p], 0);
   assert.ok(coverage[p + 3] > 0 && coverage[p + 3] < 255);
 });

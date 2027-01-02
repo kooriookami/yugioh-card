@@ -22,6 +22,7 @@ interface GlyphMeasurement {
 export interface GlyphMetric {
   width: number;
   offset: number;
+  offsetY?: number;
 }
 
 export interface GlyphResolver {

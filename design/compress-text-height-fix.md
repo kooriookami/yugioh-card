@@ -2,7 +2,7 @@
 
 [设计索引](README.md) · [CompressText 主流程](compress-text-refactor.md) · [高度测试](../packages/src/compress-text/__tests__/height.test.js)
 
-横压能减少自动折行，保留显式换行。英文正文按整栏压缩效果段，通用路径只自动压缩末段。现代日文采用[整段排版](jp-font-sidebearings.md)时跳过通用压缩。
+横压能减少自动折行，保留显式换行。通用路径只自动压缩末段，英文正文按整栏压缩效果段。[简中正文](#简中正文)和[日文正文](jp-font-sidebearings.md)有各自的段落排版规则。
 
 ## 一套行框贯穿测量和输出
 
@@ -44,7 +44,24 @@ bounds.height = 局部高度 × Group.scaleY
 
 `fitLastLine` 复查末行实际笔画和描边半宽。需要时把超出量均摊到行间余白，首行不动，后续母字和注音同步上移。行距最多收至字号大小，断点和 `bounds.height` 保持不变。异常描边、缺字回退或硬换行过多时仍可能越界。
 
-[日文正文](jp-font-sidebearings.md#先定位到栏位)按首行基线反推顶部。核对容量时比较 `getLayoutHeight()` 与 `getHeightLimit()`，导出后另查首行注音和末行笔画。
+[日文正文](jp-font-sidebearings.md#先定位到栏位)和简中正文按首行基线反推顶部。核对容量时比较 `getLayoutHeight()` 与 `getHeightLimit()`，导出后另查首行注音和末行笔画。
+
+## 简中正文
+
+[现代简中样式](../packages/src/yugioh-card/style/sc-style.ts)的正文与灵摆上栏共用 4.5 pt 字号和 5.3 pt 行距。下表采用 1394 × 2031 卡面坐标。怪兽有类型行和攻守栏，无类型行的自定义怪兽仍从 `top = 1528` 起排。
+
+| 区域 | 左界 | 栏宽 | 首基线 | 自然字距 | 容量 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 怪兽 | 110.5 | 1172 | 1612.75 | 0 | 6 行 |
+| 灵摆下栏 | 110.5 | 1172 | 1611.5 | 0 | 6 行 |
+| 魔法与陷阱 | 110.5 | 1172 | 1562.5 | 0 | 8 行 |
+| 灵摆上栏 | 229 | 940 | 1316 | −0.01 em | 5 行 |
+
+[简中段落排版](../packages/src/compress-text/layout/sc-paragraph.ts)在 `ygo-sc` 度量可用后修正五个标点。逗号、句号按全角框保留左右各半留白，进宽分别为 0.5665、0.602 em。冒号宽 0.528 em，上移 0.118 em。顿号和中点均占半角，前者保持原位，后者居中。其余字沿用字体进宽。
+
+默认两端对齐时，每段独立选择[合法断点](text-breaking.md)。满行把余量平分到相邻字之间，连续数字和字母内部也分配字距。段末保留自然字距，放不下时才收紧。相对自然字距，常规范围为 −0.047 至 +0.07 em，新效果前可放宽到 +0.095 em。选行兼顾词界和后文，后续每行的代价依次减半。
+
+按最多收紧 0.075 em 估算各段至少需要的行数。仍超高时以 0.001 为步长搜索全栏能容纳的最大倍率，再为各段单独恢复可用宽度。指定压成一行的段和空行都预留一行。带注音、含零宽断行控制符、非两端对齐或显式段数超过容量时走通用布局。硬换行过多时可能超高。
 
 ## 英文正文
 
@@ -79,12 +96,12 @@ DUAD、DOOD、BPRO 和 BLZD 英文首版扫描中，排除文案或分段不符�
 
 | | 指定段压成一行 | 高度不足时自动压缩 |
 | --- | --- | --- |
-| 入口 | `updateSegmentScales()` → `calculateSegmentScaleX()` | `findScaleXForHeight()` → `measureLayoutHeight()` |
-| 范围 | 英文卡名首段、`compressCardTextSegments` 指定的显式段及识别出的英文素材行 | 英文效果段按栏共享倍率，通用路径只改变末段 |
+| 入口 | `#measureSegmentScales()` → `calculateSegmentScaleX()` | `findScaleXForHeight()` → `measureLayoutHeight()` |
+| 范围 | 现代简中和英文卡名首段、`compressCardTextSegments` 指定的显式段及识别出的英文素材行 | 英文效果段按栏共享倍率，通用路径只改变末段 |
 | 精度 | 按 0.001 的步长寻找可用倍率，最大为 1 | 每档最多 32 次。可行解的上下界差在英文正文取 0.00001，通用路径取 0.01 |
 | 无可用倍率 | 不登记该段的指定倍率，保留常规折行 | 返回 `null`，交给小字选择和最终回退 |
 
-输入段号从 1 开始。只保留正整数，去重、排序，内部 `segmentScaleX` 用从 0 开始的段索引。简单段直接用剩余宽度除以原宽并向下取整到千分位。有字偶距、注音借位或行边标点时，需要按候选倍率重新算整行宽度。
+输入段号从 1 开始。只保留正整数，去重、排序，内部 `segmentScaleX` 用从 0 开始的段索引。简单段直接用剩余宽度除以原宽并向下取整到千分位。有字偶距、注音借位或行边标点时，使用与简中正文共用的 [fitSegmentScale](../packages/src/compress-text/layout/body-scale.ts) 搜索倍率，每次按候选倍率重算整行宽度。
 
 [getBodyScaleX](../packages/src/compress-text/layout/body-scale.ts) 优先采用独立段倍率。自动压缩的各段保留 `●`、`①` 至 `⑩` 的原倍率。这个保护集合不同于[带圈数字的留白分类](jp-font-sidebearings.md)，后者覆盖 `①` 至 `⑳`。显式指定整段压缩时，保护符号也服从该段倍率。
 
@@ -110,6 +127,7 @@ DUAD、DOOD、BPRO 和 BLZD 英文首版扫描中，排除文案或分段不符�
 
 ## 回归验证
 
+- [简中整卡测试](../packages/src/card/__tests__/node-render.test.js)核对首基线、末行墨迹、五个标点、段内断点、多段横压和样式切换。用同一份输入验证显式空行与指定单行段，避免把分段差异计入自动断行误差。
 - [英文正文测试](../packages/src/compress-text/__tests__/en-paragraph.test.js)核对 70% 临界值、段尾词空、空行和带注音的试排。整卡测试检查六行与七行之间的切换、手动段和素材行，以及灵摆上栏独立排成五行。
 - [height.test.js](../packages/src/compress-text/__tests__/height.test.js) 覆盖空行、浮点临界、固定前缀、字号切换和无解退出。[trial-layout.test.js](../packages/src/compress-text/__tests__/trial-layout.test.js) 检查试排与实际布局是否一致。
 - [整卡渲染测试](../packages/src/card/__tests__/node-render.test.js) 核对各语种及预设的行数、深下伸字形和注音实际墨迹。[日文浏览器测试](../packages/src/compress-text/__tests__/browser/jp-spacing.html) 核对字体到达前后的预算和带素材行的断点。

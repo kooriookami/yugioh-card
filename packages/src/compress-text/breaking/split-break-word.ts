@@ -124,12 +124,14 @@ const splitPlain = (atom: TextAtom, start: number, end: number, boundaries: Read
   return parts;
 };
 
-const segmentText = (text: string, ruby: boolean, richText: boolean, fixedText: string) => {
+const segmentText = (text: string, ruby: boolean, richText: boolean, fixedText: string, pairedQuotes = false) => {
   const atoms = readAtoms(text, ruby, richText);
   const visible = atoms.map(atom => atom.text).join('');
   const boundaries = graphemeBoundaries(visible);
   const fixed = new Set(fixedText);
-  const cuts = cutOffsets(visible, atoms, boundaries, fixed);
+  // 简中弯引号按开、闭标点计算禁则，允许在引号外侧断行。等长映射只用于查断点。
+  const lineBreakText = pairedQuotes ? visible.replaceAll('“', '「').replaceAll('”', '」') : visible;
+  const cuts = cutOffsets(lineBreakText, atoms, boundaries, fixed);
   const groups: TextPart[][] = [];
   let start = 0, atomIndex = 0;
   for (const end of cuts) {
@@ -153,6 +155,6 @@ export const splitBreakWord = (text: string) => segmentText(text, false, false, 
 export const splitBreakWordWithBracket = (text: string) => segmentText(text, true, false, '').map(group => group.map(item => item.raw).join(''));
 
 /** CompressText 内部入口：统一换行符，解析粗体、ruby 和合法断点。 */
-export const parseBreakText = (text: string, fixedText = '') => {
-  return segmentText(text.replace(hardBreakPattern, '\n').trimEnd(), true, true, fixedText);
+export const parseBreakText = (text: string, fixedText = '', pairedQuotes = false) => {
+  return segmentText(text.replace(hardBreakPattern, '\n').trimEnd(), true, true, fixedText, pairedQuotes);
 };

@@ -83,6 +83,7 @@ export const createBodyRun = (style: TextLeafStyle, metrics: GlyphResolver | nul
         text.set({ fontSize, lineHeight, letterSpacing: metric ? 0 : spacing });
         if (segment.gap) x += segment.gap * fontSize;
         text.x = x + (metric ? metric.offset * fontSize : 0);
+        if (metric?.offsetY) text.y = metric.offsetY * fontSize;
         if (metric) x += metric.width * fontSize + spacing;
         else {
           segment.nativeWidth = text.getBounds('content', 'inner').width;

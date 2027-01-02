@@ -1,6 +1,20 @@
 import type { HardBreakSegment, TextSettings } from './types.ts';
 
 export const unscaledSymbols = '●①②③④⑤⑥⑦⑧⑨⑩';
+export const segmentScaleSteps = 1000;
+
+/** 指定单行段和简中正文按千分位取能容纳文字的最大倍率，0 表示无解。 */
+export function fitSegmentScale(fits: (scale: number) => boolean) {
+  if (fits(1)) return 1;
+  let low = 0, high = segmentScaleSteps;
+  while (high - low > 1) {
+    const mid = Math.floor((low + high) / 2);
+    if (fits(mid / segmentScaleSteps)) low = mid;
+    else high = mid;
+  }
+  return low / segmentScaleSteps;
+}
+
 export const rtStretchTargetWidthRatio = 0.9;
 export const minRtScaleX = 0.6; // 通用排版的常规注音压缩下限。
 

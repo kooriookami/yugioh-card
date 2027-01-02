@@ -206,7 +206,7 @@ export class YugiohCard extends Card<YugiohCardData> {
     }
     return setCardName(this.nameNode, this.data, {
       ...fontStyle(name),
-      compressSegments: style === enStyle ? [1] : [],
+      compressSegments: style === scStyle || style === enStyle ? [1] : [],
       sideBearingMode: name.sideBearingMode,
       jpTitle: fitInk ? 'ink' : jpTitle,
       fontSize: name.fontSize,
@@ -391,6 +391,7 @@ export class YugiohCard extends Card<YugiohCardData> {
       ...fontStyle(pendulumEffect),
       sideBearingMode: pendulumEffect.sideBearingMode,
       jpParagraph: pendulumEffect.sideBearingMode === 'optical' ? { pendulum: true } : undefined,
+      scParagraph: style === scStyle,
       enParagraph: style === enStyle ? 'effect' : undefined,
       fontSize: pendulumEffect.fontSize,
       fontSizeScale: this.data.bodyTextFontSizeScale,
@@ -465,8 +466,8 @@ export class YugiohCard extends Card<YugiohCardData> {
     const { monsterTypeLine: area } = style;
     const { fontSize, lineHeight } = this.cardTextNode?.isSmallSize && area.small ? area.small : area;
     const { monsterTypeLine, cardLayout } = this.data;
-    // 英文斜杠自带两侧留白，只去掉分隔符旁的空格，保留种族名内部的空格。
-    const text = style === enStyle && typeof monsterTypeLine === 'string'
+    // 简中和英文类型行都按半角斜杠排版，保留种族名内部的空格。
+    const text = (style === scStyle || style === enStyle) && typeof monsterTypeLine === 'string'
       ? monsterTypeLine.replace(/[ \u3000]*[/／][ \u3000]*/gu, '/') : monsterTypeLine;
     const useHalfwidth = usesHalfwidthBrackets(this.data.language);
     const leftBracket = useHalfwidth ? '[' : '【';
@@ -530,6 +531,7 @@ export class YugiohCard extends Card<YugiohCardData> {
       fontFamily,
       sideBearingMode: cardText.sideBearingMode,
       jpParagraph: cardText.sideBearingMode === 'optical' ? { material: cardLayout === 'monster' && material } : undefined,
+      scParagraph: style === scStyle,
       enParagraph: style === enStyle ? (material ? 'material' : 'effect') : undefined,
       fontSize: cardText.fontSize,
       fontSizeScale: this.data.bodyTextFontSizeScale,

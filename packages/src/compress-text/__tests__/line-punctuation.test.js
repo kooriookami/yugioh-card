@@ -154,7 +154,7 @@ test('OCG only trims line-edge punctuation in Japanese, including after language
     ['jp', 'custom1', 149],
     ['kr', 'custom2', 149],
     ['tc', 'custom2', 149],
-    ['sc', '', 134],
+    ['sc', '', 130],
     ['tc', '', 138],
     ['en', '', 136],
     ['kr', '', 142],

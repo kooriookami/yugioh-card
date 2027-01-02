@@ -26,12 +26,16 @@ import { textGraphemes } from './breaking/text-graphemes.ts';
 import { getTextLayoutContext } from './layout-context.ts';
 import { getGlyphMeasurements, getGlyphMetrics, type GlyphResolver, type SideBearingMode } from './glyph-metrics.ts';
 import { createBodyRun, createGlyphGroup, nativeEdge } from './body-run.ts';
-import { fixedScaleX, getBodyScaleX, getFittedRtWidth, getRtStretchSpacing, minRtScaleX, rtStretchTargetWidthRatio, unscaledSymbols } from './layout/body-scale.ts';
+import {
+  fitSegmentScale, fixedScaleX, getBodyScaleX, getFittedRtWidth, getRtStretchSpacing,
+  minRtScaleX, rtStretchTargetWidthRatio, segmentScaleSteps, unscaledSymbols,
+} from './layout/body-scale.ts';
 import { AnnotationLine, layoutAnnotationLines, type AnnotationOverhangLayout } from './layout/annotation-overhang.ts';
 import { getPunctuationSpacing, isInvisibleLayoutText, LinePunctuation, type PunctuationLayout, type PunctuationSpacing, type PunctuationTrim } from './layout/line-punctuation.ts';
 import { trialLayoutHeight, wrapsAtWidth } from './layout/trial-layout.ts';
 import { defaultLineHeightRatio, measureBaselines } from './layout/baseline.ts';
 import { englishParagraph, englishWidth, justifyEnglishLine } from './layout/en-paragraph.ts';
+import { layoutScParagraphs, scGlyphs } from './layout/sc-paragraph.ts';
 import { layoutJpEffect } from './layout/jp-effect.ts';
 import { measureJpTitle } from './layout/jp-title.ts';
 import { jpParagraph, type JpParagraphOptions } from './layout/jp-paragraph.ts';
@@ -48,7 +52,7 @@ type TextBounds = { width: number; height: number };
 const sideBearingModes = new WeakMap<CompressText, SideBearingMode>();
 const layoutFonts = new WeakMap<CompressText, ReadonlyMap<string, FontEntry>>();
 const glyphResolvers = new WeakMap<CompressText, GlyphResolver | null>();
-const parsedTexts = new WeakMap<CompressText, { text: string; tokens: ParsedToken[][] | null }>();
+const parsedTexts = new WeakMap<CompressText, { text: string; pairedQuotes: boolean; tokens: ParsedToken[][] | null }>();
 const containerProperties = new Set(['x', 'y', 'visible', 'zIndex']);
 const colorProperties = new Set(['color', 'rtColor']);
 
@@ -59,7 +63,6 @@ const normalizeSegmentNumbers = (value: unknown) => {
 };
 
 const annotationFitLimit = 32; // 不可断项放不进整行时，试算可保留的最小注音宽度。
-const segmentScaleSteps = 1000; // 指定段倍率以千分之一为步长。
 const scaleXSearchPrecision = 0.01; // 高度压缩时二分搜索的停止精度。
 const enScaleXPrecision = 0.00001; // 英文整栏约 0.01 px，避免接近断点时把单词挤到上一行。
 const scaleXSearchLimit = 32; // 每个字号档位的搜索预算，避免无解时持续到浮点下溢。
@@ -111,6 +114,7 @@ export class CompressText extends TextGroup {
   declare autoSmallSize: boolean;
   declare smallFontSize: number;
   declare smallLineHeight?: number;
+  declare scParagraph?: boolean;
   declare enParagraph?: TextSettings['enParagraph'];
   declare width: number;
   declare height: number;
@@ -335,22 +339,24 @@ export class CompressText extends TextGroup {
    */
   getParseList() {
     const text = String(this.text);
+    const pairedQuotes = !!this.scParagraph;
     const cached = parsedTexts.get(this);
+    const reuse = cached?.text === text && cached.pairedQuotes === pairedQuotes;
     const create = (ruby: string, rt: string, bold: boolean, atomic: boolean) => {
       const item = this.createTextItem(ruby, rt, bold);
       if (atomic) item.ruby.atomic = true;
       return item;
     };
-    if (cached?.text === text && cached.tokens) {
+    if (reuse && cached.tokens) {
       return cached.tokens.map(items => items.map(values => create(...values)));
     }
     // 首次出现的文本不分配第二份解析树；确实重排同一文本时再建立缓存。
-    const tokens: ParsedToken[][] | null = cached?.text === text ? [] : null;
-    const list = parseBreakText(text, unscaledSymbols).map(parts => {
+    const tokens: ParsedToken[][] | null = reuse ? [] : null;
+    const list = parseBreakText(text, unscaledSymbols, pairedQuotes).map(parts => {
       tokens?.push(parts.map(part => [part.text, part.rt, part.bold, part.atomic]));
       return parts.map(part => create(part.text, part.rt, part.bold, part.atomic));
     });
-    parsedTexts.set(this, { text, tokens });
+    parsedTexts.set(this, { text, pairedQuotes, tokens });
     return list;
   }
 
@@ -563,11 +569,14 @@ export class CompressText extends TextGroup {
   createRubyNode(ruby: ParsedRuby): IText | IGroup {
     const metrics = glyphResolvers.get(this);
     const style = this.getRubyTextStyle(ruby);
-    const bodyRun = createBodyRun(style, metrics);
+    // 单个原位字直接使用字体进宽，只有字组或需要位移的标点才增加绘制层。
+    const glyph = this.scParagraph && ruby.text.length === 1 && metrics?.(ruby.text);
+    const bodyRun = glyph && !glyph.offset && !glyph.offsetY ? null : createBodyRun(style, metrics);
     const rubyNode = bodyRun?.node ?? createTextLeaf(style);
     let width = 0;
     if (!isInvisibleLayoutText(ruby.text)) {
       if (bodyRun) width = bodyRun.width;
+      else if (glyph) width = glyph.width * style.fontSize + style.letterSpacing;
       else if (this.enParagraph && !this.letterSpacing) width = englishWidth(rubyNode as IText);
       else width = rubyNode.getBounds('content', 'inner').width;
     }
@@ -695,7 +704,9 @@ export class CompressText extends TextGroup {
     const fonts = layoutFonts.get(this);
     this.resetCompressionState();
     this.rebuildParseCache();
-    let metrics = getGlyphMetrics(this.fontFamily, sideBearingModes.get(this), fonts, this.fontFeatures);
+    let metrics = this.scParagraph && this.rubyList.length
+      ? scGlyphs(getGlyphMeasurements(this.fontFamily, fonts, this.fontFeatures))
+      : getGlyphMetrics(this.fontFamily, sideBearingModes.get(this), fonts, this.fontFeatures);
     if (this.#singleLineTitle && this.#jpTitle !== 'label' && metrics?.forName) {
       const name = this.rubyList.map(ruby => ruby.text).join('');
       metrics = metrics.forName(textGraphemes(name).filter(ch => !isInvisibleLayoutText(ch)));
@@ -706,16 +717,7 @@ export class CompressText extends TextGroup {
     this.#itemPunctuation = this.#punctuationLayout && new LinePunctuation();
     this.resetGroup();
     this.createRuby();
-    const title = this.#layoutJpTitle();
-    // 有独立单行段时，compressRuby 会先算好各段倍率再做首次布局。
-    if (!title && !this.#singleLineSegments.length) this.relayoutBody();
-    if (title || !this.#layoutJpParagraphs(metrics)) {
-      if (!title) {
-        this.compressRuby();
-        this.alignRuby();
-      }
-      if (!this.#lineLayout?.resolveRuby || !this.#layoutJpReadings(this.#lineLayout)) this.placeRt();
-    }
+    this.#layoutText(metrics);
     if (this.#baselines && !this.doesOverflowHeight()) {
       this.#baselines.fitLastLine(this.flatItemList, this.currentLine, this.height, this.getCurrentFontSize() * this.fontSizeScale,
         this.getLineHeight(), this.strokeWidth);
@@ -751,6 +753,36 @@ export class CompressText extends TextGroup {
       parentMetrics: metrics ? getGlyphMeasurements(this.fontFamily, layoutFonts.get(this), this.fontFeatures) : undefined,
       resolveRuby: metrics && region ? createJpRubyResolver(metrics, region, em, fontSize) : undefined,
     };
+  }
+
+  #layoutText(metrics: GlyphResolver | null) {
+    if (this.scParagraph && metrics && !this.#lineLayout && this.textAlign === 'justify' &&
+      !this.textJustifyLast && this.width > 0 && this.height > 0 && this.fontSizeScale > 0 &&
+      !/[\u200B\u2060]/u.test(String(this.text))) {
+      if (this.compressSegments.length) this.#measureSegmentScales();
+      const lineHeight = this.getLineHeight();
+      const plan = layoutScParagraphs(this.hardBreakSegments, this.segmentScaleX, {
+        width: this.width, height: this.getHeightLimit(), lineHeight,
+        em: this.fontSize * this.fontSizeScale, spacing: this.letterSpacing, base: this.letterSpacing * this.fontSizeScale,
+      });
+      if (plan) {
+        this.lastSegmentScaleX = plan.scale;
+        this.currentLine = plan.line;
+        this.currentX = plan.width;
+        this.currentY = plan.line * lineHeight;
+        this.updateRubyLineMap();
+        return;
+      }
+    }
+    const title = this.#layoutJpTitle();
+    // 有独立单行段时，compressRuby 会先算好各段倍率再做首次布局。
+    if (!title && !this.#singleLineSegments.length) this.relayoutBody();
+    if (!title) {
+      if (this.#layoutJpParagraphs(metrics)) return;
+      this.compressRuby();
+      this.alignRuby();
+    }
+    if (!this.#lineLayout?.resolveRuby || !this.#layoutJpReadings(this.#lineLayout)) this.placeRt();
   }
 
   #layoutJpTitle() {
@@ -1011,9 +1043,10 @@ export class CompressText extends TextGroup {
     const hasPunctuation = layout && segment.some(items => items.some(({ ruby }) => ruby.punctuationSpacing));
     const line = needsLine && this.#lineLayout && new AnnotationLine(this.#lineLayout, layout);
     const edges = !line && hasPunctuation ? new LinePunctuation() : undefined;
-    const maxStep = hasPunctuation || line ? segmentScaleSteps : Math.min(Math.floor(availableWidth / segmentWidth * segmentScaleSteps), segmentScaleSteps);
-    if (!Number.isFinite(maxStep) || maxStep <= 0) return undefined;
-    if (!line && !edges) return maxStep / segmentScaleSteps;
+    if (!line && !edges) {
+      const step = Math.min(Math.floor(availableWidth / segmentWidth * segmentScaleSteps), segmentScaleSteps);
+      return step > 0 ? step / segmentScaleSteps : undefined;
+    }
 
     // 指定压缩段和普通断行共用同行字距与注音借位。
     const fits = (scaleX: number) => {
@@ -1037,24 +1070,14 @@ export class CompressText extends TextGroup {
       }
       return occupied <= availableWidth;
     };
-    if (fits(maxStep / segmentScaleSteps)) return maxStep / segmentScaleSteps;
-
-    let low = 1;
-    let high = maxStep - 1;
-    while (low <= high) {
-      const mid = Math.floor((low + high) / 2);
-      if (fits(mid / segmentScaleSteps)) low = mid + 1;
-      else high = mid - 1;
-    }
-    return high > 0 ? high / segmentScaleSteps : undefined;
+    return fitSegmentScale(fits) || undefined;
   }
 
   get #singleLineSegments() {
     return this.#english?.singleLines ?? this.compressSegments;
   }
 
-  /** 一次计算全部独立段的倍率，再刷新正文的位置和行数。 */
-  updateSegmentScales() {
+  #measureSegmentScales() {
     this.segmentScaleX.clear();
     for (const number of this.#singleLineSegments) {
       const segmentIndex = number - 1;
@@ -1062,6 +1085,11 @@ export class CompressText extends TextGroup {
       const scaleX = this.calculateSegmentScaleX(this.hardBreakSegments[segmentIndex]);
       if (scaleX !== undefined) this.segmentScaleX.set(segmentIndex, scaleX);
     }
+  }
+
+  /** 一次计算全部独立段的倍率，再刷新正文的位置和行数。 */
+  updateSegmentScales() {
+    this.#measureSegmentScales();
     this.relayoutBody();
   }
 

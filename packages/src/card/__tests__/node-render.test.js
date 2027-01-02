@@ -161,6 +161,170 @@ test('modern text areas retain their default line counts across languages and pr
   }
 });
 
+test('Simplified Chinese names fit one line and Pendulum types move up with the body', async t => {
+  const ink = inkReader(t, 80, 160);
+  const typeInk = inkReader(t, 1512, 90);
+  const card = makeCard(t, YugiohCard, {
+    language: 'sc', name: '寒冰暴风雪领主', attribute: 'water', monsterTypeLine: '魔法师族／效果', cardText: '①：抽卡。',
+  });
+  await card.ready;
+  const title = card.nameNode;
+  const type = card.monsterTypeLineNode;
+  const short = ink(title);
+  assert.equal(title.fontSize, pt(13));
+  assert.equal(title.rubyList[0].rubyNode.scaleX, 1);
+  assert.ok(Math.abs(short.left - 122) <= 1 && Math.abs(short.first - 108) <= 1);
+  assert.equal(type.fontSize, pt(5.5));
+  const plain = typeInk(type);
+  assert.ok(Math.abs(plain.left - 115) <= 1 && Math.abs(plain.right - 449) <= 1);
+
+  const monsterTypeLine = '天使族 ／　灵摆/效果';
+  const gap = card.cardTextNode.y - type.y;
+  card.setData({ cardLayout: 'pendulum', name: '音服和弦・索露菲基娅', monsterTypeLine });
+  await card.ready;
+  assert.equal(title.currentLine, 0);
+  assert.ok(title.bounds.width > 1023 && title.bounds.width <= 1025);
+  assert.ok(ink(title).right <= 1140);
+  assert.equal(card.data.monsterTypeLine, monsterTypeLine);
+  assert.equal(type.text, '【天使族/灵摆/效果】');
+  const pendulum = typeInk(type);
+  assert.ok(Math.abs(pendulum.right - 516) <= 1 && pendulum.first < plain.first);
+  assert.equal(card.cardTextNode.y - type.y, gap);
+
+  card.setData({ attribute: '', nameTextAlign: 'center' });
+  await card.ready;
+  assert.equal(title.width, 1161);
+  assert.equal(title.rubyList[0].rubyNode.scaleX, 1);
+  card.setData({ textStylePreset: 'custom1' });
+  await card.ready;
+  assert.equal(type.text, '【' + monsterTypeLine + '】');
+  assert.deepEqual(title.compressSegments, []);
+});
+
+test('Simplified Chinese body and Pendulum fields share print size and pitch at their own baselines', async t => {
+  const ink = inkReader(t);
+  const lines = n => Array(n).fill('甲乙').join('\n');
+  const card = makeCard(t, YugiohCard, {
+    language: 'sc', renderScale: 1, monsterTypeLine: '龙族／效果', cardText: lines(6), pendulumEffect: lines(5),
+  });
+  await card.ready;
+  const body = card.cardTextNode;
+  const check = (node, x, width, first, count, bottom) => {
+    assert.equal(node.fontSize, pt(4.5));
+    assert.ok(Math.abs(node.getLineHeight() - pt(5.3)) < 1e-6);
+    assert.ok(Math.abs(node.y + pt(5.3) / 2 + pt(4.5) * 0.35 - first) < 1e-6);
+    assert.deepEqual([node.x, node.width, node.currentLine + 1], [x, width, count]);
+    const pixels = ink(node);
+    assert.ok(pixels.first < first && pixels.last > first + (count - 1) * pt(5.3) - 5);
+    assert.ok(pixels.last < bottom - 1 && !node.doesOverflowHeight());
+  };
+  check(body, 110.5, 1172, 1612.75, 6, 1845);
+  card.setData({ cardLayout: 'pendulum' });
+  await card.ready;
+  const upper = card.pendulumEffectNode;
+  check(body, 110.5, 1172, 1611.5, 6, 1845);
+  check(upper, 229, 940, 1316, 5, 1505);
+  assert.equal(body.bounds.width, 75);
+  assert.equal(upper.bounds.width, 75 - 0.375);
+  card.setData({ cardLayout: 'trap', cardText: lines(8) });
+  await card.ready;
+  check(body, 110.5, 1172, 1562.5, 8, 1914);
+});
+
+test('Simplified Chinese punctuation changes both the pen advance and the drawn origin', async t => {
+  const card = makeCard(t, YugiohCard, { language: 'sc', cardText: '甲，乙。①：丙、丁・LP2000' });
+  await card.ready;
+  const body = card.cardTextNode;
+  const glyphs = body.rubyList.flatMap(({ rubyNode, bodyRun }) => bodyRun
+    ? bodyRun.segments.map(({ node }) => ({ text: node.text, x: rubyNode.x + node.x, y: rubyNode.y + node.y }))
+    : [rubyNode]);
+  const x = text => glyphs.find(g => g.text === text).x / body.fontSize;
+  const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-6);
+  near(x('，'), 1 - 0.0915);
+  near(x('乙'), 1 + 0.5665);
+  near(x('。') - x('乙'), 1 - 0.0735);
+  near(x('①') - x('乙'), 1 + 0.602);
+  near(x('：') - x('①'), 1 + 0.001);
+  near(glyphs.find(g => g.text === '：').y, -4.425);
+  near(x('丙') - x('①'), 1 + 0.528);
+  near(x('丁') - x('丙'), 1.5);
+  near(x('・') - x('丁'), 0.75);
+  near(x('L') - x('丁'), 1.5);
+  near(x('2') - x('L'), 1.14);
+  near(body.bounds.width / body.fontSize - x('2'), 4 * 0.546);
+});
+
+test('Simplified Chinese fits full lines at glyph gaps and keeps user paragraphs intact', async t => {
+  const head = '以“食谱”卡降临';
+  const rule = '此卡名在规则上视为“饥饿汉堡”。此卡名的①③效果1回合仅可各使用1次。';
+  const effect = '①：向对手出示手牌的此卡可以发动。';
+  const card = makeCard(t, YugiohCard, {
+    language: 'sc', monsterTypeLine: '战士族／仪式／效果', cardText: head + '\n' + rule + effect,
+  });
+  await card.ready;
+  const body = card.cardTextNode;
+  const lines = () => [...body.rubyLineMap.values()].map(row => row.map(r => r.text).join('').replace(/\n$/u, ''));
+  assert.deepEqual(lines(), [head, rule, effect]);
+  const full = body.rubyLineMap.get(1);
+  assert.ok(full.every(r => r.rubyNode.scaleX === 1));
+  assert.ok(Math.abs(body.getLineRemainWidth(full)) < 1e-6);
+  assert.ok(full[1].rubyNode.x < body.fontSize);
+  const compact = '此卡可发动。①：从牌组抽1张。●抽卡。●结束。';
+  card.setData({ cardText: compact });
+  await card.ready;
+  assert.deepEqual(lines(), [compact]);
+  card.setData({ cardText: '甲'.repeat(46) + '\r\n\r\n' + rule + effect, compressCardTextSegments: [1] });
+  await card.ready;
+  assert.deepEqual(lines(), ['甲'.repeat(46), '', rule, effect]);
+  assert.ok(body.rubyList[0].rubyNode.scaleX < 1);
+  assert.equal(body.rubyLineMap.get(2)[0].rubyNode.scaleX, 1);
+  card.setData({ compressCardTextSegments: [], cardText: '甲'.repeat(29) + '●  回合结束时，可以发动。' });
+  await card.ready;
+  assert.deepEqual(lines(), ['甲'.repeat(29), '●  回合结束时，可以发动。']);
+});
+
+test('Simplified Chinese reserves each paragraph before shrinking the long ones', async t => {
+  const card = makeCard(t, YugiohCard, {
+    language: 'sc', monsterTypeLine: '龙族／效果', cardText: '说明\n①：' + '甲'.repeat(80) + '\n' + '乙'.repeat(100),
+  });
+  await card.ready;
+  const body = card.cardTextNode;
+  assert.equal(body.currentLine, 5);
+  assert.equal(body.rubyList[0].rubyNode.scaleX, 1);
+  assert.equal(body.rubyList.find(r => r.text === '①').rubyNode.scaleX, 1);
+  assert.ok(body.rubyList.find(r => r.text === '甲').rubyNode.scaleX < 1);
+  assert.ok(body.bounds.width <= body.width + 1e-6 && !body.doesOverflowHeight());
+  card.setData({ cardText: Array(7).fill('甲').join('\n') });
+  await card.ready;
+  assert.equal(body.currentLine, 6);
+  assert.ok(body.doesOverflowHeight());
+});
+
+test('Simplified Chinese quote boundaries follow the active style when the text is cached', async t => {
+  const prefix = '甲'.repeat(29) + '“手牌”';
+  const card = makeCard(t, YugiohCard, { language: 'sc', cardText: prefix + '的情况下，从自己的墓地挑选1只怪兽。' });
+  await card.ready;
+  const body = card.cardTextNode;
+  const first = () => body.rubyLineMap.get(0).map(r => r.text).join('');
+  for (const alternate of [{ language: 'tc' }, { textStylePreset: 'custom1' }]) {
+    card.setData({ bodyTextStrokeWidth: 0.4 });
+    await card.ready;
+    assert.equal(first(), prefix);
+    card.setData(alternate);
+    await card.ready;
+    assert.notEqual(first(), prefix);
+    card.setData({ bodyTextStrokeWidth: 0 });
+    await card.ready;
+    card.setData({ language: 'sc', textStylePreset: '' });
+    await card.ready;
+    assert.equal(first(), prefix);
+  }
+  card.setData({ cardText: '[怪兽(かいじゅう)]之力，甲。', cardLayout: 'pendulum', pendulumEffect: '甲\u200B乙' });
+  await card.ready;
+  assert.ok(body.flatItemList[0].rt.rtNode);
+  assert.equal(card.pendulumEffectNode.rubyList[1].width, 0);
+});
+
 const words = count => Array(count).fill('card').join(' ');
 const effects = count => [words(8), '●' + words(count), '●' + words(34), words(36)].join('\n');
 
@@ -189,28 +353,35 @@ test('English names keep the short title at native width and fit long titles up 
   assert.equal(title.width, 1033);
 });
 
-test('English Spell and Trap icons move only the label to the left of the closing bracket', async t => {
-  const ink = inkReader(t, 236, 120);
-  const card = makeCard(t, YugiohCard, { language: 'en', cardLayout: 'spell' });
-  await card.ready;
-  const [end, label] = card.spellTrapLabelNode.children;
-  const bracket = ink(end);
-  assert.ok(Math.abs(bracket.right - 1246) <= 1 && Math.abs(bracket.last - bracket.first - 62) <= 1);
-  for (const [cardLayout, icon, left] of [['spell', 'quick-play', 764], ['trap', 'counter', 781]]) {
-    card.setData({ cardLayout, spellTrapIcon: '' });
+for (const expected of [
+  { language: 'sc', size: 9.5, spell: 956, trap: 956, right: 1250, height: 70, icon: [1155, 261], shift: 79 },
+  { language: 'en', size: 8.7, spell: 764, trap: 781, right: 1246, height: 62, icon: [1151, 263], shift: 75 },
+]) {
+  test(`${expected.language} Spell and Trap icons move only the label to the left of the closing bracket`, async t => {
+    const ink = inkReader(t, 236, 120);
+    const card = makeCard(t, YugiohCard, { language: expected.language, cardLayout: 'spell' });
     await card.ready;
-    const plain = ink(label);
-    assert.ok(Math.abs(plain.left - left) <= 1);
-    card.setData({ spellTrapIcon: icon });
-    await card.ready;
-    const marked = ink(label);
-    assert.equal(plain.left - marked.left, 75);
-    assert.deepEqual(ink(end), bracket);
-    const { x, y, width } = card.spellTrapIconNode;
-    assert.deepEqual([x, y], [1151, 263]);
-    assert.ok(marked.right < x && x + width < bracket.left);
-  }
-});
+    const [end, label] = card.spellTrapLabelNode.children;
+    const bracket = ink(end);
+    assert.equal(label.fontSize, pt(expected.size));
+    assert.ok(Math.abs(bracket.right - expected.right) <= 1);
+    assert.ok(Math.abs(bracket.last - bracket.first - expected.height) <= 1);
+    for (const [cardLayout, spellTrapIcon] of [['spell', 'quick-play'], ['trap', 'counter']]) {
+      card.setData({ cardLayout, spellTrapIcon: '' });
+      await card.ready;
+      const plain = ink(label);
+      assert.ok(Math.abs(plain.left - expected[cardLayout]) <= 1);
+      card.setData({ spellTrapIcon });
+      await card.ready;
+      const marked = ink(label);
+      assert.equal(plain.left - marked.left, expected.shift);
+      assert.deepEqual(ink(end), bracket);
+      const { x, y, width } = card.spellTrapIconNode;
+      assert.deepEqual([x, y], expected.icon);
+      assert.ok(marked.right < x && x + width < bracket.left);
+    }
+  });
+}
 
 test('English Pendulum Effects share a scale across five lines independently of the lower text', async t => {
   const pendulumEffect = [words(6), '●' + words(18), '●' + words(25), words(17)].join('\n');

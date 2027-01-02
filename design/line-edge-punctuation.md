@@ -14,7 +14,7 @@
 | [第 2 期](../packages/src/yugioh-series-2-card/index.ts) | 读取日文基础样式的栏位开关 | 正文、种族类型行 | 从右向左。有图标时，右括号的右边界 `1394 − 167 = 1227`。无图标时向内收 6 |
 | [Rush Duel](../packages/src/rush-duel-card/index.ts) | 使用当前语言的栏位样式 | 日文正文、种族类型行 | 从左向右，从 `x = 105` 起排，有图标时按对应语言和类别给左段限定宽度 |
 
-三种卡片的日文种族类型行左锚点依次为 `111`、`149`、`105`。[现代英文类型行](compress-text-refactor.md#英文卡名魔陷标签与类型行)从 `105` 起排，保留字体原生的方括号留白。卡名没有传入行边挤压方向。现代日文左齐卡名有属性时单独按[首字原点和末字墨迹](jp-font-sidebearings.md#卡名的单行试排)确定跨度。
+三种卡片的日文种族类型行左锚点依次为 `111`、`149`、`105`。现代 [简中](compress-text-refactor.md#简中卡名魔陷标签与类型行)和[英文](compress-text-refactor.md#英文卡名魔陷标签与类型行)类型行分别从 `110.25` 和 `105` 起排，保留字体原生的括号留白。卡名没有传入行边挤压方向。现代日文左齐卡名有属性时单独按[首字原点和末字墨迹](jp-font-sidebearings.md#卡名的单行试排)确定跨度。
 
 魔陷标签由左段、可选图标和右括号构成。左段只收 `start`，右括号只收 `end`。若把两个文本节点都设成 `both`，就会误收图标两侧的内部间距。现代日文默认样式的[左段](jp-font-sidebearings.md#魔陷标签与种族行)按卡名单行算法量到末笔，图标坐标不随左段测宽变化。
 
@@ -64,6 +64,6 @@
 | 注音和字偶距 | [AnnotationLine](../packages/src/compress-text/layout/annotation-overhang.ts) | 行边已经收掉的空白不能再借给长读音 |
 | 日文整段排版 | [jp-effect.ts](../packages/src/compress-text/layout/jp-effect.ts)、[jp-paragraph.ts](../packages/src/compress-text/layout/jp-paragraph.ts) | 复用首尾度量，在候选行中扣除，按固定字符与缩放字符分别换算，另算读音所需边距 |
 
-用 `甲。乙` 改变容器宽度，观察句号从行末回到行中。再试 `【甲】`、`[甲(こう)]。`、尾随空格和带图标的魔陷。切换日文和简中时复用同一实例，确认样式关闭后自然占宽恢复。相关断行禁则见 [text-breaking.md](text-breaking.md)。
+用 `甲。乙` 改变容器宽度，观察句号从行末回到行中。再试 `【甲】`、`[甲(こう)]。`、尾随空格和带图标的魔陷。切换日文和简中时复用同一实例，确认日文行边挤量已清除。[现代简中正文](compress-text-height-fix.md#简中正文)的五个标点在行中和行边共用同一套进宽。相关断行禁则见 [text-breaking.md](text-breaking.md)。
 
 行边位置的设计参考 [JLReq 开括号](https://www.w3.org/TR/jlreq/#positioning_of_opening_brackets_at_line_head)与[闭括号、句读和中点](https://www.w3.org/TR/jlreq/#positioning_of_closing_brackets_full_stops_commas_and_middle_dots_at_line_end)。更换字体后按[字体复测步骤](jp-font-sidebearings.md#字体维护与复测)核对表中的留白和挤量。
