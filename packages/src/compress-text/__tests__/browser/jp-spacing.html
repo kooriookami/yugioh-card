@@ -403,20 +403,31 @@ try {
     '多位数字保持原生塑形，随整组母字一起横压');
   edge.set({
     text: '①：このカードが墓地に存在する限り１度だけ、自分はレベル５以上の「[E・HERO(エレメンタルヒーロー)]」このカードをデッキに戻して発動できる。',
-    width: 1174, height: 261.0625, bottomClearance: 2,
+    width: 1174, height: 261 + 1 / 12, lineHeight: 53 / 45, bottomClearance: 2,
   });
   check(lineEnds(edge) === '40,59' && equal(edge.lastSegmentScaleX, 1), '常规断点无解时放宽字距，保持「E・HERO」和注音完整');
+  edge.set({ text: 'ターンカードモンスター２体\n' + 'このカードをデッキに戻して発動できる。'.repeat(6), jpParagraph: { material: true } });
+  const firstRowOrigins = () => edge.rubyLineMap.get(0).flatMap(r => r.bodyRun?.segments.map(({ node }) =>
+    r.rubyNode.x + node.x * r.rubyNode.scaleX) ?? []);
+  const material = firstRowOrigins();
+  const breaks = lineEnds(edge);
+  edge.set({ jpParagraph: {} });
+  const effect = firstRowOrigins();
+  check(lineEnds(edge) === breaks && equal(effect[0], material[0]) && equal(effect.at(-1), material.at(-1)) &&
+    effect[1] > material[1] && effect[2] < material[2] && effect[5] - effect[3] > material[5] - material[3],
+    '「ターン」「カード」仅在效果段调整长音符间距，保留首尾位置和断点');
   cards[0].setData({ ...paragraphs[1], spellTrapIcon: 'continuous' });
   await cards[0].ready;
-  const [, label] = cards[0].spellTrapLabelNode.children;
+  const [bracket, label] = cards[0].spellTrapLabelNode.children;
   const icon = cards[0].spellTrapIconNode;
-  const lastLetter = label.rubyList.at(-1);
+  const lastLetter = label.children.find(node => node.text === 'ド');
   const glyph = font.glyphForCodePoint('ド'.codePointAt(0));
-  const inkEnd = label.x + lastLetter.rubyNode.x + lastLetter.rubyNode.scaleX *
-    (lastLetter.bodyRun.segments.at(-1).node.x + glyph.bbox.maxX * label.fontSize / font.unitsPerEm);
-  const hou = label.flatItemList.find(({ rt }) => rt.text === 'ほう').rt;
-  check(equal(inkEnd, icon.x - 6) && hou.rtNode.children?.length === 2 && icon.x === 1156 && icon.y === 261,
-    '魔法标签按卡名单行排版和注音，末笔与独立图标保持间隙');
+  const inkEnd = label.x + lastLetter.x + glyph.bbox.maxX * lastLetter.fontSize / font.unitsPerEm;
+  const hou = label.children.find(r => r.children?.[0]?.text === 'ほ');
+  check(bracket.x === 1227 && equal(label.x + lastLetter.x, 1082.125) && inkEnd < icon.x && icon.x === 1156 && icon.y === 261,
+    '魔法标签为图标让出 0.95 个字身，右括号固定');
+  check(hou.children[1].text === 'う' && hou.children[0].fontSize === 20 && equal(hou.scaleX, 7 / 6),
+    '魔法标签的读音高 2.4 pt、宽 2.8 pt');
   const spell = cards[0].cardTextNode;
   check(lineEnds(spell) === '33,70,108,142,176,183', '日文正文按整段代价选择断点，BETB-JP060 自动排版保留七字末行');
   check(spell.x === 109 && spell.width === 1174 && spell.fontSize === 37.5 &&
@@ -432,9 +443,9 @@ try {
   await cards[0].ready;
   const typeLine = cards[0].monsterTypeLineNode;
   const typeReading = typeLine.flatItemList.find(item => item.ruby.text === '恐').rt.rtNode;
-  check(typeReading.children.length === 3 && typeReading.children[0].fontSize === 15
-    && equal(typeLine.rubyList[0].rubyNode.scaleX * typeLine.fontSize, 275 / 6),
-    '日文种族行使用术语间隔和独立的 15 px 假名排版');
+  check(typeReading.children.length === 3 && typeReading.children[0].fontSize === 15 && typeReading.y === -6.5
+    && equal(typeLine.fontSize, 275 / 6) && typeLine.rubyList[0].rubyNode.scaleX === 1,
+    '日文种族行使用 5.5 pt 原宽字身和 1.8 pt 假名');
   const linkBody = cards[0].cardTextNode;
   check(cards[0].monsterTypeLineNode.y === 1530 && equal(firstBaseline(linkBody), 1619.125) && linkBody.y + linkBody.height === 1845 &&
     linkBody.bounds.height <= linkBody.getHeightLimit(), '怪兽正文第六行按末行基线容纳在攻守线上方');
@@ -464,13 +475,13 @@ try {
   await cards[0].ready;
   const upper = cards[0].pendulumEffectNode;
   check(upper.x === 218 && upper.width === 952 && equal(firstBaseline(upper), 1322.5) && upper.y + upper.height === 1505 &&
-    equal(firstBaseline(cards[0].cardTextNode), 1617.875), '灵摆上下栏分别按首行基线定位');
+    equal(firstBaseline(cards[0].cardTextNode), 1617.875) && typeLine.y === 1528.75, '灵摆类型行与下栏一起上移 1.25 px');
   check(upper.rubyList.some(ruby => ruby.bodyRun), '切回日文并切换灵摆时正确更新留白');
   check(lineEnds(upper) === '27,54,84,114,121' && equal(upper.bounds.height, 5 * 130 / 3),
     '灵摆栏允许在效果编号前放宽字距，五行保持在框内');
   check(upper.rtFontSize === 12.4 && equal(readingRise(upper), 29.925) &&
     Math.abs(rubySpan(pReading(upper)) - 39.12) < 0.15 && cards[0].cardTextNode.rtFontSize === 13.25 &&
-    equal(cards[0].cardTextNode.getLineHeight(), 44.125), '灵摆卡上下栏分别使用各自的注音字号和行高');
+    equal(cards[0].cardTextNode.getLineHeight(), 265 / 6), '灵摆卡上下栏分别使用各自的注音字号和行高');
   cards[1].setData({ cardLayout: 'monster', atk: 3000, def: 2500 });
   await cards[1].ready;
   check(cards[1].battleStatsNode.children.every(text => text.rubyList.every(ruby => !ruby.bodyRun)), '第二期攻守文字使用原生字距');

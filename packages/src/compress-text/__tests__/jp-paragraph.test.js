@@ -290,7 +290,8 @@ test('the material line and circled numbers stay at full scale, adjacent ruby do
   close(text.x, 109);
   close(firstBaseline(text), 1619.125);
   close(text.y + text.height, 1845);
-  close(text.getLineHeight(), 44.125);
+  close(text.getLineHeight(), 265 / 6);
+  close(firstBaseline(text) + 5 * text.getLineHeight(), 1839 + 23 / 24);
   close(text.lastSegmentScaleX, 0.8);
   checkReadings(text, 13.25, 29.125);
   assert.ok(text.bounds.height <= text.getHeightLimit());
@@ -324,7 +325,7 @@ test('spell text overrides apply separately from monsters without a type line an
   const card = await readyCard(t, { language: 'jp', cardLayout: 'monster', monsterTypeLine: '', cardText: effect });
   const text = card.cardTextNode;
   close(text.y, 1545);
-  close(text.getLineHeight(), 44.125);
+  close(text.getLineHeight(), 265 / 6);
   const capacity = () => Math.floor(text.getHeightLimit() / text.getLineHeight());
   assert.equal(capacity(), 6);
   card.setData({ showBattleStats: false, cardLayout: 'pendulum' });
@@ -373,7 +374,7 @@ test('Japanese pendulum effects use their own line height and spacing budget abo
   close(firstBaseline(lower), 1617.875);
   assert.equal(lower.fontSize, 37.5);
   checkReadings(lower, 13.25, 29.125);
-  close(lower.getLineHeight(), 44.125);
+  close(lower.getLineHeight(), 265 / 6);
   const { rtNode } = upper.flatItemList.find(({ ruby }) => ruby.text === 'P').rt;
   close(rtNode.scaleX, 0.785);
   assert.ok(Math.abs((rtNode.children.at(-1).x - rtNode.children[0].x) * rtNode.scaleX - 39) < 0.1);
@@ -415,7 +416,7 @@ test('Japanese pendulum effects use their own line height and spacing budget abo
   close(firstBaseline(upper), 1322.5);
   close(lower.x, 109);
   close(firstBaseline(lower), 1617.875);
-  close(lower.getLineHeight(), 44.125);
+  close(lower.getLineHeight(), 265 / 6);
   card.setData({ bodyTextFontSizeScale: 0.75 });
   await card.ready;
   checkReadings(upper, 12.4, 29.925);
@@ -600,6 +601,68 @@ test('combining marks, join controls and special spaces keep the generic layout 
     const generic = make(t, { ...options, jpParagraph: undefined });
     assert.deepEqual(placements(actual), placements(generic));
   }
+});
+
+test('long marks keep the original spacing in an explicit material line only', async t => {
+  const prefix = 'ターンカードモンスター２体';
+  const cardText = prefix + '\n' + effect.repeat(6);
+  const card = await readyCard(t, {
+    language: 'jp', cardLayout: 'monster', monsterFrame: 'fusion', monsterTypeLine: '魔法使い族／融合', cardText,
+  });
+  const text = card.cardTextNode;
+  const first = () => text.rubyLineMap.get(0).flatMap(r => r.bodyRun?.segments.map(({ node }) =>
+    r.rubyNode.x + node.x * r.rubyNode.scaleX) ?? []);
+  const material = first();
+  const lines = rows(text);
+  const scale = text.lastSegmentScaleX;
+  assert.equal(lines[0], prefix);
+  assert.equal(material.length, prefix.length);
+  card.setData({ cardLayout: 'pendulum', pendulumFrame: 'fusion-pendulum' });
+  await card.ready;
+  assert.deepEqual(first(), material);
+  assert.deepEqual(rows(text), lines);
+  card.setData({ cardLayout: 'monster', monsterFrame: 'effect' });
+  await card.ready;
+  const body = first();
+  assert.deepEqual(rows(text), lines);
+  close(text.lastSegmentScaleX, scale);
+  close(body[0], material[0]);
+  close(body.at(-1), material.at(-1));
+  assert.ok(body[1] > material[1] && body[2] < material[2]);
+  assert.ok(body[5] - body[3] > material[5] - material[3]);
+
+  // 同样的卡框，编号开头的效果段照常调整。无显式换行时不会自动拆出素材行。
+  for (const input of ['①：' + cardText, cardText.replace('\n', '')]) {
+    card.setData({ cardText: input });
+    await card.ready;
+    const positions = first();
+    card.setData({ monsterFrame: 'fusion' });
+    await card.ready;
+    assert.deepEqual(first(), positions);
+    assert.equal(text.hardBreakSegments.length, input.split('\n').length);
+    card.setData({ monsterFrame: 'effect' });
+    await card.ready;
+  }
+});
+
+test('long marks redistribute existing space inside a line without moving boundary spaces or exceeding clearance', () => {
+  const glyphs = Array.from(' ターンカー　', (char, i) => ({ char, room: 12, longMark: [0, 0, 10, -16, 0, 14, 0][i] }));
+  const plain = glyphs.map(g => ({ ...g, longMark: 0 }));
+  for (const scale of [1, 0.8]) {
+    for (const adjustment of [-48, 0, 24]) {
+      const gaps = distributeJpGaps(glyphs, 0, glyphs.length, adjustment, scale);
+      const before = distributeJpGaps(plain, 0, glyphs.length, adjustment, scale);
+      close(gaps[0], before[0]);
+      close(gaps.at(-1), before.at(-1));
+      close(gaps.reduce((a, b) => a + b), adjustment);
+      assert.ok(gaps.every(gap => gap >= -12 * scale - 1e-6));
+      assert.ok(gaps[1] > gaps[2]);
+    }
+  }
+  // 前一行末尾的「タ」不参与当前行「ーン」的字距分配。
+  assert.deepEqual(distributeJpGaps(glyphs, 2, 5, 0, 1), [-6, 6]);
+  const locked = glyphs.map(g => ({ ...g, room: 0 }));
+  assert.ok(distributeJpGaps(locked, 1, 6, 0, 1).every(gap => gap === 0));
 });
 
 test('each gap is limited by its available clearance before sharing the remaining adjustment', () => {

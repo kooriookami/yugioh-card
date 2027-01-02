@@ -1,5 +1,5 @@
 import type { GlyphMeasurements, GlyphMetric, GlyphResolver } from './glyph-metrics.ts';
-import { getContourDistance, getTitleDistance } from './glyph-profile.ts';
+import { getContourDistance, getLongMarkDistances, getTitleDistance } from './glyph-profile.ts';
 import { jpUnitsPerEm } from './jp-units.ts';
 
 // 横排实卡的近似参数，除 strength 外均为 1000 UPM 下的距离。
@@ -27,12 +27,14 @@ const nameBoundary = /^\p{Script=Han}[ァ-ヺー・－]$/u;
 // 平假名、片假名的拗音及小元音共用一个间距修正，不区分浊音或具体字对。
 const kanaDigraph = /^[ぁ-ゖァ-ヺ][ぁぃぅぇぉゃゅょァィゥェォャュョ]$/u;
 const japanese = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]$/u;
+const longMarkNeighbor = /^[\p{Script=Han}ァ-ヺぁ-ゖ０-９]$/u;
 const digit = /^[0-9]$/u;
 const separator = /^[・－＆×＋＝：；]$/u;
 
 interface Pair {
   gap: number;
   clearance: number;
+  longMark: number;
   /** 相对原生进宽的调整量及下限以 1000 UPM 计，trim 为逻辑字框已扣除的 em。 */
   name?: { delta: number; min: number; trim: number };
 }
@@ -156,7 +158,18 @@ export const createJpSpacing = (mode: 'title' | 'optical', measurements: GlyphMe
       gap = adjust(a, b, distance, trimRight, trimLeft);
     }
     const clearance = distance === null ? 0 : distance + (gap - trimRight - trimLeft) * jpUnitsPerEm;
-    const value = { gap, clearance, name };
+    let longMark = 0;
+    if (!title && before && after && distance !== null && (a === 'ー' || b === 'ー') &&
+      longMarkNeighbor.test(a === 'ー' ? b : a)) {
+      const shape = getLongMarkDistances(before.glyph, after.glyph, units, a === 'ー');
+      if (shape) {
+        // 横画旁若只有笔尖靠近，限制额外放宽量。保留原始 gap 和 clearance 给断行器。
+        const delta = 14 - optical.strength * (shape.nearest - distance);
+        const limit = optical.strength * (100 - (shape.typical - distance));
+        longMark = Math.min(Math.max(-16, delta), Math.max(0, limit));
+      }
+    }
+    const value = { gap, clearance, longMark, name };
     if (pairs.size >= 16384) pairs.clear();
     pairs.set(key, value);
     return value;
@@ -187,6 +200,6 @@ export const createJpSpacing = (mode: 'title' | 'optical', measurements: GlyphMe
     forName: title ? forName : undefined,
     lineEdges: title ? undefined : lineEdges,
     pair: (a: string, b: string) => measurePair(a, b)?.gap ?? 0,
-    clearance: (a: string, b: string) => measurePair(a, b, true)!.clearance,
+    pairMetrics: (a: string, b: string) => measurePair(a, b, true)!,
   });
 };

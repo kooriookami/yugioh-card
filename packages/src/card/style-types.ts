@@ -70,10 +70,7 @@ export interface OcgTextArea {
 
 export interface YugiohStyle extends CardStyle {
   name: CardStyle['name'] & OcgTextArea;
-  spellTrapLabel: SpellTrapLabelStyle & {
-    right: number;
-    leftWidth?: Record<'spell' | 'trap', number>;
-  };
+  spellTrapLabel: SpellTrapLabelStyle & { right: number };
   monsterTypeLine: CardStyle['monsterTypeLine'] & OcgTextArea & {
     lineHeight: number;
     pendulumTop?: number;

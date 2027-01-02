@@ -48,8 +48,8 @@ export interface TextSettings {
 
 export type CompressTextOptions = IGroupInputData & Partial<TextSettings> & {
   sideBearingMode?: SideBearingMode;
-  /** ink 和 label 均以首字原点到末笔约束整行。固定标签保留独立字距。 */
-  jpTitle?: boolean | 'ink' | 'label';
+  /** ink 以首字原点到末笔约束整行。 */
+  jpTitle?: boolean | 'ink';
   jpParagraph?: JpParagraphOptions;
   punctuationTrim?: PunctuationTrim;
 };

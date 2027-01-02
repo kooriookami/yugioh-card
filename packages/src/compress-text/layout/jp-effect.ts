@@ -43,7 +43,9 @@ const nativeRun = /^(?:[ 　]+|[^\s\p{M}\p{Cc}\p{Cf}]+)$/u;
 const singleGlyph = /^\S$/u;
 
 // 每个现有断行单元只提供一个合法断点。单元内单独绘制的字形仍可分配字距。
-function measureSegment(segment: HardBreakSegment, metrics: GlyphResolver, fontSize: number, shrink: number, maxShrink: number) {
+function measureSegment(
+  segment: HardBreakSegment, metrics: GlyphResolver, fontSize: number, shrink: number, maxShrink: number, material: boolean,
+) {
   const glyphs: JpGlyph[] = [];
   const spans: Span[] = [];
   const cuts = [0];
@@ -71,13 +73,13 @@ function measureSegment(segment: HardBreakSegment, metrics: GlyphResolver, fontS
         const prev = glyphs.at(-1);
         const single = singleGlyph.test(char);
         const edges = single ? metrics.lineEdges?.(char, width / jpUnitsPerEm, part?.metric?.offset ?? 0) : undefined;
-        const clearance = prev && single && singleGlyph.test(prev.char)
-          ? metrics.clearance!(prev.char, char) : 0;
+        const spacing = prev && single && singleGlyph.test(prev.char) ? metrics.pairMetrics!(prev.char, char) : undefined;
         const startTrim = edges?.start ?? (i === 0 ? Math.max(0, ruby.punctuationSpacing?.start ?? 0) : 0);
         const endTrim = edges?.end ?? (i === count - 1 ? Math.max(0, ruby.punctuationSpacing?.end ?? 0) : 0);
         glyphs.push({
           char, width, pair: pair * jpUnitsPerEm, fixed: pinned,
-          room: pinned && prev?.fixed ? 0 : Math.max(0, Math.min(maxShrink, clearance - jpParagraph.clearance)),
+          room: pinned && prev?.fixed ? 0 : Math.max(0, Math.min(maxShrink, (spacing?.clearance ?? 0) - jpParagraph.clearance)),
+          longMark: spacing?.longMark ?? 0,
           trimStart: space ? width : startTrim * jpUnitsPerEm,
           trimEnd: space ? width : endTrim * jpUnitsPerEm,
         });
@@ -87,9 +89,12 @@ function measureSegment(segment: HardBreakSegment, metrics: GlyphResolver, fontS
     }
     if (glyphs.length > cuts.at(-1)!) cuts.push(glyphs.length);
   }
+  // 只有显式分开的纯素材首段保留原间距。编号、列表或完整句子表明首段可能已混入效果。
+  const separateMaterial = material && !/[①-⑳][：:]|[●。]/u.test(glyphs.map(g => g.char).join(''));
+  if (separateMaterial) for (const g of glyphs) g.longMark = 0;
   // 先保护相邻笔画，再分别限制常规行与紧排行。读音在母字定位后适配。
   const normal = maxShrink === shrink ? glyphs : glyphs.map(g => g.room > shrink ? { ...g, room: shrink } : g);
-  return { glyphs: normal, tightGlyphs: glyphs, spans, cuts, newline };
+  return { glyphs: normal, tightGlyphs: glyphs, spans, cuts, newline, separateMaterial };
 }
 
 function planRow(
@@ -231,7 +236,7 @@ function tightenBody(body: Segment[], layout: ParagraphLayout, limit: number) {
 
 function planRows(measured: Segment[], layout: ParagraphLayout, maxLines: number, options: JpParagraphOptions) {
   const { box, expand } = layout;
-  const start = options.material ? 1 : 0;
+  const start = options.material === true ? 1 : 0;
   let canTighten = !options.pendulum && (options.shrink ?? jpParagraph.shrink) > 0 && measured.length - start > 1;
   const rows: Row[] = [];
   let lastScale = 1;
@@ -244,9 +249,7 @@ function planRows(measured: Segment[], layout: ParagraphLayout, maxLines: number
     }
     const remaining = maxLines - rows.length - (measured.length - index - 1);
     let plan = planJpParagraph(data.glyphs, data.cuts, box, remaining, expand);
-    // 仅为确实折行的独立素材段试排一行。含效果编号、列表或完整句子的首段可能已混入效果。
-    if (index < start && measured.length > 1 && plan && plan.lines.length > 1 &&
-      !/[①-⑳][：:]|[●。]/u.test(data.glyphs.map(g => g.char).join(''))) {
+    if (index < start && data.separateMaterial && plan && plan.lines.length > 1) {
       const single = planJpParagraph(data.glyphs, data.cuts, box, 1, expand);
       if (single) plan = single;
     }
@@ -276,7 +279,8 @@ export function layoutJpEffect(
   const maxShrink = options.shrink ?? jpParagraph.overflowShrink;
   const measured: Segment[] = [];
   for (const segment of segments) {
-    const data = measureSegment(segment, metrics, layout.fontSize, shrink, maxShrink);
+    const material = !!options.material && segments.length > 1 && !measured.length;
+    const data = measureSegment(segment, metrics, layout.fontSize, shrink, maxShrink, material);
     if (!data) return;
     measured.push(data);
   }

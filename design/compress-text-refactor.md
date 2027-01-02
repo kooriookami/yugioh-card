@@ -108,8 +108,8 @@ text.set({ fontFeatures: undefined }); // 回到字体默认值
 ### 断行、对齐和边界各自决定什么
 
 - [断行单元](text-breaking.md)决定允许换行的位置。[行边标点](line-edge-punctuation.md)与同一行的读音共同影响可容纳宽度。
-- `rebuildParseCache()` 确定母字和硬换行段。单行日文卡名用所有可见母字的原生进宽计算[整名收紧量](jp-font-sidebearings.md#卡名的轮廓采样)，不把本次结果写回共享字偶缓存。固定的魔陷标签只使用基础字距。
-- 带属性、左齐的[现代日文卡名](jp-font-sidebearings.md#卡名的单行试排)和[魔陷标签左段](jp-font-sidebearings.md#魔陷标签与种族行)可直接按首末位置排成一行。其余文本由[高度与横向压缩](compress-text-height-fix.md)确定独立段和字号档。`relayoutBody()` 在实际布局时恢复行尾空格并重置坐标。
+- `rebuildParseCache()` 确定母字和硬换行段。单行日文卡名用所有可见母字的原生进宽计算[整名收紧量](jp-font-sidebearings.md#卡名的轮廓采样)，不把本次结果写回共享字偶缓存。
+- 带属性、左齐的[现代日文卡名](jp-font-sidebearings.md#卡名的单行试排)按首末位置排成一行。[日文魔陷标签](jp-font-sidebearings.md#魔陷标签与种族行)的固定短语和读音由卡片层直接定位。其余文本由[高度与横向压缩](compress-text-height-fix.md)确定独立段和字号档。`relayoutBody()` 在实际布局时恢复行尾空格并重置坐标。
 - `alignRuby()` 先收行首空白，再按各行余量对齐。居中和右齐包含末行。通用两端对齐跳过硬换行，末行仅在末段已横压或启用 `textJustifyLast` 时拉开。[英文正文](compress-text-height-fix.md#英文正文)只调整词空。
 - 对齐和 `createBounds()` 共用 `#lineEnd()` 读取末项、右补白和行末挤量。右对齐的 `bounds.width` 包含左侧空白。
 
@@ -117,7 +117,7 @@ text.set({ fontFeatures: undefined }); // 回到字体默认值
 
 `[正文(注音)]` 的读音和母字一起换行。内部 `rtScaleXOverride` 为 `null` 时自动适配，数值表示固定倍率，`1` 表示固定原宽。固定倍率不进入通用读音宽度搜索。
 
-现代日文 OCG 的卡名、魔陷标签左段、效果正文和灵摆上栏先排母字，再按可用空间横压读音。[日文专用注音](jp-font-sidebearings.md#卡名与效果正文的注音)在 `fitAnnotationWidths()` 中将 `rt.minWidth` 设为 0，母字两侧不为读音增加占宽。正文两端的读音可各伸出 `0.75 × rtFontSize × fontSizeScale`，伸出部分不计入 `bounds.width`。
+现代日文 OCG 的卡名、效果正文和灵摆上栏先排母字，再按可用空间横压读音。[日文专用注音](jp-font-sidebearings.md#卡名与效果正文的注音)在 `fitAnnotationWidths()` 中将 `rt.minWidth` 设为 0，母字两侧不为读音增加占宽。正文两端的读音可各伸出 `0.75 × rtFontSize × fontSizeScale`，伸出部分不计入 `bounds.width`。
 
 现代日文卡名、正文和灵摆栏按[母字与注音的基线差](jp-font-sidebearings.md#先定位到栏位)设置 `rtOffsetY`。母字横压时，假名先按自己的字号、轮廓和笔画净距计算组宽，再在同行内避让和局部收窄。正文中的[独立字母](jp-font-sidebearings.md#带读音的独立字母)按读音长度和正文字身留位，通过 `pairGapEm` 分别调整两侧间距。这些间隔随母字横压，换行后只保留同行一侧。`rt.spacedLetter` 使注音优先按字母原宽试排，并影响组间避让权重。
 

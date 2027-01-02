@@ -1,4 +1,3 @@
-import { pt } from '../card/style-types.ts';
 import { createGlyphGroup } from '../compress-text/body-run.ts';
 import type { CompressText } from '../compress-text/index.ts';
 import { getGlyphMeasurements, type GlyphMeasurements } from '../compress-text/glyph-metrics.ts';
@@ -33,7 +32,7 @@ function readingOrigins(metrics: GlyphMeasurements, text: string, em: number) {
 
 /** 只调整排成单行的全角日文。混排、长注音和缺字体时保留通用布局。 */
 export function positionMonsterTypeLine(line: CompressText) {
-  const { flatItemList: items, fontSize, group, rubyList } = line;
+  const { flatItemList: items, fontSize: em, group, rubyList } = line;
   const start = rubyList[0]?.punctuationSpacing?.start;
   const end = rubyList.at(-1)?.punctuationSpacing?.end;
   if (!group || start === undefined || end === undefined || line.currentLine || line.lastSegmentScaleX !== 1) return;
@@ -45,7 +44,6 @@ export function positionMonsterTypeLine(line: CompressText) {
     termGaps.get(term[0])?.forEach((gap, i) => { gaps[term.index + i] = gap; });
   }
 
-  const em = pt(5.5);
   const stroke = Math.max(0, line.strokeWidth) / 2;
   // 保留左括号约 0.59px 的墨迹边距，容器坐标仍为整数。
   const left = 0.59 - start * em + stroke;
@@ -60,7 +58,7 @@ export function positionMonsterTypeLine(line: CompressText) {
   let index = 0;
   let lastEnd = 0;
   for (const { ruby, rt } of items) {
-    if (Math.abs(ruby.originalWidth - ruby.text.length * fontSize) > 0.1) return;
+    if (Math.abs(ruby.originalWidth - ruby.text.length * em) > 0.1) return;
     const x = positions[index];
     const next = index + ruby.text.length;
     let reading;
@@ -78,12 +76,12 @@ export function positionMonsterTypeLine(line: CompressText) {
   for (const { ruby, rt, x, index, next, reading } of placements) {
     // 禁则可能将「チュー」之类的多个字合为一个 Text，仍要保留内部字隙。
     if (gaps.slice(index, next - 1).some(Boolean)) {
-      const offsets = positions.slice(index, next).map(origin => (origin - x) * fontSize / em);
+      const offsets = positions.slice(index, next).map(origin => origin - x);
       ruby.rubyNode.destroy();
       ruby.rubyNode = createGlyphGroup(line.getRubyTextStyle(ruby), offsets);
       group.add(ruby.rubyNode);
     }
-    ruby.rubyNode.set({ x, scaleX: em / fontSize });
+    ruby.rubyNode.x = x;
     ruby.width = positions[next - 1] + em - x;
     if (reading && rt.rtNode) {
       rt.rtNode.destroy();

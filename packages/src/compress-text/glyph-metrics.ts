@@ -31,8 +31,8 @@ export interface GlyphResolver {
   forName?(graphemes: readonly string[]): GlyphResolver;
   /** 在相邻两个逻辑字框之间增加的距离，单位 em。 */
   pair?(first: string, second: string): number;
-  /** 光学调整后的轮廓间距，按 1000u/em 归一化。 */
-  clearance?(first: string, second: string): number;
+  /** 光学调整后的轮廓净空与定行后才使用的长音符间距修正，单位 u。 */
+  pairMetrics?(first: string, second: string): { clearance: number; longMark: number };
   /** 正文行首和行尾从逻辑字框扣除的距离，单位 em。负值表示补回留白。 */
   lineEdges?(char: string, width: number, offset: number): { start?: number; end: number } | undefined;
 }

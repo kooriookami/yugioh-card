@@ -59,6 +59,21 @@ test('Han and kana script letters trim margins without scaling the glyph', t => 
   }
 });
 
+test('optical long marks respond to the neighboring outlines on each side of the bar', () => {
+  const body = getGlyphMetrics('ygo-jp', 'optical', fonts.fonts);
+  const title = getGlyphMetrics('ygo-jp', 'title', fonts.fonts);
+  for (const [pair, expected] of [['カー', 14], ['ード', 14], ['ター', 10.22], ['ーン', -15.87], ['ーを', 3.61], ['ー１', -6.54]]) {
+    const [a, b] = pair;
+    const gap = body.pair(a, b);
+    assert.ok(Math.abs(body.pairMetrics(a, b).longMark - expected) < 0.005, pair);
+    close(body.pair(a, b), gap);
+    close(title.pairMetrics(a, b).longMark, 0);
+  }
+  for (const [a, b] of ['カド', 'ーー', 'ー。', 'Aー', 'ー1', 'ー①']) {
+    close(body.pairMetrics(a, b).longMark, 0);
+  }
+});
+
 test('title spacing restores Kanji metrics and uses the current character classes', t => {
   const title = getGlyphMetrics('ygo-jp', 'title', fonts.fonts);
   for (const [glyph, width, offset] of [['日', 816, -95], ['三', 1004, 1], ['\uf929', 952, -24]]) {
@@ -235,7 +250,7 @@ test('title digit strings keep native shaping and their two boundary gaps across
   }
 });
 
-test('name spacing follows the native length of the whole line without affecting label pairs', t => {
+test('name spacing follows the native length of the whole line without affecting base pairs', t => {
   const value = make(t, { text: 'スト', jpTitle: 'ink', rtFontSize: 12 });
   const short = step(value);
   for (const [length, reduction] of [[6, 0], [9, 5], [12, 10], [16, 10], [6, 0]]) {
@@ -251,10 +266,10 @@ test('name spacing follows the native length of the whole line without affecting
   close(step(value), short - 5);
   value.set({ text: '魔法' });
   close(step(value), 1000);
-  value.set({ jpTitle: 'label' });
+  value.set({ jpTitle: false });
   assert.ok(step(value) > 1000);
   for (const [text, space] of [['日カ', 30], ['盟－', 60], ['－ス', 30], ['日の', 0]]) {
-    value.set({ text, jpTitle: 'label' });
+    value.set({ text, jpTitle: false });
     const fixed = step(value);
     value.set({ jpTitle: 'ink' });
     close(step(value), fixed + space);
@@ -304,7 +319,7 @@ test('title contours preserve clearance and apply once across reading boundaries
   assert.ok(title.pair('ヴ', 'ォ') < 0);
   for (const [a, b] of ['キャ', 'ヴオ', 'ヴッ', 'ッォ', 'ァィ', 'ーォ', '漢ォ', 'しゅ', '日あ', 'A日', '日1', 'S・', '－A']) {
     assert.notEqual(title.pair(a, b), 0, a + b);
-    assert.ok(title.clearance(a, b) >= 64, a + b);
+    assert.ok(title.pairMetrics(a, b).clearance >= 64, a + b);
   }
   for (const [a, b] of ['D-', '-H', '日 ', ' A', '日「', '１日', '日①']) close(title.pair(a, b), 0);
   const plain = make(t, { text: 'ヴォ', jpTitle: true });
@@ -769,7 +784,6 @@ test('OCG separates Japanese title and optical effect spacing while Series 2 use
       assert.equal(text.rubyList.some(ruby => ruby.bodyRun), modern);
       close(text.rubyList[0].normalWidth, advance * text.fontSize);
     }
-    assert.equal(card.spellTrapLabelNode.children.at(-1).rubyList.some(ruby => ruby.bodyRun), modern);
     assert.match((await card.leafer.export('png', { screenshot: true })).data, /^data:image\/png;base64,/);
     if (modern) {
       card.setData({ language: 'en', name: 'Normal English', cardText: 'Normal English' });
@@ -781,6 +795,7 @@ test('OCG separates Japanese title and optical effect spacing while Series 2 use
       assert.ok(card.pendulumEffectNode.rubyList.some(ruby => ruby.bodyRun));
       close(card.pendulumEffectNode.bounds.width, bodyAdvance * card.pendulumEffectNode.fontSize);
     } else {
+      assert.ok(card.spellTrapLabelNode.children.at(-1).rubyList.every(ruby => !ruby.bodyRun));
       card.setData({ cardLayout: 'monster', atk: 3000, def: 2500 });
       await card.ready;
       assert.ok(card.monsterTypeLineNode.rubyList.every(ruby => !ruby.bodyRun));

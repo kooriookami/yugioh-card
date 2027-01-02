@@ -173,10 +173,12 @@ test('OCG only trims line-edge punctuation in Japanese, including after language
     card.setData({ cardLayout: 'trap' });
     await card.ready;
     const [rightBracket, leftLabel] = card.spellTrapLabelNode.children;
-    const inset = japanese ? bearing(leftLabel.fontFamily, '【', 'start', leftLabel.fontSize) : 0;
-    close(firstGlyphX(leftLabel.rubyList[0]), -inset * leftLabel.rubyList[0].rubyNode.scaleX);
-    close(leftLabel.rtLetterSpacing, 0);
-    if (!japanese || textStylePreset) close(leftLabel.width, 0);
+    if (!japanese || textStylePreset) {
+      const inset = japanese ? bearing(leftLabel.fontFamily, '【', 'start', leftLabel.fontSize) : 0;
+      close(firstGlyphX(leftLabel.rubyList[0]), -inset * leftLabel.rubyList[0].rubyNode.scaleX);
+      close(leftLabel.rtLetterSpacing, 0);
+      close(leftLabel.width, 0);
+    }
     assert.equal(card.style.spellTrapLabel.right, right);
     assert.equal(rightBracket.x, Math.round(card.cardWidth - right - rightBracket.bounds.width));
     assert.equal(rightBracket.text, language === 'en' || language === 'kr' ? ']' : '】');
@@ -210,37 +212,51 @@ test('Rush Duel restores natural punctuation spacing when switching to Simplifie
   }
 });
 
-test('modern Japanese labels use title layout and leave room for the independently placed icon', async t => {
+test('modern Japanese labels keep the closing bracket fixed while the left phrase and readings move together', async t => {
   const card = new YugiohCard({ resourcePath, skia, data: { language: 'jp', renderScale: 0.15 } });
   t.after(() => card.leafer.destroy(true));
-  const positions = text => text.flatItemList.map(({ ruby, rt }) => ({
-    x: ruby.rubyNode.x,
-    scale: ruby.rubyNode.scaleX,
-    letters: ruby.rubyNode.children.map(node => node.x),
-    reading: rt.rtNode && [rt.rtNode.x, rt.rtNode.y, rt.rtNode.scaleX, rt.rtNode.children?.map(node => node.x)],
-  }));
-  for (const [cardLayout, spellTrapIcon, width] of [
-    ['spell', 'quick-play', 366], ['spell', '', 366],
-    ['trap', 'continuous', 288], ['trap', '', 288],
-  ]) {
-    card.setData({ cardLayout, spellTrapIcon });
+  const em = 9.5 * 600 / 72;
+  const baseline = glyph => glyph.y + glyph.lineHeight / 2 + glyph.fontSize * 0.35;
+  for (const [cardLayout, spellTrapIcon, shift] of [['spell', 'quick-play', 0.95], ['trap', 'counter', 1]]) {
+    card.setData({ cardLayout, spellTrapIcon: '' });
     await card.ready;
     const [right, left] = card.spellTrapLabelNode.children;
     const icon = card.spellTrapIconNode;
-    assert.equal(!!icon.visible, !!spellTrapIcon);
-    if (spellTrapIcon) assert.deepEqual([icon.x, icon.y], [1156, 261]);
-    assert.deepEqual([right.x, right.y, left.y, left.fontSize, left.scaleX], [1227, 252, 252, 80, 1]);
-    close(firstGlyphX(right.rubyList[0]), 0);
-    close(right.bounds.width, 21.36);
-    close(left.bounds.width, width);
-    close(left.x + left.bounds.width, spellTrapIcon ? icon.x - 6 : right.x);
-    const title = make(t, {
-      text: '【' + card.spellTrapName, width, fontSize: 80, rtFontSize: 23, rtOffsetY: -9,
-      sideBearingMode: 'title', jpTitle: 'label', punctuationTrim: 'start',
-    });
-    assert.deepEqual(positions(left), positions(title));
-    const reading = left.flatItemList.find(({ rt }) => rt.text.length > 1).rt;
-    assert.equal(reading.rtNode.children.length, reading.text.length);
+    assert.ok(!icon.visible);
+    close(right.x, 1227);
+    close(right.fontSize, em);
+    close(right.fontSize * right.scaleY, 10 * 600 / 72);
+    const body = left.children.filter(n => n.tag === 'Text');
+    const readings = left.children.filter(n => n.tag === 'Group');
+    const trap = cardLayout === 'trap';
+    assert.equal(body.map(n => n.text).join(''), trap ? '【罠カード' : '【魔法カード');
+    close(body[0].y, right.y);
+    close(body[0].scaleY, right.scaleY);
+    close(left.x + body[1].x, 1227 - em * (trap ? 3.4 : 4.37));
+    const [ka, bar, doGlyph] = body.slice(-3);
+    close(left.x + ka.x, 1032.25);
+    close(left.x + doGlyph.x, 1157 + 1 / 3);
+    close(baseline(ka), 326.125);
+    close(baseline(bar), 326.125 - 0.02 * em);
+    assert.deepEqual(readings.map(r => r.children.map(n => n.text).join('')), trap ? ['トラップ'] : ['ま', 'ほう']);
+    for (const r of readings) {
+      const glyph = r.children[0];
+      close(glyph.fontSize, 20);
+      close(glyph.fontSize * r.scaleX, 70 / 3);
+      close(r.y + baseline(glyph), 264.5);
+    }
+    const reading = readings.at(-1);
+    close((reading.children[1].x - reading.children[0].x) * reading.scaleX, (trap ? 0.94 : 1.2) * 70 / 3);
+    card.setData({ spellTrapIcon });
+    await card.ready;
+    assert.equal(card.spellTrapLabelNode.children[1], left);
+    assert.deepEqual([right.x, icon.x, icon.y], [1227, 1156, 261]);
+    close(left.x + ka.x, 1032.25 - shift * em);
+    assert.ok(icon.visible);
+    card.setData({ cardLayout: 'monster' });
+    await card.ready;
+    assert.equal(card.spellTrapLabelNode.children.length, 1);
+    assert.equal(card.spellTrapLabelNode.children[0], right);
   }
 });
 

@@ -17,7 +17,8 @@ export const jpParagraph = {
 };
 
 export interface JpParagraphOptions {
-  material?: boolean;
+  /** 灵摆下栏的素材首段只保留间距，选行仍和其他正文段相同。 */
+  material?: boolean | 'pendulum';
   pendulum?: boolean;
   shrink?: number;
 }
@@ -28,6 +29,8 @@ export interface JpGlyph {
   pair: number;
   /** 同行时与前一字之间可再收紧的距离，已扣笔画的保护量。 */
   room: number;
+  /** 与前一字之间的长音符修正，不计入候选行的宽度和收紧额度。 */
+  longMark: number;
   fixed: boolean;
   trimStart: number;
   trimEnd: number;
@@ -235,21 +238,49 @@ export function* tightJpParagraphs(glyphs: JpGlyph[], cuts: number[], box: numbe
   }
 }
 
-/** 个别字缝先达到下限时，把剩余宽差分给其他字缝。 */
-export function distributeJpGaps(glyphs: JpGlyph[], start: number, end: number, adjustment: number, scale: number) {
+// 先给长音符两侧留出各自的间距，再分摊剩余宽差。收紧额度始终以原始字距为准。
+function shareGaps(glyphs: JpGlyph[], start: number, end: number, adjustment: number, scale: number, marks: boolean) {
   const count = end - start - 1;
-  if (!count) return [];
   const gaps = new Array<number>(count).fill(0);
-  if (adjustment >= 0) return gaps.fill(adjustment / count);
+  if (marks) {
+    for (let i = 0; i < count; i++) {
+      const g = glyphs[start + i + 1];
+      if (!g.longMark) continue;
+      gaps[i] = Math.max(-g.room, g.longMark) * scale;
+      adjustment -= gaps[i];
+    }
+  }
+  if (adjustment >= 0) {
+    for (let i = 0; i < count; i++) gaps[i] += adjustment / count;
+    return gaps;
+  }
   let left = -adjustment;
   let remaining = count;
-  const limits = glyphs.slice(start + 1, end).map((g, index) => ({ index, room: g.room * scale }));
+  const limits = glyphs.slice(start + 1, end).map((g, index) => ({ index, room: g.room * scale + gaps[index] }));
   limits.sort((a, b) => a.room - b.room);
   for (const { index, room } of limits) {
     const amount = Math.min(room, left / remaining);
-    gaps[index] = -amount;
+    gaps[index] -= amount;
     left -= amount;
     remaining--;
+  }
+  return gaps;
+}
+
+/** 行首尾的空格保留原有分配，避免调整长音符时移动首末可见字。 */
+export function distributeJpGaps(glyphs: JpGlyph[], start: number, end: number, adjustment: number, scale: number) {
+  if (end - start < 2) return [];
+  let first = start;
+  let last = end;
+  while (first < last && /^\s+$/u.test(glyphs[first].char)) first++;
+  while (last > first && /^\s+$/u.test(glyphs[last - 1].char)) last--;
+  if (first === start && last === end) return shareGaps(glyphs, start, end, adjustment, scale, true);
+  const gaps = shareGaps(glyphs, start, end, adjustment, scale, false);
+  const count = last - first - 1;
+  if (count > 1 && glyphs.slice(first + 1, last).some(g => g.longMark)) {
+    const offset = first - start;
+    const inner = gaps.slice(offset, offset + count).reduce((sum, gap) => sum + gap, 0);
+    gaps.splice(offset, count, ...shareGaps(glyphs, first, last, inner, scale, true));
   }
   return gaps;
 }

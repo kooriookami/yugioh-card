@@ -13,5 +13,5 @@ test('print points resolve to unscaled 600 ppi coordinates, including fractional
 test('point sizes and baseline pitches preserve exact line-height multipliers', () => {
   assert.deepEqual(textLinePt(4.32, 5.1408), { fontSize: 36, lineHeight: 1.19 });
   assert.deepEqual(textLinePt(5.04, 5.04), { fontSize: 42, lineHeight: 1 });
-  assert.deepEqual(textLinePt(4.5, 5.295), { fontSize: 37.5, lineHeight: 44.125 / 37.5 });
+  assert.deepEqual(textLinePt(4.5, 5.3), { fontSize: 37.5, lineHeight: 53 / 45 });
 });

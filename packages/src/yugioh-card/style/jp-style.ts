@@ -18,27 +18,26 @@ function bodyLine(firstBaseline: number, pitch: number, rtFontSize = pt(1.59), r
   return { ...linePosition(firstBaseline, fontSize, rtFontSize, rise, pitch), lineHeight: pitch / fontSize };
 }
 
-const monster = bodyLine(1619.125, pt(5.295));
+const monster = bodyLine(1619.125, pt(5.3));
 const spellTrap = bodyLine(1579.5, pt(5.4));
+const labelSize = pt(9.5);
+const bracketHeight = pt(10);
 
 export default inheritProp<YugiohStyle>({
   fontFamily: 'ygo-jp',
-  sideBearingMode: 'title',
   punctuationTrim: true,
-  name: linePosition(198.5, pt(13), pt(2.4), 83.4),
+  name: { ...linePosition(198.5, pt(13), pt(2.4), 83.4), sideBearingMode: 'title' },
   spellTrapLabel: {
-    top: 252,
-    fontSize: pt(9.6),
+    // 括号只在纵向放大，墨迹中心对齐图标。中心在基线上方 0.359 em。
+    top: 297.4 - baseline(bracketHeight) + 0.359 * bracketHeight,
+    fontSize: labelSize,
+    scaleY: bracketHeight / labelSize,
     right: 146,
-    // 左括号和文字共用一个单行框，图标不占用框内宽度。
-    leftWidth: { spell: 366, trap: 288 },
     icon: {
       left: 1156,
       top: 261,
-      marginLeft: 6,
     },
-    rtFontSize: pt(2.76),
-    rtOffsetY: -9,
+    rtFontSize: pt(2.4),
   },
   pendulumEffect: {
     sideBearingMode: 'optical',
@@ -48,10 +47,10 @@ export default inheritProp<YugiohStyle>({
   },
   monsterTypeLine: {
     top: 1530,
-    ...textLinePt(5.52, 6.4584),
-    sideBearingMode: 'native',
+    pendulumTop: 1528.75,
+    ...textLinePt(5.5, 6.5),
     rtFontSize: pt(1.8),
-    rtOffsetY: -7,
+    rtOffsetY: -6.5,
   },
   cardText: {
     sideBearingMode: 'optical',

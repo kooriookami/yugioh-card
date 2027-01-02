@@ -7,10 +7,10 @@ const pitch = 4;
 const rows = jpUnitsPerEm / pitch;
 const bottom = -140;
 
-// 两次线性扫描，计算 min_z(edge(z) + penalty × |i−z|)。
-function spread(edge: Float32Array, penalty: number) {
-  for (let i = 1; i < rows; i++) edge[i] = Math.min(edge[i], edge[i - 1] + penalty);
-  for (let i = rows - 2; i >= 0; i--) edge[i] = Math.min(edge[i], edge[i + 1] + penalty);
+// 从下往上、从上往下各扫描一次。默认上下错开相同高度时的代价相等。
+function spread(edge: Float32Array | Float64Array, up: number, down = up) {
+  for (let i = 1; i < rows; i++) edge[i] = Math.min(edge[i], edge[i - 1] + up);
+  for (let i = rows - 2; i >= 0; i--) edge[i] = Math.min(edge[i], edge[i + 1] + down);
 }
 
 // 将路径按 4u 高度分组。每组取两条水平线，在同一基线下记录最外侧笔画。
@@ -102,6 +102,28 @@ export const getContourDistance = (a: FontGlyph, b: FontGlyph, units: number) =>
   for (let i = 0; i < rows; i++) distance = Math.min(distance, first.right[i] + second.left[i]);
   return Number.isFinite(distance) ? distance : null;
 };
+
+/** 长音符横画很窄。分别量邻字上下错位的最近距离和横画大部分高度所见的留白。 */
+export function getLongMarkDistances(a: FontGlyph, b: FontGlyph, units: number, markFirst: boolean) {
+  const bar = getProfile(markFirst ? a : b, units);
+  const other = getProfile(markFirst ? b : a, units);
+  if (!bar || !other) return;
+  const edge = markFirst ? bar.right : bar.rawLeft;
+  const side = markFirst ? other.left : other.right.slice();
+  if (!markFirst) spread(side, pitch * verticalWeight);
+  // 感知距离以横画高度为准，邻字的笔画在横画下方和上方时分别按 0.85 和 1.2 计。
+  const weighted = new Float64Array(markFirst ? other.rawLeft : other.right);
+  spread(weighted, pitch * 0.85, pitch * 1.2);
+  let nearest = Infinity;
+  const distances = [];
+  for (let i = bar.lo; i <= bar.hi; i++) {
+    if (!Number.isFinite(edge[i])) continue;
+    nearest = Math.min(nearest, edge[i] + weighted[i]);
+    distances.push(edge[i] + side[i]);
+  }
+  distances.sort((a, b) => a - b);
+  return { nearest, typical: distances[Math.ceil(distances.length * 2 / 3) - 1] };
+}
 
 /** 卡名按相邻轮廓共同覆盖的高度估计疏密，减轻孤立的浊点等笔画对整对字的影响。 */
 export function getTitleDistance(a: FontGlyph, b: FontGlyph, units: number) {

@@ -236,7 +236,7 @@ export class CompressText extends TextGroup {
         return;
       }
       if (key === 'jpTitle') {
-        const next = values[key] === 'ink' || values[key] === 'label' ? values[key] : values[key] === true;
+        const next = values[key] === 'ink' ? 'ink' : values[key] === true;
         if (this.#jpTitle !== next) {
           this.#jpTitle = next;
           needCompressText = true;
@@ -707,7 +707,7 @@ export class CompressText extends TextGroup {
     let metrics = this.scParagraph && this.rubyList.length
       ? scGlyphs(getGlyphMeasurements(this.fontFamily, fonts, this.fontFeatures))
       : getGlyphMetrics(this.fontFamily, sideBearingModes.get(this), fonts, this.fontFeatures);
-    if (this.#singleLineTitle && this.#jpTitle !== 'label' && metrics?.forName) {
+    if (this.#singleLineTitle && metrics?.forName) {
       const name = this.rubyList.map(ruby => ruby.text).join('');
       metrics = metrics.forName(textGraphemes(name).filter(ch => !isInvisibleLayoutText(ch)));
     }
@@ -786,7 +786,7 @@ export class CompressText extends TextGroup {
   }
 
   #layoutJpTitle() {
-    if ((this.#jpTitle !== 'ink' && this.#jpTitle !== 'label') || !this.#singleLineTitle || this.textAlign !== 'left' ||
+    if (this.#jpTitle !== 'ink' || !this.#singleLineTitle || this.textAlign !== 'left' ||
       this.letterSpacing || this.wordSpacing || this.compressSegments.length || this.strokeWidth ||
       this.rtScaleXOverride !== null || this.constructor !== CompressText) return false;
     const metrics = getGlyphMeasurements(this.fontFamily, layoutFonts.get(this), this.fontFeatures);
@@ -811,7 +811,7 @@ export class CompressText extends TextGroup {
   }
 
   #layoutJpParagraphs(metrics: GlyphResolver | null) {
-    if (!this.#jpParagraph || sideBearingModes.get(this) !== 'optical' || !metrics?.clearance ||
+    if (!this.#jpParagraph || sideBearingModes.get(this) !== 'optical' || !metrics?.pairMetrics ||
       this.textAlign !== 'justify' || this.textJustifyLast || !this.width || !this.height ||
       this.compressSegments.length || this.letterSpacing || this.wordSpacing || this.rtLetterSpacing ||
       this.strokeWidth || this.rtStrokeWidth || this.rtScaleXOverride !== null ||
@@ -1253,7 +1253,7 @@ export class CompressText extends TextGroup {
   // 卡名和未进入整段断行的正文也使用最终对齐后的母字位置。整行数据齐备后再改动节点。
   #layoutJpReadings(layout: ReadingLayout) {
     const lines = new Map<number, JpReading[]>();
-    let material = !!this.#jpParagraph?.material;
+    let material = this.#jpParagraph?.material === true;
     for (const [index, { ruby, rt }] of this.flatItemList.entries()) {
       if (ruby.text === '\n') material = false;
       if (!rt.text || ruby.line < 0) continue;

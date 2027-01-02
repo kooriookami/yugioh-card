@@ -8,6 +8,7 @@ import { Card, type CardOptions } from '../card/index.ts';
 import { fontStyle, type YugiohStyle } from '../card/style-types.ts';
 import { CompressText } from '../compress-text/index.ts';
 import { numberToFull, leaferVisibility } from '../utils/index.ts';
+import { setJpSpellTrapLabel } from './jp-spell-trap-label.ts';
 import { positionMonsterTypeLine } from './monster-type-line.ts';
 import scStyle from './style/sc-style.ts';
 import tcStyle from './style/tc-style.ts';
@@ -252,7 +253,6 @@ export class YugiohCard extends Card<YugiohCardData> {
     if (!this.spellTrapLabelNode) {
       this.spellTrapLabelNode = new Group({ zIndex: 30 });
       this.spellTrapLabelNode.add(new CompressText());
-      this.spellTrapLabelNode.add(new CompressText());
       this.leafer.add(this.spellTrapLabelNode);
     }
     // 图标位于局部膜下，文字由原排版节点直接覆盖膜面，保留缩放和注音。
@@ -261,7 +261,8 @@ export class YugiohCard extends Card<YugiohCardData> {
       this.leafer.add(this.spellTrapIconNode);
     }
 
-    const { spellTrapLabel } = this.style;
+    const style = this.style;
+    const { spellTrapLabel } = style;
     const { icon } = spellTrapLabel;
 
     const { cardLayout } = this.data;
@@ -269,24 +270,23 @@ export class YugiohCard extends Card<YugiohCardData> {
     const iconUrl = showLabel && this.data.spellTrapIcon ? `${this.baseImage}/icon-${this.data.spellTrapIcon}.svg` : '';
     const trimPunctuation = this.#languageStyle?.spellTrapLabel.punctuationTrim;
     const useHalfwidth = usesHalfwidthBrackets(this.data.language);
-    const leftBracket = useHalfwidth ? '[' : '【';
-    const rightBracket = useHalfwidth ? ']' : '】';
-    const letterSpacing = spellTrapLabel.letterSpacing || 0;
-    const wordSpacing = spellTrapLabel.wordSpacing || 0;
-
-    const [rightText, leftText] = this.spellTrapLabelNode.children as [CompressText, CompressText];
+    const label = this.spellTrapLabelNode;
+    const rightText = label.children[0] as CompressText;
     const spellTrapIcon = this.spellTrapIconNode;
 
-    rightText.set({
-      text: rightBracket,
-      punctuationTrim: trimPunctuation ? 'end' : undefined,
+    const textStyle = {
       ...fontStyle(spellTrapLabel),
       sideBearingMode: spellTrapLabel.sideBearingMode,
       fontSize: spellTrapLabel.fontSize,
-      letterSpacing,
-      wordSpacing,
+      letterSpacing: spellTrapLabel.letterSpacing || 0,
+      wordSpacing: spellTrapLabel.wordSpacing || 0,
       scaleY: spellTrapLabel.scaleY || 1,
       y: spellTrapLabel.top,
+    };
+    rightText.set({
+      text: useHalfwidth ? ']' : '】',
+      punctuationTrim: trimPunctuation ? 'end' : undefined,
+      ...textStyle,
     });
     const rightBounds = rightText.bounds;
     rightText.x = Math.round(this.cardWidth - spellTrapLabel.right - rightBounds.width);
@@ -298,28 +298,34 @@ export class YugiohCard extends Card<YugiohCardData> {
       y: icon.top ?? spellTrapLabel.top + (icon.marginTop ?? 0),
     });
 
-    const leftWidth = showLabel ? spellTrapLabel.leftWidth?.[cardLayout] : undefined;
+    label.visible = showLabel;
+    if (!showLabel) {
+      label.children[1]?.destroy();
+      return;
+    }
+    if (style === jpStyle) {
+      setJpSpellTrapLabel(label, cardLayout, rightText.x, !!iconUrl);
+      return;
+    }
+    const previous = label.children[1];
+    const leftText = previous instanceof CompressText ? previous : new CompressText();
+    if (leftText !== previous) {
+      previous?.destroy();
+      // 固定为自然排宽，避免 Leafer 将首帧子节点的包围盒回填为后续排版的宽度。
+      leftText.width = 0;
+      label.add(leftText);
+    }
     const endX = iconUrl ? spellTrapIcon.x! - (icon.marginLeft ?? 0) : rightText.x;
     leftText.set({
-      text: leftBracket + this.spellTrapName,
-      jpTitle: spellTrapLabel.sideBearingMode === 'title' ? 'label' : false,
-      width: leftWidth ?? 0,
-      textAlign: 'left',
+      text: (useHalfwidth ? '[' : '【') + this.spellTrapName,
       punctuationTrim: trimPunctuation ? 'start' : undefined,
-      ...fontStyle(spellTrapLabel),
-      sideBearingMode: spellTrapLabel.sideBearingMode,
-      fontSize: spellTrapLabel.fontSize,
-      letterSpacing,
-      wordSpacing,
-      scaleY: spellTrapLabel.scaleY || 1,
+      ...textStyle,
+      textAlign: 'left',
       rtFontSize: spellTrapLabel.rtFontSize,
       rtOffsetY: spellTrapLabel.rtOffsetY,
       rtScaleXOverride: spellTrapLabel.rtScaleXOverride ?? null,
-      y: spellTrapLabel.top,
     });
     leftText.x = Math.round(endX - leftText.bounds.width);
-
-    this.spellTrapLabelNode.visible = showLabel;
   }
 
   drawArtwork() {
@@ -530,7 +536,8 @@ export class YugiohCard extends Card<YugiohCardData> {
       ...fontStyle(cardText),
       fontFamily,
       sideBearingMode: cardText.sideBearingMode,
-      jpParagraph: cardText.sideBearingMode === 'optical' ? { material: cardLayout === 'monster' && material } : undefined,
+      jpParagraph: cardText.sideBearingMode === 'optical'
+        ? { material: material && cardLayout === 'pendulum' ? 'pendulum' : material } : undefined,
       scParagraph: style === scStyle,
       enParagraph: style === enStyle ? (material ? 'material' : 'effect') : undefined,
       fontSize: cardText.fontSize,

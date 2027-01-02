@@ -23,6 +23,9 @@ test('Japanese type terms retain their internal spacing across break units and f
   const card = await makeCard(t, 'サイキック[族(ぞく)]／シンクロ／チューナー／[効(こう)][果(か)]');
   const line = card.monsterTypeLineNode;
   const check = () => {
+    close(line.fontSize, 275 / 6);
+    close(line.getLineHeight(), 325 / 6);
+    assert.ok(line.rubyList.every(ruby => ruby.rubyNode.scaleX === 1));
     close(line.x + line.rubyList[0].rubyNode.x, 78.315);
     close(line.x + line.rubyList.at(-1).rubyNode.x, 1016.982);
     close(line.bounds.width, 918.22);
@@ -34,6 +37,10 @@ test('Japanese type terms retain their internal spacing across break units and f
   const cluster = check();
   card.setData({ level: 4 });
   await card.ready;
+  assert.equal(check(), cluster);
+  card.setData({ cardLayout: 'pendulum' });
+  await card.ready;
+  close(line.y, 1528.75);
   assert.equal(check(), cluster);
   line.set({ color: 'red', rtColor: 'blue' });
   assert.ok(cluster.children.every(glyph => glyph.fill === 'red'));
@@ -56,7 +63,8 @@ test('Japanese type readings center the full ink span and leave custom content n
     if (!rt.text) continue;
     const { children, x, y } = rt.rtNode;
     assert.equal(children.map(node => node.text).join(''), rt.text);
-    assert.equal(y, -7);
+    close(y, -6.5);
+    close(line.y + y + children[0].lineHeight / 2 + children[0].fontSize * 0.35, 1537.375);
     const first = children[0], last = children.at(-1);
     const left = x + first.x + getMeasurement(first.text).left * 15 / units;
     assert.ok(left > end);
@@ -71,7 +79,10 @@ test('Japanese type readings center the full ink span and leave custom content n
   ]) {
     card.setData(data);
     await card.ready;
-    assert.ok(line.rubyList.every(ruby => ruby.rubyNode.scaleX === 1));
+    const first = line.rubyList[0];
+    close(first.rubyNode.x, -(first.punctuationSpacing?.start ?? 0) * line.fontSize);
+    close(line.currentX, line.rubyList.reduce((width, ruby) => width + ruby.originalWidth, 0));
+    assert.ok(line.flatItemList.every(({ rt }) => !rt.text || rt.rtNode.tag === 'Text'));
   }
   card.setData({ language: 'jp', monsterTypeLine: 'シンクロ系／リンク' });
   await card.ready;
